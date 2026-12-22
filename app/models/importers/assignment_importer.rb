@@ -20,8 +20,8 @@
 module Importers
   class AssignmentImporter < Importer
     SUBMISSION_TYPES = %w[none not_graded on_paper online_quiz online_text_entry online_upload online_url
-                          media_recording student_annotation wiki_page peer_review].freeze
-    ATTRIBUTES_FOR_DATE_SHIFT = %i[due_at lock_at unlock_at peer_reviews_due_at needs_update_cached_due_dates].freeze
+                          media_recording student_annotation wiki_page].freeze
+    ATTRIBUTES_FOR_DATE_SHIFT = %i[due_at lock_at unlock_at needs_update_cached_due_dates].freeze
 
     self.item_class = Assignment
 
@@ -279,7 +279,7 @@ module Importers
 
       hash[:due_at] ||= hash[:due_date] if hash.key?(:due_date)
 
-      %i[due_at lock_at unlock_at peer_reviews_due_at].each do |key|
+      %i[due_at lock_at unlock_at].each do |key|
         if hash.key?(key) && (master_migration || hash[key].present?)
           item.send :"#{key}=", Canvas::Migration::MigratorHelper.get_utc_time_from_timestamp(hash[key])
         end
@@ -294,27 +294,11 @@ module Importers
         end
       end
 
-      if hash.key?(:moderated_grading) && context.feature_enabled?(:moderated_grading)
-        item.moderated_grading = hash[:moderated_grading]
-      end
-      if hash.key?(:anonymous_grading) && context.feature_enabled?(:anonymous_marking)
-        item.anonymous_grading = hash[:anonymous_grading]
-      end
-
-      %i[peer_reviews
-         automatic_peer_reviews
-         anonymous_peer_reviews
-         grade_group_students_individually
+      %i[grade_group_students_individually
          allowed_extensions
          position
-         peer_review_count
          omit_from_final_grade
-         hide_in_gradebook
-         intra_group_peer_reviews
-         grader_count
-         grader_comments_visible_to_graders
-         graders_anonymous_to_graders
-         grader_names_visible_to_final_grader].each do |prop|
+         hide_in_gradebook].each do |prop|
         item.send(:"#{prop}=", hash[prop]) unless hash[prop].nil?
       end
 
@@ -326,24 +310,11 @@ module Importers
       if Account.site_admin.feature_enabled?(:pre_date_shift_for_assignment_importing)
         try_to_save_with_date_shift(item, migration)
       else
-        if migration.date_shift_options
-          # Unfortunately, we save the assignment here, and then shift dates and
-          # save the assignment again later in the course migration. Saving here
-          # would normally schedule the auto peer reviews job with the
-          # pre-shifted due date, which is probably in the past. After shifting
-          # dates, it is saved again, but because the job is stranded, and
-          # because the new date is probably later than the old date, the new job
-          # is not scheduled, even though that's the date we want.
-          item.skip_schedule_peer_reviews = true
-        end
         item.save_without_broadcasting!
-        item.skip_schedule_peer_reviews = nil
       end
 
-      # Ensure anonymous and moderated assignments always start out manually
-      # posted, even if the moderated assignment in the old course was switched
-      # to automatically post after it had grades published
-      post_manually = hash.dig(:post_policy, :post_manually) || item.anonymous_grading || item.moderated_grading
+      # Old cartridges must not release grades that previously required review.
+      post_manually = hash.dig(:post_policy, :post_manually) || hash[:anonymous_grading] == true || hash[:moderated_grading] == true
       item.post_policy.update!(post_manually: !!post_manually)
 
       item
@@ -372,13 +343,11 @@ module Importers
       original_due_at = item.due_at
       original_lock_at = item.lock_at
       original_unlock_at = item.unlock_at
-      original_peer_reviews_due_at = item.peer_reviews_due_at
       original_needs_update_cached_due_dates = item.needs_update_cached_due_dates
 
       item.due_at = CourseContentImporter.shift_date(item.due_at, shift_options) if item.due_at
       item.lock_at = CourseContentImporter.shift_date(item.lock_at, shift_options) if item.lock_at
       item.unlock_at = CourseContentImporter.shift_date(item.unlock_at, shift_options) if item.unlock_at
-      item.peer_reviews_due_at = CourseContentImporter.shift_date(item.peer_reviews_due_at, shift_options) if item.peer_reviews_due_at
       item.needs_update_cached_due_dates ||= item.update_cached_due_dates?
 
       if item.invalid? && CourseContentImporter.error_on_dates?(item, ATTRIBUTES_FOR_DATE_SHIFT)
@@ -390,8 +359,6 @@ module Importers
         item.lock_at = original_lock_at
         item.errors.delete(:unlock_at)
         item.unlock_at = original_unlock_at
-        item.errors.delete(:peer_reviews_due_at)
-        item.peer_reviews_due_at = original_peer_reviews_due_at
         item.errors.delete(:needs_update_cached_due_dates)
         item.needs_update_cached_due_dates = original_needs_update_cached_due_dates
       end

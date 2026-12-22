@@ -28,10 +28,8 @@
     :EXPANDED_MODULES => @expanded_modules || [],
   })
 %>
-<% js_bundle :module_student_view_peer_reviews %>
 <% js_bundle :module_dnd %>
 <% css_bundle :react_files %>
-
 <% if @can_edit %>
   <div tabindex="0" class="drag_and_drop_warning screenreader-only" >
     <%= t('modules_keyboard_hint_updated',

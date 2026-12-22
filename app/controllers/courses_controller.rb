@@ -1501,7 +1501,6 @@ class CoursesController < ApplicationController
   #   {
   #     "grading_standard_enabled": true,
   #     "grading_standard_id": 137,
-  #     "allow_student_organized_groups": true,
   #     "hide_final_grades": false,
   #     "hide_distribution_graphs": false,
   #     "hide_sections_on_course_users_page": false,
@@ -1622,9 +1621,6 @@ class CoursesController < ApplicationController
   # @argument allow_final_grade_override [Boolean]
   #   Let student final grades for a grading period or the total grades for the course be overridden
   #
-  # @argument allow_student_organized_groups [Boolean]
-  #   Let students organize their own groups
-  #
   # @argument filter_speed_grader_by_student_group [Boolean]
   #   Filter SpeedGrader to only the selected student group
   #
@@ -1661,7 +1657,7 @@ class CoursesController < ApplicationController
   #   curl https://<canvas>/api/v1/courses/<course_id>/settings \
   #     -X PUT \
   #     -H 'Authorization: Bearer <token>' \
-  #     -d 'allow_student_organized_groups=false'
+  #     -d 'hide_final_grades=true'
   def update_settings
     return unless api_request?
 
@@ -1681,7 +1677,6 @@ class CoursesController < ApplicationController
       :allow_final_grade_override,
       :filter_speed_grader_by_student_group,
       :show_total_grade_as_points,
-      :allow_student_organized_groups,
       :hide_final_grades,
       :hide_distribution_graphs,
       :hide_sections_on_course_users_page,
@@ -2211,7 +2206,6 @@ class CoursesController < ApplicationController
                    SHOW_SPEED_GRADER_LINK: @current_user.present? && context.allows_speed_grader? && context.grants_any_right?(@current_user, :manage_grades, :view_all_grades),
                    # Exposed at top level for consistency with other pages from which the AssignTo modal is accessed
                    # such as assignment index, modules, individual assignment and assignment create/edit pages
-                   PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED: @context.feature_enabled?(:peer_review_allocation_and_grading),
                    FLAGS: {
                      show_additional_speed_grader_link: Account.site_admin.feature_enabled?(:additional_speedgrader_links),
                    },
@@ -3541,17 +3535,11 @@ class CoursesController < ApplicationController
       # destroy the exising student
       @fake_student = @context.student_view_student
       # but first, remove all existing quiz submissions / submissions
-      AssessmentRequest.for_assessee(@fake_student).destroy_all
 
       @fake_student.destroy
 
       # destroy these after enrollment so
       # needs_grading_count callbacks work
-      ModeratedGrading::Selection.where(student_id: @fake_student).delete_all
-      pg_scope = ModeratedGrading::ProvisionalGrade.where(submission_id: @fake_student.all_submissions)
-      SubmissionComment.where(provisional_grade_id: pg_scope).delete_all
-      pg_scope.delete_all
-      AnonymousOrModerationEvent.where(submission: @fake_student.all_submissions).destroy_all
       @fake_student.all_submissions.preload(:all_submission_comments, :submission_drafts, :versions).destroy_all
       @fake_student.quiz_submissions.each { |qs| qs.events.destroy_all }
       @fake_student.quiz_submissions.destroy_all
@@ -3906,7 +3894,6 @@ class CoursesController < ApplicationController
       :public_description,
       :show_total_grade_as_points,
       :default_wiki_editing_roles,
-      :allow_student_organized_groups,
       :course_code,
       :default_view,
       :allow_wiki_comments,

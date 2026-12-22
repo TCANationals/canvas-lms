@@ -24,63 +24,31 @@ describe Submission::ShowPresenter do
   let(:course) { Course.create! }
   let(:assignment) do
     course.assignments.create!(
-      anonymous_peer_reviews: true,
-      peer_reviews: true,
       title: "hi"
     )
   end
 
   let(:teacher) { course.enroll_teacher(User.create!, active_all: true).user }
-  let(:reviewer) { course.enroll_student(User.create!, active_all: true).user }
-  let(:reviewee) { course.enroll_student(User.create!, active_all: true).user }
-  let(:reviewer_submission) { assignment.submission_for_student(reviewer) }
-  let(:reviewee_submission) { assignment.submission_for_student(reviewee) }
-  let(:assessment_request) { reviewee_submission.assign_assessor(reviewer_submission) }
+  let(:student) { course.enroll_student(User.create!, active_all: true).user }
+  let(:student_submission) { assignment.submission_for_student(student) }
 
-  let(:presenter_for_teacher) { Submission::ShowPresenter.new(submission: reviewee_submission, current_user: teacher) }
-  let(:presenter_for_reviewer) do
+  let(:presenter_for_teacher) { Submission::ShowPresenter.new(submission: student_submission, current_user: teacher) }
+  let(:presenter_for_student) do
     Submission::ShowPresenter.new(
-      submission: reviewee_submission,
-      current_user: reviewer,
-      assessment_request:
+      submission: student_submission,
+      current_user: student,
     )
   end
 
-  let(:submission_path) { course_assignment_submission_path(course, assignment, reviewee_submission.user_id) }
-  let(:anonymous_submission_path) do
-    course_assignment_anonymous_submission_path(course, assignment, reviewee_submission.anonymous_id)
-  end
-
-  describe "#anonymize_submission_owner?" do
-    context "when an assessment request is present" do
-      it "returns true if anonymous peer reviews are enabled" do
-        expect(presenter_for_reviewer).to be_anonymize_submission_owner
-      end
-
-      it "returns false if anonymous peer reviews are not enabled" do
-        assignment.update!(anonymous_peer_reviews: false)
-        expect(presenter_for_reviewer).not_to be_anonymize_submission_owner
-      end
-    end
-
-    it "returns false if no assessment request is present" do
-      presenter = Submission::ShowPresenter.new(submission: reviewee_submission, current_user: reviewer)
-      expect(presenter).not_to be_anonymize_submission_owner
-    end
-  end
+  let(:submission_path) { course_assignment_submission_path(course, assignment, student_submission.user_id) }
 
   describe "#add_comment_url" do
     it "returns a gradebook-based update URL if the viewer is a grader" do
       expect(presenter_for_teacher.add_comment_url).to match_path(update_submission_course_gradebook_path(course))
     end
 
-    it "returns an anonymized submission URL if the viewer is not a grader and the submitter is anonymized" do
-      expect(presenter_for_reviewer.add_comment_url).to match_path(anonymous_submission_path)
-    end
-
-    it "returns a non-anonymized submission URL if the submitter is not anonymized" do
-      assignment.update!(anonymous_peer_reviews: false)
-      expect(presenter_for_reviewer.add_comment_url).to match_path(submission_path)
+    it "returns the student submission URL" do
+      expect(presenter_for_student.add_comment_url).to match_path(submission_path)
     end
   end
 
@@ -90,36 +58,32 @@ describe Submission::ShowPresenter do
     end
 
     it "returns 'PUT' if the viewing user is not a grader" do
-      expect(presenter_for_reviewer.add_comment_method).to eq "PUT"
+      expect(presenter_for_student.add_comment_method).to eq "PUT"
     end
   end
 
   describe "#submission_data_url" do
-    it "returns an anonymized submission URL if the submitter is anonymized" do
-      expect(presenter_for_reviewer.submission_data_url).to match_path(anonymous_submission_path)
-    end
 
-    it "returns a non-anonymized submission URL if the submitter is not anonymized" do
-      assignment.update!(anonymous_peer_reviews: false)
-      expect(presenter_for_reviewer.submission_data_url).to match_path(submission_path)
+    it "returns the student submission URL" do
+      expect(presenter_for_student.submission_data_url).to match_path(submission_path)
     end
 
     it "returns any additional parameters as part of the URL" do
-      expect(presenter_for_reviewer.submission_data_url(another_param: "z")).to match_path(anonymous_submission_path)
+      expect(presenter_for_student.submission_data_url(another_param: "z")).to match_path(submission_path)
         .and_query({ "another_param" => "z" })
     end
   end
 
   describe "#submission_preview_frame_url" do
     it "calls submission_data_url with 'preview' and 'rand' parameters" do
-      expect(presenter_for_reviewer).to receive(:submission_data_url).with(hash_including(preview: 1, rand: instance_of(Integer)))
-      presenter_for_reviewer.submission_preview_frame_url
+      expect(presenter_for_student).to receive(:submission_data_url).with(hash_including(preview: 1, rand: instance_of(Integer)))
+      presenter_for_student.submission_preview_frame_url
     end
   end
 
   describe "#submission_details_tool_launch_url" do
     subject do
-      presenter_for_reviewer.submission_details_tool_launch_url
+      presenter_for_student.submission_details_tool_launch_url
     end
 
     let(:resource_link_lookup_uuid) { SecureRandom.uuid }
@@ -127,7 +91,7 @@ describe Submission::ShowPresenter do
       {
         assignment_id: assignment.id,
         display: "borderless",
-        url: reviewee_submission.external_tool_url,
+        url: student_submission.external_tool_url,
         resource_link_lookup_uuid:
       }
     end
@@ -136,7 +100,7 @@ describe Submission::ShowPresenter do
     end
 
     before do
-      reviewee_submission.resource_link_lookup_uuid = resource_link_lookup_uuid
+      student_submission.resource_link_lookup_uuid = resource_link_lookup_uuid
     end
 
     context "when `current_host` is not given" do
@@ -147,11 +111,10 @@ describe Submission::ShowPresenter do
 
     context "when `current_host` is given" do
       let(:current_host) { "edu.com" }
-      let(:presenter_for_reviewer) do
+      let(:presenter_for_student) do
         Submission::ShowPresenter.new(
-          submission: reviewee_submission,
-          current_user: reviewer,
-          assessment_request:,
+          submission: student_submission,
+          current_user: student,
           current_host:
         )
       end
@@ -169,40 +132,25 @@ describe Submission::ShowPresenter do
   describe "#comment_attachment_download_url" do
     it "calls submission_data_url with parameters from the passed-in comment and attachment" do
       attachment = Attachment.create!(
-        context: reviewer,
+        context: student,
         filename: "a_file.txt",
         uploaded_data: StringIO.new("hi"),
-        user: reviewer
+        user: student
       )
-      submission_comment = reviewee_submission.add_comment(author: reviewer, comment: "ok I guess")
+      submission_comment = student_submission.add_comment(author: student, comment: "ok I guess")
 
-      expect(presenter_for_reviewer).to receive(:submission_data_url)
+      expect(presenter_for_student).to receive(:submission_data_url)
         .with(hash_including(comment_id: submission_comment.id, download: attachment.id))
-      presenter_for_reviewer.comment_attachment_download_url(submission_comment:, attachment:)
+      presenter_for_student.comment_attachment_download_url(submission_comment:, attachment:)
     end
   end
 
   describe "#comment_attachment_template_url" do
     it "calls submission_data_url with template-style parameters" do
-      expect(presenter_for_reviewer).to receive(:submission_data_url)
+      expect(presenter_for_student).to receive(:submission_data_url)
         .with(hash_including(comment_id: "{{ comment_id }}", download: "{{ id }}"))
 
-      presenter_for_reviewer.comment_attachment_template_url
-    end
-  end
-
-  describe "#currently_peer_reviewing?" do
-    it "returns true if an assessment request is present and in the 'assigned' state" do
-      expect(presenter_for_reviewer).to be_currently_peer_reviewing
-    end
-
-    it "returns false if an assessment request is present and in a non-assigned state" do
-      assessment_request.complete!
-      expect(presenter_for_teacher).not_to be_currently_peer_reviewing
-    end
-
-    it "returns false if no assessment request is present" do
-      expect(presenter_for_teacher).not_to be_currently_peer_reviewing
+      presenter_for_student.comment_attachment_template_url
     end
   end
 
@@ -212,7 +160,7 @@ describe Submission::ShowPresenter do
     let(:current_host) { nil }
     let(:presenter) do
       Submission::ShowPresenter.new(
-        submission: reviewee_submission,
+        submission: student_submission,
         current_user: teacher,
         current_host:
       )

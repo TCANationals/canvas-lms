@@ -22,7 +22,6 @@ import SearchResultsRow from '../SearchResultsRow'
 
 const item = {
   assignment: {
-    anonymousGrading: false,
     gradingType: 'points',
     muted: false,
     name: 'Rustic Rubber Duck',
@@ -72,12 +71,6 @@ describe('SearchResultsRow', () => {
 
   it('displays the history student', () => {
     expect(renderAndGetRow(2)).toBe(item.student)
-  })
-
-  it('displays placeholder text if assignment is anonymous and muted', () => {
-    expect(renderAndGetRow(2, {assignment: {name: '', anonymousGrading: true, muted: true}})).toBe(
-      'Not available; assignment is anonymous',
-    )
   })
 
   it('displays placeholder text if student name is missing', () => {

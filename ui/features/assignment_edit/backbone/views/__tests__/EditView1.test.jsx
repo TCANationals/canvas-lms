@@ -21,7 +21,6 @@ import 'jquery-migrate'
 import Assignment from '@canvas/assignments/backbone/models/Assignment'
 import AssignmentGroupSelector from '@canvas/assignments/backbone/views/AssignmentGroupSelector'
 import GradingTypeSelector from '@canvas/assignments/backbone/views/GradingTypeSelector'
-import PeerReviewsSelector from '@canvas/assignments/backbone/views/PeerReviewsSelector'
 import DueDateOverrideView from '@canvas/due-dates'
 import DueDateList from '@canvas/due-dates/backbone/models/DueDateList'
 import GroupCategorySelector, {
@@ -74,7 +73,6 @@ const editView = (assignmentOpts = {}) => {
     inClosedGradingPeriod: assignment.inClosedGradingPeriod(),
     showNewErrors: true,
   })
-  const peerReviewsSelector = new PeerReviewsSelector({parentModel: assignment})
   const dueDateOverrideView = new DueDateOverrideView({
     model: dueDateList,
     views: {'js-assignment-overrides': {}},
@@ -85,7 +83,6 @@ const editView = (assignmentOpts = {}) => {
     assignmentGroupSelector,
     gradingTypeSelector,
     groupCategorySelector,
-    peerReviewsSelector,
     dueDateList,
     views: {'js-assignment-overrides': dueDateOverrideView},
   })
@@ -113,7 +110,6 @@ const editView = (assignmentOpts = {}) => {
         <div id="assignment_group_selector"></div>
         <div id="grading_type_selector"></div>
         <div id="group_category_selector"></div>
-        <div id="peer_reviews_selector"></div>
         <div class="js-assignment-overrides"></div>
       </form>
     </div>
@@ -148,12 +144,9 @@ describe.skip('EditView', () => {
     document.body.innerHTML = '<div id="fixtures"></div>'
 
     fakeENV.setup({
-      AVAILABLE_MODERATORS: [],
       current_user_roles: ['teacher'],
       HAS_GRADED_SUBMISSIONS: false,
       LOCALE: 'en',
-      MODERATED_GRADING_ENABLED: true,
-      MODERATED_GRADING_MAX_GRADER_COUNT: 2,
       VALID_DATE_RANGE: {},
       COURSE_ID: 1,
       ASSIGNMENT_GROUPS: [{id: 1, name: 'assignment group 1'}],
@@ -202,22 +195,6 @@ describe.skip('EditView', () => {
     expect(errors.points_possible[0].message).toBe('Points value must be a number')
   })
 
-  it('validates presence of a final grader', () => {
-    const view = editView()
-    const validateFinalGrader = vi.spyOn(view, 'validateFinalGrader')
-    view.validateBeforeSave({}, {})
-    expect(validateFinalGrader).toHaveBeenCalledTimes(1)
-    validateFinalGrader.mockRestore()
-  })
-
-  it('validates grader count', () => {
-    const view = editView()
-    const validateGraderCount = vi.spyOn(view, 'validateGraderCount')
-    view.validateBeforeSave({}, {})
-    expect(validateGraderCount).toHaveBeenCalledTimes(1)
-    validateGraderCount.mockRestore()
-  })
-
   it('validates presence of attachment when assignment has type annotatable_attachment', () => {
     const view = editView()
     const data = {submission_types: ['student_annotation']}
@@ -244,21 +221,6 @@ describe.skip('EditView', () => {
     ENV.IS_LARGE_ROSTER = true
     const view = editView()
     expect(view.$('#group_category_selector')).toHaveLength(0)
-  })
-
-  it('does not allow group assignment for anonymously graded assignments', () => {
-    ENV.ANONYMOUS_GRADING_ENABLED = true
-    const view = editView({anonymous_grading: true})
-    view.$el.appendTo($('#fixtures'))
-    view.afterRender()
-    const hasGroupCategoryCheckbox = view.$el.find('input#has_group_category')
-    expect(hasGroupCategoryCheckbox.prop('disabled')).toBe(true)
-  })
-
-  it('does not allow peer review for large rosters', () => {
-    ENV.IS_LARGE_ROSTER = true
-    const view = editView()
-    expect(view.$('#assignment_peer_reviews_fields')).toHaveLength(0)
   })
 
   it('does not allow point value of -1 or less if grading type is letter', () => {

@@ -21,7 +21,6 @@ export type PlannableType =
   | 'quiz'
   | 'wiki_page'
   | 'planner_note'
-  | 'assessment_request'
 
 export interface PlannerOverride {
   id: number

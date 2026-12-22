@@ -140,7 +140,6 @@ describe RubricAssessment do
     it "returns true if the rubric association exists and is active" do
       expect(@assessment).to be_active_rubric_association
     end
-
   end
 
   it "htmlifies the rating comments" do
@@ -283,38 +282,6 @@ describe RubricAssessment do
                                       })
 
       expect(assessment.score).to eq(4.0)
-    end
-
-    context "moderated grading" do
-      before(:once) do
-        @assignment.update!(moderated_grading: true, grader_count: 1)
-        submission = @assignment.find_or_create_submission(@student)
-        @provisional_grade = submission.find_or_create_provisional_grade!(@teacher, score: 3, grade: "3")
-      end
-
-      let(:assessment_opts) do
-        {
-          user: @student,
-          assessor: @teacher,
-          artifact: @provisional_grade,
-          assessment: {
-            assessment_type: "grading",
-            criterion_crit1: { points: 5 }
-          }
-        }
-      end
-
-      it "updates provisional grades if used for grading" do
-        expect { @association.assess(assessment_opts) }.to change {
-          @provisional_grade.reload.grade
-        }.from("3").to("5")
-      end
-
-      it "updates provisional scores if used for grading" do
-        expect { @association.assess(assessment_opts) }.to change {
-          @provisional_grade.reload.score
-        }.from(3).to(5)
-      end
     end
 
     context "standalone criterion" do
@@ -464,89 +431,6 @@ describe RubricAssessment do
                             })
         expect(@association.association_object.points_possible).not_to eq(@association.rubric.points_possible)
         @rubric.points_possible = old_points_possible
-      end
-
-      it "does not save comments for peer assessments" do
-        criterion_id = :"criterion_#{@rubric.data[0][:id]}"
-        @association.assess({
-                              user: @student,
-                              assessor: @student,
-                              artifact: @assignment.find_or_create_submission(@student),
-                              assessment: {
-                                :assessment_type => "peer_review",
-                                criterion_id => {
-                                  points: "3",
-                                  comments: "Some obscene comment",
-                                  save_comment: "1"
-                                }
-                              }
-                            })
-        expect(@association.summary_data).to be_nil
-      end
-    end
-
-    describe "for assignment requiring anonymous peer reviews" do
-      before(:once) do
-        @assignment.update_attribute(:anonymous_peer_reviews, true)
-        @reviewed = @student
-        @reviewer = student_in_course(active_all: true).user
-        @assignment.assign_peer_review(@reviewer, @reviewed)
-        @assessment = @association.assess({
-                                            user: @reviewed,
-                                            assessor: @reviewer,
-                                            artifact: @assignment.find_or_create_submission(@reviewed),
-                                            assessment: {
-                                              assessment_type: "peer_review",
-                                              criterion_crit1: {
-                                                points: 5,
-                                                comments: "Hey, it's a comment."
-                                              }
-                                            }
-                                          })
-        @teacher_assessment = @association.assess({
-                                                    user: @reviewed,
-                                                    assessor: @teacher,
-                                                    artifact: @assignment.find_or_create_submission(@student),
-                                                    assessment: {
-                                                      assessment_type: "grading",
-                                                      criterion_crit1: {
-                                                        points: 3,
-                                                        comments: "Hey, it's a teacher comment."
-                                                      }
-                                                    }
-                                                  })
-      end
-
-      it "prevents reviewed from seeing reviewer's name" do
-        expect(@assessment.grants_right?(@reviewed, :read_assessor)).to be_falsey
-      end
-
-      it "allows reviewer to see own name" do
-        expect(@assessment.grants_right?(@reviewer, :read_assessor)).to be_truthy
-      end
-
-      it "allows teacher to see reviewer's name" do
-        expect(@assessment.grants_right?(@teacher, :read_assessor)).to be_truthy
-      end
-
-      it "hides the grading assessment's author from the reviewed student" do
-        expect(@teacher_assessment.grants_right?(@reviewed, :read_assessor)).to be_falsey
-      end
-    end
-
-    describe "#considered_anonymous?" do
-      let_once(:assessment) do
-        RubricAssessment.create!({
-                                   artifact: @assignment.find_or_create_submission(@student),
-                                   assessment_type: "peer_review",
-                                   assessor: student_in_course(active_all: true).user,
-                                   rubric: @rubric,
-                                   user: @student
-                                 })
-      end
-
-      it "does not blow up without a rubric_association" do
-        expect { assessment.considered_anonymous? }.not_to raise_error
       end
     end
 
@@ -774,123 +658,12 @@ describe RubricAssessment do
       end
     end
 
-    context "when provisional grader names are hidden" do
-      before do
-        allow(@assessment).to receive(:provisional_grader_names_hidden?).and_return(true)
-      end
-
-      it "returns false" do
-        expect(@assessment.can_read_assessor_name?(@student, nil)).to be false
-      end
-    end
-
     context "when assessment type is grading" do
       it "hides attribution from students but preserves it for other teachers" do
         colleague = teacher_in_course(course: @assignment.context, active_all: true).user
         expect(@assessment.can_read_assessor_name?(@student, nil)).to be false
         expect(@assessment.can_read_assessor_name?(colleague, nil)).to be true
       end
-    end
-
-    context "when assessment is not considered anonymous" do
-      before do
-        allow(@assessment).to receive(:considered_anonymous?).and_return(false)
-      end
-
-      it "returns true" do
-        @assessment.assessment_type = "peer_review"
-        expect(@assessment.can_read_assessor_name?(@student, nil)).to be true
-      end
-    end
-
-    context "when assessment is considered anonymous" do
-      before do
-        @assessment.assessment_type = "peer_review"
-        @assignment.update!(anonymous_peer_reviews: true)
-        allow(@assessment).to receive(:considered_anonymous?).and_return(true)
-      end
-
-      context "when user has view_all_grades permission" do
-        before do
-          allow(@assignment).to receive(:grants_right?).with(@teacher, nil, :view_all_grades).and_return(true)
-        end
-
-        it "returns true" do
-          expect(@assessment.can_read_assessor_name?(@teacher, nil)).to be true
-        end
-      end
-
-      context "when user does not have view_all_grades permission" do
-        before do
-          allow(@assignment).to receive(:grants_right?).with(@student, nil, :view_all_grades).and_return(false)
-        end
-
-        it "returns false" do
-          expect(@assessment.can_read_assessor_name?(@student, nil)).to be false
-        end
-      end
-    end
-  end
-
-  describe "#update_assessment_requests" do
-    let_once(:course) { course_model }
-    let_once(:assessor) { user_model.tap { |u| course.enroll_student(u, enrollment_state: "active") } }
-    let_once(:reviewee) { user_model.tap { |u| course.enroll_student(u, enrollment_state: "active") } }
-
-    before :once do
-      peer_review_model(course:, peer_review_count: 1)
-      rubric_model(context: course)
-      @rubric_association = RubricAssociation.create!(
-        rubric: @rubric,
-        association_object: @parent_assignment,
-        context: course,
-        purpose: "grading"
-      )
-      @reviewee_submission = submission_model(assignment: @parent_assignment, user: reviewee)
-      @assessor_submission = submission_model(assignment: @parent_assignment, user: assessor)
-      @assessment_request = AssessmentRequest.create!(
-        user: reviewee,
-        asset: @reviewee_submission,
-        assessor_asset: @assessor_submission,
-        assessor:,
-        workflow_state: "assigned",
-        peer_review_sub_assignment: @peer_review_sub_assignment,
-        rubric_association: @rubric_association
-      )
-    end
-
-    it "calls SubmissionCreatorService when assessment_request has a peer_review_sub_assignment" do
-      service_double = instance_double(PeerReview::SubmissionCreatorService)
-      expect(PeerReview::SubmissionCreatorService).to receive(:new)
-        .with(parent_assignment: @parent_assignment, assessor:)
-        .and_return(service_double)
-      expect(service_double).to receive(:call)
-
-      @rubric_association.assess(
-        user: reviewee,
-        assessor:,
-        artifact: @reviewee_submission,
-        assessment: {
-          assessment_type: "peer_review",
-          criterion_crit1: { points: 5, comments: "Good work!" }
-        }
-      )
-    end
-
-    it "does not call SubmissionCreatorService when assessment_request has no peer_review_sub_assignment" do
-      @assessment_request.update!(peer_review_sub_assignment: nil)
-
-      expect(PeerReview::SubmissionCreatorService).not_to receive(:new)
-
-      @rubric_association.assess(
-        user: reviewee,
-        assessor:,
-        artifact: @reviewee_submission,
-        assessment: {
-          assessment_type: "peer_review",
-          criterion_crit1: { points: 5, comments: "Good work!" }
-        }
-      )
     end
   end
 

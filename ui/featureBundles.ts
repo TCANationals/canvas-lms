@@ -28,16 +28,12 @@ const featureBundles: {
   account_search: () => import('./features/account_search/index'),
   account_settings: () => import('./features/account_settings/index'),
   admin_split: () => import('./features/admin_split/index'),
-  assignment_grade_summary: () => import('./features/assignment_grade_summary/index'),
   assignment_index: () => import('./features/assignment_index/index'),
   assignment_show: () => import('./features/assignment_show/index'),
-  assignments_peer_reviews: () => import('./features/assignments_peer_reviews/index'),
   assignments_show_student: () => import('./features/assignments_show_student/index'),
   assignments_show_teacher_deprecated: () =>
     import('./features/assignments_show_teacher_deprecated/index'),
   assignments_show_teacher: () => import('./features/assignments_show_teacher/index'),
-  assignments_peer_reviews_student: () =>
-    import('./features/assignments_peer_reviews_student/index'),
   authentication_providers: () => import('./features/authentication_providers/index'),
   available_pronouns_list: () => import('./features/available_pronouns_list/index'),
   blueprint_course_child: () => import('./features/blueprint_course_child/index'),
@@ -106,8 +102,6 @@ const featureBundles: {
   moderate_quiz: () => import('./features/moderate_quiz/index'),
   module_dnd: () => import('./features/module_dnd/index'),
   module_sequence_footer: () => import('./features/module_sequence_footer/index'),
-  module_student_view_peer_reviews: () =>
-    import('./features/module_student_view_peer_reviews/index'),
   nav_tourpoints: () => import('./features/nav_tourpoints/index'),
   navigation_header: () => import('./features/navigation_header/index'),
   new_user_tutorial: () => import('./features/new_user_tutorial/index'),
@@ -144,7 +138,6 @@ const featureBundles: {
   settings_sidebar: () => import('./features/settings_sidebar/index'),
   slickgrid: () => import('./features/slickgrid/index'),
   speed_grader: () => import('./features/speed_grader/index'),
-  student_group_dialog: () => import('./features/student_group_dialog/index'),
   submission_download: () => import('./features/submission_download/index'),
   submissions_show_preview_media: () => import('./features/submissions_show_preview_media/index'),
   submissions_show_preview_text: () => import('./features/submissions_show_preview_text/index'),

@@ -62,9 +62,6 @@
             </div>
           {{/if}}
         {{/if}}
-        {{#if hasPeerReviewInfo}}
-          <div id="assignment_peer_review_info_{{id}}" class="peer-review-info-container"></div>
-        {{else}}
         {{#if showAvailability}}
         <div class="ig-details__item assignment-date-available" data-view="date-available">
         </div>
@@ -91,7 +88,6 @@
               {{#t}}No Points Possible{{/t}}
             </span>
           {{/if}}
-        {{/if}}
         {{/if}}
       </div>
     </div>
@@ -144,7 +140,7 @@
                       aria-label="{{#t}}Edit Assignment {{name}}{{/t}}"
                       aria-disabled="true"
                     >{{#t}}Edit{{/t}}</a>
-                    <span class="screenreader-only">{{#t}}You do not have permissions to edit this moderated assignment{{/t}}</span>
+                    <span class="screenreader-only">{{#t}}You do not have permissions to edit this assignment{{/t}}</span>
                   </li>
                 {{/if}}
                 {{#if showSpeedGraderLink}}
@@ -304,7 +300,7 @@
                       aria-label="{{#t}}Edit Assignment {{name}}{{/t}}"
                       aria-disabled="true"
                     >{{#t}}Edit{{/t}}</a>
-                    <span class="screenreader-only">{{#t}}You do not have permissions to edit this moderated assignment{{/t}}</span>
+                    <span class="screenreader-only">{{#t}}You do not have permissions to edit this assignment{{/t}}</span>
                   </li>
                 {{/if}}
                 {{#if canDuplicate}}
@@ -410,7 +406,5 @@
 
   {{/if}}{{/if}}{{/if}}{{/if}}
 </div>
-<div id="assignment_student_peer_review_{{id}}">
 <div id="assign-to-mount-point"></div>
 <div id="create-edit-mount-point"></div>
-</div>

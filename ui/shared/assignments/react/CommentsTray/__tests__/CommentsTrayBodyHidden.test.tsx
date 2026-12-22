@@ -33,7 +33,6 @@ async function mockSubmissionCommentQuery(overrides = {}, variableOverrides = {}
   const variables = {
     submissionAttempt: 0,
     submissionId: '1',
-    peerReview: false,
     ...variableOverrides,
   }
   const allOverrides = [

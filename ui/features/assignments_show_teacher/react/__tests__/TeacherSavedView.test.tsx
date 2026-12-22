@@ -57,9 +57,6 @@ const createMockAssignment = (
       id: 'course_1',
       name: 'Test Course',
     },
-    peerReviews: {
-      enabled: false,
-    },
     modules: [],
     ...overrides,
   }) as TeacherAssignmentType
@@ -101,90 +98,10 @@ describe('TeacherSavedView', () => {
     })
   })
 
-  describe('Peer Review Tabs', () => {
-    beforeEach(() => {
-      window.ENV.PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED = true
-      window.ENV.HAS_PEER_REVIEW_SUB_ASSIGNMENT = true
-    })
-
-    it('does not render AssignmentTabs when peer reviews are disabled', () => {
-      const assignment = createMockAssignment({
-        peerReviews: {
-          enabled: false,
-          count: 0,
-        },
-      })
-
-      renderWithQueryClient(<TeacherSavedView assignment={assignment} breakpoints={{}} />)
-      expect(screen.queryByTestId('assignment-tab')).not.toBeInTheDocument()
-      expect(screen.queryByTestId('peer-review-tab')).not.toBeInTheDocument()
-    })
-
-    it('does not render AssignmentTabs when PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED is false', () => {
-      window.ENV.PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED = false
-      const assignment = createMockAssignment({
-        peerReviews: {
-          enabled: true,
-          count: 2,
-        },
-      })
-
-      renderWithQueryClient(<TeacherSavedView assignment={assignment} breakpoints={{}} />)
-      expect(screen.queryByTestId('assignment-tab')).not.toBeInTheDocument()
-      expect(screen.queryByTestId('peer-review-tab')).not.toBeInTheDocument()
-    })
-
-    it('does not render AssignmentTabs when assignment has no peer review sub-assignment', () => {
-      window.ENV.HAS_PEER_REVIEW_SUB_ASSIGNMENT = false
-      const assignment = createMockAssignment({
-        peerReviews: {
-          enabled: true,
-          count: 2,
-        },
-      })
-
-      renderWithQueryClient(<TeacherSavedView assignment={assignment} breakpoints={{}} />)
-      expect(screen.queryByTestId('assignment-tab')).not.toBeInTheDocument()
-      expect(screen.queryByTestId('peer-review-tab')).not.toBeInTheDocument()
-    })
-
-    it('renders AssignmentTabs when peer reviews are enabled and PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED is true', () => {
-      const assignment = createMockAssignment({
-        peerReviews: {
-          enabled: true,
-          count: 2,
-        },
-      })
-
-      renderWithQueryClient(<TeacherSavedView assignment={assignment} breakpoints={{}} />)
-      expect(screen.getByTestId('assignment-tab')).toBeInTheDocument()
-      expect(screen.getByTestId('peer-review-tab')).toBeInTheDocument()
-    })
-
-    it('handles undefined peerReviews object gracefully', () => {
-      const assignment = createMockAssignment({
-        peerReviews: undefined,
-      })
-
-      renderWithQueryClient(<TeacherSavedView assignment={assignment} breakpoints={{}} />)
-      expect(screen.queryByTestId('assignment-tabs')).not.toBeInTheDocument()
-      expect(screen.getByTestId('assignment-header')).toBeInTheDocument()
-    })
-  })
-
   describe('Assignment Details View', () => {
-    beforeEach(() => {
-      window.ENV.PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED = true
-      window.ENV.HAS_PEER_REVIEW_SUB_ASSIGNMENT = true
-    })
-
-    it('renders AssignmentDetailsView when peer reviews are disabled', () => {
+    it('renders AssignmentDetailsView', () => {
       const assignment = createMockAssignment({
         description: 'This is the assignment description',
-        peerReviews: {
-          enabled: false,
-          count: 0,
-        },
       })
 
       renderWithQueryClient(<TeacherSavedView assignment={assignment} breakpoints={{}} />)
@@ -192,43 +109,9 @@ describe('TeacherSavedView', () => {
       expect(screen.getByText('This is the assignment description')).toBeInTheDocument()
     })
 
-    it('renders AssignmentDetailsView when PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED is false', () => {
-      window.ENV.PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED = false
-      const assignment = createMockAssignment({
-        description: 'Another description',
-        peerReviews: {
-          enabled: true,
-          count: 2,
-        },
-      })
-
-      renderWithQueryClient(<TeacherSavedView assignment={assignment} breakpoints={{}} />)
-      expect(screen.getByTestId('assignments-2-assignment-description')).toBeInTheDocument()
-      expect(screen.getByText('Another description')).toBeInTheDocument()
-    })
-
-    it('renders AssignmentDetailsView inside tabs when tabs are rendered', () => {
-      const assignment = createMockAssignment({
-        description: 'Description inside tabs',
-        peerReviews: {
-          enabled: true,
-          count: 2,
-        },
-      })
-
-      renderWithQueryClient(<TeacherSavedView assignment={assignment} breakpoints={{}} />)
-      expect(screen.getByTestId('assignment-tab')).toBeInTheDocument()
-      expect(screen.getByTestId('assignments-2-assignment-description')).toBeInTheDocument()
-      expect(screen.getByText('Description inside tabs')).toBeInTheDocument()
-    })
-
     it('renders AssignmentDetailsView with empty description message when description is missing', () => {
       const assignment = createMockAssignment({
         description: '',
-        peerReviews: {
-          enabled: false,
-          count: 0,
-        },
       })
 
       renderWithQueryClient(<TeacherSavedView assignment={assignment} breakpoints={{}} />)

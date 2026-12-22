@@ -477,7 +477,7 @@ describe ContextController do
 
     it "shows group_categories" do
       user_session(@teacher)
-      category = GroupCategory.student_organized_for(@course)
+      category = @course.group_categories.create!(name: "Teams")
       category.destroy
 
       get :undelete_index, params: { course_id: @course.id }
@@ -531,7 +531,7 @@ describe ContextController do
 
     it "shows groups" do
       user_session(@teacher)
-      category = GroupCategory.student_organized_for(@course)
+      category = @course.group_categories.create!(name: "Teams")
       g1 = category.groups.create!(context: @course, name: "group_a")
       g1.destroy
 
@@ -577,7 +577,7 @@ describe ContextController do
   describe "POST 'undelete_item'" do
     it "allows undeleting groups" do
       user_session(@teacher)
-      category = GroupCategory.student_organized_for(@course)
+      category = @course.group_categories.create!(name: "Teams")
       g1 = category.groups.create!(context: @course, name: "group_a")
       g1.destroy
 
@@ -588,7 +588,7 @@ describe ContextController do
 
     it "allows undeleting group_categories" do
       user_session(@teacher)
-      category = GroupCategory.student_organized_for(@course)
+      category = @course.group_categories.create!(name: "Teams")
       g1 = category.groups.create!(context: @course, name: "group_a")
       category.destroy
 

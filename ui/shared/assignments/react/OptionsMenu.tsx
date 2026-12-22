@@ -67,7 +67,6 @@ const OptionsMenu = ({
     setDownloadSubmissionsModalOpen,
     setDownloadSubmissionsModalClose,
   ] = useBoolean(false)
-  const peerReviewLink = `/courses/${assignment.course?.lid}/assignments/${assignment?.lid}/peer_reviews`
   const editLink = `/courses/${assignment.course?.lid}/assignments/${assignment?.lid}/edit`
   const speedgraderLink = `/courses/${assignment.course?.lid}/gradebook/speed_grader?assignment_id=${assignment?.lid}`
   const isSavedView = type === ASSIGNMENT_VIEW_TYPES.SAVED
@@ -177,12 +176,6 @@ const OptionsMenu = ({
           <Menu.Item value="Re-Upload Submissions" data-testid="reupload-submissions-option">
             <IconUploadLine size="x-small" />
             <View margin="0 0 0 x-small">{I18n.t('Re-Upload Submissions')}</View>
-          </Menu.Item>
-        )}
-        {isSavedView && assignment.peerReviews?.enabled && (
-          <Menu.Item value="Peer Review" href={peerReviewLink} data-testid="peer-review-option">
-            <IconUserLine size="x-small" />
-            <View margin="0 0 0 x-small">{I18n.t('Peer Review')}</View>
           </Menu.Item>
         )}
         {isSavedView && (

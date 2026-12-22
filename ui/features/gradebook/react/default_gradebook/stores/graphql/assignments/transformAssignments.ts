@@ -17,26 +17,19 @@
  */
 
 import {Assignment as ApiAssignment, WorkflowState} from 'api.d'
-import {Assignment, PeerReviewSubAssignmentData} from './getAssignments'
+import {Assignment} from './getAssignments'
 
-const transformAssignmentBase = (
-  it: PeerReviewSubAssignmentData,
-): Omit<ApiAssignment, 'peer_review_sub_assignment'> => {
+export const transformAssignment = (it: Assignment): ApiAssignment => {
   return {
     allowed_attempts: it.allowedAttempts ?? -1,
     allowed_extensions: it.allowedExtensions ?? [],
-    anonymize_students: it.anonymizeStudents ?? false,
-    anonymous_grading: it.anonymousGrading ?? false,
-    anonymous_peer_reviews: it.peerReviews?.anonymousReviews ?? false,
     assignment_group_id: it.assignmentGroupId ?? '',
     assignment_visibility: it.assignmentVisibility ?? [],
-    automatic_peer_reviews: it.peerReviews?.automaticReviews ?? false,
     course_id: it.courseId ?? '',
     created_at: it.createdAt ?? '',
     due_at: it.dueAt as any,
     grade_group_students_individually: it.gradeGroupStudentsIndividually ?? false,
     graded_submissions_exist: it.gradedSubmissionsExist ?? false,
-    grades_published: it.gradesPublished ?? false,
     grading_standard_id: it.gradingStandardId,
     grading_type: it.gradingType as ApiAssignment['grading_type'],
     group_category_id: it.groupCategoryId ? it.groupCategoryId.toString() : null,
@@ -45,16 +38,13 @@ const transformAssignmentBase = (
     html_url: it.htmlUrl ?? '',
     id: it._id,
     important_dates: it.importantDates ?? false,
-    intra_group_peer_reviews: it.peerReviews?.intraReviews ?? false,
     lock_at: it.lockAt,
-    moderated_grading: it.moderatedGradingEnabled ?? false,
     module_ids: (it.moduleItems ?? []).map(moduleItem => moduleItem.module._id),
     module_positions: (it.moduleItems ?? []).map(moduleItem => moduleItem.position),
     muted: it.muted ?? false,
     name: it.name ?? '',
     omit_from_final_grade: it.omitFromFinalGrade ?? false,
     only_visible_to_overrides: it.onlyVisibleToOverrides,
-    peer_reviews: it.peerReviews?.enabled ?? false,
     points_possible: it.pointsPossible,
     position: it.position ?? 0,
     post_manually: it.postManually ?? false,
@@ -68,11 +58,6 @@ const transformAssignmentBase = (
     // These attributes does not seem to be used by gradebook
     annotatable_attachment_id: undefined as any,
     can_duplicate: undefined as any,
-    final_grader_id: undefined as any,
-    grader_comments_visible_to_graders: undefined as any,
-    grader_count: undefined as any,
-    grader_names_visible_to_final_grader: undefined as any,
-    graders_anonymous_to_graders: undefined as any,
     // only used on assignment.overrides.length, not directly on assignments
     has_overrides: undefined as any,
     hide_in_gradebook: undefined as any,
@@ -89,17 +74,6 @@ const transformAssignmentBase = (
     unpublishable: undefined as any,
     // Using default false since this property is required by the API type
     suppress_assignment: false,
-  }
-}
-
-export const transformAssignment = (it: Assignment): ApiAssignment => {
-  return {
-    ...transformAssignmentBase(it),
-    peer_review_sub_assignment: it.peerReviewSubAssignment
-      ? (transformAssignmentBase(
-          it.peerReviewSubAssignment,
-        ) as ApiAssignment['peer_review_sub_assignment'])
-      : null,
   }
 }
 

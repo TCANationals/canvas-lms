@@ -70,8 +70,6 @@ export function getPlannableTypeLabel(type: PlannableType): string {
       return I18n.t('Page')
     case 'planner_note':
       return I18n.t('To Do')
-    case 'assessment_request':
-      return I18n.t('Peer Review')
     default:
       return I18n.t('Item')
   }

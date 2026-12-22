@@ -48,7 +48,6 @@ type ModernViewProps = {
   criteria: RubricCriterion[]
   hidePoints: boolean
   isPreviewMode: boolean
-  isPeerReview: boolean
   isSelfAssessment: boolean
   isFreeFormCriterionComments: boolean
   ratingOrder: string
@@ -65,7 +64,6 @@ export const ModernView = ({
   criteria,
   hidePoints,
   isPreviewMode,
-  isPeerReview,
   isSelfAssessment,
   isFreeFormCriterionComments,
   ratingOrder,
@@ -96,7 +94,6 @@ export const ModernView = ({
             hidePoints={hidePoints}
             isPreviewMode={isPreviewMode}
             isSelfAssessment={isSelfAssessment}
-            isPeerReview={isPeerReview}
             ratingOrder={ratingOrder}
             criterionUseRange={criterion.criterionUseRange}
             criterionAssessment={criterionAssessment}
@@ -120,7 +117,6 @@ type CriterionRowProps = {
   displayHr: boolean
   hidePoints: boolean
   isPreviewMode: boolean
-  isPeerReview: boolean
   isSelfAssessment: boolean
   isFreeFormCriterionComments: boolean
   ratingOrder: string
@@ -139,7 +135,6 @@ export const CriterionRow = ({
   displayHr,
   hidePoints,
   isPreviewMode,
-  isPeerReview,
   isSelfAssessment,
   isFreeFormCriterionComments,
   ratingOrder,
@@ -371,7 +366,7 @@ export const CriterionRow = ({
       <View as="div" margin="small 0 0 0" overflowX="hidden" overflowY="hidden">
         {isFreeFormCriterionComments ? (
           <Flex direction="column">
-            {!isPreviewMode && !isPeerReview && rubricSavedComments.length > 0 && (
+            {!isPreviewMode && rubricSavedComments.length > 0 && (
               <>
                 <Flex.Item>
                   <Text weight="bold">{I18n.t('Comment Library')}</Text>
@@ -427,7 +422,7 @@ export const CriterionRow = ({
                 />
               )}
             </Flex.Item>
-            {!isPeerReview && !isPreviewMode && (
+            {!isPreviewMode && (
               <Flex.Item margin="medium 0 x-small 0" shouldGrow={true}>
                 <Checkbox
                   checked={isSaveCommentChecked}

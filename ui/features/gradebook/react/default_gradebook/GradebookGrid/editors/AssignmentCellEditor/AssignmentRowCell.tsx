@@ -47,8 +47,6 @@ type Props = {
   editorOptions: {
     column: {
       assignmentId: string
-      isPeerReviewAssignment: boolean
-      peerReviewAssignment: CamelizedAssignment | null
     }
     grid: {}
     item: {
@@ -182,11 +180,7 @@ export default class AssignmentRowCell extends Component<Props> {
   handleToggleTrayButtonClick = () => {
     const options = this.props.editorOptions
 
-    const submissionTrayAssignmentId = options.column.isPeerReviewAssignment
-      ? (options.column.peerReviewAssignment as CamelizedAssignment).id
-      : options.column.assignmentId
-
-    this.props.onToggleSubmissionTrayOpen(options.item.id, submissionTrayAssignmentId)
+    this.props.onToggleSubmissionTrayOpen(options.item.id, options.column.assignmentId)
   }
 
   focus() {

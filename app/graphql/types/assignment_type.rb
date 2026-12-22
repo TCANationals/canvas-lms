@@ -19,10 +19,6 @@
 #
 
 module Types
-  # This type represents both Assignment and PeerReviewSubAssignment models
-  # (STI subclasses of AbstractAssignment). Use the `assignment_type` field
-  # to discriminate between them. By default you will only get Assignment
-  # objects unless you specifically query for PeerReviewSubAssignment objects.
   class AssignmentType < ApplicationObjectType
     graphql_name "Assignment"
 
@@ -45,123 +41,6 @@ module Types
     class AssignmentGradingType < Types::BaseEnum
       graphql_name "GradingType"
       Assignment::ALLOWED_GRADING_TYPES.each { |type| value(type) }
-    end
-
-    class GradingRole < Types::BaseEnum
-      description "The grading role of the current user for this assignment"
-      value "moderator", "User is a moderator for the assignment"
-      value "provisional_grader", "User is a provisional grader for the assignment"
-      value "grader", "User is a standard grader for the assignment"
-    end
-
-    class AssignmentPeerReviews < ApplicationObjectType
-      graphql_name "PeerReviews"
-      description "Settings for Peer Reviews on an Assignment"
-
-      field :anonymous_reviews,
-            Boolean,
-            "Boolean representing whether or not peer reviews are anonymous",
-            method: :anonymous_peer_reviews,
-            null: true
-      field :automatic_reviews,
-            Boolean,
-            "Boolean indicating peer reviews are assigned automatically. If false, the teacher is expected to manually assign peer reviews.",
-            method: :automatic_peer_reviews,
-            null: true
-      field :count,
-            Int,
-            "Integer representing the amount of reviews each user is assigned.",
-            method: :peer_review_count,
-            null: true
-      field :due_at,
-            DateTimeType,
-            "Date and Time representing when the peer reviews are due",
-            method: :peer_reviews_due_at,
-            null: true
-      field :enabled,
-            Boolean,
-            "Boolean indicating if peer reviews are required for this assignment",
-            method: :peer_reviews,
-            null: true
-      field :intra_reviews,
-            Boolean,
-            "Boolean representing whether or not members from within the same group on a group assignment can be assigned to peer review their own group's work",
-            method: :intra_group_peer_reviews,
-            null: true
-      field :submission_required,
-            Boolean,
-            "Boolean indicating if students must submit their assignment before they can do peer reviews",
-            null: true
-      def submission_required
-        return nil unless object.context.feature_enabled?(:peer_review_allocation_and_grading)
-
-        object.peer_review_submission_required
-      end
-      field :across_sections,
-            Boolean,
-            "Boolean indicating if peer reviews can be assigned across different sections",
-            null: true
-      def across_sections
-        return nil unless object.context.feature_enabled?(:peer_review_allocation_and_grading)
-
-        object.peer_review_across_sections
-      end
-      field :points_possible,
-            Float,
-            "Points possible for the peer review sub-assignment",
-            null: true
-      def points_possible
-        return nil unless object.context.feature_enabled?(:peer_review_allocation_and_grading)
-        return nil unless object.peer_reviews
-
-        load_association(:peer_review_sub_assignment).then do |sub_assignment|
-          sub_assignment&.points_possible
-        end
-      end
-    end
-
-    class AssignmentModeratedGrading < ApplicationObjectType
-      graphql_name "ModeratedGrading"
-      description "Settings for Moderated Grading on an Assignment"
-
-      field :enabled,
-            Boolean,
-            "Boolean indicating if the assignment is moderated.",
-            method: :moderated_grading,
-            null: true
-      field :grader_comments_visible_to_graders,
-            Boolean,
-            "Boolean indicating if provisional graders' comments are visible to other provisional graders.",
-            null: true
-      field :grader_count,
-            Int,
-            "The maximum number of provisional graders who may issue grades for this assignment.",
-            null: true
-      field :grader_names_visible_to_final_grader,
-            Boolean,
-            "Boolean indicating if provisional graders' identities are hidden from other provisional graders.",
-            null: true
-      field :graders_anonymous_to_graders,
-            Boolean,
-            "Boolean indicating if provisional grader identities are visible to the final grader.",
-            null: true
-
-      field :final_grader,
-            UserType,
-            "The user of the grader responsible for choosing final grades for this assignment.",
-            null: true
-      def final_grader
-        return unless object.user_can_read_grades?(current_user, session)
-
-        Loaders::IDLoader.for(User).load(object.final_grader_id)
-      end
-
-      field :final_grader_anonymous_id, String, "The anonymous ID of the final grader", null: true
-      def final_grader_anonymous_id
-        return unless object.user_can_read_grades?(current_user, session)
-
-        Loaders::AssignmentLoaders::FinalGraderAnonymousIdLoader.load(object.id)
-      end
     end
 
     class AssignmentRubricAssessmentType < ApplicationObjectType
@@ -236,93 +115,7 @@ module Types
       end
     end
 
-    class AllocationRulesFilterInputType < Types::BaseInputObject
-      argument :search_term,
-               String,
-               required: false,
-               prepare: :prepare_search_term
-
-      def prepare_search_term(term)
-        if term.presence && term.length < SearchTermHelper::MIN_SEARCH_TERM_LENGTH
-          raise GraphQL::ExecutionError, "search term must be at least #{SearchTermHelper::MIN_SEARCH_TERM_LENGTH} characters"
-        end
-
-        term
-      end
-    end
-
-    class AssignmentAllocationRules < ApplicationObjectType
-      description "Allocation rules for peer review assignments"
-
-      field :rules_connection, AllocationRuleType.connection_type, null: true do
-        description "Paginated list of allocation rules"
-        argument :filter, AllocationRulesFilterInputType, required: false
-      end
-      def rules_connection(filter: {})
-        apply_search_filter(filter).then { |scope| scope.order(:id) }
-      end
-
-      field :count, Int, null: true do
-        description "Total count of allocation rules (filtered if search is applied)"
-        argument :filter, AllocationRulesFilterInputType, required: false
-      end
-      def count(filter: {})
-        apply_search_filter(filter).then(&:count)
-      end
-
-      private
-
-      def apply_search_filter(filter)
-        load_association(:allocation_rules).then do |rules|
-          scope = rules.active
-
-          search_term = filter[:search_term].presence
-          if search_term
-            scope = scope.joins(
-              "JOIN #{User.quoted_table_name} AS assessor_users ON allocation_rules.assessor_id = assessor_users.id"
-            ).joins(
-              "JOIN #{User.quoted_table_name} AS assessee_users ON allocation_rules.assessee_id = assessee_users.id"
-            ).where(
-              "assessor_users.name ILIKE ? OR assessee_users.name ILIKE ?",
-              "%#{search_term}%",
-              "%#{search_term}%"
-            )
-          end
-
-          scope
-        end
-      end
-    end
-
     global_id_field :id
-
-    field :assignment_type,
-          AssignmentTypeEnum,
-          null: false,
-          description: "Discriminator indicating the actual type of this assignment"
-    def assignment_type
-      object.class.name
-    end
-
-    field :parent_assignment,
-          AssignmentType,
-          null: true,
-          description: "The parent assignment (only for PeerReviewSubAssignment)"
-    def parent_assignment
-      return nil unless object.is_a?(PeerReviewSubAssignment)
-
-      load_association(:parent_assignment)
-    end
-
-    field :parent_assignment_id,
-          ID,
-          null: true,
-          description: "The parent assignment ID (only for PeerReviewSubAssignment)"
-    def parent_assignment_id
-      return nil unless object.is_a?(PeerReviewSubAssignment)
-
-      object.parent_assignment_id
-    end
 
     field :name, String, null: true
 
@@ -340,27 +133,6 @@ module Types
     end
     def restrict_quantitative_data(check_extra_permissions: false)
       assignment.restrict_quantitative_data?(current_user, check_extra_permissions:)
-    end
-
-    field :provisional_grading_locked, Boolean, "Indicates if the user is locked out of provisional grading for this assignment.", null: false
-    def provisional_grading_locked
-      return false unless assignment.moderated_grader_limit_reached?
-      return false unless assignment.context.grants_any_right?(current_user, :manage_grades, :view_all_grades)
-      return false if assignment.grades_published?
-      return false if assignment.permits_moderation?(current_user)
-      return false if assignment.provisional_moderation_graders.where(user: current_user).exists?
-
-      true
-    end
-
-    field :grading_role, GradingRole, "The grading role of the current user for this assignment. Returns null if the user does not have sufficient grading permissions.", null: true
-    def grading_role
-      unless assignment.context.grants_any_right?(current_user, :manage_grades, :view_all_grades)
-        return nil
-      end
-
-      role = assignment.grading_role(current_user)
-      role&.to_s
     end
 
     def self.overridden_field(field_name, description)
@@ -396,58 +168,11 @@ module Types
           "internal use",
           null: false
 
-    field :peer_reviews, AssignmentPeerReviews, null: true
-    def peer_reviews
-      assignment
-    end
-
-    field :assessment_requests_for_current_user, [AssessmentRequestType], null: true
-    def assessment_requests_for_current_user
-      Loaders::AssessmentRequestLoader.for(current_user:, order_by_id: true).load(assignment)
-    end
-
-    # Use string reference instead of constant to avoid circular dependency
-    # PeerReviewSubAssignmentType inherits from AssignmentType, so referencing
-    # the constant directly would create a loading deadlock
-    field :peer_review_sub_assignment, "Types::PeerReviewSubAssignmentType", null: true
-    def peer_review_sub_assignment
-      return nil unless object.is_a?(Assignment)
-      return nil unless assignment.context.feature_enabled?(:peer_review_allocation_and_grading)
-      return nil unless assignment.peer_reviews
-
-      load_association(:peer_review_sub_assignment)
-    end
-
-    field :assessment_requests_for_user, [AssessmentRequestType], null: true do
-      description "Assessment requests for a specific user where they are the assessor (peer reviewer)"
-      argument :user_id,
-               ID,
-               required: true,
-               prepare: GraphQLHelpers.relay_or_legacy_id_prepare_func("User")
-    end
-    def assessment_requests_for_user(user_id:)
-      return nil unless assignment.grants_right?(current_user, session, :grade)
-
-      Loaders::IDLoader.for(User).load(user_id).then do |assessor|
-        next nil unless assessor
-
-        Loaders::AssessmentRequestLoader.for(current_user: assessor).load(assignment)
-      end
-    end
-
-    field :moderated_grading, AssignmentModeratedGrading, null: true
-    def moderated_grading
-      assignment
-    end
-
     field :rubric_assessment, AssignmentRubricAssessmentType, null: true
     def rubric_assessment
       assignment
     end
 
-    field :anonymous_grading,
-          Boolean,
-          null: true
     field :can_duplicate, Boolean, method: :can_duplicate?, null: true
     field :graded_submissions_exist,
           Boolean,
@@ -480,10 +205,8 @@ module Types
           null: true
     field :group_category_id, Int, null: true
 
-    field :anonymize_students, Boolean, method: :anonymize_students?, null: true
     field :expects_external_submission, Boolean, method: :expects_external_submission?, null: true
     field :expects_submission, Boolean, method: :expects_submission?, null: true
-    field :grades_published_at, String, null: true
     field :important_dates, Boolean, null: true
     field :in_closed_grading_period, Boolean, method: :in_closed_grading_period?, null: true
     field :non_digital_submission, Boolean, method: :non_digital_submission?, null: true
@@ -651,26 +374,6 @@ module Types
       assignment.context_id
     end
 
-    field :grades_published, Boolean, null: true
-    def grades_published
-      assignment.grades_published?
-    end
-
-    field :moderated_grading_enabled, Boolean, null: true
-    def moderated_grading_enabled
-      assignment.moderated_grading?
-    end
-
-    field :allow_provisional_grading, Types::AllowProvisionalGradingType, null: false, description: "Whether the current user can provide a provisional grade for this assignment"
-    def allow_provisional_grading
-      return "not_applicable" unless assignment.moderated_grading?
-      # Once grades are published, moderation is over - treat as normal assignment
-      return "not_applicable" if assignment.grades_published_at.present?
-
-      can_grade = assignment.can_be_moderated_grader?(current_user)
-      can_grade ? "allowed" : "not_allowed"
-    end
-
     field :post_manually, Boolean, null: true
     def post_manually
       Loaders::AssignmentLoaders::PostManuallyLoader.load(object.id)
@@ -775,8 +478,8 @@ module Types
 
       scope = submissions_connection(filter:, order_by:)
       Promise.all([
-                    Loaders::AssociationLoader.for(AbstractAssignment, :submissions).load(assignment),
-                    Loaders::AssociationLoader.for(AbstractAssignment, :context).load(assignment)
+                    Loaders::AssociationLoader.for(Assignment, :submissions).load(assignment),
+                    Loaders::AssociationLoader.for(Assignment, :context).load(assignment)
                   ]).then do
         students = assignment.representatives(user: current_user)
         scope.where(user_id: students)
@@ -903,39 +606,10 @@ module Types
       scope = assignment.students_with_visibility(scope)
 
       if (search_term = filter[:search_term].presence)
-        scope = scope.name_like(search_term, "peer_review")
+        scope = scope.name_like(search_term)
       end
 
-      context.scoped_set!(:assignment_id, assignment.id)
       scope
-    end
-
-    field :grader_identities_connection, GraderIdentityType.connection_type, null: true do
-      description "Grader identities if moderated assignment"
-    end
-    def grader_identities_connection
-      return nil unless object.moderated_grading? &&
-                        # The current user is an admin, moderator
-                        (object.permits_moderation?(current_user) ||
-                        # or provisional grader
-                        object.moderation_graders.where(user: current_user).exists?)
-
-      Loaders::AssignmentLoaders::OrderedModerationGradersWithSlotTakenLoader.load(object.id).then do |graders|
-        AbstractAssignment.build_grader_identities(graders, anonymize: !object.can_view_other_grader_identities?(current_user))
-      end
-    end
-
-    field :allocation_rules, AssignmentAllocationRules, null: true do
-      description "Allocation rules if peer review is enabled"
-    end
-    def allocation_rules
-      return nil unless object.is_a?(Assignment)
-      return nil unless assignment.grants_right?(current_user, :grade) &&
-                        assignment.context.feature_enabled?(:peer_review_allocation_and_grading) &&
-                        assignment.peer_reviews
-
-      context.scoped_set!(:assignment_id, assignment.id)
-      assignment
     end
   end
 end

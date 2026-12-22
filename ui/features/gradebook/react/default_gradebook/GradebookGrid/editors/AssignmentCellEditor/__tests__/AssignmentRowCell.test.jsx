@@ -43,8 +43,6 @@ describe('GradebookGrid AssignmentRowCell', () => {
       editorOptions: {
         column: {
           assignmentId: '2301',
-          isPeerReviewAssignment: false,
-          peerReviewAssignment: null,
           field: 'assignment_2301',
           object: {
             grading_type: 'points',
@@ -452,17 +450,6 @@ describe('GradebookGrid AssignmentRowCell', () => {
         expect(props.onToggleSubmissionTrayOpen).toHaveBeenCalledWith('1101', '2301')
       })
 
-      test('calls onToggleSubmissionTrayOpen with parent assignment ID for peer review sub assignments', () => {
-        props.editorOptions.column.isPeerReviewAssignment = true
-        props.editorOptions.column.peerReviewAssignment = {
-          id: '2301',
-          name: 'Parent Assignment',
-        }
-        props.onToggleSubmissionTrayOpen = vi.fn()
-        wrapper = render(<AssignmentRowCell {...props} />)
-        wrapper.container.querySelector(buttonSelector).click()
-        expect(props.onToggleSubmissionTrayOpen).toHaveBeenCalledWith('1101', '2301')
-      })
     })
   })
 })

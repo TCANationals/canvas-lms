@@ -40,7 +40,6 @@ export const updateSubmissionSecondsLate = ({
       user_id: userId,
     },
   }
-  // TODO: anonymous grading url here, see makeSubmissionUpdateRequest in SpeedGraderStatusMenuHelpers.js
   const url = `/api/v1/courses/${courseId}/assignments/${assignmentId}/submissions/${userId}`
   const method = 'PUT'
   return doFetchApi({

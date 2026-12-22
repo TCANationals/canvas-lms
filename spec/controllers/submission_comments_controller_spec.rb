@@ -78,17 +78,6 @@ RSpec.describe SubmissionCommentsController do
         specify { expect(response).to render_template(:index) }
         specify { expect(response.headers.fetch("Content-Type")).to match(%r{\Aapplication/pdf}) }
       end
-
-      context "given an anonymized assignment" do
-        before do
-          @assignment.update!(anonymous_grading: true)
-          get :index, params: { submission_id: @submission.id }, format: :pdf
-        end
-
-        specify { expect(response).to have_http_status :unauthorized }
-        specify { expect(response).to render_template("shared/unauthorized") }
-        specify { expect(response.headers.fetch("Content-Type")).to match(%r{\Atext/html}) }
-      end
     end
 
     context "given a student session" do
@@ -110,75 +99,6 @@ RSpec.describe SubmissionCommentsController do
       user_session(@teacher)
       delete "destroy", params: { id: @submission_comment.id }, format: "json"
       expect(response).to be_successful
-    end
-
-    describe "audit event logging" do
-      let(:course) { Course.create! }
-      let(:student) { course.enroll_student(User.create!, enrollment_state: "active").user }
-      let(:teacher) { course.enroll_teacher(User.create!, enrollment_state: "active").user }
-      let(:assignment) { course.assignments.create!(title: "hi", anonymous_grading: true) }
-      let(:submission) { assignment.submission_for_student(student) }
-
-      let!(:comment) do
-        submission.submission_comments.create!(
-          author: student,
-          comment: "initial comment"
-        )
-      end
-
-      let!(:draft_comment) do
-        submission.submission_comments.create!(
-          author: student,
-          draft: true,
-          comment: "this is a draft"
-        )
-      end
-
-      let(:audit_events) do
-        AnonymousOrModerationEvent.where(
-          assignment:,
-          submission:
-        ).order(:id)
-      end
-      let(:last_event) { audit_events.last }
-
-      context "when an assignment is auditable" do
-        before do
-          user_session(teacher)
-        end
-
-        it "creates an event when a published comment is destroyed" do
-          expect { delete(:destroy, params: { id: comment.id }) }
-            .to change(audit_events, :count).by(1)
-        end
-
-        it "records the user_id of the destroyer" do
-          delete(:destroy, params: { id: comment.id, format: :json })
-          expect(last_event.user_id).to eq teacher.id
-        end
-
-        it 'sets the event_type of the event to "submission_comment_deleted"' do
-          delete(:destroy, params: { id: comment.id, format: :json })
-          expect(last_event.event_type).to eq "submission_comment_deleted"
-        end
-
-        it "includes the ID of the destroyed comment in the payload" do
-          delete(:destroy, params: { id: comment.id })
-          expect(last_event.payload["id"]).to eq comment.id
-        end
-      end
-
-      it "does not create an event if the assignment is not auditable" do
-        assignment.update!(anonymous_grading: false)
-
-        expect { delete(:destroy, params: { id: comment.id }) }
-          .not_to change(audit_events, :count)
-      end
-
-      it "does not create an event if the comment is a draft" do
-        expect { delete(:destroy, params: { id: draft_comment.id }) }
-          .not_to change(audit_events, :count)
-      end
     end
   end
 
@@ -236,62 +156,6 @@ RSpec.describe SubmissionCommentsController do
 
     it "allows updating the status field" do
       expect { patch "update", params: @test_params }.to change { SubmissionComment.draft.count }.by(-1)
-    end
-
-    describe "audit event logging" do
-      let(:course) { Course.create! }
-      let(:student) { course.enroll_student(User.create!, enrollment_state: "active").user }
-      let(:assignment) { course.assignments.create!(title: "hi", anonymous_grading: true) }
-      let(:submission) { assignment.submission_for_student(student) }
-
-      let!(:comment) do
-        submission.submission_comments.create!(
-          author: student,
-          comment: "initial comment"
-        )
-      end
-
-      let!(:draft_comment) do
-        submission.submission_comments.create!(
-          author: student,
-          draft: true,
-          comment: "this is a draft"
-        )
-      end
-
-      let(:audit_events) do
-        AnonymousOrModerationEvent.where(
-          assignment:,
-          submission:
-        ).order(:id)
-      end
-      let(:last_event) { audit_events.last }
-
-      before do
-        user_session(student)
-      end
-
-      context "when an assignment is auditable" do
-        it "does not create an event when a comment is saved as a draft" do
-          expect do
-            patch(:update, params: { id: draft_comment.id, submission_comment: { comment: "update!!!!!" } })
-          end.not_to change(audit_events, :count)
-        end
-
-        context "when publishing an existing draft" do
-          it 'sets the event_type to "submission_comment_created"' do
-            patch(:update, params: { id: draft_comment.id, submission_comment: { draft: false } })
-            expect(last_event.event_type).to eq "submission_comment_created"
-          end
-
-          it "records changed values as if saving a new comment" do
-            comment_params = { draft: false, comment: "this is NO LONGER a draft" }
-            patch(:update, params: { id: draft_comment.id, submission_comment: comment_params, format: :json })
-
-            expect(last_event.payload["comment"]).to eq "this is NO LONGER a draft"
-          end
-        end
-      end
     end
   end
 end

@@ -61,9 +61,7 @@ class CanvasSchema < GraphQL::Schema
     case obj
     when Account then Types::AccountType
     when Course then Types::CourseType
-    when AllocationRule then Types::AllocationRuleType
     when Assignment then Types::AssignmentType
-    when PeerReviewSubAssignment then Types::PeerReviewSubAssignmentType
     when AssignmentGroup then Types::AssignmentGroupType
     when CommentBankItem then Types::CommentBankItemType
     when CustomGradeStatus then Types::CustomGradeStatusType
@@ -100,7 +98,6 @@ class CanvasSchema < GraphQL::Schema
         Types::ModuleItemType
       end
     when Setting then Types::InternalSettingType
-    when AssessmentRequest then Types::AssessmentRequestType
     when UsageRights then Types::UsageRightsType
     when ScheduledPost then Types::ScheduledPostType
     end

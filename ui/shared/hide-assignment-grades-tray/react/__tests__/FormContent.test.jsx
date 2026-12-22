@@ -23,12 +23,6 @@ import FormContent from '../FormContent'
 
 describe('FormContent', () => {
   const defaultProps = {
-    assignment: {
-      anonymousGrading: false,
-      gradesPublished: true,
-      id: '2001',
-      name: 'Math 1.1',
-    },
     dismiss: vi.fn(),
     hideBySections: true,
     hideBySectionsChanged: vi.fn(),
@@ -112,37 +106,6 @@ describe('FormContent', () => {
     })
   })
 
-  describe('when grades are not published', () => {
-    beforeEach(() => {
-      renderComponent({
-        assignment: {
-          ...defaultProps.assignment,
-          gradesPublished: false,
-        },
-      })
-    })
-
-    it('disables the Specific Sections toggle', () => {
-      expect(screen.getByRole('checkbox', {name: 'Specific Sections'})).toBeDisabled()
-    })
-
-    it('disables the Close button', () => {
-      expect(screen.getByRole('button', {name: 'Close'})).toBeDisabled()
-    })
-
-    it('disables the Hide button', () => {
-      expect(screen.getByRole('button', {name: 'Hide'})).toBeDisabled()
-    })
-
-    it('shows the description', () => {
-      expect(
-        screen.getByText(
-          'While grades for an assignment are hidden, students cannot see any grades or comments that were entered',
-        ),
-      ).toBeInTheDocument()
-    })
-  })
-
   describe('when sections are absent', () => {
     it('does not show the section toggle when no sections exist', () => {
       renderComponent({sections: []})
@@ -152,21 +115,6 @@ describe('FormContent', () => {
     it('does not show sections when hideBySections is false', () => {
       renderComponent({hideBySections: false})
       expect(screen.queryByText('Sophomores')).not.toBeInTheDocument()
-    })
-  })
-
-  describe('with anonymous assignments', () => {
-    beforeEach(() => {
-      renderComponent({
-        assignment: {
-          ...defaultProps.assignment,
-          anonymousGrading: true,
-        },
-      })
-    })
-
-    it('disables the Specific Sections toggle', () => {
-      expect(screen.getByRole('checkbox', {name: 'Specific Sections'})).toBeDisabled()
     })
   })
 

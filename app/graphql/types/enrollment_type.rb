@@ -59,8 +59,6 @@ module Types
   class EnrollmentType < ApplicationObjectType
     graphql_name "Enrollment"
 
-    include GraphQLHelpers::AnonymousGrading
-
     implements GraphQL::Types::Relay::Node
     implements Interfaces::TimestampInterface
     implements Interfaces::AssetStringInterface
@@ -72,18 +70,12 @@ module Types
     global_id_field :id
 
     field :_id, ID, "legacy canvas id", method: :id, null: true
-    def _id
-      unless_hiding_user_for_anonymous_grading { enrollment.id }
-    end
 
     field :user_id, ID, null: true
-    def user_id
-      unless_hiding_user_for_anonymous_grading { object.user_id }
-    end
 
     field :user, UserType, null: true
     def user
-      unless_hiding_user_for_anonymous_grading { load_association(:user) }
+      load_association(:user)
     end
 
     field :course, CourseType, null: true
@@ -95,7 +87,7 @@ module Types
 
     field :section, SectionType, null: true
     def section
-      unless_hiding_user_for_anonymous_grading { load_association(:course_section) }
+      load_association(:course_section)
     end
 
     field :state, EnrollmentWorkflowState, method: :workflow_state, null: false
@@ -151,19 +143,17 @@ module Types
     end
     DEFAULT_GRADING_PERIOD = "default_grading_period"
     def grades(grading_period_id: DEFAULT_GRADING_PERIOD)
-      unless_hiding_user_for_anonymous_grading do
-        Promise.all([
-                      load_association(:scores),
-                      load_association(:user),
-                      load_association(:course)
-                    ]).then do
-          if grading_period_id == DEFAULT_GRADING_PERIOD
-            Loaders::CurrentGradingPeriodLoader.load(enrollment.course).then do |gp, _|
-              load_grades(gp&.id)
-            end
-          else
-            load_grades(grading_period_id)
+      Promise.all([
+                    load_association(:scores),
+                    load_association(:user),
+                    load_association(:course)
+                  ]).then do
+        if grading_period_id == DEFAULT_GRADING_PERIOD
+          Loaders::CurrentGradingPeriodLoader.load(enrollment.course).then do |gp, _|
+            load_grades(gp&.id)
           end
+        else
+          load_grades(grading_period_id)
         end
       end
     end

@@ -23,20 +23,6 @@ module GradebooksHelper
     !!assignment.quiz&.anonymous_survey?
   end
 
-  def force_anonymous_grading?(assignment)
-    anonymous_survey?(assignment) || assignment.anonymize_students?
-  end
-
-  def force_anonymous_grading_reason(assignment)
-    if anonymous_survey?(assignment)
-      I18n.t("Student names must be hidden because this is an anonymous survey.")
-    elsif assignment.anonymize_students?
-      I18n.t("Student names must be hidden because anonymous grading is required.")
-    else
-      ""
-    end
-  end
-
   def ungraded_submission_icon_attributes_for(submission_type)
     case submission_type
     when "online_url"

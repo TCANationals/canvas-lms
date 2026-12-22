@@ -70,7 +70,6 @@ class Enrollment < ApplicationRecord
   after_save :reset_notifications_cache
   after_save :dispatch_invitations_later
   after_save :add_to_favorites_later
-  after_save :delete_student_allocation_rules_if_needed
   after_commit :update_cached_due_dates
   after_save :update_assignment_overrides_if_needed
   after_create :needs_grading_count_updated, if: :active_student?
@@ -184,14 +183,6 @@ class Enrollment < ApplicationRecord
   def needs_grading_count_updated
     self.class.connection.after_transaction_commit do
       clear_needs_grading_count_cache
-    end
-  end
-
-  def delete_student_allocation_rules_if_needed
-    # Delete allocation rules for this user in the course if the enrollment was concluded, deactivated, or deleted
-    if saved_change_to_workflow_state? && %w[completed inactive deleted].include?(workflow_state)
-      user_course_rules = AllocationRule.for_user_in_course(user_id, course_id)
-      user_course_rules.update_all(workflow_state: "deleted")
     end
   end
 
@@ -415,59 +406,17 @@ class Enrollment < ApplicationRecord
   end
 
   def audit_groups_for_deleted_enrollments
-    # did the student cease to be enrolled in a non-deleted state in a section?
-    had_section = course_section_id_was.present?
-    deleted_states = ["deleted", "rejected"]
-    was_active = !deleted_states.include?(workflow_state_was)
-    is_deleted = deleted_states.include?(workflow_state)
-    return unless had_section && was_active &&
-                  (course_section_id_changed? || is_deleted)
+    return unless course_section_id_was.present? && workflow_state_changed?
+    return unless %w[deleted rejected].include?(workflow_state) && !%w[deleted rejected].include?(workflow_state_was)
+    return if other_section_enrollment_exists?
 
-    # what section the user is abandoning, and the section they're moving to
-    # (if it's in the same course and the enrollment's not deleted)
-    section = CourseSection.find(course_section_id_was)
-
-    # ok, consider groups the user is in from the abandoned section's course
-    user.groups.preload(:group_category).where(
-      context_type: "Course", context_id: section.course_id
-    ).each do |group|
-      # check group deletion criteria if either enrollment is not a deletion
-      # or it may be a deletion/unenrollment from a section but not from the course as a whole (still enrolled in another section)
-      if !is_deleted || other_section_enrollment_exists?
-        # don't bother unless the group's category has section restrictions
-        next unless group.group_category&.restricted_self_signup?
-
-        # skip if the user is the only user in the group. there's no one to have
-        # a conflicting section.
-        next unless group.users.where.not(id: user_id).exists?
-
-        # check if the group has the section the user is abandoning as a common
-        # section (from CourseSection#common_to_users? view, the enrollment is
-        # still there since it queries the db directly and we haven't saved yet);
-        # if not, dropping the section is not necessary
-        next unless section.common_to_users?(group.users)
+    # A section transfer does not end course team or differentiation tag membership.
+    [user.groups, user.differentiation_tags].each do |groups|
+      groups.where(context_type: "Course", context_id: course_id).find_each do |group|
+        group.group_memberships.find_by(user_id:)&.destroy
       end
-
-      # at this point, the group is restricted, there's more than one user and
-      # it appears that the group is common to the section being left by the user so
-      # remove the user from the group. Or the student was only enrolled in one section and
-      # by leaving the section he/she is completely leaving the course so remove the
-      # user from any group related to the course.
-      membership = group.group_memberships.where(user_id:).first
-      membership&.destroy
     end
 
-    user.differentiation_tags.preload(:group_category).where(
-      context_type: "Course", context_id: section.course_id
-    ).find_each do |tag|
-      # Only remove differentiation tag memberships if the enrollment is being deleted/rejected
-      next unless is_deleted
-
-      next if other_section_enrollment_exists?
-
-      membership = tag.group_memberships.where(user_id:).first
-      membership&.destroy
-    end
   end
   protected :audit_groups_for_deleted_enrollments
 
@@ -827,7 +776,6 @@ class Enrollment < ApplicationRecord
         course.id
       )
 
-      Assignment.remove_user_as_final_grader(user_id, course_id) if remove_user_as_final_grader?
     end
     result
   end
@@ -1527,11 +1475,6 @@ class Enrollment < ApplicationRecord
       (ta? && context.grants_right?(user, session, :remove_ta_from_course)) ||
       (designer? && context.grants_right?(user, session, :remove_designer_from_course)) ||
       (student? && context.grants_right?(user, session, :remove_student_from_course))
-  end
-
-  def remove_user_as_final_grader?
-    instructor? &&
-      !other_enrollments_of_type(["TaEnrollment", "TeacherEnrollment"]).exists?
   end
 
   def being_accepted?

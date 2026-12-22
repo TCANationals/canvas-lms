@@ -997,45 +997,6 @@ describe CoursesController do
         end
       end
     end
-
-    describe "per-assignment permissions" do
-      let(:assignment_permissions) { assigns[:js_env][:PERMISSIONS][:by_assignment_id] }
-
-      before do
-        @course = Course.create!(default_view: "assignments")
-        @teacher = course_with_user("TeacherEnrollment", course: @course, active_all: true).user
-        @ta = course_with_user("TaEnrollment", course: @course, active_all: true).user
-        @course.enable_feature!(:moderated_grading)
-
-        @assignment = @course.assignments.create!(
-          moderated_grading: true,
-          grader_count: 2,
-          final_grader: @teacher
-        )
-
-        ta_in_course(active_all: true)
-      end
-
-      it "sets the 'update' attribute to true when user is the final grader" do
-        user_session(@teacher)
-        get "show", params: { id: @course.id }
-        expect(assignment_permissions[@assignment.id][:update]).to be(true)
-      end
-
-      it "sets the 'update' attribute to true when user has the Select Final Grade permission" do
-        user_session(@ta)
-        get "show", params: { id: @course.id }
-        expect(assignment_permissions[@assignment.id][:update]).to be(true)
-      end
-
-      it "sets the 'update' attribute to false when user does not have the Select Final Grade permission" do
-        @course.account.role_overrides.create!(permission: :select_final_grade, enabled: false, role: ta_role)
-        user_session(@ta)
-        get "show", params: { id: @course.id }
-        expect(assignment_permissions[@assignment.id][:update]).to be(false)
-      end
-    end
-
   end
 
   describe "GET 'statistics'" do
@@ -3911,21 +3872,6 @@ describe CoursesController do
       expect(test_student.submissions.size).to be_zero
       expect { context.reload }.to raise_error(ActiveRecord::RecordNotFound)
       expect(Auditors::ActiveRecord::GradeChangeRecord.where(id: auditor_rec.id).count).to be_zero
-    end
-    it "removes provisional grades for the test student" do
-      user_session(@teacher)
-      post "student_view", params: { course_id: @course.id }
-      test_student = @course.student_view_student
-      assignment = @course.assignments.create!(workflow_state: "published", moderated_grading: true, grader_count: 2)
-      assignment.grade_student test_student, { grade: 1, grader: @teacher, provisional: true }
-      file = assignment.attachments.create! uploaded_data: default_uploaded_data
-      assignment.submissions.first.add_comment(commenter: @teacher, message: "blah", provisional: true, attachments: [file])
-      assignment.moderated_grading_selections.where(student: test_student).first.update_attribute(:provisional_grade, ModeratedGrading::ProvisionalGrade.last)
-
-      expect(test_student.submissions.size).not_to be_zero
-      delete "reset_test_student", params: { course_id: @course.id }
-      test_student.reload
-      expect(test_student.submissions.size).to be_zero
     end
 
     it "decrements needs grading counts" do

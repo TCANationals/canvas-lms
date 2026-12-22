@@ -36,7 +36,6 @@ const ZSubmission = z
   .object({
     _id: z.string(),
     attachments: z.array(z.object({_id: z.string()}).strict()),
-    anonymousId: z.string().nullable(),
     assignment: z
       .object({
         _id: z.string(),
@@ -85,7 +84,6 @@ export type GetSubmissionsResult = z.infer<typeof ZGetSubmissionsResult>
 
 const nodeFields = [
   '_id',
-  'anonymousId',
   'attempt',
   'cachedDueDate',
   'customGradeStatusId',

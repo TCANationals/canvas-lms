@@ -18,7 +18,6 @@
 
 import * as canvasReact from '@canvas/react'
 import PostPolicies from '../index'
-import SpeedGraderHelpers from '../../../jquery/speed_grader_helpers'
 
 const ok = x => expect(x).toBeTruthy()
 const strictEqual = (x, y) => expect(x).toEqual(y)
@@ -33,8 +32,6 @@ describe('SpeedGrader PostPolicies', () => {
 
   function expectedAssignment() {
     return {
-      anonymousGrading: false,
-      gradesPublished: true,
       id: '2301',
       name: 'Math 1.1',
     }
@@ -140,7 +137,7 @@ describe('SpeedGrader PostPolicies', () => {
       expect(afterUpdateSubmission).toHaveBeenCalledTimes(1)
     })
 
-    test('onHidden updates posted_at when assignment anonymousGrading is false', () => {
+    test('onHidden updates posted_at', () => {
       const submissionsMap = {
         1: {posted_at: new Date().toISOString()},
       }
@@ -148,31 +145,6 @@ describe('SpeedGrader PostPolicies', () => {
       const {onHidden} = hideGradesShowArgs()
       onHidden({postedAt: null, userIds: ['1']})
       strictEqual(submissionsMap['1'].posted_at, null)
-    })
-
-    test('onHidden does not reload the page when assignment anonymousGrading is false', () => {
-      const reloadStub = vi.spyOn(SpeedGraderHelpers, 'reloadPage').mockImplementation(() => {})
-      const submissionsMap = {
-        1: {posted_at: new Date().toISOString()},
-      }
-      postPolicies.showHideAssignmentGradesTray({submissionsMap})
-      const {onHidden} = hideGradesShowArgs()
-      onHidden({postedAt: null, userIds: ['1']})
-      expect(reloadStub).not.toHaveBeenCalled()
-      reloadStub.mockRestore()
-    })
-
-    test('onHidden reloads the page when assignment anonymousGrading is true', () => {
-      const reloadStub = vi.spyOn(SpeedGraderHelpers, 'reloadPage').mockImplementation(() => {})
-      const submissionsMap = {
-        1: {posted_at: new Date().toISOString()},
-      }
-      postPolicies._assignment.anonymousGrading = true
-      postPolicies.showHideAssignmentGradesTray({submissionsMap})
-      const {onHidden} = hideGradesShowArgs()
-      onHidden()
-      expect(reloadStub).toHaveBeenCalledTimes(1)
-      reloadStub.mockRestore()
     })
 
     test('onHidden ignores user IDs that do not match known students', () => {
@@ -251,7 +223,7 @@ describe('SpeedGrader PostPolicies', () => {
       expect(afterUpdateSubmission).toHaveBeenCalledTimes(1)
     })
 
-    test('onPosted updates posted_at when assignment anonymousGrading is false', () => {
+    test('onPosted updates posted_at', () => {
       const submissionsMap = {
         1: {posted_at: null},
       }
@@ -260,32 +232,6 @@ describe('SpeedGrader PostPolicies', () => {
       const {onPosted} = postGradesShowArgs()
       onPosted({postedAt, userIds: ['1']})
       strictEqual(submissionsMap['1'].posted_at, postedAt)
-    })
-
-    test('onPosted does not reload the page when assignment anonymousGrading is false', () => {
-      const reloadStub = vi.spyOn(SpeedGraderHelpers, 'reloadPage').mockImplementation(() => {})
-      const submissionsMap = {
-        1: {posted_at: null},
-      }
-      postPolicies.showPostAssignmentGradesTray({submissionsMap})
-      const postedAt = new Date().toISOString()
-      const {onPosted} = postGradesShowArgs()
-      onPosted({postedAt, userIds: ['1']})
-      expect(reloadStub).not.toHaveBeenCalled()
-      reloadStub.mockRestore()
-    })
-
-    test('onPosted reloads the page when assignment anonymousGrading is true', () => {
-      const reloadStub = vi.spyOn(SpeedGraderHelpers, 'reloadPage').mockImplementation(() => {})
-      const submissionsMap = {
-        1: {posted_at: null},
-      }
-      postPolicies._assignment.anonymousGrading = true
-      postPolicies.showPostAssignmentGradesTray({submissionsMap})
-      const {onPosted} = postGradesShowArgs()
-      onPosted()
-      expect(reloadStub).toHaveBeenCalledTimes(1)
-      reloadStub.mockRestore()
     })
 
     test('onPosted ignores user IDs that do not match known students', () => {

@@ -187,29 +187,6 @@ describe Quizzes::Quiz do
     end
   end
 
-  describe "#anonymize_students?" do
-    before(:once) do
-      @quiz = @course.quizzes.build
-      @assignment = @course.assignments.build
-    end
-
-    it "returns false if there is no assignment" do
-      expect(@quiz).not_to be_anonymize_students
-    end
-
-    it "returns true if the assignment anonymizes students" do
-      @quiz.assignment = @assignment
-      allow(@assignment).to receive(:anonymize_students?).and_return(true)
-      expect(@quiz).to be_anonymize_students
-    end
-
-    it "returns false if the assignment does not anonymize students" do
-      @quiz.assignment = @assignment
-      allow(@assignment).to receive(:anonymize_students?).and_return(false)
-      expect(@quiz).not_to be_anonymize_students
-    end
-  end
-
   describe "#unpublish!" do
     it "sets the workflow state to unpublished and save!s the quiz" do
       quiz = @course.quizzes.build title: "hello"
@@ -2503,13 +2480,6 @@ describe Quizzes::Quiz do
 
     it "respects limit" do
       expect(@course.quizzes.need_submitting_info(@student, 1).length).to be 1
-    end
-  end
-
-  describe "#anonymous_grading?" do
-    it "returns the value of anonymous_submissions" do
-      quiz = @course.quizzes.create!(title: "hello", anonymous_submissions: true)
-      expect(quiz.anonymous_grading?).to be true
     end
   end
 

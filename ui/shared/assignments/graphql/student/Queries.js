@@ -78,30 +78,6 @@ export const STUDENT_VIEW_QUERY = gql`
   ${Submission.fragment}
 `
 
-export const STUDENT_VIEW_QUERY_WITH_REVIEWER_SUBMISSION = gql`
-  query GetStudentAssignmentWithReviewerSubmission($assignmentLid: ID!, $submissionID: ID!, $reviewerSubmissionID: ID!) {
-    assignment(id: $assignmentLid) {
-      ...StudentAssignment
-      rubric {
-        ...Rubric
-      }
-      rubricAssociation {
-        _id
-        hidePoints
-      }
-    }
-    submission(id: $submissionID) {
-      ...StudentAssignmentSubmission
-    }
-    reviewerSubmission: submission(id: $reviewerSubmissionID) {
-      ...StudentAssignmentSubmission
-    }
-  }
-  ${Assignment.fragment}
-  ${Rubric.fragment}
-  ${Submission.fragment}
-`
-
 export const LOGGED_OUT_STUDENT_VIEW_QUERY = gql`
   query GetStudentAssignmentLoggedOut($assignmentLid: ID!) {
     assignment(id: $assignmentLid) {
@@ -120,14 +96,13 @@ export const SUBMISSION_COMMENT_QUERY = gql`
     $submissionId: ID!
     $submissionAttempt: Int!
     $cursor: String
-    $peerReview: Boolean = false
   ) {
     submissionComments: node(id: $submissionId) {
       ... on Submission {
         commentsConnection(
           last: 20
           before: $cursor
-          filter: {forAttempt: $submissionAttempt, peerReview: $peerReview}
+          filter: {forAttempt: $submissionAttempt}
         ) {
           pageInfo {
             startCursor

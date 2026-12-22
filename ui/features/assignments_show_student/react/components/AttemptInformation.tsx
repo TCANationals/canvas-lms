@@ -39,49 +39,34 @@ const I18n = createI18nScope('assignments_2_student_content')
 export type AttemptInformationProps = {
   assignment: Assignment
   submission: Submission
-  reviewerSubmission: Submission
   onChangeSubmission: (attempt: number) => void
   allSubmissions: Submission[]
   openCommentTray: () => void
   closeCommentTray: () => void
   commentTrayStatus: boolean
-  onSuccessfulPeerReview: (reviewerSubmission: Submission) => void
 }
 
 export default ({
   assignment,
   submission,
-  reviewerSubmission,
   onChangeSubmission,
   allSubmissions,
   openCommentTray,
   closeCommentTray,
   commentTrayStatus,
-  onSuccessfulPeerReview,
 }: AttemptInformationProps) => {
   const lockAssignment = assignment.env.modulePrereq || assignment.env.unlockDate
-  const {peerReviewModeEnabled, peerReviewAvailable} = assignment.env
-  const shouldDisplayPeerReviewEmptyState = peerReviewModeEnabled && !peerReviewAvailable
 
-  const addCommentsDisabled =
-    shouldDisplayPeerReviewEmptyState ||
-    Boolean(
-      submission &&
-        !peerReviewModeEnabled &&
-        submission.attempt != null &&
-        submission.attempt > 1 &&
-        submission.state === 'unsubmitted',
-    )
+  const addCommentsDisabled = Boolean(
+    submission &&
+      submission.attempt != null &&
+      submission.attempt > 1 &&
+      submission.state === 'unsubmitted',
+  )
 
-  const unsubmittedDraftMessage = I18n.t(
+  const popoverMessage = I18n.t(
     'After the first attempt, you cannot leave comments until you submit the assignment.',
   )
-  const unavailablePeerReviewMessage = I18n.t(
-    'You cannot leave comments until reviewer and reviewee submits the assignment.',
-  )
-  const popoverMessage = shouldDisplayPeerReviewEmptyState
-    ? unavailablePeerReviewMessage
-    : unsubmittedDraftMessage
 
   function selectedSubmissionGrade() {
     if (
@@ -154,7 +139,7 @@ export default ({
               )
 
               const unreadCount = showFeedback ? submission?.unreadCommentCount : 0
-              if (assignment.env.peerReviewModeEnabled || !unreadCount) return button
+              if (!unreadCount) return button
 
               return (
                 <div data-testid="unread_comments_badge">
@@ -188,19 +173,16 @@ export default ({
       {submission && (
         <CommentsTray
           submission={submission}
-          reviewerSubmission={reviewerSubmission}
           assignment={assignment}
           open={commentTrayStatus}
           closeTray={closeCommentTray}
-          isPeerReviewEnabled={peerReviewModeEnabled}
-          onSuccessfulPeerReview={onSuccessfulPeerReview}
         />
       )}
       <Flex alignItems="center" wrap="wrap">
         <Flex.Item shouldGrow={true}>
           {submission && !assignment.nonDigitalSubmission && (
             <Flex wrap="wrap">
-              {allSubmissions && !peerReviewModeEnabled && (
+              {allSubmissions && (
                 <Flex.Item>
                   <AttemptSelect
                     allSubmissions={allSubmissions}
@@ -210,7 +192,7 @@ export default ({
                 </Flex.Item>
               )}
 
-              {assignment.env.currentUser && !lockAssignment && !peerReviewModeEnabled && (
+              {assignment.env.currentUser && !lockAssignment && (
                 <Flex.Item>
                   <SubmissionWorkflowTracker submission={submission} />
                 </Flex.Item>
@@ -220,8 +202,7 @@ export default ({
         </Flex.Item>
         <Flex.Item shouldShrink={true}>
           <Flex as="div" wrap="wrap">
-            {!peerReviewModeEnabled &&
-              submission &&
+            {submission &&
               (submission.state === 'graded' || submission.state === 'submitted') && (
                 <Flex.Item margin="0 small 0 0">{selectedSubmissionGrade()}</Flex.Item>
               )}

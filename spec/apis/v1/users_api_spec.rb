@@ -98,7 +98,7 @@ describe Api::V1::User do
 
     it "supports optionally including group_ids" do
       @group = @course.groups.create!(name: "My Group")
-      @group.add_user(@student, "accepted", true)
+      @group.add_user(@student)
       expect(@test_api.user_json(@student, @admin, {}, [], @course)).not_to have_key("group_ids")
       expect(@test_api.user_json(@student, @admin, {}, ["group_ids"], @course)["group_ids"]).to eq([@group.id])
     end

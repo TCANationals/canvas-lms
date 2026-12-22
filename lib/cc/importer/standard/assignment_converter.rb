@@ -112,10 +112,7 @@ module CC::Importer::Standard
         val = get_node_val(meta_doc, string_type)
         assignment[string_type] = val unless val.nil?
       end
-      %w[peer_reviews
-         automatic_peer_reviews
-         anonymous_peer_reviews
-         freeze_on_copy
+      %w[freeze_on_copy
          grade_group_students_individually
          rubric_hide_points
          rubric_use_for_grading
@@ -123,17 +120,11 @@ module CC::Importer::Standard
          has_group_category
          omit_from_final_grade
          hide_in_gradebook
-         intra_group_peer_reviews
-         only_visible_to_overrides
-         moderated_grading
-         grader_comments_visible_to_graders
-         anonymous_grading
-         graders_anonymous_to_graders
-         grader_names_visible_to_final_grader].each do |bool_val|
+         only_visible_to_overrides].each do |bool_val|
         val = get_bool_val(meta_doc, bool_val)
         assignment[bool_val] = val unless val.nil?
       end
-      %w[due_at lock_at unlock_at peer_reviews_due_at].each do |date_type|
+      %w[due_at lock_at unlock_at].each do |date_type|
         val = get_time_val(meta_doc, date_type)
         assignment[date_type] = val
       end
@@ -144,8 +135,6 @@ module CC::Importer::Standard
       ["position", "allowed_attempts"].each do |i_type|
         assignment[i_type] = get_int_val(meta_doc, i_type)
       end
-      assignment["peer_review_count"] = get_int_val(meta_doc, "peer_review_count")
-      assignment["grader_count"] = get_int_val(meta_doc, "grader_count")
       if meta_doc.at_css("assignment_overrides override")
         assignment[:assignment_overrides] = []
         meta_doc.css("assignment_overrides override").each do |override_node|
@@ -162,7 +151,9 @@ module CC::Importer::Standard
           assignment[:assignment_overrides] << override
         end
       end
-      if meta_doc.at_css("post_policy")
+      if get_bool_val(meta_doc, "moderated_grading") || get_bool_val(meta_doc, "anonymous_grading")
+        assignment[:post_policy] = { post_manually: true }
+      elsif meta_doc.at_css("post_policy")
         assignment[:post_policy] = { post_manually: get_bool_val(meta_doc, "post_policy post_manually") || false }
       end
       if meta_doc.at_css("annotatable_attachment_migration_id")

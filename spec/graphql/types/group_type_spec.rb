@@ -105,22 +105,6 @@ describe Types::GroupType do
     end
   end
 
-  context "ActivityStream" do
-    it "returns the activity stream summary" do
-      course_with_teacher(active_all: true, user: user_with_pseudonym)
-      @group = @course.groups.create!(name: "Group 1")
-      @group.users << @user
-      @context = @group
-      message_model(user: @user, to: "dashboard", context: @group.wiki_pages.create!(title: "Update"), notification: notification_model)
-
-      cur_resolver = GraphQLTypeTester.new(@group, current_user: @user)
-      expect(cur_resolver.resolve("activityStream { summary { type } }")).to match_array %w[Message]
-      expect(cur_resolver.resolve("activityStream { summary { count } } ")).to match_array [1]
-      expect(cur_resolver.resolve("activityStream { summary { unreadCount } } ")).to match_array [0]
-      expect(cur_resolver.resolve("activityStream { summary { notificationCategory } } ")).to match_array ["TestImmediately"]
-    end
-  end
-
   describe "group_category" do
     it "returns group category when user has proper permissions" do
       expect(group_type.resolve("groupCategory { _id }")).to eq @group_set.id.to_s

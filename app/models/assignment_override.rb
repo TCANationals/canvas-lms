@@ -42,8 +42,6 @@ class AssignmentOverride < ApplicationRecord
   belongs_to :wiki_page, inverse_of: :assignment_overrides
   belongs_to :attachment, inverse_of: :assignment_overrides
   belongs_to :set, polymorphic: %i[group course_section course], exhaustive: false
-  belongs_to :parent_override, class_name: "AssignmentOverride", optional: true
-  has_many :child_overrides, class_name: "AssignmentOverride", foreign_key: "parent_override_id", inverse_of: :parent_override, dependent: :destroy
   has_many :assignment_override_students, -> { where(workflow_state: "active") }, inverse_of: :assignment_override, dependent: :destroy, validate: false
   validates :assignment_version, presence: { if: :assignment }
   validates :title, :workflow_state, presence: true
@@ -62,8 +60,6 @@ class AssignmentOverride < ApplicationRecord
                                    if: ->(override) { override.wiki_page? && override.active? && concrete_set.call(override) } }
   validates :set_id, uniqueness: { scope: %i[attachment_id set_type workflow_state],
                                    if: ->(override) { override.attachment? && override.active? && concrete_set.call(override) } }
-
-  validate :validate_parent_override_for_sub_assignment
 
   before_create :set_root_account_id
 
@@ -146,16 +142,6 @@ class AssignmentOverride < ApplicationRecord
   def set_not_empty?
     ["CourseSection", "Group", SET_TYPE_NOOP, "Course"].include?(set_type) ||
       (set.any? && overridable.context.current_enrollments.where(user_id: set).exists?)
-  end
-
-  def validate_parent_override_for_sub_assignment
-    if assignment.is_a?(PeerReviewSubAssignment)
-      if parent_override_id.blank?
-        errors.add(:parent_override_id, "must be present for overrides belonging to PeerReviewSubAssignment")
-      end
-    elsif parent_override_id.present?
-      errors.add(:parent_override_id, "can only be set for overrides belonging to PeerReviewSubAssignment")
-    end
   end
 
   def update_grading_period_grades
@@ -250,7 +236,6 @@ class AssignmentOverride < ApplicationRecord
   def destroy
     transaction do
       assignment_override_students.reload.destroy_all
-      child_overrides.reload.each(&:destroy)
       self.workflow_state = "deleted"
       default_values
       save!(validate: false)
@@ -567,27 +552,4 @@ class AssignmentOverride < ApplicationRecord
     self.root_account_id = root_account_id unless self[:root_account_id]
   end
 
-  def peer_review_override
-    return nil unless assignment
-
-    peer_review_sub = assignment.peer_review_sub_assignment
-    return nil unless peer_review_sub
-
-    peer_review_sub.active_assignment_overrides.find_by(parent_override_id: id)
-  end
-
-  def peer_review_dates_for_override(peer_review_overrides = nil)
-    peer_review_overrides ||= assignment&.peer_review_overrides_for_dates
-    return nil unless peer_review_overrides
-
-    peer_review_sub = peer_review_overrides[:peer_review_sub]
-    override = peer_review_overrides[:overrides][id]
-    source = override || peer_review_sub
-
-    {
-      due_at: source.due_at,
-      unlock_at: source.unlock_at,
-      lock_at: source.lock_at
-    }
-  end
 end

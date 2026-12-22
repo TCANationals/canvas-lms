@@ -97,7 +97,6 @@ module GroupsCommon
     params = default_params.merge(params)
 
     category1 = @course.group_categories.create!(name: params[:category_name])
-    category1.configure_self_signup(true, false)
     if params[:has_max_membership]
       category1.update_attribute(:group_limit, params[:member_limit])
     end
@@ -193,14 +192,6 @@ module GroupsCommon
   end
 
   # Used to enable self-signup on an already created group set by opening Edit Group Set
-  def manually_enable_self_signup
-    f(".icon-more").click
-    wait_for_ajaximations
-    f(".edit-category").click
-    wait_for_ajaximations
-
-    f(".self-signup-toggle").click
-  end
 
   def open_clone_group_set_option
     move_to_click(".icon-more")

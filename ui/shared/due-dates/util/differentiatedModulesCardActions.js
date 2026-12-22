@@ -195,9 +195,6 @@ const CardActions = {
       lock_at_overridden: !!dates.lock_at,
       unlock_at: dates.unlock_at,
       unlock_at_overridden: !!dates.unlock_at,
-      peer_review_due_at: dates.peer_review_due_at,
-      peer_review_available_from: dates.peer_review_available_from,
-      peer_review_available_to: dates.peer_review_available_to,
       rowKey,
     }
 

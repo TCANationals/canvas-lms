@@ -25,7 +25,6 @@ import SubmissionManager from './SubmissionManager'
 import {Submission} from '@canvas/assignments/graphql/student/Submission'
 import {Tabs} from '@instructure/ui-tabs'
 import {View} from '@instructure/ui-view'
-import PropTypes from 'prop-types'
 
 const I18n = createI18nScope('assignments_2')
 
@@ -41,8 +40,6 @@ const RubricTab = lazy(
 ContentTabs.propTypes = {
   assignment: Assignment.shape,
   submission: Submission.shape,
-  reviewerSubmission: Submission.shape,
-  onSuccessfulPeerReview: PropTypes.func,
 }
 
 function LoggedInContentTabs(props) {
@@ -51,12 +48,7 @@ function LoggedInContentTabs(props) {
   return (
     <div data-testid="assignment-2-student-content-tabs">
       <View padding={noRightLeftPadding}>
-        <SubmissionManager
-          assignment={props.assignment}
-          submission={props.submission}
-          reviewerSubmission={props.reviewerSubmission}
-          onSuccessfulPeerReview={props.onSuccessfulPeerReview}
-        />
+        <SubmissionManager assignment={props.assignment} submission={props.submission} />
       </View>
     </div>
   )

@@ -19,9 +19,7 @@
 #
 
 module Api::V1::SubmissionComment
-  include GradebookSettingsHelpers
-
-  ANONYMOUS_MODERATED_JSON_ATTRIBUTES = %i[
+  COMMENT_JSON_ATTRIBUTES = %i[
     attempt
     author_id
     author_name
@@ -71,7 +69,7 @@ module Api::V1::SubmissionComment
   end
 
   def legacy_submission_comment_json(comment, user)
-    json = comment.as_json(include_root: false, only: ANONYMOUS_MODERATED_JSON_ATTRIBUTES)
+    json = comment.as_json(include_root: false, only: COMMENT_JSON_ATTRIBUTES)
     unless comment.grants_right?(user, :read_author)
       json.delete(:avatar_path)
       json.delete(:author_id)
@@ -81,7 +79,7 @@ module Api::V1::SubmissionComment
     json
   end
 
-  def anonymous_moderated_submission_comments_json(assignment:, submissions:, submission_comments:, current_user:, course:, avatars:)
+  def visible_submission_comments_json(assignment:, submission_comments:, current_user:, course:, avatars:)
     unless assignment.user_can_read_grades?(current_user)
       return submission_comments.map { |comment| legacy_submission_comment_json(comment, current_user) }
     end
@@ -95,90 +93,9 @@ module Api::V1::SubmissionComment
         comment.root_account = course.root_account
       end
 
-      json = comment.as_json(include_root: false, methods: comment_methods, only: ANONYMOUS_MODERATED_JSON_ATTRIBUTES)
+      json = comment.as_json(include_root: false, methods: comment_methods, only: COMMENT_JSON_ATTRIBUTES)
       json[:publishable] = comment.publishable_for?(current_user)
-      author_id = comment.author_id.to_s
-      student_anonymous_ids = student_ids_to_anonymous_ids(
-        assignment:,
-        course:,
-        current_user:,
-        submissions:
-      )
-
-      if anonymous_students?(current_user:, assignment:) &&
-         student_anonymous_ids.key?(author_id) &&
-         comment.author != current_user
-
-        json.delete(:author_id)
-        json.delete(:author_name)
-        json[:anonymous_id] = student_anonymous_ids[author_id]
-        json[:avatar_path] = User.default_avatar_fallback if display_avatars
-      elsif anonymous_graders?(current_user:, assignment:) && assignment.grader_ids_to_anonymous_ids.key?(author_id)
-        json.delete(:author_id)
-        json[:anonymous_id] = assignment.grader_ids_to_anonymous_ids[author_id]
-        unless author_id == current_user.id.to_s
-          json[:avatar_path] = User.default_avatar_fallback if display_avatars
-          json.delete(:author_name)
-        end
-      end
-
       json
     end
-  end
-
-  private
-
-  def anonymous_students?(current_user:, assignment:)
-    return @anonymous_students if defined? @anonymous_students
-
-    @anonymous_students = !assignment.can_view_student_names?(current_user)
-  end
-
-  def anonymous_graders?(current_user:, assignment:)
-    return @anonymous_graders if defined? @anonymous_graders
-
-    @anonymous_graders = !assignment.can_view_other_grader_identities?(current_user)
-  end
-
-  def grader_comments_hidden?(current_user:, assignment:)
-    return @grader_comments_hidden if defined? @grader_comments_hidden
-
-    @grader_comments_hidden = !assignment.can_view_other_grader_comments?(current_user)
-  end
-
-  def student_ids_to_anonymous_ids(current_user:, assignment:, course:, submissions:)
-    return @student_ids_to_anonymous_ids if defined? @student_ids_to_anonymous_ids
-
-    # ensure each student has membership, even without a submission
-    student_ids = students(current_user:, assignment:, course:).pluck(:id)
-    @student_ids_to_anonymous_ids = student_ids.to_h { |student_id| [student_id.to_s, nil] }
-    missing_student_ids = student_ids - submissions.map(&:user_id)
-    missing_submissions = if missing_student_ids.empty?
-                            []
-                          else
-                            Submission.where(assignment:, user_id: missing_student_ids)
-                          end
-
-    (submissions + missing_submissions).each do |submission|
-      @student_ids_to_anonymous_ids[submission.user_id.to_s] = submission.anonymous_id
-    end
-    @student_ids_to_anonymous_ids
-  end
-
-  def students(course:, assignment:, current_user:)
-    @students ||= begin
-      includes = gradebook_includes(user: current_user, course:)
-      assignment.representatives(user: current_user, includes:)
-    end
-  end
-
-  def other_grader?(user_id:, current_user:, course:, assignment:, submissions:)
-    anonymous_ids = student_ids_to_anonymous_ids(
-      current_user:,
-      assignment:,
-      course:,
-      submissions:
-    )
-    !anonymous_ids.key?(user_id.to_s) && user_id != current_user.id
   end
 end

@@ -91,7 +91,6 @@ class ViewManager extends React.Component {
     displayedAttempt: null,
     dummyNextSubmission: null,
     submissions: [],
-    reviewerSubmission: [],
     rubricExpanded: true,
   }
 
@@ -143,10 +142,6 @@ class ViewManager extends React.Component {
     const assignmentCopy = JSON.parse(JSON.stringify(assignment))
     delete assignmentCopy.submissionsConnection
     return assignmentCopy
-  }
-
-  getReviewerSubmission = () => {
-    return this.props.initialQueryData.reviewerSubmission
   }
 
   getPageInfo = (opts = {}) => {
@@ -248,7 +243,6 @@ class ViewManager extends React.Component {
   render() {
     const assignment = this.getAssignment()
     const submission = this.getDisplayedSubmission()
-    const reviewerSubmission = this.getReviewerSubmission()
 
     return (
       <StudentViewContext.Provider
@@ -257,8 +251,7 @@ class ViewManager extends React.Component {
             ENV.enrollment_state === 'active' &&
             ENV.can_submit_assignment_from_section &&
             submission.gradingStatus !== 'excused',
-          // we want to continue allowing peer review commenting for excused assignments
-          allowPeerReviewComments: ENV.enrollment_state === 'active',
+          allowSubmissionComments: ENV.enrollment_state === 'active',
           cancelDraftAction: this.onCancelDraft,
           isLatestAttempt: !this.hasNextSubmission(),
           latestSubmission: this.getLatestSubmission(),
@@ -272,7 +265,6 @@ class ViewManager extends React.Component {
         <StudentContent
           assignment={assignment}
           submission={submission}
-          reviewerSubmission={reviewerSubmission}
           allSubmissions={this.state.submissions}
           onChangeSubmission={this.onChangeSubmission}
           rubricExpanded={this.state.rubricExpanded}

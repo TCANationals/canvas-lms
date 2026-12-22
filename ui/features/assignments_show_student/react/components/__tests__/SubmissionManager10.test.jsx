@@ -65,11 +65,9 @@ describe('SubmissionManager', () => {
           data: null,
         },
         displayedAssessment: null,
-        isSavingRubricAssessment: false,
       })
       fakeENV.setup({
         enhanced_rubrics_enabled: true,
-        peerReviewModeEnabled: false,
       })
     })
 
@@ -154,13 +152,6 @@ describe('SubmissionManager', () => {
       expect(queryByTestId('self-assess-button')).not.toBeInTheDocument()
     })
 
-    it('does not render self assessment button in peer review mode', async () => {
-      fakeENV.setup({peerReviewModeEnabled: true})
-      const {queryByTestId} = await renderComponent()
-
-      expect(queryByTestId('self-assess-button')).not.toBeInTheDocument()
-    })
-
     it('renders disabled self assessment button when assignment is not submitted', async () => {
       const {getByTestId} = await renderComponent({}, false)
 
@@ -185,7 +176,6 @@ describe('SubmissionManager', () => {
             },
           ],
         },
-        isSavingRubricAssessment: false,
         selfAssessment: null,
       })
       const {getByTestId} = await renderComponent()
@@ -234,7 +224,6 @@ describe('SubmissionManager', () => {
         displayedAssessment: {
           data: [],
         },
-        isSavingRubricAssessment: false,
         selfAssessment: null,
       })
 

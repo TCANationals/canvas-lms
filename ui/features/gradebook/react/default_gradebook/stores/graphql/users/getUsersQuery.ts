@@ -50,7 +50,7 @@ query Gradebook__GetUsers($after: String, $courseId: ID!, $first: Int!, $userIds
         groupMemberships(
           filter: {
             groupCourseId: [$courseId]
-            state:[accepted, invited, rejected, requested]
+            state: [accepted]
             groupState: [available]
           }) {
           group{

@@ -49,17 +49,6 @@ describe ContentZipper do
       grab_zip { get "/courses/#{@course.id}/assignments/#{@assignment.id}/submissions.json?zip=1&compile=1" }
     end
 
-    it "recreates the submission zip if the anonymous grading setting changes" do
-      get "/courses/#{@course.id}/assignments/#{@assignment.id}/submissions.json?zip=1&compile=1"
-      att0 = json_parse["attachment"]["id"]
-
-      @assignment.update!(anonymous_grading: true)
-      get "/courses/#{@course.id}/assignments/#{@assignment.id}/submissions.json?zip=1&compile=1"
-      att1 = json_parse["attachment"]["id"]
-
-      expect(att0).not_to eq(att1)
-    end
-
     it "recreates the submission zip if the previous one is too old" do
       att0 = nil
       Timecop.travel(1.day.ago) do

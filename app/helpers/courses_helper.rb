@@ -32,7 +32,6 @@ module CoursesHelper
 
     event_type = ["Assignment", "icon-assignment"]
     event_type = ["Quiz", "icon-quiz"] if recent_event.submission_types == "online_quiz"
-    event_type = ["Peer Review", "icon-peer-review"] if recent_event.submission_types == "peer_review"
 
     # because this happens in a sidebar, the context may be wrong. check and fix
     # it if that's the case.
@@ -49,10 +48,7 @@ module CoursesHelper
       end
       icon_data[0] = nil unless recent_event.expects_submission?
     elsif !student_only && can_do(context, current_user, :manage_grades)
-      event_needs_grading = current_user.assignments_needing_grading(
-        contexts:,
-        is_peer_review_sub_assignment: recent_event.is_a?(PeerReviewSubAssignment)
-      ).include?(recent_event)
+      event_needs_grading = current_user.assignments_needing_grading(contexts:).include?(recent_event)
 
       # no submissions
       icon_data = if !recent_event.has_submitted_submissions?
@@ -81,8 +77,6 @@ module CoursesHelper
     context = recent_event.context
     if recent_event.is_a?(Assignment)
       context_url(context, :context_assignment_url, id: recent_event.id)
-    elsif recent_event.is_a?(PeerReviewSubAssignment)
-      context_url(context, :context_assignment_url, id: recent_event.parent_assignment_id)
     elsif recent_event.is_a?(Quizzes::Quiz)
       context_url(context, :context_quiz_url, id: recent_event.id)
     end

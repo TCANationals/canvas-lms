@@ -54,7 +54,7 @@ describe('SpeedGraderSelectMenu', () => {
 
     const menuOptions = students.map(student => {
       const className = SpeedGraderHelpers.classNameBasedOnStudent(student)
-      return {id: student.id, name: student.name, className, anonymizableId: 'id'}
+      return {id: student.id, name: student.name, className}
     })
 
     let testArea
@@ -89,7 +89,7 @@ describe('SpeedGraderSelectMenu', () => {
 
     describe('without sections', () => {
       it('ignores null students', () => {
-        selectMenu.updateSelectMenuStatus({student: null, anonymizableId: 'id'})
+        selectMenu.updateSelectMenuStatus({student: null})
         expect(true).toBeTruthy() // does not error
       })
 
@@ -105,7 +105,6 @@ describe('SpeedGraderSelectMenu', () => {
           student,
           isCurrentStudent,
           newStudentInfo,
-          anonymizableId: 'id',
         })
         expect(status.hasClass('graded')).toBe(false)
 
@@ -114,7 +113,6 @@ describe('SpeedGraderSelectMenu', () => {
           student,
           isCurrentStudent,
           newStudentInfo,
-          anonymizableId: 'id',
         })
         expect(status.hasClass('graded')).toBe(true)
       })
@@ -128,7 +126,6 @@ describe('SpeedGraderSelectMenu', () => {
           student,
           isCurrentStudent,
           newStudentInfo,
-          anonymizableId: 'id',
         })
 
         const entry = selectMenu.data('ui-selectmenu').list.find('li:eq(0)').children()
@@ -154,7 +151,6 @@ describe('SpeedGraderSelectMenu', () => {
           student,
           isCurrentStudent,
           newStudentInfo,
-          anonymizableId: 'id',
         })
 
         const entry = selectMenu.data('ui-selectmenu').list.find('li:eq(1)').children()
@@ -178,7 +174,6 @@ describe('SpeedGraderSelectMenu', () => {
           student,
           isCurrentStudent: false,
           newStudentInfo: 'Guy B. Studying – not submitted',
-          anonymizableId: 'id',
         })
 
         const entry = selectMenu.data('ui-selectmenu').list.find('li:eq(0)').children()
@@ -207,7 +202,6 @@ describe('SpeedGraderSelectMenu', () => {
           student,
           isCurrentStudent,
           newStudentInfo,
-          anonymizableId: 'id',
         })
 
         const entry = selectMenu.data('ui-selectmenu').list.find('li:eq(0)').children()
@@ -224,34 +218,6 @@ describe('SpeedGraderSelectMenu', () => {
         expect(option.hasClass('resubmitted')).toBe(true)
       })
 
-      // We really never go to not_gradable, but a background update *could*
-      // potentially do this, so we should handle it.
-      it('updates to not_gradable', () => {
-        const student = students[0]
-        student.submission_state = 'not_gradeable'
-        student.submission.submitted_at = '2017-07-10T17:00:00Z'
-        const isCurrentStudent = false
-        const newStudentInfo = 'Sil E. Bus – graded'
-        selectMenu.updateSelectMenuStatus({
-          student,
-          isCurrentStudent,
-          newStudentInfo,
-          anonymizableId: 'id',
-        })
-
-        const entry = selectMenu.data('ui-selectmenu').list.find('li:eq(0)').children()
-        expect(
-          entry.find('span.ui-selectmenu-item-icon.speedgrader-selectmenu-icon > i.icon-check'),
-        ).toHaveLength(1)
-        expect(
-          entry.find('span.ui-selectmenu-item-header:contains("Guy B. Studying")'),
-        ).toHaveLength(1)
-
-        const option = $(selectMenu.option_tag_array[1])
-        expect(option.hasClass('not_graded')).toBe(false)
-        expect(option.text().trim()).toBe('Sil E. Bus – graded')
-        expect(option.hasClass('graded')).toBe(true)
-      })
     })
 
     describe('with sections', () => {
@@ -265,17 +231,14 @@ describe('SpeedGraderSelectMenu', () => {
               data: {'section-id': 0},
               name: 'Show all sections',
               className: {raw: 'section_0'},
-              anonymizableId: 'id',
             },
             {
               id: 'section_123',
               data: {'section-id': 123},
               name: 'Not everybody',
               className: {raw: 'section_123'},
-              anonymizableId: 'id',
             },
           ],
-          anonymizableId: 'id',
         }
         menuOptions.unshift(sections)
       })
@@ -289,7 +252,6 @@ describe('SpeedGraderSelectMenu', () => {
           student,
           isCurrentStudent,
           newStudentInfo,
-          anonymizableId: 'id',
         })
 
         const entry = selectMenu.data('ui-selectmenu').list.find('li:eq(0)').children()
@@ -403,7 +365,6 @@ describe('SpeedGraderSelectMenu (2)', () => {
           raw: 'not_graded',
           formatted: 'not graded',
         },
-        anonymizableId: 'id',
       },
     ]
     let fired = false
@@ -440,29 +401,24 @@ describe('SpeedGraderSelectMenu (2)', () => {
               data: {'section-id': 'all'},
               name: 'Show all sections',
               className: {raw: 'section_all'},
-              anonymizableId: 'id',
             },
             {
               id: 'section_1',
               data: {'section-id': '1'},
               name: 'Change section to Section 1',
               className: {raw: 'section_1'},
-              anonymizableId: 'id',
             },
           ],
-          anonymizableId: 'id',
         },
         {
           id: '3',
           name: 'Student 2',
           className: {raw: 'graded', formatted: 'graded'},
-          anonymizableId: 'id',
         },
         {
           id: '1',
           name: 'Student 1',
           className: {raw: 'not_graded', formatted: 'not graded'},
-          anonymizableId: 'id',
         },
       ]
       selectMenu = new SpeedGraderSelectMenu(optionsArray)
@@ -559,29 +515,24 @@ describe('SpeedGraderSelectMenu - rendered select control (2)', () => {
             data: {'section-id': 'all'},
             name: 'Show all sections',
             className: {raw: 'section_all'},
-            anonymizableId: 'id',
           },
           {
             id: 'section_1',
             data: {'section-id': '1'},
             name: 'Change section to Section 1',
             className: {raw: 'section_1'},
-            anonymizableId: 'id',
           },
         ],
-        anonymizableId: 'id',
       },
       {
         id: '3',
         name: 'Student 2',
         className: {raw: 'graded', formatted: 'graded'},
-        anonymizableId: 'id',
       },
       {
         id: '1',
         name: 'Student 1',
         className: {raw: 'not_graded', formatted: 'not graded'},
-        anonymizableId: 'id',
       },
     ]
     selectMenu = new SpeedGraderSelectMenu(optionsArray)

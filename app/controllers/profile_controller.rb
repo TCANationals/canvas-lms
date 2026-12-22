@@ -223,14 +223,8 @@ class ProfileController < ApplicationController
     register_cc_tabs.push("sms") if current_mfa_settings != :disabled && otp_via_sms_in_us_region?
     register_cc_tabs.push("slack") if @user.account.feature_enabled?(:slack_notifications)
     is_default_account = @domain_root_account == Account.default
-    can_update_tokens = @current_user
-                        .access_tokens
-                        .temp_record
-                        .grants_right?(logged_in_user,
-                                       AccessToken.account_session_for_permissions(@domain_root_account),
-                                       :update)
     user_is_only_student = user_has_only_student_enrollments?(@current_user)
-    js_env({ enable_gravatar: @domain_root_account&.enable_gravatar?, register_cc_tabs:, is_default_account:, user_is_only_student:, PERMISSIONS: { can_update_tokens: } })
+    js_env({ enable_gravatar: @domain_root_account&.enable_gravatar?, register_cc_tabs:, is_default_account:, user_is_only_student: })
     respond_to do |format|
       format.html do
         @user_data = profile_data(@user.profile, @current_user, session)

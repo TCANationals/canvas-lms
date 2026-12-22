@@ -33,10 +33,6 @@ import GradingPeriodsAPI from '@canvas/grading/jquery/gradingPeriodsApi'
 import '@canvas/jquery/jquery.instructure_forms'
 import sanitizeData from '../../../forms/sanitizeData'
 import {combinedDates} from '../../util/differentiatedModulesUtil'
-import {
-  getAssignmentAndPeerReviewOverrides,
-  hasPeerReviewOverrideDates,
-} from '../../../context-modules/differentiated-modules/utils/assignToHelper'
 
 const I18n = createI18nScope('DueDateOverrideView')
 
@@ -334,22 +330,7 @@ DueDateOverrideView.prototype.showError = function (element, message) {
 // ==============================
 
 DueDateOverrideView.prototype.setNewOverridesCollection = function (newOverrides, importantDates) {
-  const hasPeerReviews = this.model.assignment.get('peer_reviews')
-  const peerReviewAllocationAndGradingEnabled = ENV.PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED
-  const hasPeerReviewDatesInOverrides = newOverrides?.some(hasPeerReviewOverrideDates)
-
-  // Check override dates in addition to hasPeerReviews to prevent race condition during form submission
-  if ((hasPeerReviews || hasPeerReviewDatesInOverrides) && peerReviewAllocationAndGradingEnabled) {
-    const {assignmentOverrides, peerReview} = getAssignmentAndPeerReviewOverrides(newOverrides)
-
-    this.resetOverrides(assignmentOverrides)
-    if (peerReview && Object.keys(peerReview).length > 0) {
-      this.model.assignment.set('peer_review_data', peerReview)
-    }
-  } else {
-    this.resetOverrides(newOverrides)
-  }
-
+  this.resetOverrides(newOverrides)
   this.model.assignment.importantDates(importantDates)
 }
 

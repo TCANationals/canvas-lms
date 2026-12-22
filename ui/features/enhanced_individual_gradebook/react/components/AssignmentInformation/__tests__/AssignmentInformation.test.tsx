@@ -74,44 +74,6 @@ describe('Assignment Information Tests', () => {
     expect(getByTestId('assignment-submission-info')).toHaveTextContent('Online upload')
   })
 
-  it('displays peer review submission type correctly', () => {
-    const props = {
-      ...assignmentInfoDefaultProps,
-      assignment: {
-        ...defaultAssignment,
-        submissionTypes: ['peer_review'],
-      },
-    }
-    const {getByTestId} = renderAssignmentInformation(props)
-    expect(getByTestId('assignment-submission-info')).toHaveTextContent('Peer review')
-  })
-
-  it('disables the default grade button when a moderated assignment is selected and has not been published', () => {
-    const props = {
-      ...assignmentInfoDefaultProps,
-      assignment: {
-        ...defaultAssignment,
-        moderatedGrading: true,
-        gradesPublished: false,
-      },
-    }
-    const {getByTestId} = renderAssignmentInformation(props)
-    expect(getByTestId('default-grade-button')).toBeDisabled()
-  })
-
-  it('enables the default grade button when a moderated assignment is selected and has been published', () => {
-    const props = {
-      ...assignmentInfoDefaultProps,
-      assignment: {
-        ...defaultAssignment,
-        moderatedGrading: true,
-        gradesPublished: true,
-      },
-    }
-    const {getByTestId} = renderAssignmentInformation(props)
-    expect(getByTestId('default-grade-button')).not.toBeDisabled()
-  })
-
   describe('assignment score details table', () => {
     const makeSubmission = (overrides: {
       id: string

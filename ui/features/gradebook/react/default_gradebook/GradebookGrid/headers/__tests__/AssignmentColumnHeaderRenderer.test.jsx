@@ -64,7 +64,6 @@ describe('GradebookGrid AssignmentColumnHeaderRenderer', () => {
 
     assignment = {
       id: '2301',
-      anonymize_students: false,
       assignment_visibility: null,
       course_id: '1201',
       grading_type: 'points',
@@ -210,19 +209,6 @@ describe('GradebookGrid AssignmentColumnHeaderRenderer', () => {
       gradebook.getDownloadSubmissionsAction = vi.fn().mockReturnValue('DownloadAction')
       renderComponent()
       expect(component.props.downloadSubmissionsAction).toBe('DownloadAction')
-    })
-
-    it('the anonymizeStudents prop is `true` when the assignment is anonymous', () => {
-      buildGradebook()
-      assignment.anonymize_students = true
-      renderComponent()
-      expect(component.props.assignment.anonymizeStudents).toBe(true)
-    })
-
-    it('the anonymizeStudents prop is `false` when the assignment is not anonymous', () => {
-      buildGradebook()
-      renderComponent()
-      expect(component.props.assignment.anonymizeStudents).toBe(false)
     })
 
     it('shows the "enter grades as" setting for a "points" assignment', () => {
@@ -721,16 +707,6 @@ describe('GradebookGrid AssignmentColumnHeaderRenderer', () => {
       gradebook.contentLoadStates.assignmentsLoaded.all = false
       gradebook.setStudentsLoaded(true)
       gradebook.setSubmissionsLoaded(true)
-      renderComponent()
-      expect(component.props.sortBySetting.disabled).toBe(true)
-    })
-
-    it('sets the "Sort by" disabled setting to true when anonymize_students is true', () => {
-      buildGradebook()
-      gradebook.setAssignmentsLoaded()
-      gradebook.setStudentsLoaded(true)
-      gradebook.setSubmissionsLoaded(true)
-      assignment.anonymize_students = true
       renderComponent()
       expect(component.props.sortBySetting.disabled).toBe(true)
     })

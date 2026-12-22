@@ -26,13 +26,10 @@ describe "Groups API", type: :request do
     opts[:is_admin] ||= false
     opts[:include_users] ||= false
     opts[:include_category] ||= false
-    opts[:include_permissions] ||= false
     json = {
       "id" => group.id,
       "name" => group.name,
       "description" => group.description,
-      "is_public" => group.is_public,
-      "join_level" => group.join_level,
       "members_count" => group.members_count,
       "max_membership" => group.max_membership,
       "avatar_url" => group.avatar_attachment && "http://www.example.com/images/thumbnails/#{group.avatar_attachment.id}/#{group.avatar_attachment.uuid}",
@@ -42,7 +39,6 @@ describe "Groups API", type: :request do
       "role" => group.group_category.role,
       "group_category_id" => group.group_category_id,
       "storage_quota_mb" => group.storage_quota_mb,
-      "leader" => group.leader,
       "has_submission" => group.submission?,
       "concluded" => group.context.concluded? || group.context.deleted?,
       "created_at" => group.created_at.iso8601,
@@ -50,11 +46,6 @@ describe "Groups API", type: :request do
     }
     if opts[:include_users]
       json["users"] = users_json(group.users, **opts)
-    end
-    if opts[:include_permissions]
-      json["permissions"] = {
-        "join" => group.grants_right?(@user, nil, :join),
-      }
     end
     if opts[:include_category]
       json["group_category"] = group_category_json(group.group_category, @user)
@@ -67,21 +58,17 @@ describe "Groups API", type: :request do
 
   def group_category_json(group_category, user)
     json = {
-      "auto_leader" => group_category.auto_leader,
       "group_limit" => group_category.group_limit,
       "id" => group_category.id,
       "name" => group_category.name,
       "role" => group_category.role,
-      "self_signup" => group_category.self_signup,
-      "self_signup_end_at" => group_category.self_signup_end_at,
       "context_type" => group_category.context_type,
       "#{group_category.context_type.underscore}_id" => group_category.context_id,
       "protected" => group_category.protected?,
-      "allows_multiple_memberships" => group_category.allows_multiple_memberships?,
       "is_member" => group_category.is_member?(user),
       "created_at" => group_category.created_at.iso8601
     }
-    json["sis_group_category_id"] = group_category.sis_source_id if group_category.context.grants_any_right?(user, :read_sis, :manage_sis)
+    json["sis_group_category_id"] = group_category.sis_source_id if group_category.root_account.grants_any_right?(user, :read_sis, :manage_sis)
     json
   end
 
@@ -105,7 +92,6 @@ describe "Groups API", type: :request do
       "group_id" => membership.group_id,
       "user_id" => membership.user_id,
       "workflow_state" => membership.workflow_state,
-      "moderator" => membership.moderator,
       "created_at" => membership.created_at.iso8601
     }
     json["sis_group_id"] = membership.group.sis_source_id if membership.group.context_type == "Account" && is_admin
@@ -113,26 +99,26 @@ describe "Groups API", type: :request do
   end
 
   before :once do
-    @moderator = user_model
+    @teammate = user_model
     @member = user_with_pseudonym
 
-    @communities = GroupCategory.communities_for(Account.default)
-    @community = group_model(name: "Algebra Teachers", group_category: @communities, context: Account.default)
-    @community.add_user(@member, "accepted", false)
-    @community.add_user(@moderator, "accepted", true)
-    @community_path = "/api/v1/groups/#{@community.id}"
+    @account_category = Account.default.group_categories.create!(name: "Account teams")
+    @account_team = group_model(name: "Algebra Teachers", group_category: @account_category, context: Account.default)
+    @account_team.add_user(@member)
+    @account_team.add_user(@teammate)
+    @account_team_path = "/api/v1/groups/#{@account_team.id}"
     @category_path_options = { controller: "groups", format: "json" }
-    @context = @community
+    @context = @account_team
   end
 
   it "allows listing all a user's groups" do
     course_with_student(user: @member)
     @group = @course.groups.create!(name: "My Group")
-    @group.add_user(@member, "accepted", true)
+    @group.add_user(@member)
 
     @user = @member
     json = api_call(:get, "/api/v1/users/self/groups", @category_path_options.merge(action: "index"))
-    expect(json).to eq [group_json(@community), group_json(@group)]
+    expect(json).to eq [group_json(@account_team), group_json(@group)]
     links = response.headers["Link"].split(",")
     expect(links.all? { |l| l.include?("api/v1/users/self/groups") }).to be_truthy
   end
@@ -141,7 +127,7 @@ describe "Groups API", type: :request do
     before :once do
       course_with_student(user: @member)
       @group = @course.groups.create!(name: "My Group")
-      @group.add_user(@member, "accepted", true)
+      @group.add_user(@member)
       @group.reload
       account = @course.account
       @admin_user = User.create!
@@ -164,7 +150,7 @@ describe "Groups API", type: :request do
   it "indicates if the context is deleted" do
     course_with_student(user: @member)
     @group = @course.groups.create!(name: "My Group")
-    @group.add_user(@member, "accepted", true)
+    @group.add_user(@member)
     @course.destroy!
     @group.reload
 
@@ -177,14 +163,14 @@ describe "Groups API", type: :request do
     @account = Account.default
     course_with_student(user: @member)
     @group = @course.groups.create!(name: "My Group")
-    @group.add_user(@member, "accepted", true)
+    @group.add_user(@member)
 
     @user = @member
     json = api_call(:get, "/api/v1/users/self/groups?context_type=Course", @category_path_options.merge(action: "index", context_type: "Course"))
     expect(json).to eq [group_json(@group)]
 
     json = api_call(:get, "/api/v1/users/self/groups?context_type=Account", @category_path_options.merge(action: "index", context_type: "Account"))
-    expect(json).to eq [group_json(@community)]
+    expect(json).to eq [group_json(@account_team)]
   end
 
   it "allows listing all of a course's groups" do
@@ -252,8 +238,8 @@ describe "Groups API", type: :request do
 
   it "allows listing all of an account's groups for account admins" do
     @account = Account.default
-    @community.sis_source_id = "sis"
-    @community.save!
+    @account_team.sis_source_id = "sis"
+    @account_team.save!
     account_admin_user(account: @account)
 
     json = api_call(:get,
@@ -261,9 +247,9 @@ describe "Groups API", type: :request do
                     @category_path_options.merge(action: "context_index",
                                                  account_id: @account.to_param))
     expect(json.count).to eq 1
-    expect(json.first).to eq group_json(@community, is_admin: true)
+    expect(json.first).to eq group_json(@account_team, is_admin: true)
 
-    expect(json.first["id"]).to eq @community.id
+    expect(json.first["id"]).to eq @account_team.id
     expect(json.first["sis_group_id"]).to eq "sis"
   end
 
@@ -280,7 +266,7 @@ describe "Groups API", type: :request do
     course_with_student(active_all: true)
     @group_1 = @course.groups.create!(name: "Group 1")
     @group_2 = @course.groups.create!(name: "Group 2")
-    @group_1.add_user(@user, "accepted", false)
+    @group_1.add_user(@user)
 
     json = api_call(:get,
                     "/api/v1/courses/#{@course.to_param}/groups.json",
@@ -306,7 +292,7 @@ describe "Groups API", type: :request do
         @course_1 = @course
         @course_1.enroll_student(@student).accept!
         @group_1 = @course.groups.create!(name: "Group on shard2")
-        @group_1.add_user(@student, "accepted", false)
+        @group_1.add_user(@student)
       end
 
       json = api_call_as_user(@student,
@@ -326,9 +312,10 @@ describe "Groups API", type: :request do
       @group_1 = @course.groups.create!(name: "Abras")
       @group_2 = @course.groups.create!(name: "Squirtles")
       @group_3 = @course.groups.create!(name: "Fabric")
-      @group_4 = @course.groups.create!(name: "Labyrinth")
-      @group_2.add_user(@user, "accepted", false)
-      @group_4.add_user(@user, "accepted", false)
+      category = @course.group_categories.create!(name: "Other teams")
+      @group_4 = @course.groups.create!(name: "Labyrinth", group_category: category)
+      @group_2.add_user(@user)
+      @group_4.add_user(@user)
     end
 
     it "returns all groups when the filter is present but empty" do
@@ -367,15 +354,15 @@ describe "Groups API", type: :request do
 
   it "allows a member to retrieve the group" do
     @user = @member
-    json = api_call(:get, @community_path, @category_path_options.merge(group_id: @community.to_param, action: "show"))
-    expect(json).to eq group_json(@community)
+    json = api_call(:get, @account_team_path, @category_path_options.merge(group_id: @account_team.to_param, action: "show"))
+    expect(json).to eq group_json(@account_team)
   end
 
   it "allows a member to retrieve a favorite group" do
     @user = @member
     json = api_call(:get,
-                    "#{@community_path}.json?include[]=favorites",
-                    @category_path_options.merge(group_id: @community.to_param,
+                    "#{@account_team_path}.json?include[]=favorites",
+                    @category_path_options.merge(group_id: @account_team.to_param,
                                                  action: "show",
                                                  include: ["favorites"]))
     expect(json).to have_key("is_favorite")
@@ -383,43 +370,14 @@ describe "Groups API", type: :request do
 
   it "includes the group category" do
     @user = @member
-    json = api_call(:get, "#{@community_path}.json?include[]=group_category", @category_path_options.merge(group_id: @community.to_param, action: "show", include: ["group_category"]))
+    json = api_call(:get, "#{@account_team_path}.json?include[]=group_category", @category_path_options.merge(group_id: @account_team.to_param, action: "show", include: ["group_category"]))
     expect(json).to have_key("group_category")
   end
 
-  it "includes permissions" do
-    # Make sure it only returns permissions when asked
-    json = api_call(:get, @community_path, @category_path_options.merge(group_id: @community.to_param, action: "show", format: "json"))
-    expect(json).not_to have_key("permissions")
-
-    # When its asked to return permissions make sure they are there
-    json = api_call(:get, "#{@community_path}.json?include[]=permissions", @category_path_options.merge(group_id: @community.to_param, action: "show", format: "json", include: ["permissions"]))
-    expect(json).to have_key("permissions")
-  end
-
-  it "includes tabs if requested" do
-    json = api_call(:get, "#{@community_path}.json?include[]=tabs", @category_path_options.merge(group_id: @community.to_param, action: "show", format: "json", include: ["tabs"]))
-    expect(json).to have_key "tabs"
-    expect(json["tabs"].pluck("id")).to eq(%w[home pages people files])
-  end
-
   it "allows searching by SIS ID" do
-    @community.update_attribute(:sis_source_id, "abc")
+    @account_team.update_attribute(:sis_source_id, "abc")
     json = api_call(:get, "/api/v1/groups/sis_group_id:abc", @category_path_options.merge(group_id: "sis_group_id:abc", action: "show"))
-    expect(json).to eq group_json(@community)
-  end
-
-  it "allows anyone to create a new community" do
-    user_model
-    json = api_call(:post, "/api/v1/groups", @category_path_options.merge(action: "create"), {
-                      "name" => "History Teachers",
-                      "description" => "Because history is awesome!",
-                      "is_public" => false,
-                      "join_level" => "parent_context_request",
-                    })
-    @community2 = Group.order(:id).last
-    expect(@community2.group_category).to be_communities
-    expect(json).to eq group_json(@community2, include_users: true, include_permissions: true, include_category: true)
+    expect(json).to eq group_json(@account_team)
   end
 
   it "allows a teacher to create a group in a course" do
@@ -499,62 +457,41 @@ describe "Groups API", type: :request do
     expect(response).to have_http_status :forbidden
   end
 
-  it "allows a moderator to edit a group" do
-    avatar = attachment_model(uploaded_data: stub_png_data, content_type: "image/png", context: @community)
-    @user = @moderator
+  it "allows a teacher to edit a group" do
+    course_with_teacher(active_all: true)
+    @user = @teacher
+    team = @course.groups.create!(name: "Algebra Teachers")
+    avatar = attachment_model(uploaded_data: stub_png_data, content_type: "image/png", context: team)
     new_attrs = {
       "name" => "Algebra II Teachers",
       "description" => "Math rocks!",
-      "is_public" => true,
-      "join_level" => "parent_context_auto_join",
       "avatar_id" => avatar.id,
     }
-    json = api_call(:put, @community_path, @category_path_options.merge(group_id: @community.to_param, action: "update"), new_attrs)
-    @community.reload
-    expect(@community.name).to eq "Algebra II Teachers"
-    expect(@community.description).to eq "Math rocks!"
-    expect(@community.is_public).to be true
-    expect(@community.join_level).to eq "parent_context_auto_join"
-    expect(@community.avatar_attachment).to eq avatar
-    expect(json).to eq group_json(@community, include_users: true, include_permissions: true, include_category: true)
-  end
-
-  it "only allows updating a group from private to public" do
-    @user = @moderator
-    new_attrs = {
-      "is_public" => true,
-    }
-    api_call(:put, @community_path, @category_path_options.merge(group_id: @community.to_param, action: "update"), new_attrs)
-    @community.reload
-    expect(@community.is_public).to be true
-
-    new_attrs = {
-      "is_public" => false,
-    }
-    api_call(:put, @community_path, @category_path_options.merge(group_id: @community.to_param, action: "update"), new_attrs, {}, expected_status: 400)
-    @community.reload
-    expect(@community.is_public).to be true
+    json = api_call(:put, "/api/v1/groups/#{team.id}", @category_path_options.merge(group_id: team.to_param, action: "update"), new_attrs)
+    team.reload
+    expect(team.name).to eq "Algebra II Teachers"
+    expect(team.description).to eq "Math rocks!"
+    expect(team.avatar_attachment).to eq avatar
+    expect(json).to eq group_json(team, include_users: true, include_category: true)
   end
 
   it "does not allow a member to edit a group" do
     @user = @member
     new_attrs = {
       "name" => "Algebra II Teachers",
-      "is_public" => true,
-      "join_level" => "parent_context_auto_join",
     }
-    api_call(:put, @community_path, @category_path_options.merge(group_id: @community.to_param, action: "update"), new_attrs, {}, expected_status: 403)
+    api_call(:put, @account_team_path, @category_path_options.merge(group_id: @account_team.to_param, action: "update"), new_attrs, {}, expected_status: 403)
   end
 
-  it "allows a moderator to delete a group" do
-    @user = @moderator
-    api_call(:delete, @community_path, @category_path_options.merge(group_id: @community.to_param, action: "destroy"))
-    expect(@community.reload.workflow_state).to eq "deleted"
+  it "allows an account admin to delete a group" do
+    @user = account_admin_user(account: Account.default)
+    api_call(:delete, @account_team_path, @category_path_options.merge(group_id: @account_team.to_param, action: "destroy"))
+    expect(@account_team.reload.workflow_state).to eq "deleted"
   end
 
   it "does not allow a member to delete a group" do
     @user = @member
-    api_call(:delete, @community_path, @category_path_options.merge(group_id: @community.to_param, action: "destroy"), {}, {}, expected_status: 403)
+    api_call(:delete, @account_team_path, @category_path_options.merge(group_id: @account_team.to_param, action: "destroy"), {}, {}, expected_status: 403)
   end
 
   describe "quota" do
@@ -570,8 +507,8 @@ describe "Groups API", type: :request do
 
       it "sets the quota on create" do
         json = api_call(:post,
-                        "/api/v1/groups?name=TehGroup&storage_quota_mb=22",
-                        { controller: "groups", action: "create", format: "json", name: "TehGroup", storage_quota_mb: "22" })
+                        "/api/v1/group_categories/#{@account_category.id}/groups?name=TehGroup&storage_quota_mb=22",
+                        { controller: "groups", action: "create", group_category_id: @account_category.to_param, format: "json", name: "TehGroup", storage_quota_mb: "22" })
         group = @account.groups.find(json["id"])
         expect(group.storage_quota_mb).to eq 22
       end
@@ -592,8 +529,8 @@ describe "Groups API", type: :request do
 
       it "ignores the quota on create" do
         json = api_call(:post,
-                        "/api/v1/groups?storage_quota_mb=22",
-                        { controller: "groups", action: "create", format: "json", storage_quota_mb: "22" })
+                        "/api/v1/group_categories/#{@account_category.id}/groups?storage_quota_mb=22",
+                        { controller: "groups", action: "create", group_category_id: @account_category.to_param, format: "json", storage_quota_mb: "22" })
         group = @account.groups.find(json["id"])
         expect(group.storage_quota_mb).to eq 11
       end
@@ -612,33 +549,22 @@ describe "Groups API", type: :request do
 
   context "memberships" do
     before do
-      @memberships_path = "#{@community_path}/memberships"
-      @alternate_memberships_path = "#{@community_path}/users"
+      @memberships_path = "#{@account_team_path}/memberships"
+      @alternate_memberships_path = "#{@account_team_path}/users"
       @memberships_path_options = { controller: "group_memberships", format: "json" }
     end
 
     it "allows listing the group memberships" do
-      @user = @moderator
-      json = api_call(:get, @memberships_path, @memberships_path_options.merge(group_id: @community.to_param, action: "index"))
-      expect(json.sort_by { |a| a["id"] }).to eq [membership_json(@community.has_member?(@member)), membership_json(@community.has_member?(@moderator))]
-    end
-
-    it "allows filtering to a certain membership state" do
-      user_model
-      @community.add_user(@user, "invited")
-      @user = @moderator
-      json = api_call(:get, @memberships_path, @memberships_path_options.merge(group_id: @community.to_param, action: "index"), {
-                        filter_states: ["invited"]
-                      })
-      expect(json.count).to eq 1
-      expect(json.first).to eq membership_json(@community.group_memberships.where(workflow_state: "invited").first)
+      @user = @teammate
+      json = api_call(:get, @memberships_path, @memberships_path_options.merge(group_id: @account_team.to_param, action: "index"))
+      expect(json.sort_by { |a| a["id"] }).to eq [membership_json(@account_team.has_member?(@member)), membership_json(@account_team.has_member?(@teammate))]
     end
 
     context "with a membership" do
       before do
-        @membership = @community.has_member?(@member)
-        @membership_path_options = @memberships_path_options.merge(group_id: @community.to_param, membership_id: @membership.to_param)
-        @alternate_membership_path_options = @memberships_path_options.merge(group_id: @community.to_param, user_id: @member.to_param)
+        @membership = @account_team.has_member?(@member)
+        @membership_path_options = @memberships_path_options.merge(group_id: @account_team.to_param, membership_id: @membership.to_param)
+        @alternate_membership_path_options = @memberships_path_options.merge(group_id: @account_team.to_param, user_id: @member.to_param)
       end
 
       it "allows a member to read their membership by membership id" do
@@ -647,8 +573,8 @@ describe "Groups API", type: :request do
         expect(json).to eq membership_json(@membership)
       end
 
-      it "allows a moderator to read a membership by membership id" do
-        @user = @moderator
+      it "allows a teammate to read a membership by membership id" do
+        @user = @teammate
         json = api_call(:get, "#{@memberships_path}/#{@membership.id}", @membership_path_options.merge(action: :show))
         expect(json).to eq membership_json(@membership)
       end
@@ -664,8 +590,8 @@ describe "Groups API", type: :request do
         expect(json).to eq membership_json(@membership)
       end
 
-      it "allows a moderator to read a membership by user id" do
-        @user = @moderator
+      it "allows a teammate to read a membership by user id" do
+        @user = @teammate
         json = api_call(:get, "#{@alternate_memberships_path}/#{@member.id}", @alternate_membership_path_options.merge(action: :show))
         expect(json).to eq membership_json(@membership)
       end
@@ -676,280 +602,44 @@ describe "Groups API", type: :request do
       end
     end
 
-    it "allows someone to request to join a group" do
-      @user = user_model
-      @community.join_level = "parent_context_request"
-      @community.save!
-      json = api_call(:post, @memberships_path, @memberships_path_options.merge(group_id: @community.to_param, action: "create"), {
-                        user_id: @user.id
-                      })
-      @membership = GroupMembership.where(user_id: @user, group_id: @community).first
-      expect(@membership.workflow_state).to eq "requested"
-      expect(json).to eq membership_json(@membership).merge("just_created" => true)
+    it "allows an admin to remove a team member" do
+      @user = account_admin_user(account: Account.default)
+      @gm = @account_team.group_memberships.where(user_id: @member).first
+      api_call(:delete, "#{@memberships_path}/#{@gm.id}", @memberships_path_options.merge(group_id: @account_team.to_param, membership_id: @gm.to_param, action: "destroy"))
+      @membership = GroupMembership.where(user_id: @member, group_id: @account_team).first
+      expect(@membership.workflow_state).to eq "deleted"
     end
 
-    it "allows someone to join a group" do
-      @user = user_model
-      @community.join_level = "parent_context_auto_join"
-      @community.save!
-      json = api_call(:post, @memberships_path, @memberships_path_options.merge(group_id: @community.to_param, action: "create"), {
-                        user_id: @user.id
-                      })
-      @membership = GroupMembership.where(user_id: @user, group_id: @community).first
+    it "allows an admin to remove a team member by user id" do
+      @user = account_admin_user(account: Account.default)
+      api_call(:delete, "#{@alternate_memberships_path}/#{@member.id}", @memberships_path_options.merge(group_id: @account_team.to_param, user_id: @member.to_param, action: "destroy"))
+      @membership = GroupMembership.where(user_id: @member, group_id: @account_team).first
+      expect(@membership.workflow_state).to eq "deleted"
+    end
+
+    it "denies removal of one's own assigned membership" do
+      @user = @member
+      api_call(:delete, "#{@memberships_path}/self", @memberships_path_options.merge(group_id: @account_team.to_param, membership_id: "self", action: "destroy"), {}, {}, expected_status: 403)
+      @membership = GroupMembership.where(user_id: @user, group_id: @account_team).first
       expect(@membership.workflow_state).to eq "accepted"
-      expect(json).to eq membership_json(@membership).merge("just_created" => true)
     end
 
-    it "does not allow a moderator to add someone directly to the group" do
-      @new_user = user_model
-      @user = @moderator
-      @community.join_level = "parent_context_auto_join"
-      @community.save!
-      api_call(:post,
-               @memberships_path,
-               @memberships_path_options.merge(group_id: @community.to_param, action: "create"),
-               {
-                 user_id: @new_user.id
-               },
-               {},
-               expected_status: 403)
-    end
-
-    it "allows accepting a join request by a moderator" do
-      @user = user_model
-      @community.join_level = "parent_context_request"
-      @community.save!
-      @membership = @community.add_user(@user)
-      @user = @moderator
-      json = api_call(:put, "#{@memberships_path}/#{@membership.id}", @memberships_path_options.merge(group_id: @community.to_param, membership_id: @membership.to_param, action: "update"), {
-                        workflow_state: "accepted"
-                      })
-      expect(@membership.reload).to be_active
-      expect(json).to eq membership_json(@membership)
-    end
-
-    it "allows accepting a join request by a moderator using users/:user_id endpoint" do
-      @user = user_model
-      user_id = @user.id
-      @community.join_level = "parent_context_request"
-      @community.save!
-      @membership = @community.add_user(@user)
-      @user = @moderator
-      json = api_call(:put, "#{@alternate_memberships_path}/#{user_id}", @memberships_path_options.merge(group_id: @community.to_param, user_id: user_id.to_param, action: "update"), {
-                        workflow_state: "accepted"
-                      })
-      expect(@membership.reload).to be_active
-      expect(json).to eq membership_json(@membership)
-    end
-
-    it "does not allow other workflow_state modifications" do
-      @user = @moderator
-      @membership = @community.group_memberships.where(user_id: @member).first
-      api_call(:put, "#{@memberships_path}/#{@membership.id}", @memberships_path_options.merge(group_id: @community.to_param, membership_id: @membership.to_param, action: "update"), {
-                 workflow_state: "requested"
-               })
-      expect(@membership.reload).to be_active
-
-      api_call(:put, "#{@memberships_path}/#{@membership.id}", @memberships_path_options.merge(group_id: @community.to_param, membership_id: @membership.to_param, action: "update"), {
-                 workflow_state: "invited"
-               })
-      expect(@membership.reload).to be_active
-
-      api_call(:put, "#{@memberships_path}/#{@membership.id}", @memberships_path_options.merge(group_id: @community.to_param, membership_id: @membership.to_param, action: "update"), {
-                 workflow_state: "deleted"
-               })
-      expect(@membership.reload).to be_active
-    end
-
-    it "does not allow other workflow_state modifications using users/:user_id endpoint" do
-      @user = @moderator
-      @membership = @community.group_memberships.where(user_id: @member).first
-      api_call(:put, "#{@alternate_memberships_path}/#{@user.id}", @memberships_path_options.merge(group_id: @community.to_param, user_id: @user.to_param, action: "update"), {
-                 workflow_state: "requested"
-               })
-      expect(@membership.reload).to be_active
-
-      api_call(:put, "#{@alternate_memberships_path}/#{@user.id}", @memberships_path_options.merge(group_id: @community.to_param, user_id: @user.to_param, action: "update"), {
-                 workflow_state: "invited"
-               })
-      expect(@membership.reload).to be_active
-
-      api_call(:put, "#{@alternate_memberships_path}/#{@user.id}", @memberships_path_options.merge(group_id: @community.to_param, user_id: @user.to_param, action: "update"), {
-                 workflow_state: "deleted"
-               })
-      expect(@membership.reload).to be_active
-    end
-
-    it "does not allow a member to accept join requests" do
-      @user = user_model
-      @community.join_level = "parent_context_request"
-      @community.save!
-      @membership = @community.add_user(@user)
+    it "denies removal through the users/self endpoint" do
       @user = @member
-      api_call(:put,
-               "#{@memberships_path}/#{@membership.id}",
-               @memberships_path_options.merge(group_id: @community.to_param, membership_id: @membership.to_param, action: "update"),
-               {
-                 workflow_state: "accepted"
-               },
-               {},
-               expected_status: 403)
-      expect(@membership.reload).to be_requested
+      api_call(:delete, "#{@alternate_memberships_path}/self", @memberships_path_options.merge(group_id: @account_team.to_param, user_id: "self", action: "destroy"), {}, {}, expected_status: 403)
+      @membership = GroupMembership.where(user_id: @user, group_id: @account_team).first
+      expect(@membership.workflow_state).to eq "accepted"
     end
 
-    it "does not allow a member to accept join requests using users/:user_id endpoint" do
-      @user = user_model
-      @community.join_level = "parent_context_request"
-      @community.save!
-      @membership = @community.add_user(@user)
-      @user = @member
-      api_call(:put,
-               "#{@alternate_memberships_path}/#{@user.id}",
-               @memberships_path_options.merge(group_id: @community.to_param, user_id: @user.to_param, action: "update"),
-               {
-                 workflow_state: "accepted"
-               },
-               {},
-               expected_status: 403)
-      expect(@membership.reload).to be_requested
-    end
-
-    it "allows changing moderator privileges" do
-      @user = @moderator
-      @membership = @community.group_memberships.where(user_id: @member).first
-      api_call(:put, "#{@memberships_path}/#{@membership.id}", @memberships_path_options.merge(group_id: @community.to_param, membership_id: @membership.to_param, action: "update"), {
-                 moderator: true
-               })
-      expect(@membership.reload.moderator).to be_truthy
-
-      api_call(:put, "#{@memberships_path}/#{@membership.id}", @memberships_path_options.merge(group_id: @community.to_param, membership_id: @membership.to_param, action: "update"), {
-                 moderator: false
-               })
-      expect(@membership.reload.moderator).to be_falsey
-    end
-
-    it "allows changing moderator privileges using users/:user_id endpoint" do
-      @user = @moderator
-      @membership = @community.group_memberships.where(user_id: @member).first
-      api_call(:put, "#{@alternate_memberships_path}/#{@member.id}", @memberships_path_options.merge(group_id: @community.to_param, user_id: @member.to_param, action: "update"), {
-                 moderator: true
-               })
-      expect(@membership.reload.moderator).to be_truthy
-
-      api_call(:put, "#{@alternate_memberships_path}/#{@member.id}", @memberships_path_options.merge(group_id: @community.to_param, user_id: @member.to_param, action: "update"), {
-                 moderator: false
-               })
-      expect(@membership.reload.moderator).to be_falsey
-    end
-
-    it "does not allow a member to change moderator privileges" do
-      @user = @member
-      @membership = @community.group_memberships.where(user_id: @moderator).first
-      api_call(:put,
-               "#{@memberships_path}/#{@membership.id}",
-               @memberships_path_options.merge(group_id: @community.to_param, membership_id: @membership.to_param, action: "update"),
-               {
-                 moderator: false
-               },
-               {},
-               expected_status: 403)
-      expect(@membership.reload.moderator).to be_truthy
-    end
-
-    it "does not allow a member to change moderator privileges using users/:user_id endpoint" do
-      @user = @member
-      @membership = @community.group_memberships.where(user_id: @moderator).first
-      api_call(:put,
-               "#{@alternate_memberships_path}/#{@user.id}",
-               @memberships_path_options.merge(group_id: @community.to_param, user_id: @user.to_param, action: "update"),
-               {
-                 moderator: false
-               },
-               {},
-               expected_status: 403)
-      expect(@membership.reload.moderator).to be_truthy
-    end
-
-    it "allows someone to leave a group" do
-      @user = @member
-      @gm = @community.group_memberships.where(user_id: @user).first
-      api_call(:delete, "#{@memberships_path}/#{@gm.id}", @memberships_path_options.merge(group_id: @community.to_param, membership_id: @gm.to_param, action: "destroy"))
-      @membership = GroupMembership.where(user_id: @user, group_id: @community).first
-      expect(@membership.workflow_state).to eq "deleted"
-    end
-
-    it "allows someone to leave a group using users/:user_id endpoint" do
-      @user = @member
-      @gm = @community.group_memberships.where(user_id: @user).first
-      api_call(:delete, "#{@alternate_memberships_path}/#{@user.id}", @memberships_path_options.merge(group_id: @community.to_param, user_id: @user.to_param, action: "destroy"))
-      @membership = GroupMembership.where(user_id: @user, group_id: @community).first
-      expect(@membership.workflow_state).to eq "deleted"
-    end
-
-    it "allows leaving a group using 'self'" do
-      @user = @member
-      api_call(:delete, "#{@memberships_path}/self", @memberships_path_options.merge(group_id: @community.to_param, membership_id: "self", action: "destroy"))
-      @membership = GroupMembership.where(user_id: @user, group_id: @community).first
-      expect(@membership.workflow_state).to eq "deleted"
-    end
-
-    it "allows leaving a group using 'self' using users/:user_id endpoint" do
-      @user = @member
-      api_call(:delete, "#{@alternate_memberships_path}/self", @memberships_path_options.merge(group_id: @community.to_param, user_id: "self", action: "destroy"))
-      @membership = GroupMembership.where(user_id: @user, group_id: @community).first
-      expect(@membership.workflow_state).to eq "deleted"
-    end
-
-    it "allows leaving a group using sis id using users/:user_id endpoint" do
-      @user = @member
+    it "allows an admin to remove a team member by SIS user id" do
+      @user = account_admin_user(account: Account.default)
       @member.pseudonyms.first.update_attribute(:sis_user_id, "my_sis_id")
-      api_call(:delete, "#{@alternate_memberships_path}/sis_user_id:my_sis_id", @memberships_path_options.merge(group_id: @community.to_param, user_id: "sis_user_id:my_sis_id", action: "destroy"))
-      @membership = GroupMembership.where(user_id: @user, group_id: @community).first
+      api_call(:delete, "#{@alternate_memberships_path}/sis_user_id:my_sis_id", @memberships_path_options.merge(group_id: @account_team.to_param, user_id: "sis_user_id:my_sis_id", action: "destroy"))
+      @membership = GroupMembership.where(user_id: @member, group_id: @account_team).first
       expect(@membership.workflow_state).to eq "deleted"
     end
 
-    it "allows a moderator to invite people to a group" do
-      @user = @moderator
-      invitees = { invitees: ["leonard@example.com", "sheldon@example.com"] }
-      expect do
-        @json = api_call(:post, "#{@community_path}/invite", @category_path_options.merge(group_id: @community.to_param, action: "invite"), invitees)
-      end.to change(User, :count).by(2)
-      @memberships = @community.reload.group_memberships.where(workflow_state: "invited").order(:id).to_a
-      expect(@memberships.count).to eq 2
-      expect(@json.sort_by { |a| a["id"] }).to eq(@memberships.map { |gm| membership_json(gm) })
-    end
-
-    it "does not allow a member to invite people to a group" do
-      @user = @member
-      invitees = { invitees: ["leonard@example.com", "sheldon@example.com"] }
-      api_call(:post, "#{@community_path}/invite", @category_path_options.merge(group_id: @community.to_param, action: "invite"), invitees, {}, expected_status: 403)
-      @memberships = expect(@community.reload.group_memberships.where(workflow_state: "invited").order(:id).count).to eq 0
-    end
-
-    it "finds people when inviting to a group in a non-default account" do
-      @account = Account.create!
-      @category = @account.group_categories.create!(name: "foo")
-      @group = group_model(name: "Blah", group_category: @category, context: @account)
-
-      @moderator = user_model
-      @group.add_user(@moderator, "accepted", true)
-
-      @member = user_with_pseudonym(account: @account)
-
-      @user = @moderator
-      api_call(
-        :post,
-        "/api/v1/groups/#{@group.id}/invite",
-        { controller: "groups", format: "json", group_id: @group.to_param, action: "invite" },
-        { invitees: [@member.pseudonym.unique_id] },
-        {},
-        { domain_root_account: @account }
-      )
-
-      expect(@member.group_memberships.count).to eq 1
-    end
-
-    it "allows being added to a non-community account group" do
+    it "allows being added to an account team" do
       @account = Account.default
       @category = @account.group_categories.create!(name: "foo")
       @group = group_model(group_category: @category, context: @account)
@@ -968,29 +658,9 @@ describe "Groups API", type: :request do
       expect(json).to eq membership_json(@membership, is_admin: true).merge("just_created" => true)
     end
 
-    it "allows a user to join a group whose self sign-up is still open" do
+    it "does not allow a student to join a team" do
       course_with_student(active_all: true)
-      @course.account.enable_feature!(:self_signup_deadline)
-      @category = @course.group_categories.create!(name: "foo", self_signup: "enabled", self_signup_end_at: 1.day.from_now)
-      @group = group_model(group_category: @category, context: @course)
-      user_session(@student)
-
-      json = api_call(
-        :post,
-        "/api/v1/groups/#{@group.id}/memberships",
-        @memberships_path_options.merge(group_id: @group.to_param, action: "create"),
-        { user_id: @student.id }
-      )
-
-      @membership = GroupMembership.where(user_id: @student, group_id: @group).first
-      expect(@membership.workflow_state).to eq "accepted"
-      expect(json).to eq membership_json(@membership, is_admin: true).merge("just_created" => true)
-    end
-
-    it "does not allow a user to join a group whose self sign-up is closed" do
-      course_with_student(active_all: true)
-      @course.account.enable_feature!(:self_signup_deadline)
-      @category = @course.group_categories.create!(name: "foo", self_signup: "enabled", self_signup_end_at: 1.day.ago)
+      @category = @course.group_categories.create!(name: "foo")
       @group = group_model(group_category: @category, context: @course)
       user_session(@student)
 
@@ -1173,12 +843,12 @@ describe "Groups API", type: :request do
   end
 
   context "users" do
-    let(:api_url) { "/api/v1/groups/#{@community.id}/users.json" }
+    let(:api_url) { "/api/v1/groups/#{@account_team.id}/users.json" }
     let(:api_route) do
       {
         controller: "groups",
         action: "users",
-        group_id: @community.to_param,
+        group_id: @account_team.to_param,
         format: "json"
       }
     end
@@ -1186,20 +856,20 @@ describe "Groups API", type: :request do
     it "returns users in a group" do
       expected_keys = %w[id name sortable_name short_name]
       json = api_call(:get,
-                      "/api/v1/groups/#{@community.id}/users",
-                      { controller: "groups", action: "users", group_id: @community.to_param, format: "json" })
+                      "/api/v1/groups/#{@account_team.id}/users",
+                      { controller: "groups", action: "users", group_id: @account_team.to_param, format: "json" })
       expect(json.count).to eq 2
       json.each do |user|
         expect((user.keys & expected_keys).sort).to eq expected_keys.sort
-        expect(@community.users.map(&:id)).to include(user["id"])
+        expect(@account_team.users.map(&:id)).to include(user["id"])
       end
     end
 
     it "returns 403 for users outside the group" do
       user_factory
       raw_api_call(:get,
-                   "/api/v1/groups/#{@community.id}/users",
-                   { controller: "groups", action: "users", group_id: @community.to_param, format: "json" })
+                   "/api/v1/groups/#{@account_team.id}/users",
+                   { controller: "groups", action: "users", group_id: @account_team.to_param, format: "json" })
       expect(response).to have_http_status :forbidden
     end
 
@@ -1217,16 +887,16 @@ describe "Groups API", type: :request do
       expect(json.count).to eq 1
       json.each do |user|
         expect((user.keys & expected_keys).sort).to eq expected_keys.sort
-        expect(@community.users.map(&:id)).to include(user["id"])
+        expect(@account_team.users.map(&:id)).to include(user["id"])
       end
     end
 
     it "honors the include[avatar_url] query parameter flag" do
-      account = @community.context
+      account = @account_team.context
       account.set_service_availability(:avatars, true)
       account.save!
 
-      user = @community.users.first
+      user = @account_team.users.first
       user.avatar_image_url = "http://expected_avatar_url"
       user.save!
 
@@ -1274,8 +944,8 @@ describe "Groups API", type: :request do
 
     def preflight(preflight_params, opts = {})
       api_call(:post,
-               "/api/v1/groups/#{@community.id}/files",
-               { controller: "groups", action: "create_file", format: "json", group_id: @community.to_param, },
+               "/api/v1/groups/#{@account_team.id}/files",
+               { controller: "groups", action: "create_file", format: "json", group_id: @account_team.to_param, },
                preflight_params,
                {},
                opts)
@@ -1286,72 +956,7 @@ describe "Groups API", type: :request do
     end
 
     def context
-      @community
-    end
-  end
-
-  it "returns the activity stream" do
-    course_with_teacher(active_all: true, user: user_with_pseudonym)
-    @group = @course.groups.create!(name: "Group 1")
-    @group.users << @user
-    @context = @group
-    message_model(user: @user, to: "dashboard", context: @group.wiki_pages.create!(title: "Update"), notification: notification_model)
-    json = api_call(:get,
-                    "/api/v1/groups/#{@group.id}/activity_stream.json",
-                    { controller: "groups", group_id: @group.id.to_s, action: "activity_stream", format: "json" })
-    expect(json.size).to eq 1
-  end
-
-  it "returns the activity stream summary" do
-    course_with_teacher(active_all: true, user: user_with_pseudonym)
-    @group = @course.groups.create!(name: "Group 1")
-    @group.users << @user
-    @context = @group
-    message_model(user: @user, to: "dashboard", context: @group.wiki_pages.create!(title: "Update"), notification: notification_model)
-    json = api_call(:get,
-                    "/api/v1/groups/#{@group.id}/activity_stream/summary.json",
-                    { controller: "groups", group_id: @group.id.to_s, action: "activity_stream_summary", format: "json" })
-    expect(json).to eq [{ "type" => "Message", "count" => 1, "unread_count" => 0, "notification_category" => "TestImmediately" }]
-  end
-  describe "/preview_html" do
-    before :once do
-      course_with_teacher(active_all: true)
-      @group = @course.groups.create!(name: "Group 1")
-    end
-
-    before do
-      user_session @teacher
-    end
-
-    context "with double testing verifiers with disable_adding_uuid_verifier_in_api ff" do
-      before do
-        attachment_model(context: @group)
-      end
-
-      double_testing_with_disable_adding_uuid_verifier_in_api_ff do
-        it "sanitizes html and process links" do
-          @user = @teacher
-          html = %(<p><a href="/files/#{@attachment.id}/download?verifier=huehuehuehue">Click!</a><script></script></p>)
-          json = api_call(:post,
-                          "/api/v1/groups/#{@group.id}/preview_html",
-                          { controller: "groups", action: "preview_html", group_id: @group.to_param, format: "json" },
-                          { html: })
-
-          returned_html = json["html"]
-          expect(returned_html).not_to include("<script>")
-          expect(returned_html).to include("/groups/#{@group.id}/files/#{@attachment.id}/download#{"?verifier=#{@attachment.uuid}" unless disable_adding_uuid_verifier_in_api}")
-        end
-      end
-    end
-
-    it "requires permission to preview" do
-      @user = user_factory
-      api_call(:post,
-               "/api/v1/groups/#{@group.id}/preview_html",
-               { controller: "groups", action: "preview_html", group_id: @group.to_param, format: "json" },
-               { html: "" },
-               {},
-               { expected_status: 403 })
+      @account_team
     end
   end
 

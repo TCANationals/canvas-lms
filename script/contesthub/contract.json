@@ -10,6 +10,19 @@
     "DELETE": ["/courses/1", "/courses/1/enrollments/2"]
   },
   "retired": {
+    "personal_access_tokens": {
+      "sources": ["app/controllers/tokens_controller.rb", "app/views/profile/_access_token.html.erb", "ui/shared/access-tokens"],
+      "paths": ["/profile/tokens", "/users/:user_id/tokens", "/users/:user_id/user_generated_tokens"]
+    },
+    "social_groups": {
+      "sources": ["ui/features/student_group_dialog", "ui/shared/group-navigation-selector", "app/models/group_leadership.rb"],
+      "paths": ["/groups/:group_id/activity_stream", "/groups/:group_id/invite", "/groups/:group_id/pages", "/groups/:group_id/front_page", "/groups/:group_id/accept_invitation"]
+    },
+    "peer_review_and_moderation": {
+      "sources": ["app/models/peer_review_sub_assignment.rb", "app/models/assessment_request.rb", "app/models/allocation_rule.rb", "app/controllers/peer_reviews_api_controller.rb", "app/controllers/provisional_grades_controller.rb", "app/services/peer_review", "ui/features/assignments_peer_reviews", "ui/features/assignment_grade_summary"],
+      "paths": ["/peer_reviews", "/moderated_students", "/anonymous_provisional_grades", "/provisional_grades", "/anonymous_submissions", "/assignments/:assignment_id/allocate", "/assignments/:assignment_id/moderate"],
+      "tables": ["allocation_rules", "anonymous_or_moderation_events", "assessment_requests", "moderation_graders", "moderated_grading_provisional_grades", "moderated_grading_selections"]
+    },
     "external_tools": {
       "sources": ["app/models/context_external_tool.rb", "app/controllers/external_tools_controller.rb", "app/controllers/lti/", "lib/lti/", "gems/lti-advantage/", "gems/lti_outbound/", "ui/features/lti_registrations/"],
       "paths": ["/api/lti", "/external_tools", "/lti_registrations", "/lti_apps", "/lti_resource_links", "/login/oauth2/jwks", "/login/session_token", "/qr_mobile_login", "/developer_keys", "/deep_linking_response", "/app_center", "/learn_platform", "/immersive_reader"],

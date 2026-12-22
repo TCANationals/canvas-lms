@@ -74,7 +74,6 @@ ready(() => {
         lateSubmissionInterval: window.ENV.late_policy?.late_submission_interval || 'day',
         pendo,
         permissions: {
-          canViewAuditTrail: window.ENV.can_view_audit_trail ?? false,
           canManageGrades: window.ENV.MANAGE_GRADES ?? false,
           // @ts-expect-error
           canViewAllGrades: window.ENV.VIEW_ALL_GRADES ?? false,
@@ -94,8 +93,6 @@ ready(() => {
           'UTC',
         // @ts-expect-error
         masquerade: window.ENV.masquerade ?? null,
-        // @ts-expect-error
-        isPeerReviewSubAssignment: window.ENV.IS_PEER_REVIEW_SUB_ASSIGNMENT ?? false,
         rceTrayProps: getRCSProps(),
       },
       features: {
@@ -121,8 +118,6 @@ ready(() => {
         multiselectFiltersEnabled: window.ENV.MULTISELECT_FILTERS_ENABLED ?? false,
         // @ts-expect-error
         commentBankPerAssignmentEnabled: window.ENV.COMMENT_BANK_PER_ASSIGNMENT_ENABLED ?? false,
-        peerReviewAllocationAndGrading:
-          window.ENV.PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED ?? false,
       },
     }
   }

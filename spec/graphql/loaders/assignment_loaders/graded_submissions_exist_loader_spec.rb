@@ -33,12 +33,10 @@ RSpec.describe Loaders::AssignmentLoaders::GradedSubmissionsExistLoader do
       submission_types: "online_text_entry"
     )
 
-    @moderated_assignment = @course.assignments.create!(
-      title: "Moderated Assignment",
+    @other_assignment = @course.assignments.create!(
+      title: "Other Assignment",
       points_possible: 10,
-      submission_types: "online_text_entry",
-      moderated_grading: true,
-      grader_count: 2
+      submission_types: "online_text_entry"
     )
 
     @not_graded_assignment = @course.assignments.create!(
@@ -54,7 +52,7 @@ RSpec.describe Loaders::AssignmentLoaders::GradedSubmissionsExistLoader do
 
   describe "#perform" do
     it "returns false for assignments without any submissions" do
-      assignment_ids = [@regular_assignment.id, @moderated_assignment.id]
+      assignment_ids = [@regular_assignment.id, @other_assignment.id]
 
       result = GraphQL::Batch.batch do
         Promise.all(assignment_ids.map do |id|
@@ -135,104 +133,6 @@ RSpec.describe Loaders::AssignmentLoaders::GradedSubmissionsExistLoader do
       expect(result).to be false
     end
 
-    context "with moderated grading" do
-      before :once do
-        @teacher2 = User.create!(name: "Second Teacher")
-        @course.enroll_teacher(@teacher2, enrollment_state: :active)
-        @moderated_assignment.moderation_graders.create!(user: @teacher, anonymous_id: "aaaaa")
-        @moderated_assignment.moderation_graders.create!(user: @teacher2, anonymous_id: "bbbbb")
-      end
-
-      it "returns false for moderated assignments without provisional grades" do
-        @moderated_assignment.submit_homework(@student1, body: "submission 1")
-        @moderated_assignment.submit_homework(@student2, body: "submission 2")
-
-        result = GraphQL::Batch.batch do
-          Loaders::AssignmentLoaders::GradedSubmissionsExistLoader.load(@moderated_assignment.id)
-        end
-
-        expect(result).to be false
-      end
-
-      it "returns true for moderated assignments with provisional grades" do
-        submission1 = @moderated_assignment.submit_homework(@student1, body: "submission 1")
-        submission2 = @moderated_assignment.submit_homework(@student2, body: "submission 2")
-
-        ModeratedGrading::ProvisionalGrade.create!(
-          submission: submission1,
-          scorer: @teacher,
-          score: 8.5,
-          grade: "8.5"
-        )
-
-        ModeratedGrading::ProvisionalGrade.create!(
-          submission: submission2,
-          scorer: @teacher2,
-          score: 9.0,
-          grade: "9.0"
-        )
-
-        result = GraphQL::Batch.batch do
-          Loaders::AssignmentLoaders::GradedSubmissionsExistLoader.load(@moderated_assignment.id)
-        end
-
-        expect(result).to be true
-      end
-
-      it "returns true if at least one provisional grade exists" do
-        submission1 = @moderated_assignment.submit_homework(@student1, body: "submission 1")
-        @moderated_assignment.submit_homework(@student2, body: "submission 2")
-
-        # Only create one provisional grade to test the "at least one" behavior
-        ModeratedGrading::ProvisionalGrade.create!(
-          submission: submission1,
-          scorer: @teacher,
-          score: 8.5,
-          grade: "8.5"
-        )
-
-        result = GraphQL::Batch.batch do
-          Loaders::AssignmentLoaders::GradedSubmissionsExistLoader.load(@moderated_assignment.id)
-        end
-
-        expect(result).to be true
-      end
-
-      it "ignores provisional grades with nil scores" do
-        submission1 = @moderated_assignment.submit_homework(@student1, body: "submission 1")
-
-        ModeratedGrading::ProvisionalGrade.create!(
-          submission: submission1,
-          scorer: @teacher,
-          score: nil,
-          grade: nil
-        )
-
-        result = GraphQL::Batch.batch do
-          Loaders::AssignmentLoaders::GradedSubmissionsExistLoader.load(@moderated_assignment.id)
-        end
-
-        expect(result).to be false
-      end
-
-      it "ignores provisional grades for submissions with nil submission_type" do
-        submission1 = @moderated_assignment.submit_homework(@student1, submission_type: nil)
-
-        ModeratedGrading::ProvisionalGrade.create!(
-          submission: submission1,
-          scorer: @teacher,
-          score: 8.5,
-          grade: "8.5"
-        )
-
-        result = GraphQL::Batch.batch do
-          Loaders::AssignmentLoaders::GradedSubmissionsExistLoader.load(@moderated_assignment.id)
-        end
-
-        expect(result).to be false
-      end
-    end
-
     it "can handle multiple assignments in a batch" do
       submission1 = @regular_assignment.submit_homework(@student1, body: "submission 1")
       submission1.update!(
@@ -242,9 +142,9 @@ RSpec.describe Loaders::AssignmentLoaders::GradedSubmissionsExistLoader do
         grader_id: @grader.id
       )
 
-      @moderated_assignment.submit_homework(@student2, body: "submission 2")
+      @other_assignment.submit_homework(@student2, body: "submission 2")
 
-      assignment_ids = [@regular_assignment.id, @moderated_assignment.id, @not_graded_assignment.id]
+      assignment_ids = [@regular_assignment.id, @other_assignment.id, @not_graded_assignment.id]
 
       results = GraphQL::Batch.batch do
         Promise.all(assignment_ids.map do |id|
@@ -253,7 +153,7 @@ RSpec.describe Loaders::AssignmentLoaders::GradedSubmissionsExistLoader do
       end
 
       expect(results[0]).to be true  # regular_assignment has graded submission
-      expect(results[1]).to be false # moderated_assignment has no graded submissions
+      expect(results[1]).to be false # other_assignment has no graded submissions
       expect(results[2]).to be false # not_graded_assignment is not gradeable
     end
 
@@ -278,7 +178,7 @@ RSpec.describe Loaders::AssignmentLoaders::GradedSubmissionsExistLoader do
         grader_id: @grader.id
       )
 
-      assignment_ids = [@regular_assignment.id, non_existent_id, @moderated_assignment.id]
+      assignment_ids = [@regular_assignment.id, non_existent_id, @other_assignment.id]
 
       results = GraphQL::Batch.batch do
         Promise.all(assignment_ids.map do |id|
@@ -288,7 +188,7 @@ RSpec.describe Loaders::AssignmentLoaders::GradedSubmissionsExistLoader do
 
       expect(results[0]).to be true  # regular_assignment has graded submission
       expect(results[1]).to be false # non-existent assignment
-      expect(results[2]).to be false # moderated_assignment has no graded submissions
+      expect(results[2]).to be false # other_assignment has no graded submissions
     end
   end
 end

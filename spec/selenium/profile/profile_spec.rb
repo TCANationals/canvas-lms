@@ -28,24 +28,6 @@ describe "profile" do
     edit_form
   end
 
-  def generate_access_token(expiration: nil, purpose: "testing", close_dialog: true)
-    f(".add_access_token_link").click
-    access_token_dialog = f("[role=dialog][aria-label='New Access Token']")
-    access_token_dialog.find_element(:name, "purpose").send_keys(purpose)
-    if expiration.present?
-      expiration_date = access_token_dialog.find_element(:css, "[data-testid='expiration-date']")
-      expiration_date.send_keys(expiration)
-      expiration_date.send_keys(:tab)
-    end
-    submit_form(access_token_dialog)
-    wait_for_ajax_requests
-    details_dialog = f("[role=dialog][aria-label='Access Token Details']")
-    expect(details_dialog).to be_displayed
-    if close_dialog
-      close_instui_dialog
-    end
-  end
-
   def log_in_to_settings
     user_with_pseudonym({ active_user: true })
     create_session(@pseudonym)
@@ -341,94 +323,6 @@ describe "profile" do
       expect(f(".other_channels .path")).to include_text(test_slack_email)
     end
 
-    it "generates a new access token without an expiration", priority: "2" do
-      get "/profile/settings"
-      generate_access_token
-      expect(fj(".access_token:visible .expires")).to include_text("never")
-    end
-
-    it "generates a new access token with an expiration", priority: "2" do
-      Timecop.freeze do
-        get "/profile/settings"
-        generate_access_token(expiration: format_date_for_view(2.days.from_now, :medium))
-      end
-      expect(fj(".access_token:visible .expires")).to include_text(format_time_for_view(2.days.from_now.midnight))
-    end
-
-    it "regenerates a new access token", priority: "2" do
-      skip_if_safari(:alert)
-      get "/profile/settings"
-      generate_access_token(close_dialog: false)
-      token_selector = "[data-testid='visible_token']"
-      token = f(token_selector).text
-      f("[type=submit][aria-label='Regenerate Token']").click
-      expect(driver.switch_to.alert).not_to be_nil
-      driver.switch_to.alert.accept
-      wait_for_ajaximations
-      new_token = f(token_selector).text
-      expect(token).not_to eql(new_token)
-    end
-
-    it "tests canceling creating a new access token" do
-      get "/profile/settings"
-      f(".add_access_token_link").click
-      access_token_dialog_selector = "[role=dialog][aria-label='New Access Token']"
-      access_token_dialog = f(access_token_dialog_selector)
-      access_token_dialog.find_element(:css, "[aria-label='Cancel']").click
-      expect(element_exists?(access_token_dialog_selector)).to be_falsey
-    end
-
-    it "views the details of an access token" do
-      get "/profile/settings"
-      generate_access_token
-      # using :visible because we don't want to grab the template element
-      fj("#access_tokens .show_token_link:visible").click
-      expect(f("[role=dialog][aria-label='Access Token Details']")).to be_displayed
-    end
-
-    it "deletes an access token", priority: "2" do
-      skip_if_safari(:alert)
-      get "/profile/settings"
-      generate_access_token
-      # using :visible because we don't want to grab the template element
-      fj("#access_tokens .delete_key_link:visible").click
-      expect(driver.switch_to.alert).not_to be_nil
-      driver.switch_to.alert.accept
-      wait_for_ajaximations
-      expect(f("#access_tokens")).not_to be_displayed
-      check_element_has_focus f(".add_access_token_link")
-    end
-
-    it "sets focus to the previous access token when deleting and multiple exist" do
-      @token1 = @user.access_tokens.create! purpose: "token_one"
-      @token2 = @user.access_tokens.create! purpose: "token_two"
-      get "/profile/settings"
-      fj(".delete_key_link[rel$='#{@token2.token_hint}']").click
-      expect(driver.switch_to.alert).not_to be_nil
-      driver.switch_to.alert.accept
-      wait_for_ajaximations
-      check_element_has_focus fj(".delete_key_link[rel$='#{@token1.token_hint}']")
-    end
-
-    context "when access token restrictions are enabled" do
-      before do
-        @course.root_account.settings[:limit_personal_access_tokens] = true
-        @course.root_account.save!
-      end
-
-      it "the new token button is disabled for non-admins" do
-        get "/profile/settings"
-        expect(f(".add_access_token_link")).to be_disabled
-      end
-
-      it "doesn't show the regenerate button for non-admins" do
-        @user.access_tokens.create! purpose: "token_one"
-        get "/profile/settings"
-        # using :visible because we don't want to grab the template element
-        fj("#access_tokens .show_token_link:visible").click
-        expect(element_exists?(".regenerate_token")).to be_falsey
-      end
-    end
   end
 
   describe "profile pictures local tests" do

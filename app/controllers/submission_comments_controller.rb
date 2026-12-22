@@ -22,7 +22,6 @@ class SubmissionCommentsController < ApplicationController
   def index
     submission = Submission.preload(assignment: :context, all_submission_comments: :author).find(params[:submission_id])
     course = submission.assignment.context
-    return render_unauthorized_action if submission.assignment.anonymize_students?
     return unless authorized_action(course, @current_user, [:manage_grades, :view_all_grades])
 
     render pdf: :index, locals: index_pdf_locals(submission)
@@ -31,7 +30,6 @@ class SubmissionCommentsController < ApplicationController
   def update
     submission_comment = SubmissionComment.find(params[:id])
     if authorized_action(submission_comment, @current_user, :update)
-      submission_comment.updating_user = @current_user
       submission_comment.reload unless submission_comment.update(submission_comment_params)
 
       respond_to do |format|
@@ -43,7 +41,6 @@ class SubmissionCommentsController < ApplicationController
   def destroy
     submission_comment = SubmissionComment.find(params[:id])
     if authorized_action(submission_comment, @current_user, :delete)
-      submission_comment.updating_user = @current_user
       submission_comment.destroy
       respond_to do |format|
         format.json { render json: submission_comment }

@@ -27,7 +27,7 @@ module Api::V1::UserProfile
 
     user = profile.user
 
-    json = user_json(user, current_user, session, "avatar_url", context)
+    json = user_json(user, current_user, session, ["avatar_url"], context, nil, ["pseudonym"])
     # don't unintentionally include stuff added to user_json
     json.slice! :id,
                 :name,
@@ -44,14 +44,16 @@ module Api::V1::UserProfile
     json[:bio] = profile.bio
     json[:pronunciation] = profile.pronunciation
     json[:primary_email] = user.email if user.grants_right?(current_user, :read_email_addresses)
-    pseudo = SisPseudonym.for(user,
-                              context.respond_to?(:root_account) ? context : nil,
-                              type: :implicit,
-                              require_sis: false,
-                              current_user:)
-    json[:login_id] ||= pseudo&.unique_id
-    json[:sis_user_id] ||= pseudo&.sis_user_id if user.grants_right?(current_user, :read_sis)
-    json[:integration_id] ||= pseudo&.integration_id
+    can_read_login = user.grants_right?(current_user, :view_user_logins)
+    can_read_sis = user.grants_any_right?(current_user, :read_sis, :manage_sis)
+    if can_read_login || can_read_sis
+      pseudo = SisPseudonym.for(user, @domain_root_account, type: :implicit, require_sis: false, current_user:)
+      json[:login_id] = pseudo&.unique_id if can_read_login
+      if can_read_sis
+        json[:sis_user_id] = pseudo&.sis_user_id
+        json[:integration_id] = pseudo&.integration_id
+      end
+    end
     zone = user.time_zone || @domain_root_account.try(:default_time_zone) || Time.zone
     json[:time_zone] = zone.tzinfo.name
     json[:locale] = user.locale

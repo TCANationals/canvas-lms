@@ -185,12 +185,6 @@ describe('RubricAssessmentTray Traditional View Tests', () => {
       expect(queryByTestId('comment-library-1')).not.toBeInTheDocument()
     })
 
-    it('should not render the comment library when in peer review mode', () => {
-      const {queryByTestId} = renderFreeformComponent({isPeerReview: true})
-
-      expect(queryByTestId('comment-library-1')).not.toBeInTheDocument()
-    })
-
     it('should add a saved comment to the comment text area when a comment is selected from the comment library', () => {
       const {getByTestId, queryByRole} = renderFreeformComponent({
         rubricSavedComments: {1: ['comment 1']},
@@ -213,13 +207,6 @@ describe('RubricAssessmentTray Traditional View Tests', () => {
 
     it('should not render the save comment for later checkbox when in preview', () => {
       const {queryByTestId} = renderFreeformComponent({isPreviewMode: true})
-
-      expect(queryByTestId('save-comment-checkbox-1')).not.toBeInTheDocument()
-      expect(queryByTestId('save-comment-checkbox-2')).not.toBeInTheDocument()
-    })
-
-    it('should not render the save comment for later checkbox when in peer review mode', () => {
-      const {queryByTestId} = renderFreeformComponent({isPeerReview: true})
 
       expect(queryByTestId('save-comment-checkbox-1')).not.toBeInTheDocument()
       expect(queryByTestId('save-comment-checkbox-2')).not.toBeInTheDocument()

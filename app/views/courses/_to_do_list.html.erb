@@ -78,41 +78,12 @@ additional_title_context ||= false
             <%= render :partial => 'shared/ignore_option_list', :locals => {presenter: assignment} %>
           </li>
         <% end %>
-        <% presenter.needs_moderation.each_with_index do |assignment, i| %>
-          <% icon_explanation, icon_aria_label, icon_class = assignment.needs_moderation_icon_data %>
-          <li class="todo" style="<%= hidden if i >= presenter.visible_limit %>">
-            <a
-            class="item"
-            href="<%= assignment.moderate_path %>"
-            data-track-category="dashboard"
-            data-track-label="todo needs moderation"
-            >
-              <i class="<%= icon_class %>" aria-label="<%= icon_aria_label %>"></i>
-              <div class="todo-details">
-                <b class="todo-details__title"><%= t('Moderate %{assignment}', assignment: assignment.title) %></b>
-                <% if presenter.show_context? %>
-                  <p class="todo-details__context">
-                    <%= assignment.short_context_name %>
-                  </p>
-                <% end %>
-                <p>
-                  <% if assignment.points_possible %>
-                    <%= t({one: '1 point', other: '%{count} points'}, count: round_if_whole(assignment.points_possible)) %>
-                    &bullet;
-                  <% end %>
-                  <%= assignment.formatted_due_date %>
-                </p>
-              </div>
-            </a>
-            <%= render :partial => 'shared/ignore_option_list', :locals => {presenter: assignment} %>
-          </li>
-        <% end %>
         <% presenter.needs_submitting.each_with_index do |assignment, i| %>
           <% icon_explanation, icon_aria_label, icon_class = assignment.needs_submitting_icon_data %>
           <li class="todo" style="<%= hidden if i >= presenter.visible_limit %>">
             <a
               class="item"
-              href="<%= assignment.assignment_path %><%= '#submit' unless assignment.peer_review_sub_assignment? %>"
+              href="<%= assignment.assignment_path %>#submit"
               data-track-category="dashboard"
               data-track-label="todo needs submitting"
             >
@@ -134,37 +105,6 @@ additional_title_context ||= false
               </div>
             </a>
             <%= render :partial => 'shared/ignore_option_list', :locals => {presenter: assignment} %>
-          </li>
-        <% end %>
-        <% presenter.needs_reviewing.each_with_index do |assessment_request, i| %>
-          <li class="todo" style="<%= hidden if i >= presenter.visible_limit %>">
-          <% assignment = assessment_request.assignment_presenter %>
-            <a
-              class="item"
-              href="<%= assessment_request.submission_path %>"
-              data-track-category="dashboard"
-              data-track-label="todo needs reviewing"
-              title="<%= assessment_request.submission_author_name %>"
-            >
-              <%# Don't need aria-label here because we say that this is a peer review in the text immediately following %>
-              <i class="icon-peer-review"></i>
-              <div class="todo-details">
-                <b class="todo-details__title"><%= t('Peer Review for %{assignment}', assignment: assignment.title) %></b>
-                <% if presenter.show_context? %>
-                  <p class="todo-details__context">
-                    <%= assessment_request.short_context_name %>
-                  </p>
-                <% end %>
-                <p>
-                  <% if assignment.try(:points_possible) %>
-                    <%= t({one: '1 point', other: '%{count} points'}, count: round_if_whole(assignment.points_possible)) %>
-                    &bullet;
-                  <% end %>
-                  <%= assignment.formatted_peer_review_due_date %>
-                </p>
-              </div>
-            </a>
-            <%= render :partial => 'shared/ignore_option_list', :locals => {presenter: assessment_request} %>
           </li>
         <% end %>
         <% if presenter.hidden_count > 0 %>

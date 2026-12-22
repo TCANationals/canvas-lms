@@ -65,15 +65,11 @@ module ConditionalRelease
           matching_buckets = ranges.select { |b| matching_range_records.include?(b[:scoring_range]) }
           next if matching_buckets.empty?
 
-          user_details = if assignment.anonymize_students?
-                           { name: t("Anonymous User") }
-                         else
-                           {
-                             id: user.id,
-                             name: user.short_name,
-                             avatar_image_url: AvatarHelper.avatar_url_for_user(user, nil, root_account: rule.root_account)
-                           }
-                         end
+          user_details = {
+            id: user.id,
+            name: user.short_name,
+            avatar_image_url: AvatarHelper.avatar_url_for_user(user, nil, root_account: rule.root_account)
+          }
           student_record = {
             score:,
             submission_id: submission[:id],

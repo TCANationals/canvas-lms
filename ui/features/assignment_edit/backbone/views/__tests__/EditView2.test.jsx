@@ -21,7 +21,6 @@ import 'jquery-migrate'
 import Assignment from '@canvas/assignments/backbone/models/Assignment'
 import AssignmentGroupSelector from '@canvas/assignments/backbone/views/AssignmentGroupSelector'
 import GradingTypeSelector from '@canvas/assignments/backbone/views/GradingTypeSelector'
-import PeerReviewsSelector from '@canvas/assignments/backbone/views/PeerReviewsSelector'
 import DueDateOverrideView from '@canvas/due-dates'
 import DueDateList from '@canvas/due-dates/backbone/models/DueDateList'
 import GroupCategorySelector from '@canvas/groups/backbone/views/GroupCategorySelector'
@@ -90,13 +89,11 @@ const editView = (assignmentOpts = {}) => {
     groupCategories: ENV?.GROUP_CATEGORIES || [],
     inClosedGradingPeriod: assignment.inClosedGradingPeriod(),
   })
-  const peerReviewsSelector = new PeerReviewsSelector({parentModel: assignment})
   const app = new EditView({
     model: assignment,
     assignmentGroupSelector,
     gradingTypeSelector,
     groupCategorySelector,
-    peerReviewsSelector,
     views: {
       'js-assignment-overrides': new DueDateOverrideView({
         model: dueDateList,
@@ -107,10 +104,6 @@ const editView = (assignmentOpts = {}) => {
   })
 
   return app.render()
-}
-
-const checkCheckbox = id => {
-  document.getElementById(id).checked = true
 }
 
 const disableCheckbox = id => {
@@ -127,19 +120,15 @@ describe('EditView', () => {
     fixtures = document.createElement('div')
     fixtures.id = 'fixtures'
     fixtures.innerHTML = `
-      <span data-component="ModeratedGradingFormFieldGroup"></span>
       <input id="annotatable_attachment_id" type="hidden" />
       <div id="annotated_document_usage_rights_container"></div>
     `
     document.body.appendChild(fixtures)
 
     fakeENV.setup({
-      AVAILABLE_MODERATORS: [],
       current_user_roles: ['teacher'],
       HAS_GRADED_SUBMISSIONS: false,
       LOCALE: 'en',
-      MODERATED_GRADING_ENABLED: true,
-      MODERATED_GRADING_MAX_GRADER_COUNT: 2,
       VALID_DATE_RANGE: {},
       use_rce_enhancements: true,
       COURSE_ID: 1,
@@ -248,15 +237,7 @@ describe('EditView', () => {
     expect(view.getFormData().due_at).toBe('2000-08-29T11:59:23.000Z')
   })
 
-  it('unchecks the group category checkbox if the anonymous grading checkbox is checked', () => {
-    const view = editView()
-    view.$el.appendTo($(fixtures))
-    $('<input type="checkbox" id="assignment_anonymous_grading"/>').appendTo($(view.$el))
-    checkCheckbox('assignment_anonymous_grading')
-    expect(document.getElementById('assignment_anonymous_grading').checked).toBe(true)
-  })
-
-  describe('#togglePeerReviewsAndGroupCategoryEnabled', () => {
+  describe('group assignment settings', () => {
     it('locks down group category after students submit', () => {
       const view = editView({has_submitted_submissions: true})
       expect(view.$('.group_category_locked_explanation').length).toBeTruthy()
@@ -266,77 +247,10 @@ describe('EditView', () => {
       const view = editView({has_submitted_submissions: false})
       expect(view.$('.group_category_locked_explanation').length).toBeFalsy()
     })
-
-    it('does not lock down group category if anonymous grading is enabled', () => {
-      const view = editView({anonymous_grading: true})
-      expect(view.$('.group_category_locked_explanation').length).toBeFalsy()
-    })
-
-    it('does not lock down group category if peer reviews are enabled', () => {
-      const view = editView({peer_reviews: true})
-      expect(view.$('.group_category_locked_explanation').length).toBeFalsy()
-    })
-
-    it('does not lock down group category if peer reviews are enabled and anonymous grading is enabled', () => {
-      const view = editView({peer_reviews: true, anonymous_grading: true})
-      expect(view.$('.group_category_locked_explanation').length).toBeFalsy()
-    })
-  })
-
-  it('disables the group category checkbox if anonymous grading is enabled', () => {
-    const view = editView({anonymous_grading: true})
-    view.$el.appendTo($(fixtures))
-    $('<input type="checkbox" id="group_category_checkbox"/>').appendTo($(view.$el))
-    disableCheckbox('group_category_checkbox')
-    expect(document.getElementById('group_category_checkbox').disabled).toBe(true)
-  })
-
-  it('disables the group category checkbox if peer reviews are enabled', () => {
-    const view = editView({peer_reviews: true})
-    view.$el.appendTo($(fixtures))
-    $('<input type="checkbox" id="group_category_checkbox"/>').appendTo($(view.$el))
-    disableCheckbox('group_category_checkbox')
-    expect(document.getElementById('group_category_checkbox').disabled).toBe(true)
-  })
-
-  it('disables the group category checkbox if peer reviews are enabled and anonymous grading is enabled', () => {
-    const view = editView({peer_reviews: true, anonymous_grading: true})
-    view.$el.appendTo($(fixtures))
-    $('<input type="checkbox" id="group_category_checkbox"/>').appendTo($(view.$el))
-    disableCheckbox('group_category_checkbox')
-    expect(document.getElementById('group_category_checkbox').disabled).toBe(true)
   })
 
   it('disables the group category checkbox if the assignment is in a closed grading period', () => {
     const view = editView({in_closed_grading_period: true})
-    view.$el.appendTo($(fixtures))
-    $('<input type="checkbox" id="group_category_checkbox"/>').appendTo($(view.$el))
-    disableCheckbox('group_category_checkbox')
-    expect(document.getElementById('group_category_checkbox').disabled).toBe(true)
-  })
-
-  it('disables the group category checkbox if the assignment is in a closed grading period and anonymous grading is enabled', () => {
-    const view = editView({in_closed_grading_period: true, anonymous_grading: true})
-    view.$el.appendTo($(fixtures))
-    $('<input type="checkbox" id="group_category_checkbox"/>').appendTo($(view.$el))
-    disableCheckbox('group_category_checkbox')
-    expect(document.getElementById('group_category_checkbox').disabled).toBe(true)
-  })
-
-  it('disables the group category checkbox if the assignment is in a closed grading period and peer reviews are enabled', () => {
-    const view = editView({in_closed_grading_period: true, peer_reviews: true})
-    view.$el.appendTo($(fixtures))
-    $('<input type="checkbox" id="group_category_checkbox"/>').appendTo($(view.$el))
-    disableCheckbox('group_category_checkbox')
-    expect(document.getElementById('group_category_checkbox').disabled).toBe(true)
-  })
-
-  it('disables the group category checkbox if the assignment is in a closed grading period and peer reviews are enabled and anonymous grading is enabled', () => {
-    const view = editView({
-      in_closed_grading_period: true,
-      peer_reviews: true,
-      anonymous_grading: true,
-    })
     view.$el.appendTo($(fixtures))
     $('<input type="checkbox" id="group_category_checkbox"/>').appendTo($(view.$el))
     disableCheckbox('group_category_checkbox')
@@ -351,64 +265,8 @@ describe('EditView', () => {
     expect(document.getElementById('group_category_checkbox').disabled).toBe(true)
   })
 
-  it('disables the group category checkbox if the assignment has graded submissions and anonymous grading is enabled', () => {
-    const view = editView({has_graded_submissions: true, anonymous_grading: true})
-    view.$el.appendTo($(fixtures))
-    $('<input type="checkbox" id="group_category_checkbox"/>').appendTo($(view.$el))
-    disableCheckbox('group_category_checkbox')
-    expect(document.getElementById('group_category_checkbox').disabled).toBe(true)
-  })
-
-  it('disables the group category checkbox if the assignment has graded submissions and peer reviews are enabled', () => {
-    const view = editView({has_graded_submissions: true, peer_reviews: true})
-    view.$el.appendTo($(fixtures))
-    $('<input type="checkbox" id="group_category_checkbox"/>').appendTo($(view.$el))
-    disableCheckbox('group_category_checkbox')
-    expect(document.getElementById('group_category_checkbox').disabled).toBe(true)
-  })
-
-  it('disables the group category checkbox if the assignment has graded submissions and peer reviews are enabled and anonymous grading is enabled', () => {
-    const view = editView({
-      has_graded_submissions: true,
-      peer_reviews: true,
-      anonymous_grading: true,
-    })
-    view.$el.appendTo($(fixtures))
-    $('<input type="checkbox" id="group_category_checkbox"/>').appendTo($(view.$el))
-    disableCheckbox('group_category_checkbox')
-    expect(document.getElementById('group_category_checkbox').disabled).toBe(true)
-  })
-
   it('disables the group category checkbox if the assignment has submitted submissions', () => {
     const view = editView({has_submitted_submissions: true})
-    view.$el.appendTo($(fixtures))
-    $('<input type="checkbox" id="group_category_checkbox"/>').appendTo($(view.$el))
-    disableCheckbox('group_category_checkbox')
-    expect(document.getElementById('group_category_checkbox').disabled).toBe(true)
-  })
-
-  it('disables the group category checkbox if the assignment has submitted submissions and anonymous grading is enabled', () => {
-    const view = editView({has_submitted_submissions: true, anonymous_grading: true})
-    view.$el.appendTo($(fixtures))
-    $('<input type="checkbox" id="group_category_checkbox"/>').appendTo($(view.$el))
-    disableCheckbox('group_category_checkbox')
-    expect(document.getElementById('group_category_checkbox').disabled).toBe(true)
-  })
-
-  it('disables the group category checkbox if the assignment has submitted submissions and peer reviews are enabled', () => {
-    const view = editView({has_submitted_submissions: true, peer_reviews: true})
-    view.$el.appendTo($(fixtures))
-    $('<input type="checkbox" id="group_category_checkbox"/>').appendTo($(view.$el))
-    disableCheckbox('group_category_checkbox')
-    expect(document.getElementById('group_category_checkbox').disabled).toBe(true)
-  })
-
-  it('disables the group category checkbox if the assignment has submitted submissions and peer reviews are enabled and anonymous grading is enabled', () => {
-    const view = editView({
-      has_submitted_submissions: true,
-      peer_reviews: true,
-      anonymous_grading: true,
-    })
     view.$el.appendTo($(fixtures))
     $('<input type="checkbox" id="group_category_checkbox"/>').appendTo($(view.$el))
     disableCheckbox('group_category_checkbox')

@@ -28,7 +28,6 @@ import {
   IconQuizLine,
   IconNoteLine,
   IconDocumentLine,
-  IconPeerReviewLine,
 } from '@instructure/ui-icons'
 
 import {func, shape, object, arrayOf, number, string, bool} from 'prop-types'
@@ -46,10 +45,6 @@ const getAriaLabel = (itemType, itemTitle) => {
       return I18n.t('Quiz, %{itemTitle}', {itemTitle})
     case 'Page':
       return I18n.t('Page, %{itemTitle}', {itemTitle})
-    case 'Peer Review':
-      return I18n.t('Peer Review, %{itemTitle}', {itemTitle})
-    case 'Peer Review Sub Assignment':
-      return I18n.t('Peer Review, %{itemTitle}', {itemTitle})
     default:
       return I18n.t('To Do, %{itemTitle}', {itemTitle})
   }
@@ -67,12 +62,6 @@ const getIconComponent = itemType => {
     case 'Page':
       // @ts-expect-error TS2769 (typescriptify)
       return <IconDocumentLine label={I18n.t('Page')} className="ToDoSidebarItem__Icon" />
-    case 'Peer Review':
-      // @ts-expect-error TS2769 (typescriptify)
-      return <IconPeerReviewLine label={I18n.t('Peer Review')} className="ToDoSidebarItem__Icon" />
-    case 'Peer Review Sub Assignment':
-      // @ts-expect-error TS2769 (typescriptify)
-      return <IconPeerReviewLine label={I18n.t('Peer Review')} className="ToDoSidebarItem__Icon" />
     default:
       // @ts-expect-error TS2769 (typescriptify)
       return <IconNoteLine label={I18n.t('To Do')} className="ToDoSidebarItem__Icon" />
@@ -128,11 +117,6 @@ export default class ToDoItem extends React.Component {
   }
 
   itemTitle() {
-    // @ts-expect-error TS2339 (typescriptify)
-    if (this.props.item.type === 'Peer Review') {
-      // @ts-expect-error TS2339 (typescriptify)
-      return I18n.t('Peer Review for %{itemTitle}', {itemTitle: this.props.item.title})
-    }
     // @ts-expect-error TS2339 (typescriptify)
     return this.props.item.title
   }

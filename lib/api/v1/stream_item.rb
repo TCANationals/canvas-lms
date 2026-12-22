@@ -23,8 +23,6 @@ module Api::V1::StreamItem
   include Api::V1::Submission
 
   def stream_item_preloads(stream_items)
-    assessment_requests = stream_items.select { |si| si.asset_type == "AssessmentRequest" }.map(&:data)
-    ActiveRecord::Associations.preload(assessment_requests, asset: :assignment)
     submissions = stream_items.select { |si| si.asset_type == "Submission" }
     ActiveRecord::Associations.preload(submissions, asset: { assignment: :context })
   end
@@ -63,12 +61,6 @@ module Api::V1::StreamItem
         hash["assignment"]["title"] = hash["assignment"]["name"]
         hash["title"] = hash["assignment"]["name"]
         hash["submission_comments"].each { |c| c["body"] = c["comment"] }
-      when /AssessmentRequest/
-        assessment_request = stream_item.data
-        assignment = assessment_request.asset.assignment
-        hash["assessment_request_id"] = assessment_request.id
-        hash["html_url"] = course_assignment_submission_url(assignment.context_id, assignment.id, assessment_request.user_id)
-        hash["title"] = I18n.t("stream_items_api.assessment_request_title", "Peer Review for %{title}", title: assignment.title)
       else
         raise("Unexpected stream item type: #{stream_item.asset_type}")
       end

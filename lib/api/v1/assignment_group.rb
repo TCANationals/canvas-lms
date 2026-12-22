@@ -45,7 +45,6 @@ module Api::V1::AssignmentGroup
       # Preload assignments' post policies for Assignment#assignment_json.
       if assignments.present?
         ActiveRecord::Associations.preload(assignments, :post_policy)
-        Assignment.preload_unposted_anonymous_submissions(assignments)
       end
 
       user_content_attachments = opts[:preloaded_user_content_attachments]
@@ -76,10 +75,6 @@ module Api::V1::AssignmentGroup
         ActiveRecord::Associations.preload(assignments, :score_statistic)
       end
 
-      if includes.include?("peer_review")
-        ActiveRecord::Associations.preload(assignments, :peer_review_sub_assignment)
-      end
-
       hash["assignments"] = assignments.map do |assignment|
         overrides = if opts[:overrides].present?
                       opts[:overrides].select { |override| override.assignment_id == assignment.id }
@@ -93,7 +88,6 @@ module Api::V1::AssignmentGroup
                                include_all_dates: includes.include?("all_dates"),
                                include_can_edit: includes.include?("can_edit"),
                                include_module_ids: includes.include?("module_ids"),
-                               include_grades_published: includes.include?("grades_published"),
                                override_dates: opts[:override_assignment_dates],
                                preloaded_user_content_attachments: user_content_attachments,
                                include_visibility: includes.include?("assignment_visibility"),
@@ -104,10 +98,8 @@ module Api::V1::AssignmentGroup
                                include_overrides: opts[:include_overrides],
                                submission: includes.include?("submission") ? opts[:submissions][assignment.id] : nil,
                                master_course_status: opts[:master_course_status],
-                               include_assessment_requests: includes.include?("assessment_requests"),
                                include_has_rubric: includes.include?("has_rubric"),
-                               preloaded_enrollments_by_user_id:,
-                               include_peer_review: includes.include?("peer_review"))
+                               preloaded_enrollments_by_user_id:)
 
         unless opts[:exclude_response_fields].include?("in_closed_grading_period")
           assignment_closed_grading_period_hash = closed_grading_period_hash[json[:id]] || {}

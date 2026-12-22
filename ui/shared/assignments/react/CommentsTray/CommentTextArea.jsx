@@ -20,7 +20,6 @@ import {useScope as createI18nScope} from '@canvas/i18n'
 import {IconAttachMediaLine} from '@instructure/ui-icons'
 import {Mutation} from '@apollo/client/react/components'
 import React, {Component} from 'react'
-import {bool} from 'prop-types'
 import {TextArea} from '@instructure/ui-text-area'
 import UploadMedia from '@instructure/canvas-media'
 
@@ -47,9 +46,6 @@ export default class CommentTextArea extends Component {
   static propTypes = {
     assignment: Assignment.shape,
     submission: Submission.shape,
-    reviewerSubmission: Submission.shape,
-    isPeerReviewEnabled: bool,
-    onSendCommentSuccess: () => {},
   }
 
   state = {
@@ -101,7 +97,6 @@ export default class CommentTextArea extends Component {
       variables: {
         submissionId: this.props.submission.id,
         submissionAttempt: this.props.submission.attempt,
-        peerReview: this.props.isPeerReviewEnabled,
       },
     }
   }
@@ -214,7 +209,6 @@ export default class CommentTextArea extends Component {
           fileIds: attachmentIds,
           mediaObjectId: mediaObject.media_object.media_id,
           mediaObjectType: mediaObject.media_object.media_type,
-          reviewerSubmissionId: this.props.reviewerSubmission?.id,
         },
       })
 
@@ -231,7 +225,6 @@ export default class CommentTextArea extends Component {
           }
         },
       )
-      this.props.onSendCommentSuccess?.()
     })
   }
 

@@ -131,8 +131,6 @@ class User < ApplicationRecord
   has_many :context_module_progressions
   has_many :assessment_question_bank_users
   has_many :assessment_question_banks, through: :assessment_question_bank_users
-  has_many :assigned_submission_assessments, -> { preload(:user, submission: :assignment) }, class_name: "AssessmentRequest", foreign_key: "assessor_id", inverse_of: :assessor
-  has_many :assigned_assessments, class_name: "AssessmentRequest", foreign_key: "assessor_id", inverse_of: :assessor
   has_many :account_users
   has_many :media_objects, as: :context, inverse_of: :context
   has_many :user_generated_media_objects, class_name: "MediaObject"
@@ -200,18 +198,6 @@ class User < ApplicationRecord
   has_many :gradebook_filters, inverse_of: :user, dependent: :destroy
   has_many :custom_data, class_name: "CustomData"
 
-  has_many :assessor_allocation_rules,
-           class_name: "AllocationRule",
-           foreign_key: "assessor_id",
-           dependent: :destroy,
-           inverse_of: :assessor
-
-  has_many :assessee_allocation_rules,
-           class_name: "AllocationRule",
-           foreign_key: "assessee_id",
-           dependent: :destroy,
-           inverse_of: :assessee
-
   belongs_to :otp_communication_channel, class_name: "CommunicationChannel"
 
   belongs_to :merged_into_user, class_name: "User"
@@ -224,10 +210,6 @@ class User < ApplicationRecord
 
   def page_views(options = {})
     PageView.for_user(self, options)
-  end
-
-  def self.clean_name(name, replacement)
-    name.downcase.gsub(replacement, "")
   end
 
   scope :of_account, ->(account) { joins(:user_account_associations).where(user_account_associations: { account_id: account }).shard(account.shard) }
@@ -245,23 +227,16 @@ class User < ApplicationRecord
       where("enrollments.limit_privileges_to_course_section IS NULL OR enrollments.limit_privileges_to_course_section<>? OR enrollments.course_section_id IN (?)", true, sections)
     end
   }
-  scope :name_like, lambda { |name, source = ""|
+  scope :name_like, lambda { |name|
     next none if name.strip.empty?
 
     scopes = []
     all.primary_shard.activate do
       base_scope = except(:select, :order, :group, :having)
-      case source
-      when "peer_review"
-        cleaned_name = clean_name(name, /[\s,]+/)
-        scopes << base_scope.where(wildcard("REPLACE(REPLACE(users.sortable_name, ',', ''), ' ', '')", cleaned_name))
-        scopes << base_scope.where(wildcard("REPLACE(users.name, ' ', '')", cleaned_name))
-      else
-        scopes << base_scope.where(wildcard("users.name", name))
-        scopes << base_scope.where(wildcard("users.short_name", name))
-        scopes << base_scope.joins(:pseudonyms).where(wildcard("pseudonyms.sis_user_id", name)).where(pseudonyms: { workflow_state: "active" })
-        scopes << base_scope.joins(:pseudonyms).where(wildcard("pseudonyms.unique_id", name)).where(pseudonyms: { workflow_state: "active" })
-      end
+      scopes << base_scope.where(wildcard("users.name", name))
+      scopes << base_scope.where(wildcard("users.short_name", name))
+      scopes << base_scope.joins(:pseudonyms).where(wildcard("pseudonyms.sis_user_id", name)).where(pseudonyms: { workflow_state: "active" })
+      scopes << base_scope.joins(:pseudonyms).where(wildcard("pseudonyms.unique_id", name)).where(pseudonyms: { workflow_state: "active" })
     end
 
     scopes.map!(&:to_sql)
@@ -2538,30 +2513,6 @@ class User < ApplicationRecord
       )
     end
 
-    course_code_by_id = context_codes.each_with_object({}) do |code, map|
-      type, id = ActiveRecord::Base.parse_asset_string(code)
-      map[id] = code if type == "Course"
-    end
-    enabled_peer_review_ids = course_ids_with_peer_review_enabled(course_ids: course_code_by_id.keys)
-    peer_review_context_codes = course_code_by_id.values_at(*enabled_peer_review_ids).compact
-
-    if peer_review_context_codes.any?
-      peer_review_sub_assignments = PeerReviewSubAssignment.published
-                                                           .for_context_codes(peer_review_context_codes)
-                                                           .due_between_with_overrides(now, opts[:end_at])
-                                                           .include_submitted_count.to_a
-
-      if peer_review_sub_assignments.any?
-        if AssignmentOverrideApplicator.should_preload_override_students?(peer_review_sub_assignments, self, "upcoming_events")
-          AssignmentOverrideApplicator.preload_assignment_override_students(peer_review_sub_assignments, self)
-        end
-
-        events += select_available_assignments(
-          select_upcoming_assignments(peer_review_sub_assignments.map { |a| a.overridden_for(self) }, opts.merge(time: now))
-        )
-      end
-    end
-
     sorted_events = events.sort_by do |e|
       due_date = e.start_at
       if e.respond_to? :dates_hash_visible_to
@@ -2574,14 +2525,9 @@ class User < ApplicationRecord
 
     sorted_events.uniq.first(opts[:limit])
   end
-  def course_ids_with_peer_review_enabled(course_ids: nil)
-    courses_to_check = course_ids ? courses.where(id: course_ids) : courses
-    courses_to_check.select { |c| c.feature_enabled?(:peer_review_allocation_and_grading) }.map(&:id)
-  end
 
   def select_available_assignments(assignments, include_concluded: false)
     return [] if assignments.empty?
-
     available_course_ids = if include_concluded
                              all_course_ids
                            else

@@ -17,13 +17,6 @@
 %>
 
 <%
-  presenter = Submission::ShowPresenter.new(
-    submission: @submission,
-    current_user: @current_user,
-    assessment_request: @assessment_request,
-    current_host: request.host
-  )
-
   preview_url_opts = { submission_id: @submission.id, attempt: @submission.attempt }
   if @submission.submission_type == "student_annotation"
     annotation_context = @submission.annotation_context(attempt: @submission.attempt)
@@ -60,23 +53,7 @@
   <div style="text-align: center;">
   <% if @submission.processed %>
     <%
-      preview_url = if anonymize_students
-        context_url(
-          @context,
-          :context_assignment_anonymous_submission_url,
-          @assignment.id,
-          @submission.anonymous_id,
-          download: image.id
-        )
-      else
-        context_url(
-          @context,
-          :context_assignment_submission_url,
-          @assignment.id,
-          @submission.user_id,
-          download: image.id
-        )
-      end
+      preview_url = context_url(@context, :context_assignment_submission_url, @assignment.id, @submission.user_id, download: image.id)
     %>
     <img src="<%= preview_url %>" alt="<%= t('URL Preview') %>"/>
   <% end %>
@@ -112,23 +89,7 @@
           <tr class="file-upload-submission">
             <td class="file-upload-submission-info">
               <%
-                preview_url = if anonymize_students
-                  context_url(
-                    @context,
-                    :context_assignment_anonymous_submission_url,
-                    @assignment.id,
-                    @submission.anonymous_id,
-                    download: attachment.id
-                  )
-                else
-                  context_url(
-                    @context,
-                    :context_assignment_submission_url,
-                    @assignment.id,
-                    @submission.user_id,
-                    download: attachment.id
-                  )
-                end
+                preview_url = context_url(@context, :context_assignment_submission_url, @assignment.id, @submission.user_id, download: attachment.id)
               %>
               <a href="<%= preview_url %>" class="<%= attachment.mime_class %> file-upload-submission-info__link">
                 <%= attachment.display_name %>

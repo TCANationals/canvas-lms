@@ -101,7 +101,6 @@ class ContentParticipationCount < ApplicationRecord
                                    .where(<<~SQL.squish, user).pluck(:id)
                                      (submission_comments.hidden IS NULL OR NOT submission_comments.hidden)
                                      AND NOT submission_comments.draft
-                                     AND submission_comments.provisional_grade_id IS NULL
                                      AND submission_comments.author_id <> ?
                                    SQL
     subs_with_assessments = Submission.active

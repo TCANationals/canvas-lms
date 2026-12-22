@@ -20,7 +20,7 @@ import React from 'react'
 
 export const StudentViewContextDefaults = {
   allowChangesToSubmission: true,
-  allowPeerReviewComments: true,
+  allowSubmissionComments: true,
   cancelDraftAction: () => {},
   isLatestAttempt: true,
   showDraftAction: () => {},

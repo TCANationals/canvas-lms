@@ -116,26 +116,10 @@ describe SpeedGrader::StudentGroupSelection do
         @teacher.save!
       end
 
-      it "does not consider groups with group_memberships where moderator status is nil as being empty" do
-        student = @course.enroll_student(User.create!, enrollment_state: :active).user
-        nil_moderator_group = category.groups.create!(context: @course)
-        nil_moderator_group.add_user(student)
-        nil_moderator_group.group_memberships.update_all(moderator: nil)
-
-        @teacher.preferences[:gradebook_settings] = {
-          @course.global_id => { "filter_rows_by" => { "student_group_ids" => [nil_moderator_group.id.to_s] } }
-        }
-        @teacher.save!
-
-        selection = group_selector.select_group(student_id: nil)
-        expect(selection[:group]).to eq nil_moderator_group
-      end
-
       it "returns the currently-selected group" do
         selection = group_selector.select_group(student_id: nil)
         expect(selection[:group]).to eq group2
       end
-
       it "returns the most recently selected group if multiple groups are selected" do
         @teacher.preferences[:gradebook_settings] = { @course.global_id => { "filter_rows_by" => { "student_group_ids" => [group1.id.to_s, group2.id.to_s] } } }
         @teacher.save!

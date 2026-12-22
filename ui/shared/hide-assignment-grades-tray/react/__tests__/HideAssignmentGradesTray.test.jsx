@@ -44,8 +44,6 @@ const createControlledPromise = () => {
 describe('HideAssignmentGradesTray', () => {
   const defaultContext = {
     assignment: {
-      anonymousGrading: false,
-      gradesPublished: true,
       id: '2301',
       name: 'Math 1.1',
     },

@@ -50,17 +50,8 @@ module PlannerPageObject
     "div:contains('Nothing new needs attention.')"
   end
 
-  def peer_review_icon_selector
-    "svg[name='IconPeerReview']"
-  end
 
-  def peer_review_name_selector(course_name)
-    "span:contains('#{course_name} Peer Review')"
-  end
 
-  def peer_review_reminder_selector
-    "span:contains('Reminder:')"
-  end
 
   def new_activity_button_selector
     "button:contains('New Activity')"
@@ -68,9 +59,6 @@ module PlannerPageObject
 
   #------------------------- Elements --------------------------
 
-  def peer_review_item(course_name)
-    fj("li:contains('#{course_name} Peer Review')")
-  end
 
   def planner_app_div
     f(".PlannerApp")
@@ -224,19 +212,10 @@ module PlannerPageObject
     f("#course_home_content")
   end
 
-  def peer_review_link(course, assignment)
-    flnpt(assignment, peer_review_item(course))
-  end
 
   #----------------------- Actions & Methods -------------------------
 
-  def mark_peer_review_as_complete(course)
-    f("span[aria-hidden='true']", peer_review_item(course)).click
-  end
 
-  def click_peer_review(course, assignment)
-    peer_review_link(course, assignment).click
-  end
 
   def click_opportunity(item_name)
     flnpt(item_name, opportunities_parent).click

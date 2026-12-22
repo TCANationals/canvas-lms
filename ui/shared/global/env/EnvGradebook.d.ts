@@ -44,7 +44,6 @@ export interface EnvGradebookCommon {
   /**
    * From GradebooksController#set_default_gradebook_env
    */
-  PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED?: boolean
 
   /**
    * From GradebooksController#load_grade_summary_data
@@ -73,13 +72,8 @@ export interface EnvGradebookSpeedGrader {
   MANAGE_GRADES: boolean
   READ_AS_ADMIN: boolean
   CONTEXT_ACTION_SOURCE: 'speed_grader'
-  can_view_audit_trail: boolean
   settings_url: string
-  force_anonymous_grading: boolean
-  anonymous_identities: Record<string, {name: string}>
   instructor_selectable_states: unknown
-  final_grader_id: unknown
-  grading_role: string
   grading_type: string
   course_id: string
   assignment_id: string
@@ -103,8 +97,6 @@ export interface EnvGradebookSpeedGrader {
   }
   assignment_missing_shortcut: boolean
 
-  provisional_select_url?: string
-  current_anonymous_id?: unknown
 
   selected_section_id: string
   selected_section_ids: string[]

@@ -42,11 +42,9 @@ describe('Assignment Student Content View', () => {
           data: null,
         },
         displayedAssessment: null,
-        isSavingRubricAssessment: false,
       })
       fakeENV.setup({
         enhanced_rubrics_enabled: true,
-        peerReviewModeEnabled: false,
       })
     })
 
@@ -131,13 +129,6 @@ describe('Assignment Student Content View', () => {
       expect(queryByTestId('self-assess-button')).not.toBeInTheDocument()
     })
 
-    it('does not render self assessment button in peer review mode', async () => {
-      fakeENV.setup({peerReviewModeEnabled: true})
-      const {queryByTestId} = await renderComponent()
-
-      expect(queryByTestId('self-assess-button')).not.toBeInTheDocument()
-    })
-
     it('renders disabled self assessment button when assignment is not submitted', async () => {
       const {getByTestId} = await renderComponent({}, false)
 
@@ -162,7 +153,6 @@ describe('Assignment Student Content View', () => {
             },
           ],
         },
-        isSavingRubricAssessment: false,
         selfAssessment: null,
       })
       const {getByTestId} = await renderComponent()
@@ -211,7 +201,6 @@ describe('Assignment Student Content View', () => {
         displayedAssessment: {
           data: [],
         },
-        isSavingRubricAssessment: false,
         selfAssessment: null,
       })
 

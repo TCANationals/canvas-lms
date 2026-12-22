@@ -20,13 +20,11 @@
 require "anonymity"
 
 class SubmissionLifecycleManager
-  include Moderation
 
   thread_mattr_accessor :executing_users, instance_accessor: false
 
   # These methods allow the caller to specify a user to whom due date
-  # changes should be attributed (currently this is used for creating
-  # audit events for anonymous or moderated assignments), and are meant
+  # changes should be attributed, and are meant
   # to be used when SubmissionLifecycleManager is invoked in a callback or a similar
   # place where directly specifying an executing user is impractical.
   #
@@ -38,7 +36,7 @@ class SubmissionLifecycleManager
   #
   # Users are stored on a stack, so nested calls will work as expected.
   # A value of nil may also be passed to indicate that no user should be
-  # credited (in which case audit events will not be recorded).
+  # credited.
   #
   # You may also specify a user explicitly when calling the class methods:
   #   SubmissionLifecycleManager.recompute(assignment, update_grades: true, executing_user: a_user)
@@ -167,10 +165,7 @@ class SubmissionLifecycleManager
           @assignment_ids = AbstractAssignment.where(id: @assignment_ids).pluck(:id)
         end
 
-        @assignments_auditable_by_id = Set.new(AbstractAssignment.auditable.where(id: @assignment_ids).pluck(:id))
       end
-    else
-      @assignments_auditable_by_id = Set.new
     end
 
     @user_ids = Array(user_ids)
@@ -179,9 +174,6 @@ class SubmissionLifecycleManager
     @skip_late_policy_applicator = skip_late_policy_applicator
     @run_late_policy_applicator_for_course = run_late_policy_applicator_for_course
 
-    if executing_user.present?
-      @executing_user_id = executing_user.is_a?(User) ? executing_user.id : executing_user
-    end
   end
 
   def recompute
@@ -195,13 +187,8 @@ class SubmissionLifecycleManager
       # values must be unique by assignment_id and student_id
       processed_pairs = Set.new
 
-      assignments_by_id = AbstractAssignment.find(@assignment_ids).index_by(&:id)
-
       effective_due_dates.to_hash.each do |assignment_id, student_due_dates|
         existing_anonymous_ids = existing_anonymous_ids_by_assignment_id[assignment_id]
-        assignment = assignments_by_id[assignment_id]
-        create_moderation_selections_for_assignment(assignment, student_due_dates.keys, @user_ids)
-
 
         student_due_dates.each_key do |student_id|
           key = [assignment_id, student_id]
@@ -244,7 +231,6 @@ class SubmissionLifecycleManager
         while subs.update_all(workflow_state: :deleted, updated_at: Time.zone.now) > 0; end
       end
 
-
       # Get any stragglers that might have had their enrollment removed from the course
       # 100 students at a time for 10 assignments each == slice of up to 1K submissions
       enrollment_counts.deleted_student_ids.each_slice(100) do |student_slice|
@@ -260,25 +246,12 @@ class SubmissionLifecycleManager
 
       values = values.sort_by(&:first)
       values.each_slice(1000) do |batch|
-        auditable_entries = []
-        cached_due_dates_by_submission = {}
-
-        if record_due_date_changed_events?
-          auditable_entries = batch.select { |entry| @assignments_auditable_by_id.include?(entry.first) }
-          cached_due_dates_by_submission = current_cached_due_dates(auditable_entries)
-        end
 
         # prepare values for SQL interpolation
         batch_values = batch.map { |entry| "(#{entry.join(",")})" }
 
         perform_submission_upsert(batch_values)
 
-        next unless record_due_date_changed_events? && auditable_entries.present?
-
-        record_due_date_changes_for_auditable_assignments!(
-          entries: auditable_entries,
-          previous_cached_dates: cached_due_dates_by_submission
-        )
       end
       User.clear_cache_keys(values.pluck(1), :submissions)
     end
@@ -362,55 +335,6 @@ class SubmissionLifecycleManager
       edd.filter_students_to(@user_ids) if @user_ids.present?
       edd
     end
-  end
-
-  def current_cached_due_dates(entries)
-    return {} if entries.empty?
-
-    entries_for_query = assignment_and_student_id_values(entries:)
-    submissions_with_due_dates = Submission.where("(assignment_id, user_id) IN (#{entries_for_query.join(",")})")
-                                           .where.not(cached_due_date: nil)
-                                           .pluck(:id, :cached_due_date)
-
-    submissions_with_due_dates.each_with_object({}) do |(submission_id, cached_due_date), map|
-      map[submission_id] = cached_due_date
-    end
-  end
-
-  def record_due_date_changes_for_auditable_assignments!(entries:, previous_cached_dates:)
-    entries_for_query = assignment_and_student_id_values(entries:)
-    updated_submissions = Submission.where("(assignment_id, user_id) IN (#{entries_for_query.join(",")})")
-                                    .pluck(:id, :assignment_id, :cached_due_date)
-
-    timestamp = Time.zone.now
-    records_to_insert = updated_submissions.each_with_object([]) do |(submission_id, assignment_id, new_due_date), records|
-      old_due_date = previous_cached_dates.fetch(submission_id, nil)
-
-      next if new_due_date == old_due_date
-
-      payload = { due_at: [old_due_date&.iso8601, new_due_date&.iso8601] }
-
-      records << {
-        assignment_id:,
-        submission_id:,
-        user_id: @executing_user_id,
-        event_type: "submission_updated",
-        payload: payload.to_json,
-        created_at: timestamp,
-        updated_at: timestamp
-      }
-    end
-
-    AnonymousOrModerationEvent.bulk_insert(records_to_insert)
-  end
-
-  def assignment_and_student_id_values(entries:)
-    entries.map { |(assignment_id, student_id)| "(#{assignment_id}, #{student_id})" }
-  end
-
-  def record_due_date_changed_events?
-    # Only audit if we have a user and at least one auditable assignment
-    @record_due_date_changed_events ||= @executing_user_id.present? && @assignments_auditable_by_id.present?
   end
 
   def existing_anonymous_ids_by_assignment_id

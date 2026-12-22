@@ -61,7 +61,6 @@ const Rubric = ({
   const tableRef = useRef()
   const [narrowColWidths, setNarrowColWidths] = useState(undefined)
 
-  const peerReview = get(rubricAssessment, 'assessment_type') === 'peer_review'
   const assessing = onAssessmentChange !== null
   const priorData = get(rubricAssessment, 'data', [])
   const byCriteria = keyBy(priorData, ra => ra.criterion_id)
@@ -105,7 +104,7 @@ const Rubric = ({
     const assessment = byCriteria[criterion.id]
     return (
       <Criterion
-        allowSavedComments={!peerReview}
+        allowSavedComments
         key={criterion.id}
         assessment={assessment}
         criterion={criterion}

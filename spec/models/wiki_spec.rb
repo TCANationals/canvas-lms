@@ -78,10 +78,10 @@ describe Wiki do
       user_factory active_all: true
     end
 
-    it "gives read rights to public courses" do
+    it "keeps published course pages private even with the legacy public flag" do
       @course.is_public = true
       @course.save!
-      expect(@course.wiki.grants_right?(@user, :read)).to be_truthy
+      expect(@course.wiki.grants_right?(@user, :read)).to be_falsey
     end
 
     it "does not give read rights to unpublished public courses" do
@@ -110,12 +110,6 @@ describe Wiki do
       expect(@course.wiki.grants_right?(@admin, :publish_page)).to be_truthy
     end
 
-    it "does not give publish page rights to admins when the context is a group" do
-      account_admin_user
-      group
-      expect(@group.wiki.grants_right?(@admin, :publish_page)).to be_falsey
-    end
-
     context "allow student wiki edits" do
       before :once do
         course_with_student course: @course, user: @user, active_all: true
@@ -141,11 +135,6 @@ describe Wiki do
 
       it "does not give publish page rights to students" do
         expect(@course.wiki.grants_right?(@user, :publish_page)).to be_falsey
-      end
-
-      it "does not give publish page rights to students when the context is a group" do
-        group
-        expect(@group.wiki.grants_right?(@user, :publish_page)).to be_falsey
       end
 
       it "does not give delete_page rights to students" do
@@ -219,9 +208,9 @@ describe Wiki do
   end
 
   it "#context_loaded?" do
-    group
-    wiki = @group.wiki
-    expect(wiki.reload.context_loaded?).to be_falsey
+    expect(@wiki.reload.context_loaded?).to be_falsey
+    expect(@wiki.context).to eq @course
+    expect(@wiki.context_loaded?).to be_truthy
   end
 
   context "sharding" do

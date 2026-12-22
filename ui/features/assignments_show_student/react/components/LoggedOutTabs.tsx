@@ -36,7 +36,7 @@ export default function LoggedOutTabs(props: LoggedOutTabsProps) {
   return (
     <div>
       {props.assignment.rubric && (
-        <RubricTab rubric={props.assignment.rubric} peerReviewModeEnabled={false} />
+        <RubricTab rubric={props.assignment.rubric} />
       )}
       {ENV.current_user ? null : (
         <Flex as="header" alignItems="center" justifyItems="center" direction="column">

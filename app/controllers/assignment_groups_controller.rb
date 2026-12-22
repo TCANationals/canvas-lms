@@ -104,12 +104,11 @@ class AssignmentGroupsController < ApplicationController
   # Returns the paginated list of assignment groups for the current context.
   # The returned groups are sorted by their position field.
   #
-  # @argument include[] [String, "assignments"|"all_dates"|"assignment_visibility"|"overrides"|"submission"|"can_edit"|"score_statistics"|"peer_review"]
+  # @argument include[] [String, "assignments"|"all_dates"|"assignment_visibility"|"overrides"|"submission"|"can_edit"|"score_statistics"]
   #  Associations to include with the group. "all_dates", "can_edit",
   #  "assignment_visibility" & "submission" are only valid if "assignments" is also included.
   #  "score_statistics" requires that the "assignments" and "submission" options are included.
   #  The "assignment_visibility" option additionally requires that the Differentiated Assignments course feature be turned on.
-  #  The "peer_review" option requires that the Peer Review Grading course feature be turned on and that "assignments" is included.
   #
   # @argument assignment_ids[] [String]
   #  If "assignments" are included, optionally return only assignments having their ID in this array. This argument may also be passed as
@@ -356,8 +355,6 @@ class AssignmentGroupsController < ApplicationController
   end
 
   def index_groups_json(context, current_user, groups, assignments, submissions = {})
-    current_user_is_student = context.respond_to?(:user_is_student?) && context.user_is_student?(current_user)
-    can_include_assessment_requests = current_user_is_student && context.respond_to?(:feature_enabled?) && context.feature_enabled?(:assignments_2_student)
     all_submissions = submissions&.values&.flatten || []
     unless all_submissions.empty?
       preloaded_enrollments_by_user_id = context.enrollments
@@ -368,7 +365,6 @@ class AssignmentGroupsController < ApplicationController
 
     include_overrides = include_params.include?("overrides")
     include_score_statistics = include_params.include?("score_statistics")
-    include_assessment_requests = can_include_assessment_requests && include_params.include?("assessment_requests")
 
     assignments = assignments.to_a # just to be clear that we don't want to load this multiple times somehow
     assignments_by_group = assignments.group_by(&:assignment_group_id)
@@ -383,10 +379,8 @@ class AssignmentGroupsController < ApplicationController
     end
 
     overwritten_includes = Array(params[:include])
-    overwritten_includes -= ["assessment_requests"] unless can_include_assessment_requests
 
     ActiveRecord::Associations.preload(assignments, :post_policy)
-    Assignment.preload_unposted_anonymous_submissions(assignments)
 
     if include_params.include?("score_statistics")
       ActiveRecord::Associations.preload(assignments, :score_statistic)
@@ -412,10 +406,8 @@ class AssignmentGroupsController < ApplicationController
         submissions:,
         closed_grading_period_hash:,
         master_course_status: mc_status,
-        include_assessment_requests:,
         preloaded_enrollments_by_user_id:
       }
-
       assignment_group_json(group, current_user, session, overwritten_includes, options)
     end
   end

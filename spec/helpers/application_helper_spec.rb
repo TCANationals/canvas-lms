@@ -618,7 +618,7 @@ describe ApplicationHelper do
 
         @current_user = user
         course1.enroll_student(@current_user)
-        groups.each { |g| g.add_user(user, "accepted", true) }
+        groups.each { |g| g.add_user(user) }
         user_account_groups = map_groups_for_planner(groups)
         expect(user_account_groups.pluck(:id)).to eq [group1.id, group2.id, group3.id]
       end

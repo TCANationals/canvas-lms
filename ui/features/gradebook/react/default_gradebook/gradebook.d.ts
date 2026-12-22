@@ -128,8 +128,6 @@ export type GradebookOptions = {
   enrollments_with_concluded_url: string
   export_gradebook_csv_url: string
   final_grade_override_enabled: boolean
-  grade_calc_ignore_unposted_anonymous_enabled: boolean
-  grade_calc_ignore_unposted_anonymous_enabled: boolean
   gradebook_column_order_settings_url: string
   gradebook_column_order_settings: ColumnOrderSettings
   gradebook_column_size_settings_url: string

@@ -271,7 +271,6 @@ class ApplicationController < ActionController::Base
           current_user_is_student: @context.respond_to?(:user_is_student?) && @context.user_is_student?(@current_user),
           current_user_types: @current_user.try { |u| u.account_users.active.map { |au| au.role.name } },
           files_domain: HostUrl.file_host(@domain_root_account || Account.default, request.host_with_port),
-          group_information:,
           DOMAIN_ROOT_ACCOUNT_ID: @domain_root_account&.global_id,
           DOMAIN_ROOT_ACCOUNT_UUID: @domain_root_account&.uuid,
           CAREER_THEME_URL: CanvasCareer::ExperienceResolver.career_affiliated_institution?(@domain_root_account) ? CanvasCareer::Config.new(@domain_root_account).theme_url : nil,
@@ -474,11 +473,10 @@ class ApplicationController < ActionController::Base
         if @context.is_a?(Course)
           @js_env[:FEATURES][:a11y_checker_close_issues] = @context.a11y_checker_close_issues?
           @js_env[:FEATURES][:a11y_checker_additional_resources] = @context.a11y_checker_additional_resources?
-          @js_env[:FEATURES][:peer_review_allocation_and_grading] = @context.feature_enabled?(:peer_review_allocation_and_grading)
         end
 
-        # partner context data
-        if @context&.grants_any_right?(@current_user, session, :read, :read_as_admin)
+        # Profiles are presentation records, not course or account contexts.
+        if !@context.is_a?(UserProfile) && @context&.grants_any_right?(@current_user, session, :read, :read_as_admin)
           @js_env[:current_context] = {
             id: @context.id,
             name: @context.name,
@@ -505,16 +503,6 @@ class ApplicationController < ActionController::Base
     resolver.available_apps.intersect?(CanvasCareer::Constants::CAREER_APPS)
   end
   helper_method :show_career_switch?
-
-  def group_information
-    if @context.is_a?(Group) &&
-       can_do(@context, @current_user, :manage) &&
-       @context.group_category
-
-      @context.group_category.groups.active.sort_by(&:name).pluck(:id, :name).map { |item| { id: item[0], label: item[1] } }
-    end
-  end
-  private :group_information
 
   # put feature checks on Account.site_admin and @domain_root_account that we're loading for every page in here
   # so altogether we can get them faster the vast majority of the time
@@ -2796,15 +2784,12 @@ class ApplicationController < ActionController::Base
        }]
     end
 
-    course_has_peer_reviews_enabled = @context.is_a?(Course) && @context.feature_enabled?(:peer_review_allocation_and_grading)
     prefetch_xhr(api_v1_course_assignment_groups_url(
                    @context,
                    include: [
                      "assignments",
                      permissions[:manage] && "all_dates",
                      permissions[:manage] && "module_ids",
-                     peer_reviews_for_a2_enabled? && "assessment_requests",
-                     course_has_peer_reviews_enabled && "peer_review"
                    ].compact_blank,
                    exclude_response_fields: ["description", "rubric"],
                    exclude_assignment_submission_types: ["wiki_page"],
@@ -2885,11 +2870,6 @@ class ApplicationController < ActionController::Base
       ::DynamicSettings.find(tree: :private)["enable_template_streaming", failsafe: false] &&
         Setting.get("disable_template_streaming_for_#{controller_name}/#{action_name}", "false") != "true"
     end
-  end
-
-  def peer_reviews_for_a2_enabled?
-    current_user_is_student = @context.respond_to?(:user_is_student?) && @context.user_is_student?(@current_user)
-    current_user_is_student && @context.respond_to?(:feature_enabled?) && @context.feature_enabled?(:assignments_2_student)
   end
 
   # Show Student View button on the following controller/action pages, as long as defined tabs are not hidden

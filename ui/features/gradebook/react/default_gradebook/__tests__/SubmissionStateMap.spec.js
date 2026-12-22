@@ -47,15 +47,6 @@ const baseAssignment = fromJS({
   visible_to_everyone: true,
 })
 const unpublishedAssignment = baseAssignment.merge({published: false})
-const anonymousMutedAssignment = baseAssignment.merge({
-  anonymize_students: true,
-  anonymous_grading: true,
-  muted: true,
-})
-const moderatedAndGradesUnpublishedAssignment = baseAssignment.merge({
-  moderated_grading: true,
-  grades_published: false,
-})
 const hiddenFromStudent = baseAssignment.merge({
   visible_to_everyone: false,
   assignment_visibility: [],
@@ -181,144 +172,6 @@ describe('#setSubmissionCellState', () => {
     expect(submission.locked).toBe(true)
   })
 
-  test('the submission state is not locked if not moderated grading', () => {
-    const assignment = {
-      id: '1',
-      published: true,
-      moderated_grading: false,
-      visible_to_everyone: true,
-    }
-    const map = createAndSetupMap(assignment, studentWithSubmission)
-    const submission = map.getSubmissionState({
-      user_id: studentWithSubmission.id,
-      assignment_id: assignment.id,
-    })
-    expect(submission.locked).toBe(false)
-  })
-
-  test('the submission state has hideGrade not set if not moderated grading', () => {
-    const assignment = {
-      id: '1',
-      published: true,
-      moderated_grading: false,
-      visible_to_everyone: true,
-    }
-    const map = createAndSetupMap(assignment, studentWithSubmission)
-    const submission = map.getSubmissionState({
-      user_id: studentWithSubmission.id,
-      assignment_id: assignment.id,
-    })
-    expect(submission.hideGrade).toBe(false)
-  })
-
-  test('the submission state is not locked if moderated grading and grades published', () => {
-    const assignment = {
-      id: '1',
-      published: true,
-      moderated_grading: true,
-      grades_published: true,
-      visible_to_everyone: true,
-    }
-    const map = createAndSetupMap(assignment, studentWithSubmission)
-    const submission = map.getSubmissionState({
-      user_id: studentWithSubmission.id,
-      assignment_id: assignment.id,
-    })
-    expect(submission.locked).toBe(false)
-  })
-
-  test('the submission state has hideGrade not set if moderated grading and grades published', () => {
-    const assignment = {
-      id: '1',
-      published: true,
-      moderated_grading: true,
-      grades_published: true,
-      visible_to_everyone: true,
-    }
-    const map = createAndSetupMap(assignment, studentWithSubmission)
-    const submission = map.getSubmissionState({
-      user_id: studentWithSubmission.id,
-      assignment_id: assignment.id,
-    })
-    expect(submission.hideGrade).toBe(false)
-  })
-
-  test('the submission state is locked if moderated grading and grades not published', () => {
-    const assignment = {
-      id: '1',
-      published: true,
-      moderated_grading: true,
-      grades_published: false,
-    }
-    const map = createAndSetupMap(assignment, studentWithSubmission)
-    const submission = map.getSubmissionState({
-      user_id: studentWithSubmission.id,
-      assignment_id: assignment.id,
-    })
-    expect(submission.locked).toBe(true)
-  })
-
-  test('the submission state has hideGrade not set if moderated grading and grades not published', () => {
-    const assignment = {
-      id: '1',
-      published: true,
-      moderated_grading: true,
-      grades_published: false,
-    }
-    const map = createAndSetupMap(assignment, studentWithSubmission)
-    const submission = map.getSubmissionState({
-      user_id: studentWithSubmission.id,
-      assignment_id: assignment.id,
-    })
-    expect(submission.hideGrade).toBe(false)
-  })
-
-  describe('when the assignment is anonymous', () => {
-    let assignment
-
-    beforeEach(() => {
-      assignment = {id: '1', published: true, anonymous_grading: true, visible_to_everyone: true}
-    })
-
-    test('the submission state is locked when anonymize_students is true', () => {
-      assignment.anonymize_students = true
-      const map = createAndSetupMap(assignment, studentWithSubmission)
-      const submission = map.getSubmissionState({
-        user_id: studentWithSubmission.id,
-        assignment_id: assignment.id,
-      })
-      expect(submission.locked).toBe(true)
-    })
-
-    test('the submission state is hidden when anonymize_students is true', () => {
-      assignment.anonymize_students = true
-      const map = createAndSetupMap(assignment, studentWithSubmission)
-      const submission = map.getSubmissionState({
-        user_id: studentWithSubmission.id,
-        assignment_id: assignment.id,
-      })
-      expect(submission.hideGrade).toBe(true)
-    })
-
-    test('the submission state is unlocked when the assignment is unmuted', () => {
-      const map = createAndSetupMap(assignment, studentWithSubmission)
-      const submission = map.getSubmissionState({
-        user_id: studentWithSubmission.id,
-        assignment_id: assignment.id,
-      })
-      expect(submission.locked).toBe(false)
-    })
-
-    test('the submission state is not hidden when the assignment is unmuted', () => {
-      const map = createAndSetupMap(assignment, studentWithSubmission)
-      const submission = map.getSubmissionState({
-        user_id: studentWithSubmission.id,
-        assignment_id: assignment.id,
-      })
-      expect(submission.hideGrade).toBe(false)
-    })
-  })
-
   describe('no submission', () => {
     test('the submission object is missing if the assignment is late', () => {
       const assignment = {
@@ -391,21 +244,9 @@ describe('#setSubmissionCellState', () => {
     const map = createAndSetupMap(unpublishedAssignment.toJS(), studentWithoutSubmission)
     const submission = map.getSubmissionState({
       user_id: studentWithoutSubmission.id,
-      assignment_id: moderatedAndGradesUnpublishedAssignment.get('id'),
+      assignment_id: unpublishedAssignment.get('id'),
     })
     expect(submission).toEqual({locked: true, hideGrade: true})
-  })
-
-  test('a moderated and unpublished grades assignment is locked and grades not hidden when published', () => {
-    const map = createAndSetupMap(
-      moderatedAndGradesUnpublishedAssignment.toJS(),
-      studentWithoutSubmission,
-    )
-    const submission = map.getSubmissionState({
-      user_id: studentWithoutSubmission.id,
-      assignment_id: moderatedAndGradesUnpublishedAssignment.get('id'),
-    })
-    expect(submission).toEqual({locked: true, hideGrade: false})
   })
 
   test('an assignment that is hidden from the student is locked and grades are hidden', () => {
@@ -428,36 +269,6 @@ describe('#setSubmissionCellState', () => {
 
   describe('Order of submission state’s grade visibility and locking.', () => {
     describe('An assignment that', () => {
-      test('is unpublished takes precedence over one that is moderated and has unpublished grades', () => {
-        const assignment = moderatedAndGradesUnpublishedAssignment.merge(unpublishedAssignment)
-        const map = createAndSetupMap(assignment.toJS(), studentWithSubmission)
-        const submission = map.getSubmissionState({
-          user_id: studentWithSubmission.id,
-          assignment_id: assignment.get('id'),
-        })
-        expect(submission).toEqual({locked: true, hideGrade: true})
-      })
-
-      test('is anonymously graded and muted takes precedence over one that is moderated and has unpublished grades', () => {
-        const assignment = moderatedAndGradesUnpublishedAssignment.merge(anonymousMutedAssignment)
-        const map = createAndSetupMap(assignment.toJS(), studentWithSubmission)
-        const submission = map.getSubmissionState({
-          user_id: studentWithSubmission.id,
-          assignment_id: assignment.get('id'),
-        })
-        expect(submission).toEqual({locked: true, hideGrade: true})
-      })
-
-      test('is moderated and has unpublished grades takes precedence over one that is hidden from the student', () => {
-        const assignment = hiddenFromStudent.merge(moderatedAndGradesUnpublishedAssignment)
-        const map = createAndSetupMap(assignment.toJS(), studentWithSubmission)
-        const submission = map.getSubmissionState({
-          user_id: studentWithSubmission.id,
-          assignment_id: assignment.get('id'),
-        })
-        expect(submission).toEqual({locked: true, hideGrade: false})
-      })
-
       test('is hidden from the student takes precedence over one that has grading periods', () => {
         const assignment = hasGradingPeriodsAssignment.merge(hiddenFromStudent)
         const map = createAndSetupMap(assignment.toJS(), studentWithSubmission, {

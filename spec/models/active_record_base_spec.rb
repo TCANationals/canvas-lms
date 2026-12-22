@@ -888,16 +888,15 @@ describe ActiveRecord::Base do
 
     it "does bare update for negated boolean condition" do
       assert_bare_update do
-        Assignment.where.not(grader_comments_visible_to_graders: true)
-                  .where.not(grader_names_visible_to_final_grader: true)
+        Assignment.where.not(omit_from_final_grade: true)
+                  .where.not(hide_in_gradebook: true)
                   .in_batches.update_all(
-                    grader_comments_visible_to_graders: true,
-                    grader_names_visible_to_final_grader: true
+                    omit_from_final_grade: true,
+                    hide_in_gradebook: true
                   )
       end
     end
   end
-
   describe "add_index" do
     it "raises an error on too long of name" do
       name = "some_really_long_name_" * 10

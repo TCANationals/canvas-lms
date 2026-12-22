@@ -25,7 +25,6 @@ class AssignmentsController < ApplicationController
   include Api::V1::AssignmentOverride
   include Api::V1::AssignmentGroup
   include Api::V1::GroupCategory
-  include Api::V1::ModerationGrader
   include Api::V1::ContextModule
   include Api::V1::Rubric
   include Api::V1::RubricAssociation
@@ -37,7 +36,6 @@ class AssignmentsController < ApplicationController
   include HorizonMode
 
   before_action :load_canvas_career, only: %i[index show syllabus]
-  before_action :redirect_peer_review_sub_assignment, only: [:show]
   skip_before_action :require_user, only: %i[index show syllabus]
 
   include K5Mode
@@ -72,9 +70,7 @@ class AssignmentsController < ApplicationController
         hash = {
           ALLOW_ASSIGN_TO_DIFFERENTIATION_TAGS: assign_to_tags,
           CAN_MANAGE_DIFFERENTIATION_TAGS: @context.grants_any_right?(@current_user, *RoleOverride::GRANULAR_MANAGE_TAGS_PERMISSIONS),
-          PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED: @context.feature_enabled?(:peer_review_allocation_and_grading),
           WEIGHT_FINAL_GRADES: @context.apply_group_weights?,
-          MODERATED_GRADING_GRADER_LIMIT: Course::MODERATED_GRADING_GRADER_LIMIT,
           SHOW_SPEED_GRADER_LINK: @current_user.present? && context.allows_speed_grader? && context.grants_any_right?(@current_user, :manage_grades, :view_all_grades),
           FLAGS: {
             show_additional_speed_grader_link: Account.site_admin.feature_enabled?(:additional_speedgrader_links),
@@ -103,70 +99,18 @@ class AssignmentsController < ApplicationController
       (!params.key?(:assignments_2) || value_to_boolean(params[:assignments_2]))
   end
 
-  def render_a2_peer_review_student_view?
-    @current_user.present? && @assignment.a2_enabled? &&
-      (!can_do(@context, @current_user, :read_as_admin) || user_assigned_as_student?) &&
-      @assignment.peer_reviews && @context.feature_enabled?(:peer_review_allocation_and_grading) &&
-      @assignment.peer_review_sub_assignment.present? &&
-      (!params.key?(:assignments_2) || value_to_boolean(params[:assignments_2]))
-  end
-
-  def user_assigned_as_student?
-    @context.student_enrollments.where(user: @current_user).exists? &&
-      AssignmentVisibility::AssignmentVisibilityService
-        .assignments_visible_to_students(
-          assignment_ids: [@assignment.id],
-          course_ids: [@context.id],
-          user_ids: [@current_user.id]
-        ).any?
-  end
-
   def render_a2_student_view(student:)
-    current_user_submission = @assignment.submissions.find_by(user: student)
-    submission = if @context.feature_enabled?(:assignments_2_student)
-                   if params[:reviewee_id].present? && !@assignment.anonymous_peer_reviews?
-                     @assignment.submissions.find_by(user_id: params[:reviewee_id])
-                   elsif params[:anonymous_asset_id].present?
-                     @assignment.submissions.find_by(anonymous_id: params[:anonymous_asset_id])
-                   else
-                     current_user_submission
-                   end
-                 else
-                   current_user_submission
-                 end
-
-    peer_review_mode_enabled = @context.feature_enabled?(:assignments_2_student) && (params[:reviewee_id].present? || params[:anonymous_asset_id].present?)
-    peer_review_available = submission.present? && @assignment.submitted?(submission:) && current_user_submission.present? && @assignment.submitted?(submission: current_user_submission)
+    submission = @assignment.submissions.find_by(user: student)
     grading_standard = @context.grading_standard_or_default
     js_env({
              a2_student_view: render_a2_student_view?,
-             peer_review_mode_enabled: submission.present? && peer_review_mode_enabled,
-             peer_review_available:,
-             peer_display_name: @assignment.anonymous_peer_reviews? ? I18n.t("Anonymous student") : submission&.user&.name,
              restrict_quantitative_data: @assignment.restrict_quantitative_data?(@current_user),
              grading_scheme: grading_standard.data,
              points_based: grading_standard.points_based?,
              scaling_factor: grading_standard.scaling_factor,
              enhanced_rubrics_enabled: @context.feature_enabled?(:enhanced_rubrics),
              course_pacing_enabled: @context.enable_course_paces,
-             peer_review_allocation_and_grading: @context.feature_enabled?(:peer_review_allocation_and_grading) && @assignment.peer_review_sub_assignment.present?,
            })
-
-    if peer_review_mode_enabled
-      graphql_reviewer_submission_id = nil
-      if current_user_submission
-        graphql_reviewer_submission_id = CanvasSchema.id_from_object(
-          current_user_submission,
-          CanvasSchema.resolve_type(nil, current_user_submission, nil)[0],
-          nil
-        )
-      end
-      js_env({
-               reviewee_id: @assignment.anonymous_peer_reviews? ? nil : params[:reviewee_id],
-               anonymous_asset_id: params[:anonymous_asset_id],
-               REVIEWER_SUBMISSION_ID: graphql_reviewer_submission_id
-             })
-    end
 
     graphql_submission_id = nil
     if submission
@@ -211,24 +155,6 @@ class AssignmentsController < ApplicationController
            })
     css_bundle :assignments_2_student
     js_bundle :assignments_show_student
-    render html: "", layout: true
-  end
-
-  def render_a2_peer_review_student_view
-    js_env({
-             ASSIGNMENT_ID: @assignment.id,
-             EMOJIS_ENABLED: @context.feature_enabled?(:submission_comment_emojis),
-             restrict_quantitative_data: @assignment.restrict_quantitative_data?(@current_user)
-           })
-
-    if @context.root_account.feature_enabled?(:instui_nav)
-      add_crumb(@assignment.title, polymorphic_url([@context, @assignment]))
-      add_crumb(t("Peer Reviews"))
-    end
-
-    add_body_class("full-width")
-    css_bundle :assignments_2_student
-    js_bundle :assignments_peer_reviews_student
     render html: "", layout: true
   end
 
@@ -307,8 +233,6 @@ class AssignmentsController < ApplicationController
                        VALID_DATE_RANGE: CourseDateRange.new(@context),
                        ALLOW_ASSIGN_TO_DIFFERENTIATION_TAGS: assign_to_tags,
                        CAN_MANAGE_DIFFERENTIATION_TAGS: @context.grants_any_right?(@current_user, session, *RoleOverride::GRANULAR_MANAGE_TAGS_PERMISSIONS),
-                       PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED: @context.feature_enabled?(:peer_review_allocation_and_grading),
-                       HAS_PEER_REVIEW_SUB_ASSIGNMENT: @assignment.peer_review_sub_assignment.present?,
                        CAN_EDIT_ASSIGNMENTS: @context.grants_right?(@current_user, session, :manage_assignments_edit)
                      })
         set_section_list_js_env
@@ -390,10 +314,6 @@ class AssignmentsController < ApplicationController
         # deleted once the :assignments_2 feature flag is deleted
         @locked.delete(:lock_at) if @locked.is_a?(Hash) && @locked.key?(:unlock_at) # removed to allow proper translation on show page
 
-        if can_read_submissions
-          @assigned_assessments = @current_user_submission&.assigned_assessments&.select { |request| request.submission.grants_right?(@current_user, session, :read) } || []
-        end
-
         context_rights = @context.rights_status(@current_user, session, :read_as_admin, :manage_assignments_edit)
         permissions = {
           context: context_rights,
@@ -439,31 +359,11 @@ class AssignmentsController < ApplicationController
         end
 
         render locals: {
-                 show_moderation_link: @assignment.moderated_grading? && @assignment.permits_moderation?(@current_user),
                  show_confetti: params[:confetti] == "true" && @domain_root_account&.feature_enabled?(:confetti_for_assignments)
                },
                stream: can_stream_template?
       end
     end
-  end
-
-  def show_moderate
-    @assignment ||= @context.assignments.find(params[:assignment_id])
-
-    raise ActiveRecord::RecordNotFound unless @assignment.moderated_grading? && @assignment.published?
-
-    render_unauthorized_action and return unless @assignment.permits_moderation?(@current_user)
-
-    add_crumb(@assignment.title, polymorphic_url([@context, @assignment]))
-    add_crumb(t("Moderate"))
-
-    css_bundle :assignment_grade_summary
-    js_bundle :assignment_grade_summary
-    js_env(show_moderate_env)
-
-    @page_title = @assignment.title
-
-    render html: "", layout: true
   end
 
   def downloadable_submissions?(current_user, context, assignment)
@@ -509,155 +409,6 @@ class AssignmentsController < ApplicationController
     render json: { assigned_rubric:, rubric_association: }
   end
 
-  def assign_peer_reviews
-    @assignment = @context.assignments.active.find(params[:assignment_id])
-    if authorized_action(@assignment, @current_user, :grade)
-      cnt = params[:peer_review_count].to_i
-      @assignment.peer_review_count = cnt if cnt > 0
-      @assignment.intra_group_peer_reviews = params[:intra_group_peer_reviews].present?
-      request = @assignment.assign_peer_reviews
-      respond_to do |format|
-        format.html { redirect_to named_context_url(@context, :context_assignment_peer_reviews_url, @assignment.id) }
-        format.json { render json: request }
-      end
-    end
-  end
-
-  def assign_peer_review
-    @assignment = @context.assignments.active.find(params[:assignment_id])
-    @student = @context.students_visible_to(@current_user).find params[:reviewer_id]
-    @reviewee = @context.students_visible_to(@current_user).find params[:reviewee_id]
-    if authorized_action(@assignment, @current_user, :grade)
-      @request = @assignment.assign_peer_review(@student, @reviewee)
-      respond_to do |format|
-        format.html { redirect_to named_context_url(@context, :context_assignment_peer_reviews_url, @assignment.id) }
-        format.json { render json: @request.as_json(methods: :asset_user_name) }
-      end
-    end
-  end
-
-  def remind_peer_review
-    @assignment = @context.assignments.active.find(params[:assignment_id])
-    if authorized_action(@assignment, @current_user, :grade)
-      @request = AssessmentRequest.where(id: params[:id]).first if params[:id].present?
-      respond_to do |format|
-        if @request.asset.assignment == @assignment && @request.send_reminder!
-          format.json { render json: @request }
-        else
-          format.json { render json: { errors: { base: t("errors.reminder_failed", "Reminder failed") } }, status: :bad_request }
-        end
-        format.html { redirect_to named_context_url(@context, :context_assignment_peer_reviews_url) }
-      end
-    end
-  end
-
-  def delete_peer_review
-    @assignment = @context.assignments.active.find(params[:assignment_id])
-    if authorized_action(@assignment, @current_user, :grade)
-      @request = AssessmentRequest.where(id: params[:id]).first if params[:id].present?
-      respond_to do |format|
-        if @request.asset.assignment == @assignment && @request.destroy
-          format.json { render json: @request }
-        else
-          format.json { render json: { errors: { base: t("errors.delete_reminder_failed", "Delete failed") } }, status: :bad_request }
-        end
-        format.html { redirect_to named_context_url(@context, :context_assignment_peer_reviews_url) }
-      end
-    end
-  end
-
-  def filter_by_assigned_assessment(submissions, search_term)
-    cleaned_search_term = User.clean_name(search_term, /[\s,]+/)
-
-    assessments = AssessmentRequest
-                  .where(asset_id: submissions.map(&:id))
-                  .for_active_users(@context)
-                  .for_active_assessors(@context)
-                  .preload(:assessor, :user)
-
-    unique_assessors_set = Set.new
-    assessments.each do |assessment|
-      assessment_user = assessment.user
-      cleaned_first_name_last = User.clean_name(assessment_user.name, /\s+/)
-      cleaned_last_name_first = User.clean_name(assessment_user.sortable_name, /[\s,]+/)
-      if cleaned_first_name_last.include?(cleaned_search_term) || cleaned_last_name_first.include?(cleaned_search_term)
-        unique_assessors_set << assessment.assessor
-      end
-    end
-
-    unique_assessors_set.to_a
-  end
-
-  def filter_by_all(student_list, submissions, search_term)
-    filter_by_reviewer_list = filter_by_assessor(student_list, search_term)
-    filter_by_assigned_assessment_list = filter_by_assigned_assessment(submissions, search_term)
-    (filter_by_reviewer_list + filter_by_assigned_assessment_list).uniq
-  end
-
-  def filter_by_assessor(student_list, search_term)
-    student_list.name_like(search_term, "peer_review")
-  end
-
-  def filter_by_selected_option(student_list, submissions, search_term, selected_option)
-    case selected_option
-    when "all"
-      filter_by_all(student_list, submissions, search_term)
-    when "student"
-      filter_by_assigned_assessment(submissions, search_term)
-    when "reviewer"
-      filter_by_assessor(student_list, search_term)
-    end
-  end
-
-  def peer_reviews
-    @assignment = @context.assignments.active.find(params[:assignment_id])
-
-    unless @assignment.has_peer_reviews?
-      redirect_to named_context_url(@context, :context_assignment_url, @assignment.id)
-      return
-    end
-
-    if render_a2_peer_review_student_view?
-      @page_title = "#{@assignment.title} #{t("Peer Review")}"
-      return render_a2_peer_review_student_view
-    end
-
-    if @context.feature_enabled?(:peer_review_allocation_and_grading) && @assignment.peer_review_sub_assignment.present?
-      unless @assignment.grants_right?(@current_user, session, :grade) && !user_assigned_as_student?
-        @unauthorized_message = t("Please contact your Canvas Administrator, as one or more of the following feature options is not enabled to view this Peer Review Assignment:")
-        @unauthorized_details = [
-          t("Peer Review Allocation and Grading"),
-          t("Assignment Enhancements - Student"),
-          t("Enhanced Rubrics"),
-          t("Performance and Usability Upgrades for SpeedGrader"),
-        ]
-        render "shared/unauthorized", status: :unauthorized
-        return
-      end
-
-      redirect_to named_context_url(@context, :context_assignment_url, @assignment.id, open_allocation_tray: true)
-      return
-    end
-
-    js_env({
-             ASSIGNMENT_ID: @assignment.id,
-             COURSE_ID: @context.id
-           })
-    if authorized_action(@assignment, @current_user, :grade)
-      if @context.root_account.feature_enabled?(:instui_nav)
-        add_crumb(@assignment.title, polymorphic_url([@context, @assignment]))
-        add_crumb(t("Peer Reviews"))
-      end
-
-      visible_students = @context.students_visible_to(@current_user).not_fake_student
-      visible_students_assigned_to_assignment = visible_students.joins(:submissions).where(submissions: { assignment: @assignment }).merge(Submission.active)
-      @submissions = @assignment.submissions.include_assessment_requests
-      @students_dropdown_list = visible_students_assigned_to_assignment.distinct.order_by_sortable_name
-      @students = params[:search_term].present? ? filter_by_selected_option(@students_dropdown_list, @submissions, params[:search_term], params[:selected_option]) : @students_dropdown_list
-      @students = @students.paginate(page: params[:page], per_page: 10)
-    end
-  end
-
   def syllabus
     rce_js_env
     add_crumb(
@@ -695,14 +446,13 @@ class AssignmentsController < ApplicationController
     @assignment = @context.assignments.active.find(params[:assignment_id])
 
     toggle_value = params[:status] == "true"
-    return render_unauthorized_action if !toggle_value && !@assignment.grades_published?
 
     method = toggle_value ? :mute! : :unmute!
     @assignment.updating_user = @current_user
 
     respond_to do |format|
       if @assignment&.send(method)
-        format.json { render json: @assignment.as_json(methods: :anonymize_students) }
+        format.json { render json: @assignment }
       else
         format.json { render json: @assignment, status: :bad_request }
       end
@@ -751,7 +501,7 @@ class AssignmentsController < ApplicationController
 
   def edit
     rce_js_env
-    @assignment ||= @context.assignments.active.preload(:peer_review_sub_assignment).find(params[:id])
+    @assignment ||= @context.assignments.active.find(params[:id])
     add_crumb(t("#crumbs.assignments", "Assignments"), course_assignments_path(@context))
     if @assignment.new_record?
       add_crumb(@context.root_account.feature_enabled?(:instui_nav) ? t("Create New Assignment") : t("Create new"))
@@ -785,7 +535,7 @@ class AssignmentsController < ApplicationController
 
       assignment_groups = @context.assignment_groups.active
       group_categories = @context.group_categories
-                                 .reject { |c| c.student_organized? || c.non_collaborative? }
+                                 .reject { |c| c.non_collaborative? }
                                  .map { |c| { id: c.id, name: c.name } }
 
       # if assignment has student submissions and is attached to a deleted group category,
@@ -811,14 +561,11 @@ class AssignmentsController < ApplicationController
           @assignment.overrides_for(@current_user, ensure_set_not_empty: true),
           @current_user,
           include_names: true,
-          include_child_peer_review_override_dates: @context.feature_enabled?(:peer_review_allocation_and_grading) && @assignment.peer_reviews && @assignment.peer_review_sub_assignment
         ),
-        AVAILABLE_MODERATORS: @assignment.available_moderators.map { |user| { name: user.name, id: user.id } },
         COURSE_ID: @context.id,
         GROUP_CATEGORIES: group_categories,
         HAS_GRADED_SUBMISSIONS: @assignment.graded_submissions_exist?,
         HAS_GRADING_PERIODS: @context.grading_periods?,
-        MODERATED_GRADING_MAX_GRADER_COUNT: @assignment.moderated_grading_max_grader_count,
         PERMISSIONS: {
           can_manage_groups: can_do(@context.groups.temp_record, @current_user, :create),
           can_edit_grades: can_do(@context, @current_user, :manage_grades),
@@ -832,7 +579,6 @@ class AssignmentsController < ApplicationController
         GRADING_SCHEME_UPDATES_ENABLED:
           Account.site_admin.feature_enabled?(:grading_scheme_updates),
         ARCHIVED_GRADING_SCHEMES_ENABLED: Account.site_admin.feature_enabled?(:archived_grading_schemes),
-        PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED: @context.feature_enabled?(:peer_review_allocation_and_grading)
       }
 
       if @context.root_account.feature_enabled?(:instui_nav)
@@ -841,14 +587,13 @@ class AssignmentsController < ApplicationController
         add_crumb(@assignment.title, polymorphic_url([@context, @assignment])) unless @assignment.new_record?
       end
 
-      hash[:ASSIGNMENT] = assignment_json(@assignment, @current_user, session, override_dates: false, include_peer_review: true)
+      hash[:ASSIGNMENT] = assignment_json(@assignment, @current_user, session, override_dates: false)
       hash[:ASSIGNMENT][:has_submitted_submissions] = @assignment.has_submitted_submissions?
       hash[:URL_ROOT] = polymorphic_url([:api_v1, @context, :assignments])
       hash[:CANCEL_TO] = set_cancel_to_url
       hash[:CAN_CANCEL_TO] = [hash[:CANCEL_TO]]
       hash[:CONTEXT_ID] = @context.id
       hash[:CONTEXT_ACTION_SOURCE] = :assignments
-      hash[:MODERATED_GRADING_GRADER_LIMIT] = Course::MODERATED_GRADING_GRADER_LIMIT
       hash[:IS_MODULE_ITEM] = !@assignment.context_module_tags.empty?
 
       hash[:SHOW_SPEED_GRADER_LINK] = Account.site_admin.feature_enabled?(:additional_speedgrader_links) && @assignment.published? && @assignment.can_view_speed_grader?(@current_user)
@@ -859,11 +604,7 @@ class AssignmentsController < ApplicationController
 
       append_default_due_time_js_env(@context, hash)
 
-      hash[:ANONYMOUS_GRADING_ENABLED] = @context.feature_enabled?(:anonymous_marking)
-      hash[:MODERATED_GRADING_ENABLED] = @context.feature_enabled?(:moderated_grading)
       if context.is_a?(Course)
-        hash[:allow_self_signup] = true # for group creation
-        hash[:group_user_type] = "student"
 
         if Account.site_admin.feature_enabled?(:grading_scheme_updates)
           hash[:COURSE_DEFAULT_GRADING_SCHEME_ID] = context.grading_standard_id || context.default_grading_standard&.id
@@ -957,44 +698,6 @@ class AssignmentsController < ApplicationController
 
   protected
 
-  def show_moderate_env
-    can_view_grader_identities = @assignment.can_view_other_grader_identities?(@current_user)
-
-    if can_view_grader_identities
-      current_grader_id = @current_user.id
-      final_grader_id = @assignment.final_grader_id
-    else
-      # When the user cannot view other grader identities, the moderation page
-      # will be loaded with grader data that has been anonymized. This includes
-      # the current user's grader information. The relevant id must be provided
-      # to the front end in this case.
-
-      current_grader_id = @assignment.grader_ids_to_anonymous_ids[@current_user.id.to_s]
-      final_grader_id = @assignment.grader_ids_to_anonymous_ids[@assignment.final_grader_id&.to_s]
-    end
-
-    {
-      ASSIGNMENT: {
-        course_id: @context.id,
-        grades_published: @assignment.grades_published?,
-        id: @assignment.id,
-        muted: @assignment.muted?,
-        title: @assignment.title
-      },
-      CURRENT_USER: {
-        can_view_grader_identities:,
-        can_view_student_identities: @assignment.can_view_student_names?(@current_user),
-        grader_id: current_grader_id,
-        id: @current_user.id
-      },
-      FINAL_GRADER: @assignment.final_grader && {
-        grader_id: final_grader_id,
-        id: @assignment.final_grader_id
-      },
-      GRADERS: moderation_graders_json(@assignment, @current_user, session),
-    }
-  end
-
   def strong_assignment_params
     params.require(:assignment)
           .permit(:title,
@@ -1009,13 +712,7 @@ class AssignmentsController < ApplicationController
                   :lock_at,
                   :group_category,
                   :group_category_id,
-                  :peer_review_count,
-                  :anonymous_peer_reviews,
-                  :peer_reviews_due_at,
-                  :peer_reviews_assign_at,
                   :grading_standard_id,
-                  :peer_reviews,
-                  :automatic_peer_reviews,
                   :grade_group_students_individually,
                   :notify_of_update,
                   :time_zone_edited,
@@ -1025,11 +722,9 @@ class AssignmentsController < ApplicationController
                   :only_visible_to_overrides,
                   :sis_assignment_id,
                   :integration_id,
-                  :moderated_grading,
                   :omit_from_final_grade,
                   :suppress_assignment,
                   :hide_in_gradebook,
-                  :intra_group_peer_reviews,
                   :important_dates,
                   allowed_extensions: strong_anything,
                   integration_data: strong_anything)
@@ -1069,13 +764,5 @@ class AssignmentsController < ApplicationController
                }
              end
            })
-  end
-
-  def redirect_peer_review_sub_assignment
-    return unless params[:id]
-    return unless @context.feature_enabled?(:peer_review_allocation_and_grading)
-
-    peer_review = PeerReviewSubAssignment.active.find_by(id: params[:id], context: @context)
-    redirect_to course_assignment_path(@context, peer_review.parent_assignment_id) if peer_review
   end
 end

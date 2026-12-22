@@ -37,16 +37,11 @@ describe Mutations::CreateGroupSet do
     context_id: course.id,
     context_type: :course,
     name: "Test Group Set",
-    self_signup: false,
     non_collaborative: nil,
     create_group_count: nil,
     create_group_member_count: nil,
     group_by_section: nil,
     group_limit: nil,
-    enable_auto_leader: nil,
-    auto_leader_type: nil,
-    enable_self_signup: nil,
-    restrict_self_signup: nil,
     assign_async: nil,
     assign_unassigned_members: nil
   )
@@ -56,16 +51,11 @@ describe Mutations::CreateGroupSet do
           contextId: #{value_or_null(context_id)}
           contextType: #{value_or_null(context_type)}
           name: #{value_or_null(name)}
-          selfSignup: #{value_or_null(self_signup)}
           nonCollaborative: #{value_or_null(non_collaborative)}
           createGroupCount: #{value_or_null(create_group_count)}
           createGroupMemberCount: #{value_or_null(create_group_member_count)}
           groupBySection: #{value_or_null(group_by_section)}
           groupLimit: #{value_or_null(group_limit)}
-          enableAutoLeader: #{value_or_null(enable_auto_leader)}
-          autoLeaderType: #{value_or_null(auto_leader_type)}
-          enableSelfSignup: #{value_or_null(enable_self_signup)}
-          restrictSelfSignup: #{value_or_null(restrict_self_signup)}
           assignAsync: #{value_or_null(assign_async)}
           assignUnassignedMembers: #{value_or_null(assign_unassigned_members)}
         }) {
@@ -73,8 +63,6 @@ describe Mutations::CreateGroupSet do
             _id
             id
             name
-            selfSignup
-            autoLeader
             memberLimit
             nonCollaborative
             groups {
@@ -101,10 +89,7 @@ describe Mutations::CreateGroupSet do
 
   it "allows users to create group sets" do
     result = run_mutation
-    expect(result[:data][:createGroupSet][:groupSet]).to include(
-      "name" => "Test Group Set",
-      "selfSignup" => "disabled"
-    )
+    expect(result[:data][:createGroupSet][:groupSet][:name]).to eq "Test Group Set"
   end
 
   it "allows users to create group sets with a max number of members per group" do
@@ -157,46 +142,7 @@ describe Mutations::CreateGroupSet do
         },
         admin
       )
-      expect(result[:data][:createGroupSet][:groupSet]).to include(
-        "name" => "Test Group Set",
-        "selfSignup" => "disabled"
-      )
-    end
-  end
-
-  context "self signup" do
-    it "respects restrict_self_signup" do
-      result = run_mutation(self_signup: true, enable_self_signup: true, restrict_self_signup: true)
-      expect(result[:data][:createGroupSet][:groupSet]).to include(
-        "name" => "Test Group Set",
-        "selfSignup" => "restricted"
-      )
-    end
-
-    it "allows users to create group sets with self-signup enabled" do
-      result = run_mutation(self_signup: true, enable_self_signup: true)
-      expect(result[:data][:createGroupSet][:groupSet]).to include(
-        "name" => "Test Group Set",
-        "selfSignup" => "enabled"
-      )
-    end
-  end
-
-  context "auto leader" do
-    it "allows users to create group sets with auto-leader enabled" do
-      result = run_mutation(auto_leader_type: :first, enable_auto_leader: true)
-      expect(result[:data][:createGroupSet][:groupSet]).to include(
-        "name" => "Test Group Set",
-        "autoLeader" => "first"
-      )
-    end
-
-    it "allows 'random' auto-leater type" do
-      result = run_mutation(auto_leader_type: :random, enable_auto_leader: true)
-      expect(result[:data][:createGroupSet][:groupSet]).to include(
-        "name" => "Test Group Set",
-        "autoLeader" => "random"
-      )
+      expect(result[:data][:createGroupSet][:groupSet][:name]).to eq "Test Group Set"
     end
   end
 
@@ -209,11 +155,6 @@ describe Mutations::CreateGroupSet do
     it "allows for members to automatically be assigned to groups" do
       result = run_mutation(create_group_count: 2, create_group_member_count: 1)
       expect(result[:data][:createGroupSet][:groupSet][:groups].pluck(:membersCount)).to eq([1, 1])
-    end
-
-    it "does not automatically assign users to groups if 'self-signup' is enabled" do
-      result = run_mutation(create_group_count: 3, self_signup: true, enable_self_signup: true, assign_unassigned_members: true)
-      expect(result[:data][:createGroupSet][:groupSet][:groups].pluck(:membersCount)).to eq([0, 0, 0])
     end
 
     it "allows for members to be assigned asynchronously" do

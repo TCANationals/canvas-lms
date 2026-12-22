@@ -685,16 +685,12 @@ describe "Canvas Cartridge importing" do
     asmnt.description = body_with_link % @copy_from.id
     asmnt.points_possible = 9.8
     asmnt.assignment_group = @copy_from.assignment_groups.where(name: "Whatever").first_or_create
-    asmnt.peer_reviews_due_at = 2.weeks.from_now
     asmnt.allowed_extensions = ["doc", "odt"]
     asmnt.unlock_at = 1.day.from_now
     asmnt.submission_types = "online_upload,online_text_entry,online_url"
     asmnt.grading_type = "points"
     asmnt.due_at = 1.week.from_now
     asmnt.all_day_date = 1.week.from_now
-    asmnt.peer_reviews = true
-    asmnt.anonymous_peer_reviews = true
-    asmnt.peer_review_count = 37
     asmnt.freeze_on_copy = true
     asmnt.time_zone_edited = "Mountain Time (US & Canada)"
     asmnt.save!
@@ -721,11 +717,7 @@ describe "Canvas Cartridge importing" do
     expect(asmnt_2.grading_type).to eq asmnt.grading_type
     expect(asmnt_2.unlock_at.to_i).to eq asmnt.unlock_at.to_i
     expect(asmnt_2.due_at.to_i).to eq asmnt.due_at.to_i
-    expect(asmnt_2.peer_reviews_due_at.to_i).to eq asmnt.peer_reviews_due_at.to_i
     expect(asmnt_2.all_day_date).to eq asmnt.all_day_date
-    expect(asmnt_2.peer_reviews).to eq asmnt.peer_reviews
-    expect(asmnt_2.anonymous_peer_reviews).to eq asmnt.peer_reviews
-    expect(asmnt_2.peer_review_count).to eq asmnt.peer_review_count
     expect(asmnt_2.freeze_on_copy).to be true
     expect(asmnt_2.copied).to be true
     expect(asmnt_2.time_zone_edited).to eq asmnt.time_zone_edited
@@ -746,12 +738,9 @@ describe "Canvas Cartridge importing" do
                            "points_possible" => 0,
                            "all_day_date" => 1_305_698_400_000,
                            "submission_types" => "online_quiz",
-                           "peer_review_count" => 0,
                            "assignment_group_migration_id" => "i713e960ab2685259505efeb08cd48a1d",
-                           "automatic_peer_reviews" => false,
                            "grading_type" => "points",
                            "due_at" => 1_305_805_680_000,
-                           "peer_reviews" => false,
                            "all_day" => false },
                   "migration_id" => "ie3d8f8adfad423eb225229c539cdc450",
                   "question_count" => 19,
@@ -823,11 +812,8 @@ describe "Canvas Cartridge importing" do
       "migration_id" => "assignmentmigrationid",
       "points_possible" => 0,
       "all_day_date" => 1_305_698_400_000,
-      "peer_review_count" => 0,
-      "automatic_peer_reviews" => false,
       "grading_type" => "points",
       "due_at" => 1_305_805_680_000,
-      "peer_reviews" => false,
       "all_day" => false
     }.with_indifferent_access
 
@@ -943,11 +929,8 @@ describe "Canvas Cartridge importing" do
           "migration_id" => "assignmentmigrationid",
           "points_possible" => 0,
           "all_day_date" => 1_305_698_400_000,
-          "peer_review_count" => 0,
-          "automatic_peer_reviews" => false,
           "grading_type" => "points",
           "due_at" => 1_305_805_680_000,
-          "peer_reviews" => false,
           "all_day" => false,
           "description" => "<a href='wiki_page_migration_id=notarealid'>hooray for bad links</a>"
         }]

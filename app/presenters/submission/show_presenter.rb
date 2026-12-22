@@ -22,10 +22,9 @@ class Submission::ShowPresenter
   include ApplicationHelper
   include GradeDisplay
 
-  def initialize(submission:, current_user:, assessment_request: nil, current_host: nil)
+  def initialize(submission:, current_user:, current_host: nil)
     @submission = submission
     @current_user = current_user
-    @assessment_request = assessment_request
 
     @assignment = @submission.assignment
     @context = @assignment.context
@@ -34,15 +33,6 @@ class Submission::ShowPresenter
 
   def default_url_options
     { protocol: HostUrl.protocol, host: find_host }
-  end
-
-  # NB: Currently this method assumes that the only possible source of anonymity
-  # on the submission details is anonymous peer reviews (since teachers cannot
-  # view the page at all if anonymous grading is enabled). If it becomes possible
-  # to view submission details anonymously as a teacher, this check will need to
-  # be adjusted accordingly.
-  def anonymize_submission_owner?
-    @assessment_request.present? && @assignment.anonymous_peer_reviews?
   end
 
   def add_comment_url
@@ -62,13 +52,7 @@ class Submission::ShowPresenter
   end
 
   def submission_data_url(**additional_params)
-    submission_route = if anonymize_submission_owner?
-                         :context_assignment_anonymous_submission_url
-                       else
-                         :context_assignment_submission_url
-                       end
-
-    context_url(@context, submission_route, @assignment.id, anonymizable_student_id, **additional_params)
+    context_url(@context, :context_assignment_submission_url, @assignment.id, @submission.user_id, **additional_params)
   end
 
   def submission_preview_frame_url
@@ -82,10 +66,6 @@ class Submission::ShowPresenter
 
   def comment_attachment_template_url
     submission_data_url(comment_id: "{{ comment_id }}", download: "{{ id }}")
-  end
-
-  def currently_peer_reviewing?
-    @assessment_request&.assigned?
   end
 
   # this is superficial and should be fine, since this is only showing data, not saving data
@@ -108,12 +88,8 @@ class Submission::ShowPresenter
 
   private
 
-  def anonymizable_student_id
-    anonymize_submission_owner? ? @submission.anonymous_id : @submission.user_id
-  end
-
   def viewing_as_grader?
-    !currently_peer_reviewing? && @context.grants_right?(@current_user, :manage_grades)
+    @context.grants_right?(@current_user, :manage_grades)
   end
 
   def find_host

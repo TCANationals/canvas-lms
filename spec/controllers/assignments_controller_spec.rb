@@ -77,20 +77,6 @@ describe AssignmentsController do
       expect(assigns[:js_env][:HAS_ASSIGNMENTS]).to be(false)
     end
 
-    it "sets PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED in js_env as true if enabled" do
-      user_session(@teacher)
-      @course.enable_feature!(:peer_review_allocation_and_grading)
-      get "index", params: { course_id: @course.id }
-      expect(assigns[:js_env][:PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED]).to be(true)
-    end
-
-    it "sets PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED in js_env as false if disabled" do
-      user_session(@teacher)
-      @course.disable_feature!(:peer_review_allocation_and_grading)
-      get "index", params: { course_id: @course.id }
-      expect(assigns[:js_env][:PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED]).to be(false)
-    end
-
     context "course grading scheme defaults" do
       it "sets COURSE_DEFAULT_GRADING_SCHEME_ID to 0 in js_env if default canvas grading scheme is selected" do
         Account.site_admin.enable_feature!(:grading_scheme_updates)
@@ -159,41 +145,6 @@ describe AssignmentsController do
       end
     end
 
-    describe "per-assignment permissions" do
-      let(:assignment_permissions) { assigns[:js_env][:PERMISSIONS][:by_assignment_id] }
-
-      before do
-        @course.enable_feature!(:moderated_grading)
-
-        @assignment = @course.assignments.create!(
-          moderated_grading: true,
-          grader_count: 2,
-          final_grader: @teacher
-        )
-
-        ta_in_course(active_all: true)
-      end
-
-      it "sets the 'update' attribute to true when user is the final grader" do
-        user_session(@teacher)
-        get "index", params: { course_id: @course.id }
-        expect(assignment_permissions[@assignment.id][:update]).to be(true)
-      end
-
-      it "sets the 'update' attribute to true when user has the Select Final Grade permission" do
-        user_session(@ta)
-        get "index", params: { course_id: @course.id }
-        expect(assignment_permissions[@assignment.id][:update]).to be(true)
-      end
-
-      it "sets the 'update' attribute to false when user does not have the Select Final Grade permission" do
-        @course.account.role_overrides.create!(permission: :select_final_grade, enabled: false, role: ta_role)
-        user_session(@ta)
-        get "index", params: { course_id: @course.id }
-        expect(assignment_permissions[@assignment.id][:update]).to be(false)
-      end
-    end
-
     context "assign to differentiation tags" do
       before :once do
         @course.account.tap do |a|
@@ -229,227 +180,6 @@ describe AssignmentsController do
         user_session(@student)
         get "index", params: { course_id: @course.id, id: @assignment.id }
         expect(assigns[:js_env][:CAN_MANAGE_DIFFERENTIATION_TAGS]).to be false
-      end
-    end
-  end
-
-  describe "GET 'show_moderate'" do
-    before do
-      user_session(@teacher)
-      course_with_user("TeacherEnrollment", { active_all: true, course: @course })
-      @other_teacher = @user
-      @assignment = @course.assignments.create!(
-        moderated_grading: true,
-        final_grader: @other_teacher,
-        grader_count: 2,
-        workflow_state: "published"
-      )
-    end
-
-    it "renders the page when the current user is the selected moderator" do
-      user_session(@other_teacher)
-      get "show_moderate", params: { course_id: @course.id, assignment_id: @assignment.id }
-      assert_status(200)
-    end
-
-    it "renders unauthorized when the current user is not the selected moderator" do
-      user_session(@teacher)
-      get "show_moderate", params: { course_id: @course.id, assignment_id: @assignment.id }
-      assert_unauthorized
-    end
-
-    it "renders unauthorized when no moderator is selected and the user is not an admin" do
-      @assignment.update!(final_grader: nil)
-      user_session(@teacher)
-      get "show_moderate", params: { course_id: @course.id, assignment_id: @assignment.id }
-      assert_status(401)
-    end
-
-    it "renders unauthorized when no moderator is selected and the user is an admin without " \
-       "'Select Final Grade for Moderation' permission" do
-      @course.account.role_overrides.create!(role: admin_role, enabled: false, permission: :select_final_grade)
-      @assignment.update!(final_grader: nil)
-      user_session(account_admin_user)
-      get "show_moderate", params: { course_id: @course.id, assignment_id: @assignment.id }
-      assert_status(401)
-    end
-
-    it "renders the page when the current user is an admin and not the selected moderator" do
-      account_admin_user(account: @course.root_account)
-      user_session(@admin)
-      get "show_moderate", params: { course_id: @course.id, assignment_id: @assignment.id }
-      assert_status(200)
-    end
-
-    it "renders the page when no moderator is selected and the user is an admin with " \
-       "'Select Final Grade for Moderation' permission" do
-      @assignment.update!(final_grader: nil)
-      user_session(account_admin_user)
-      get "show_moderate", params: { course_id: @course.id, assignment_id: @assignment.id }
-      assert_status(200)
-    end
-
-    describe "js_env" do
-      let_once(:grader_1) do
-        course_with_user("TeacherEnrollment", { active_all: true, course: @course })
-        @user
-      end
-      let_once(:grader_2) do
-        course_with_user("TeacherEnrollment", { active_all: true, course: @course })
-        @user
-      end
-
-      let(:env) { assigns[:js_env] }
-
-      before :once do
-        @assignment.grade_student(@student, grader: grader_1, provisional: true, score: 10)
-        @assignment.grade_student(@student, grader: grader_2, provisional: true, score: 5)
-      end
-
-      before do
-        @assignment.update(
-          moderated_grading: true,
-          final_grader: @other_teacher,
-          grader_count: 2
-        )
-        user_session(@other_teacher)
-      end
-
-      it "includes ASSIGNMENT.course_id" do
-        get :show_moderate, params: { course_id: @course.id, assignment_id: @assignment.id }
-        expect(env[:ASSIGNMENT][:course_id]).to be(@course.id)
-      end
-
-      it "includes ASSIGNMENT.id" do
-        get :show_moderate, params: { course_id: @course.id, assignment_id: @assignment.id }
-        expect(env[:ASSIGNMENT][:id]).to be(@assignment.id)
-      end
-
-      it "includes ASSIGNMENT.grades_published" do
-        @assignment.update!(grades_published_at: 1.day.ago)
-        get :show_moderate, params: { course_id: @course.id, assignment_id: @assignment.id }
-        expect(env[:ASSIGNMENT][:grades_published]).to be(true)
-      end
-
-      it "includes ASSIGNMENT.muted" do
-        get :show_moderate, params: { course_id: @course.id, assignment_id: @assignment.id }
-        expect(env[:ASSIGNMENT][:muted]).to be(true)
-      end
-
-      it "includes ASSIGNMENT.title" do
-        get :show_moderate, params: { course_id: @course.id, assignment_id: @assignment.id }
-        expect(env[:ASSIGNMENT][:title]).to eql(@assignment.title)
-      end
-
-      it "optionally sets CURRENT_USER.can_view_grader_identities to true" do
-        @assignment.update(grader_names_visible_to_final_grader: true)
-        get :show_moderate, params: { course_id: @course.id, assignment_id: @assignment.id }
-        expect(env[:CURRENT_USER][:can_view_grader_identities]).to be(true)
-      end
-
-      it "optionally sets CURRENT_USER.can_view_grader_identities to false" do
-        @assignment.update(grader_names_visible_to_final_grader: false)
-        get :show_moderate, params: { course_id: @course.id, assignment_id: @assignment.id }
-        expect(env[:CURRENT_USER][:can_view_grader_identities]).to be(false)
-      end
-
-      it "optionally sets CURRENT_USER.can_view_student_identities to true" do
-        @assignment.update(anonymous_grading: false)
-        get :show_moderate, params: { course_id: @course.id, assignment_id: @assignment.id }
-        expect(env[:CURRENT_USER][:can_view_student_identities]).to be(true)
-      end
-
-      it "optionally sets CURRENT_USER.can_view_student_identities to false" do
-        @assignment.update(anonymous_grading: true)
-        get :show_moderate, params: { course_id: @course.id, assignment_id: @assignment.id }
-        expect(env[:CURRENT_USER][:can_view_student_identities]).to be(false)
-      end
-
-      describe "CURRENT_USER.grader_id" do
-        it "is the id of the user when the user can see other grader identities" do
-          @assignment.moderation_graders.create!(anonymous_id: "other", user: @other_teacher)
-          get :show_moderate, params: { course_id: @course.id, assignment_id: @assignment.id }
-          expect(env[:CURRENT_USER][:grader_id]).to eql(@other_teacher.id)
-        end
-
-        context "when the user cannot see other grader identities" do
-          before do
-            @assignment.update(grader_names_visible_to_final_grader: false)
-          end
-
-          it "is the anonymous_id of the associated moderation grader when the user has graded" do
-            @assignment.moderation_graders.create!(anonymous_id: "other", user: @other_teacher)
-            get :show_moderate, params: { course_id: @course.id, assignment_id: @assignment.id }
-            expect(env[:CURRENT_USER][:grader_id]).to eql("other")
-          end
-
-          it "is nil when the user has not graded" do
-            get :show_moderate, params: { course_id: @course.id, assignment_id: @assignment.id }
-            expect(env[:CURRENT_USER][:grader_id]).to be_nil
-          end
-        end
-      end
-
-      it "includes CURRENT_USER.id" do
-        get :show_moderate, params: { course_id: @course.id, assignment_id: @assignment.id }
-        expect(env[:CURRENT_USER][:id]).to eql(@other_teacher.id)
-      end
-
-      describe "FINAL_GRADER.grader_id" do
-        it "is the id of the final grader when the current user can see other grader identities" do
-          @assignment.moderation_graders.create!(anonymous_id: "other", user: @other_teacher)
-          get :show_moderate, params: { course_id: @course.id, assignment_id: @assignment.id }
-          expect(env[:FINAL_GRADER][:grader_id]).to eql(@other_teacher.id)
-        end
-
-        context "when the current user cannot see other grader identities" do
-          before do
-            @assignment.update(grader_names_visible_to_final_grader: false)
-          end
-
-          it "is the anonymous_id of the final grader's moderation grader when the final grader has graded" do
-            @assignment.moderation_graders.create!(anonymous_id: "other", user: @other_teacher)
-            get :show_moderate, params: { course_id: @course.id, assignment_id: @assignment.id }
-            expect(env[:FINAL_GRADER][:grader_id]).to eql("other")
-          end
-
-          it "is nil when the final grader has not graded" do
-            get :show_moderate, params: { course_id: @course.id, assignment_id: @assignment.id }
-            expect(env[:FINAL_GRADER][:grader_id]).to be_nil
-          end
-        end
-      end
-
-      it "includes FINAL_GRADER.id when the assignment has a final grader" do
-        get :show_moderate, params: { course_id: @course.id, assignment_id: @assignment.id }
-        expect(env[:FINAL_GRADER][:id]).to eql(@other_teacher.id)
-      end
-
-      it "sets FINAL_GRADER to nil when the assignment does not have a final grader" do
-        user_session(account_admin_user)
-        @assignment.update(final_grader: nil)
-        get :show_moderate, params: { course_id: @course.id, assignment_id: @assignment.id }
-        expect(env[:FINAL_GRADER]).to be_nil
-      end
-
-      it "includes moderation graders in GRADERS" do
-        get :show_moderate, params: { course_id: @course.id, assignment_id: @assignment.id }
-        moderation_grader_ids = @assignment.moderation_graders.map(&:id)
-        expect(env[:GRADERS].pluck(:id)).to match_array(moderation_grader_ids)
-      end
-
-      it "does not include the final grader in GRADERS" do
-        @assignment.moderation_graders.create!(anonymous_id: "other", user: @other_teacher)
-        get :show_moderate, params: { course_id: @course.id, assignment_id: @assignment.id }
-        expect(env[:GRADERS].map { |grader| grader[:id].to_s }).not_to include(@other_teacher.id.to_s)
-      end
-
-      it "sets selectable to false when the grader is removed from the course" do
-        user_session(account_admin_user)
-        @assignment.moderation_graders.create!(anonymous_id: "other", user: grader_1)
-        grader_1.enrollments.first.destroy
-        get :show_moderate, params: { course_id: @course.id, assignment_id: @assignment.id }
-        expect(env[:GRADERS].first["grader_selectable"]).to be(false)
       end
     end
   end
@@ -576,7 +306,6 @@ describe AssignmentsController do
       get "show", params: { course_id: @course.id, id: @assignment.id }
       expect(response).to be_successful
       expect(assigns[:current_user_submission]).not_to be_nil
-      expect(assigns[:assigned_assessments]).to eq []
     end
 
     it "doesn't explode when fielding a JSON request" do
@@ -584,23 +313,6 @@ describe AssignmentsController do
       get "show", params: { course_id: @course.id, id: @assignment.id }, format: :json
       expect(response.body).to include("endpoint does not support json")
       expect(response.code.to_i).to eq(400)
-    end
-
-    it "assigns (active) peer review requests" do
-      @assignment.peer_reviews = true
-      @assignment.save!
-      @student1 = @student
-      @student2 = student_in_course(active_all: true).user
-      @student3 = student_in_course(enrollment_state: "inactive").user
-      sub1 = @assignment.submit_homework(@student1, submission_type: "online_url", url: "http://www.example.com/1")
-      sub2 = @assignment.submit_homework(@student2, submission_type: "online_url", url: "http://www.example.com/2")
-      sub3 = @assignment.submit_homework(@student3, submission_type: "online_url", url: "http://www.example.com/3")
-      sub2.assign_assessor(sub1)
-      sub3.assign_assessor(sub1)
-      user_session(@student1)
-      get "show", params: { course_id: @course.id, id: @assignment.id }
-      expect(assigns[:current_user_submission]).to eq sub1
-      expect(assigns[:assigned_assessments].map(&:submission)).to eq [sub2]
     end
 
     it "redirects to wiki page if assignment is linked to wiki page" do
@@ -709,198 +421,6 @@ describe AssignmentsController do
           @course.root_account.enable_feature!(:submission_stickers)
           get :show, params: { course_id: @course.id, id: @assignment.id }
           expect(assigns[:js_env][:stickers_enabled]).to be true
-        end
-
-        context "peer reviews" do
-          before do
-            @assignment.update!(peer_reviews: true, submission_types: "text_entry")
-            @reviewee = User.create!(name: "John Connor")
-            @course.enroll_user(@reviewee, "StudentEnrollment", enrollment_state: "active")
-            @assignment.assign_peer_review(@student, @reviewee)
-
-            @student_submission = @assignment.submission_for_student(@student)
-            @reviewee_submission =  @assignment.submission_for_student(@reviewee)
-
-            @reviewee_submission_id = CanvasSchema.id_from_object(
-              @reviewee_submission,
-              CanvasSchema.resolve_type(nil, @reviewee_submission, nil)[0],
-              nil
-            )
-            @student_submission_id = CanvasSchema.id_from_object(
-              @student_submission,
-              CanvasSchema.resolve_type(nil, @student_submission, nil)[0],
-              nil
-            )
-
-            @course.enable_feature!(:assignments_2_student)
-          end
-
-          it "sets SUBMISSION_ID coresponding to the reviewee when reviewee_id param is present" do
-            user_session(@student)
-
-            get "show", params: { course_id: @course.id, id: @assignment.id, reviewee_id: @reviewee.id }
-            expect(assigns[:js_env][:SUBMISSION_ID]).to eq @reviewee_submission_id
-          end
-
-          it "sets SUBMISSION_ID coresponding to the reviewee when anonymous_asset_id param is present" do
-            user_session(@student)
-
-            get "show", params: { course_id: @course.id, id: @assignment.id, anonymous_asset_id: @reviewee_submission.anonymous_id }
-            expect(assigns[:js_env][:SUBMISSION_ID]).to eq @reviewee_submission_id
-          end
-
-          it "sets SUBMISSION_ID to NULL when the reviewee_id is not valid" do
-            user_session(@student)
-
-            get "show", params: { course_id: @course.id, id: @assignment.id, reviewee_id: 9999 }
-            expect(assigns[:js_env][:SUBMISSION_ID]).to be_nil
-          end
-
-          it "sets SUBMISSION_ID to NULL when the anonymous_asset_id is not valid" do
-            user_session(@student)
-
-            get "show", params: { course_id: @course.id, id: @assignment.id, anonymous_asset_id: 9999 }
-            expect(assigns[:js_env][:SUBMISSION_ID]).to be_nil
-          end
-
-          it "sets the student SUBMISSION_ID when assignments_2_student FF is off and reviewee_id param is present" do
-            @course.disable_feature!(:assignments_2_student)
-
-            user_session(@student)
-            get "show", params: { course_id: @course.id, id: @assignment.id, reviewee_id: @reviewee.id }
-            expect(assigns[:js_env][:SUBMISSION_ID]).to eq @student_submission.id
-          end
-
-          it "sets the student SUBMISSION_ID when assignments_2_student FF is off and anonymous_asset_id param is present" do
-            @course.disable_feature!(:assignments_2_student)
-
-            user_session(@student)
-            get "show", params: { course_id: @course.id, id: @assignment.id, anonymous_asset_id: @reviewee_submission.anonymous_id }
-            expect(assigns[:js_env][:SUBMISSION_ID]).to eq @student_submission.id
-          end
-
-          it "sets the peer_review_mode_enabled to true when assignments_2_student FF is ON and reviewee_id is present" do
-            user_session(@student)
-            get "show", params: { course_id: @course.id, id: @assignment.id, reviewee_id: @reviewee.id }
-            expect(assigns[:js_env][:peer_review_mode_enabled]).to be true
-          end
-
-          it "sets the peer_review_mode_enabled to true when assignments_2_student FF is ON and anonymous_asset_id is present" do
-            user_session(@student)
-            get "show", params: { course_id: @course.id, id: @assignment.id, anonymous_asset_id: @reviewee_submission.anonymous_id }
-            expect(assigns[:js_env][:peer_review_mode_enabled]).to be true
-          end
-
-          it "sets the peer_review_mode_enabled to false when assignments_2_student FF is ON with no presence of reviewee_id and anonymous_asset_id" do
-            user_session(@student)
-            get "show", params: { course_id: @course.id, id: @assignment.id }
-            expect(assigns[:js_env][:peer_review_mode_enabled]).to be false
-          end
-
-          it "sets peer_review_available to false when reviewee_id is present and one of the submissions have not been submitted" do
-            @assignment.submit_homework(@student, submission_type: "online_url", url: "http://www.google.com")
-
-            user_session(@student)
-            get "show", params: { course_id: @course.id, id: @assignment.id, reviewee_id: @reviewee.id }
-            expect(assigns[:js_env][:peer_review_available]).to be false
-          end
-
-          it "sets peer_review_available to false when anonymous_asset_id is present and one of the submissions have not been submitted" do
-            @assignment.submit_homework(@student, submission_type: "online_url", url: "http://www.google.com")
-
-            user_session(@student)
-            get "show", params: { course_id: @course.id, id: @assignment.id, anonymous_asset_id: @reviewee_submission.anonymous_id }
-            expect(assigns[:js_env][:peer_review_available]).to be false
-          end
-
-          it "sets peer_review_available to true when the submissions have been graded" do
-            @assignment.submit_homework(@student, submission_type: "online_url", url: "http://www.google.com")
-            @assignment.submit_homework(@reviewee, submission_type: "online_url", url: "http://www.google.com")
-
-            @assignment.grade_student(@student, grade: 10, grader: @teacher)
-            @assignment.grade_student(@reviewee, grade: 10, grader: @teacher)
-
-            user_session(@student)
-            get "show", params: { course_id: @course.id, id: @assignment.id, reviewee_id: @reviewee.id }
-            expect(assigns[:js_env][:peer_review_available]).to be true
-          end
-
-          it "sets peer_review_available to true when reviewee_id is present and both submissions have been submitted" do
-            @assignment.submit_homework(@student, submission_type: "online_url", url: "http://www.google.com")
-            @assignment.submit_homework(@reviewee, submission_type: "online_url", url: "http://www.google.com")
-
-            user_session(@student)
-            get "show", params: { course_id: @course.id, id: @assignment.id, reviewee_id: @reviewee.id }
-            expect(assigns[:js_env][:peer_review_available]).to be true
-          end
-
-          it "sets peer_review_available to true when anonymous_asset_id is present and both submissions have been submitted" do
-            @assignment.submit_homework(@student, submission_type: "online_url", url: "http://www.google.com")
-            @assignment.submit_homework(@reviewee, submission_type: "online_url", url: "http://www.google.com")
-
-            user_session(@student)
-            get "show", params: { course_id: @course.id, id: @assignment.id, anonymous_asset_id: @reviewee_submission.anonymous_id }
-            expect(assigns[:js_env][:peer_review_available]).to be true
-          end
-
-          it "sets peer_review_available value to the reviewee name when anonymous_peer_reviews is false" do
-            @assignment.submit_homework(@student, submission_type: "online_url", url: "http://www.google.com")
-            @assignment.submit_homework(@reviewee, submission_type: "online_url", url: "http://www.google.com")
-
-            user_session(@student)
-            get "show", params: { course_id: @course.id, id: @assignment.id, anonymous_asset_id: @reviewee_submission.anonymous_id }
-            expect(assigns[:js_env][:peer_display_name]).to eq @reviewee.name
-          end
-
-          it "sets peer_display_name value to 'Anonymous student' when anonymous_peer_reviews is true" do
-            @assignment.update_attribute(:anonymous_peer_reviews, true)
-            @assignment.submit_homework(@student, submission_type: "online_url", url: "http://www.google.com")
-            @assignment.submit_homework(@reviewee, submission_type: "online_url", url: "http://www.google.com")
-
-            user_session(@student)
-            get "show", params: { course_id: @course.id, id: @assignment.id, anonymous_asset_id: @reviewee_submission.anonymous_id }
-            expect(assigns[:js_env][:peer_display_name]).to eq "Anonymous student"
-          end
-
-          it "sets the reviewee_id value when peer_review_mode_enabled is true and reviewee_id is present" do
-            user_session(@student)
-            get "show", params: { course_id: @course.id, id: @assignment.id, reviewee_id: @reviewee.id }
-            expect(assigns[:js_env][:reviewee_id]).to eq @reviewee.id.to_s
-          end
-
-          it "sets the anonymous_asset_id value when peer_review_mode_enabled is true and anonymous_asset_id is present" do
-            user_session(@student)
-            get "show", params: { course_id: @course.id, id: @assignment.id, anonymous_asset_id: @reviewee_submission.anonymous_id }
-            expect(assigns[:js_env][:anonymous_asset_id]).to eq @reviewee_submission.anonymous_id
-          end
-
-          it "sets the REVIEWER_SUBMISSION_ID value when peer_review_mode_enabled is true" do
-            user_session(@student)
-            get "show", params: { course_id: @course.id, id: @assignment.id, reviewee_id: @reviewee.id }
-            expect(assigns[:js_env][:REVIEWER_SUBMISSION_ID]).to eq @student_submission_id
-          end
-
-          it "sets peer_review_allocation_and_grading to true when feature is enabled and peer_review_sub_assignment is present" do
-            @course.enable_feature!(:peer_review_allocation_and_grading)
-            peer_review_model(parent_assignment: @assignment)
-            user_session(@student)
-            get "show", params: { course_id: @course.id, id: @assignment.id }
-            expect(assigns[:js_env][:peer_review_allocation_and_grading]).to be true
-          end
-
-          it "sets peer_review_allocation_and_grading to false when feature is enabled but peer_review_sub_assignment is not present" do
-            @course.enable_feature!(:peer_review_allocation_and_grading)
-            user_session(@student)
-            get "show", params: { course_id: @course.id, id: @assignment.id }
-            expect(assigns[:js_env][:peer_review_allocation_and_grading]).to be false
-          end
-
-          it "sets peer_review_allocation_and_grading to false when feature is disabled" do
-            @course.disable_feature!(:peer_review_allocation_and_grading)
-            user_session(@student)
-            get "show", params: { course_id: @course.id, id: @assignment.id }
-            expect(assigns[:js_env][:peer_review_allocation_and_grading]).to be false
-          end
         end
 
         it "sets correct breadcrumb with assignment title for assignment enhancements" do
@@ -1373,78 +893,10 @@ describe AssignmentsController do
       end
     end
 
-    context "js_env PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED" do
-      it "sets PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED in js_env as true if enabled" do
-        user_session(@teacher)
-        @course.enable_feature!(:peer_review_allocation_and_grading)
-        get :show, params: { course_id: @course.id, id: @assignment.id }
-        expect(assigns[:js_env][:PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED]).to be(true)
-      end
-
-      it "sets PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED in js_env as false if disabled" do
-        user_session(@teacher)
-        @course.disable_feature!(:peer_review_allocation_and_grading)
-        get :show, params: { course_id: @course.id, id: @assignment.id }
-        expect(assigns[:js_env][:PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED]).to be(false)
-      end
-    end
-
     it "shows assignment was submitted successfully alert if submitted in url" do
       user_session(@student)
       get :show, params: { course_id: @course.id, id: @assignment.id, submitted: 0 }
       expect(flash[:notice]).to match(/Assignment successfully submitted./)
-    end
-
-    context "peer review sub-assignment redirect" do
-      let(:parent_assignment) do
-        @course.assignments.create!(
-          title: "Parent Assignment",
-          peer_reviews: true,
-          points_possible: 10
-        )
-      end
-
-      let(:peer_review_sub_assignment) do
-        PeerReviewSubAssignment.create!(
-          context: @course,
-          parent_assignment:,
-          title: "Peer Review",
-          points_possible: 10
-        )
-      end
-
-      context "when feature flag is enabled" do
-        before do
-          @course.enable_feature!(:peer_review_allocation_and_grading)
-        end
-
-        it "redirects to parent assignment when accessing peer review sub-assignment" do
-          user_session(@student)
-          get :show, params: { course_id: @course.id, id: peer_review_sub_assignment.id }
-          expect(response).to redirect_to(course_assignment_path(@course, parent_assignment))
-        end
-
-        it "does not redirect for regular assignments" do
-          user_session(@student)
-          get :show, params: { course_id: @course.id, id: @assignment.id }
-          expect(response).not_to be_redirect
-        end
-
-        it "does not redirect for deleted peer review sub-assignment" do
-          user_session(@student)
-          peer_review_sub_assignment.destroy
-          get :show, params: { course_id: @course.id, id: peer_review_sub_assignment.id }
-          expect(response).not_to be_redirect
-        end
-      end
-
-      context "when feature flag is disabled" do
-        it "does not redirect peer review sub-assignment" do
-          user_session(@student)
-          get :show, params: { course_id: @course.id, id: peer_review_sub_assignment.id }
-          expect(response).not_to be_redirect
-        end
-      end
     end
   end
 
@@ -1588,24 +1040,6 @@ describe AssignmentsController do
         user_session(@teacher)
       end
 
-      context "with moderated grading on" do
-        before do
-          @assignment.update!(moderated_grading: true, grader_count: 1)
-        end
-
-        it "fails if grades are not published, and status is false" do
-          put "toggle_mute", params: { course_id: @course.id, assignment_id: @assignment.id, status: false }, format: "json"
-          assert_forbidden
-        end
-
-        it "mutes if grades are not published, and status is true" do
-          @assignment.update!(muted: false)
-          put "toggle_mute", params: { course_id: @course.id, assignment_id: @assignment.id, status: true }, format: "json"
-          @assignment.reload
-          expect(@assignment).to be_muted
-        end
-      end
-
       it "mutes if status is true" do
         @assignment.update!(muted: false)
         put "toggle_mute", params: { course_id: @course.id, assignment_id: @assignment.id, status: true }, format: "json"
@@ -1618,35 +1052,6 @@ describe AssignmentsController do
         put "toggle_mute", params: { course_id: @course.id, assignment_id: @assignment.id, status: false }, format: "json"
         @assignment.reload
         expect(@assignment).not_to be_muted
-      end
-
-      describe "anonymize_students" do
-        it "is included in the response" do
-          put "toggle_mute", params: { course_id: @course.id, assignment_id: @assignment.id, status: !@assignment.muted }, format: "json"
-          assignment_json = json_parse(response.body)["assignment"]
-          expect(assignment_json).to have_key("anonymize_students")
-        end
-
-        it "is true if the assignment is anonymous and muted" do
-          @assignment.update!(anonymous_grading: true)
-          @assignment.unmute!
-          put "toggle_mute", params: { course_id: @course.id, assignment_id: @assignment.id, status: !@assignment.muted }, format: "json"
-          assignment_json = json_parse(response.body)["assignment"]
-          expect(assignment_json.fetch("anonymize_students")).to be true
-        end
-
-        it "is false if the assignment is anonymous and unmuted" do
-          @assignment.update!(anonymous_grading: true)
-          put "toggle_mute", params: { course_id: @course.id, assignment_id: @assignment.id, status: !@assignment.muted }, format: "json"
-          assignment_json = json_parse(response.body)["assignment"]
-          expect(assignment_json.fetch("anonymize_students")).to be false
-        end
-
-        it "is false if the assignment is not anonymous" do
-          put "toggle_mute", params: { course_id: @course.id, assignment_id: @assignment.id, status: !@assignment.muted }, format: "json"
-          assignment_json = json_parse(response.body)["assignment"]
-          expect(assignment_json.fetch("anonymize_students")).to be false
-        end
       end
     end
   end
@@ -1680,14 +1085,13 @@ describe AssignmentsController do
       expect(assigns[:active_tab]).to eq("assignments")
     end
 
-    it "js_env GROUP_CATEGORIES excludes non_collaborative and student_organized categories regardless of allow_assign_to_differentiation_tags? setting state" do
+    it "js_env GROUP_CATEGORIES excludes non_collaborative categories regardless of allow_assign_to_differentiation_tags? setting state" do
       @course.account.settings[:allow_assign_to_differentiation_tags] = { value: true }
       @course.account.save!
       @course.account.reload
 
       user_session(@teacher)
       @course.group_categories.create!(name: "non_colaborative_category", non_collaborative: true)
-      @course.group_categories.create!(name: "student_organized_category", role: "student_organized")
       regular_category = @course.group_categories.create!(name: "regular_category")
 
       get :new, params: { course_id: @course.id }
@@ -1772,25 +1176,6 @@ describe AssignmentsController do
       let(:request_params) { [:edit, params: { course_id: course, id: @assignment }] }
     end
 
-    shared_examples "course feature flags for Anonymous Moderated Marking" do
-      before do
-        user_session(@teacher)
-      end
-
-      it "is false when the feature flag is not enabled" do
-        get "edit", params: { course_id: @course.id, id: @assignment.id }
-
-        expect(assigns[:js_env][js_env_attribute]).to be false
-      end
-
-      it "is true when the feature flag is enabled" do
-        @course.enable_feature!(feature_flag)
-        get "edit", params: { course_id: @course.id, id: @assignment.id }
-
-        expect(assigns[:js_env][js_env_attribute]).to be true
-      end
-    end
-
     it "js_env CANCEL_TO points to assignments" do
       user_session(@teacher)
       get "new", params: { course_id: @course.id, id: @assignment.id }
@@ -1851,139 +1236,6 @@ describe AssignmentsController do
       expect(assigns[:js_env][:ASSIGNMENT]["id"]).to eq @assignment.id
       expect(assigns[:js_env][:ASSIGNMENT_OVERRIDES]).to eq []
       expect(assigns[:js_env][:COURSE_ID]).to eq @course.id
-    end
-
-    context "peer review override dates" do
-      before do
-        user_session(@teacher)
-        @assignment.update!(peer_reviews: true)
-      end
-
-      it "includes child peer review override dates when all conditions are met" do
-        @course.enable_feature!(:peer_review_allocation_and_grading)
-        peer_review_sub = peer_review_model(parent_assignment: @assignment)
-        section = @course.course_sections.create!(name: "Test Section")
-        parent_override = @assignment.assignment_overrides.create!(set: section, due_at: 1.day.from_now)
-        child_override = peer_review_sub.assignment_overrides.create!(
-          set: section,
-          parent_override:,
-          due_at: 2.days.from_now
-        )
-
-        get "edit", params: { course_id: @course.id, id: @assignment.id }
-
-        overrides = assigns[:js_env][:ASSIGNMENT_OVERRIDES]
-        expect(overrides).to be_an(Array)
-        expect(overrides.length).to be > 0
-
-        parent_override_json = overrides.find { |o| o[:id] == parent_override.id }
-        expect(parent_override_json).to be_present
-        expect(parent_override_json[:peer_review_dates]).to be_present
-        expect(parent_override_json[:peer_review_dates][:id]).to eq(child_override.id)
-      end
-
-      it "does not include child peer review override dates when feature flag is disabled" do
-        section = @course.course_sections.create!(name: "Test Section")
-        parent_override = @assignment.assignment_overrides.create!(set: section, due_at: 1.day.from_now)
-
-        get "edit", params: { course_id: @course.id, id: @assignment.id }
-
-        overrides = assigns[:js_env][:ASSIGNMENT_OVERRIDES]
-        parent_override_json = overrides.find { |o| o[:id] == parent_override.id }
-        expect(parent_override_json).to be_present
-        expect(parent_override_json).not_to have_key(:peer_review_dates)
-      end
-
-      it "does not include child peer review override dates when peer_reviews is false" do
-        @course.enable_feature!(:peer_review_allocation_and_grading)
-        @assignment.update!(peer_reviews: false)
-        section = @course.course_sections.create!(name: "Test Section")
-        parent_override = @assignment.assignment_overrides.create!(set: section, due_at: 1.day.from_now)
-
-        get "edit", params: { course_id: @course.id, id: @assignment.id }
-
-        overrides = assigns[:js_env][:ASSIGNMENT_OVERRIDES]
-        parent_override_json = overrides.find { |o| o[:id] == parent_override.id }
-        expect(parent_override_json).to be_present
-        expect(parent_override_json).not_to have_key(:peer_review_dates)
-      end
-
-      it "does not include child peer review override dates when peer_review_sub_assignment does not exist" do
-        @course.enable_feature!(:peer_review_allocation_and_grading)
-        section = @course.course_sections.create!(name: "Test Section")
-        parent_override = @assignment.assignment_overrides.create!(set: section, due_at: 1.day.from_now)
-
-        get "edit", params: { course_id: @course.id, id: @assignment.id }
-
-        overrides = assigns[:js_env][:ASSIGNMENT_OVERRIDES]
-        parent_override_json = overrides.find { |o| o[:id] == parent_override.id }
-        expect(parent_override_json).to be_present
-        expect(parent_override_json).not_to have_key(:peer_review_dates)
-      end
-    end
-
-    context "peer_review_sub_assignment in js_env" do
-      before do
-        user_session(@teacher)
-        @assignment.update!(peer_reviews: true)
-      end
-
-      it "includes peer_review_sub_assignment when it exists and feature flag is enabled" do
-        @course.enable_feature!(:peer_review_allocation_and_grading)
-        peer_review_model(parent_assignment: @assignment, points_possible: 20)
-
-        get "edit", params: { course_id: @course.id, id: @assignment.id }
-
-        assignment_data = assigns[:js_env][:ASSIGNMENT]
-        expect(assignment_data).to have_key("peer_review_sub_assignment")
-        expect(assignment_data["peer_review_sub_assignment"]).to be_a(Hash)
-        expect(assignment_data["peer_review_sub_assignment"]["points_possible"]).to eq(20)
-      end
-
-      it "includes peer_review_sub_assignment as null when it does not exist and feature flag is enabled" do
-        @course.enable_feature!(:peer_review_allocation_and_grading)
-
-        get "edit", params: { course_id: @course.id, id: @assignment.id }
-
-        assignment_data = assigns[:js_env][:ASSIGNMENT]
-        expect(assignment_data).to have_key("peer_review_sub_assignment")
-        expect(assignment_data["peer_review_sub_assignment"]).to be_nil
-      end
-
-      it "includes peer_review_sub_assignment when it exists even if feature flag is disabled" do
-        @course.disable_feature!(:peer_review_allocation_and_grading)
-        peer_review_model(parent_assignment: @assignment, points_possible: 15)
-
-        get "edit", params: { course_id: @course.id, id: @assignment.id }
-
-        assignment_data = assigns[:js_env][:ASSIGNMENT]
-        expect(assignment_data).to have_key("peer_review_sub_assignment")
-        expect(assignment_data["peer_review_sub_assignment"]).to be_a(Hash)
-        expect(assignment_data["peer_review_sub_assignment"]["points_possible"]).to eq(15)
-      end
-
-      it "does not include peer_review_sub_assignment when it does not exist and feature flag is disabled" do
-        @course.disable_feature!(:peer_review_allocation_and_grading)
-
-        get "edit", params: { course_id: @course.id, id: @assignment.id }
-
-        assignment_data = assigns[:js_env][:ASSIGNMENT]
-        expect(assignment_data).not_to have_key("peer_review_sub_assignment")
-      end
-    end
-
-    it "js_env AVAILABLE_MODERATORS includes the name and id for each available moderator" do
-      user_session(@teacher)
-      @assignment.update!(grader_count: 2, moderated_grading: true)
-      get :edit, params: { course_id: @course.id, id: @assignment.id }
-      expected_moderators = @course.instructors.map { |user| { name: user.name, id: user.id } }
-      expect(assigns[:js_env][:AVAILABLE_MODERATORS]).to match_array expected_moderators
-    end
-
-    it "js_env MODERATED_GRADING_MAX_GRADER_COUNT is the max grader count for the assignment" do
-      user_session(@teacher)
-      get :edit, params: { course_id: @course.id, id: @assignment.id }
-      expect(assigns[:js_env][:MODERATED_GRADING_MAX_GRADER_COUNT]).to eq @assignment.moderated_grading_max_grader_count
     end
 
     context "when the account has suppress_assignments setting on" do
@@ -2048,20 +1300,6 @@ describe AssignmentsController do
       end
     end
 
-    describe "js_env ANONYMOUS_GRADING_ENABLED" do
-      it_behaves_like "course feature flags for Anonymous Moderated Marking" do
-        let(:js_env_attribute) { :ANONYMOUS_GRADING_ENABLED }
-        let(:feature_flag) { :anonymous_marking }
-      end
-    end
-
-    describe "js_env MODERATED_GRADING_ENABLED" do
-      it_behaves_like "course feature flags for Anonymous Moderated Marking" do
-        let(:js_env_attribute) { :MODERATED_GRADING_ENABLED }
-        let(:feature_flag) { :moderated_grading }
-      end
-    end
-
     describe "ANNOTATED_DOCUMENT" do
       before(:once) do
         @attachment = attachment_model(content_type: "application/pdf", display_name: "file.pdf", user: @teacher)
@@ -2100,22 +1338,6 @@ describe AssignmentsController do
       end
     end
 
-    describe "js_env PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED" do
-      it "sets PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED in js_env as true if enabled" do
-        user_session(@teacher)
-        @course.enable_feature!(:peer_review_allocation_and_grading)
-        get "edit", params: { course_id: @course.id, id: @assignment.id }
-        expect(assigns[:js_env][:PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED]).to be(true)
-      end
-
-      it "sets PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED in js_env as false if disabled" do
-        user_session(@teacher)
-        @course.disable_feature!(:peer_review_allocation_and_grading)
-        get "edit", params: { course_id: @course.id, id: @assignment.id }
-        expect(assigns[:js_env][:PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED]).to be(false)
-      end
-    end
-
     describe "js_env HIDE_ZERO_POINT_QUIZZES_OPTION_ENABLED" do
       it "sets HIDE_ZERO_POINT_QUIZZES_OPTION_ENABLED in js_env as true if enabled" do
         user_session(@teacher)
@@ -2139,14 +1361,13 @@ describe AssignmentsController do
       expect(assigns[:js_env][:COURSE_ID]).to be(@course.id)
     end
 
-    it "js_env GROUP_CATEGORIES excludes non_collaborative and student_organized categories regardless of allow_assign_to_differentiation_tags? setting state" do
+    it "js_env GROUP_CATEGORIES excludes non_collaborative categories regardless of allow_assign_to_differentiation_tags? setting state" do
       @course.account.settings[:allow_assign_to_differentiation_tags] = { value: true }
       @course.account.save!
       @course.account.reload
 
       user_session(@teacher)
       @course.group_categories.create!(name: "non_colaborative_category", non_collaborative: true)
-      @course.group_categories.create!(name: "student_organized_category", role: "student_organized")
       regular_category = @course.group_categories.create!(name: "regular_category")
 
       get :edit, params: { course_id: @course.id, id: @assignment.id }
@@ -2262,106 +1483,6 @@ describe AssignmentsController do
     end
   end
 
-  describe "GET 'peer reviews'" do
-    before do
-      user_session(@teacher)
-      @assignment = @course.assignments.create(title: "Peer Review Assignment", workflow_state: "published")
-      @assignment.update!(peer_reviews: true, submission_types: "text_entry")
-      @student2 = User.create!(name: "Bob Travis")
-      @student3 = User.create!(name: "Samantha Lee")
-      @student4 = User.create!(name: "Jim Carey")
-      @course.enroll_user(@student2, "StudentEnrollment", enrollment_state: "active")
-      @course.enroll_user(@student3, "StudentEnrollment", enrollment_state: "active")
-      @course.enroll_user(@student4, "StudentEnrollment", enrollment_state: "active")
-      @assignment.assign_peer_review(@student2, @student3)
-      @assignment.assign_peer_review(@student3, @student4)
-    end
-
-    it "all visible students are listed in the assign peer review dropdown" do
-      get "peer_reviews", params: { course_id: @course.id, assignment_id: @assignment.id, search_term: "Sa" }
-      expect(assigns[:students_dropdown_list].length).to eq(4)
-    end
-
-    context "when Search By Reviewer option is selected" do
-      it "students instance variable contains the assessors who match the search term" do
-        get "peer_reviews", params: { course_id: @course.id, assignment_id: @assignment.id, search_term: "Sa", selected_option: "reviewer" }
-        expect(assigns[:students]).to include(have_attributes(name: "Samantha Lee"))
-      end
-
-      it "students instance variable contains the assessors who match the search term parameter when search term has extraneous spaces" do
-        get "peer_reviews", params: { course_id: @course.id, assignment_id: @assignment.id, search_term: " Samantha   Lee ", selected_option: "reviewer" }
-        expect(assigns[:students]).to include(have_attributes(name: "Samantha Lee"))
-      end
-
-      it "students instance variable contains the assessors who match the search term parameter when search term has the users last name first" do
-        get "peer_reviews", params: { course_id: @course.id, assignment_id: @assignment.id, search_term: "Lee, Samantha", selected_option: "reviewer" }
-        expect(assigns[:students]).to include(have_attributes(name: "Samantha Lee"))
-      end
-
-      it "students instance variable has no assessors when search term does not match any assessor names" do
-        get "peer_reviews", params: { course_id: @course.id, assignment_id: @assignment.id, search_term: "Hello World", selected_option: "reviewer" }
-        expect(assigns[:students].length).to eq(0)
-      end
-    end
-
-    context "when Search By Peer Review option is selected" do
-      it "students instance variable contains assessor whose assigned assessments contains the student matching the search term" do
-        get "peer_reviews", params: { course_id: @course.id, assignment_id: @assignment.id, search_term: "Jim Carey", selected_option: "student" }
-        expect(assigns[:students]).to include(have_attributes(name: "Samantha Lee"))
-      end
-
-      it "students instance variable contains assessor whose assigned assessments contains the student matching the search term when search term has extraneous spaces" do
-        get "peer_reviews", params: { course_id: @course.id, assignment_id: @assignment.id, search_term: " Jim  Carey  ", selected_option: "student" }
-        expect(assigns[:students]).to include(have_attributes(name: "Samantha Lee"))
-      end
-
-      it "students instance variable contains assessor whose assigned assessments contains the student matching the search term when search term is last name first" do
-        get "peer_reviews", params: { course_id: @course.id, assignment_id: @assignment.id, search_term: "Carey, Jim", selected_option: "student" }
-        expect(assigns[:students]).to include(have_attributes(name: "Samantha Lee"))
-      end
-    end
-
-    context "when All option is selected" do
-      it "students instance variable contains both the assessor and asset that contain the search term" do
-        get "peer_reviews", params: { course_id: @course.id, assignment_id: @assignment.id, search_term: "sa", selected_option: "all" }
-        expect(assigns[:students]).to include(have_attributes(name: "Samantha Lee"), have_attributes(name: "Bob Travis"))
-      end
-
-      it "students instance variable contains the assessor when there are no peer reviews assigned to the assessor" do
-        get "peer_reviews", params: { course_id: @course.id, assignment_id: @assignment.id, search_term: "ji", selected_option: "all" }
-        expect(assigns[:students]).to include(have_attributes(name: "Jim Carey"))
-      end
-    end
-  end
-
-  describe "POST #assign_peer_reviews" do
-    before do
-      course_with_teacher(active_all: true)
-      @assignment = @course.assignments.create(title: "Peer Review Assignment", workflow_state: "published")
-      @assignment.update!(peer_reviews: true, submission_types: "text_entry")
-      student1 = student_in_course(active_all: true).user
-      student2 = student_in_course(active_all: true).user
-      [student1, student2].each do |student|
-        submission = @assignment.submit_homework(student)
-        submission.submission_type = "online_text_entry"
-        submission.save!
-      end
-      user_session(@teacher)
-    end
-
-    it "returns a JSON response" do
-      post :assign_peer_reviews, params: {
-        course_id: @course.id,
-        assignment_id: @assignment.id,
-        peer_review_count: 1,
-        format: :json
-      }
-
-      expect(response).to have_http_status(:ok)
-      expect(response.parsed_body.size).to eq(2)
-    end
-  end
-
   describe "GET 'rubric_data'" do
     before do
       user_session(@teacher)
@@ -2449,210 +1570,6 @@ describe AssignmentsController do
         get :rubric_data, params: { course_id: @course.id, assignment_id: @assignment.id }, format: :json
 
         expect(response).to have_http_status(:forbidden)
-      end
-    end
-  end
-
-  describe "GET 'peer_reviews' with A2 student view" do
-    before :once do
-      @assignment = @course.assignments.create!(
-        title: "Peer Review Assignment",
-        workflow_state: "published",
-        peer_reviews: true,
-        submission_types: "text_entry"
-      )
-      @student2 = student_in_course(active_all: true).user
-      @assignment.assign_peer_review(@student, @student2)
-    end
-
-    context "when assignment does not have peer reviews enabled" do
-      it "redirects to the assignment page" do
-        @assignment.update!(peer_reviews: false)
-        user_session(@student)
-        get :peer_reviews, params: { course_id: @course.id, assignment_id: @assignment.id }
-        expect(response).to redirect_to(course_assignment_url(@course, @assignment))
-      end
-    end
-
-    context "when all conditions for A2 peer review student view are met" do
-      before :once do
-        @course.enable_feature!(:peer_review_allocation_and_grading)
-        @course.enable_feature!(:assignments_2_student)
-        @assignment.create_peer_review_sub_assignment!(
-          peer_reviews: true,
-          peer_review_count: 2
-        )
-      end
-
-      before do
-        user_session(@student)
-      end
-
-      it "renders the A2 peer review student view" do
-        get :peer_reviews, params: { course_id: @course.id, assignment_id: @assignment.id }
-        expect(response).to have_http_status(:ok)
-        expect(response).to render_template(layout: "layouts/application")
-      end
-
-      it "sets ASSIGNMENT_ID in js_env" do
-        get :peer_reviews, params: { course_id: @course.id, assignment_id: @assignment.id }
-        expect(assigns[:js_env][:ASSIGNMENT_ID]).to eq(@assignment.id)
-      end
-
-      it "sets EMOJIS_ENABLED in js_env based on feature flag" do
-        @course.enable_feature!(:submission_comment_emojis)
-        get :peer_reviews, params: { course_id: @course.id, assignment_id: @assignment.id }
-        expect(assigns[:js_env][:EMOJIS_ENABLED]).to be(true)
-
-        @course.disable_feature!(:submission_comment_emojis)
-        get :peer_reviews, params: { course_id: @course.id, assignment_id: @assignment.id }
-        expect(assigns[:js_env][:EMOJIS_ENABLED]).to be(false)
-      end
-
-      it "sets the page title to assignment title with Peer Review" do
-        get :peer_reviews, params: { course_id: @course.id, assignment_id: @assignment.id }
-        expect(assigns[:page_title]).to eq("Peer Review Assignment Peer Review")
-      end
-
-      it "sets restrict_quantitative_data in js_env based on course setting" do
-        @course.root_account.enable_feature! :restrict_quantitative_data
-        @course.restrict_quantitative_data = true
-        @course.save!
-        get :peer_reviews, params: { course_id: @course.id, assignment_id: @assignment.id }
-        expect(assigns[:js_env][:restrict_quantitative_data]).to be(true)
-
-        @course.restrict_quantitative_data = false
-        @course.save!
-        get :peer_reviews, params: { course_id: @course.id, assignment_id: @assignment.id }
-        expect(assigns[:js_env][:restrict_quantitative_data]).to be(false)
-      end
-    end
-
-    context "when FF is enabled but assignment has legacy peer reviews (no sub-assignment)" do
-      before :once do
-        @course.enable_feature!(:peer_review_allocation_and_grading)
-        @course.enable_feature!(:assignments_2_student)
-      end
-
-      it "does not render A2 peer review student view for students" do
-        user_session(@student)
-        get :peer_reviews, params: { course_id: @course.id, assignment_id: @assignment.id }
-        expect(response).to have_http_status(:unauthorized)
-      end
-
-      it "renders the legacy peer review page for teachers" do
-        user_session(@teacher)
-        get :peer_reviews, params: { course_id: @course.id, assignment_id: @assignment.id }
-        expect(response).not_to redirect_to(course_assignment_path(@course, @assignment, open_allocation_tray: true))
-      end
-    end
-
-    context "when user is a teacher and peer_review_allocation_and_grading FF is enabled" do
-      before :once do
-        @course.enable_feature!(:peer_review_allocation_and_grading)
-        @assignment.create_peer_review_sub_assignment!(
-          peer_reviews: true,
-          peer_review_count: 2
-        )
-      end
-
-      before do
-        user_session(@teacher)
-      end
-
-      it "redirects to assignment page with open_allocation_tray parameter" do
-        get :peer_reviews, params: { course_id: @course.id, assignment_id: @assignment.id }
-        expect(response).to redirect_to(course_assignment_path(@course, @assignment, open_allocation_tray: true))
-      end
-    end
-
-    context "when peer_review_allocation_and_grading feature is disabled" do
-      before :once do
-        @course.disable_feature!(:peer_review_allocation_and_grading)
-        @course.enable_feature!(:assignments_2_student)
-        @assignment.create_peer_review_sub_assignment!(
-          peer_reviews: true,
-          peer_review_count: 2
-        )
-      end
-
-      before do
-        user_session(@student)
-      end
-
-      it "does not render A2 peer review student view" do
-        get :peer_reviews, params: { course_id: @course.id, assignment_id: @assignment.id }
-        expect(response).to have_http_status(:unauthorized)
-      end
-    end
-
-    context "when assignments_2_student feature is disabled" do
-      before :once do
-        @course.enable_feature!(:peer_review_allocation_and_grading)
-        @course.disable_feature!(:assignments_2_student)
-        @assignment.create_peer_review_sub_assignment!(
-          peer_reviews: true,
-          peer_review_count: 2
-        )
-      end
-
-      before do
-        user_session(@student)
-      end
-
-      it "returns unauthorized status" do
-        get :peer_reviews, params: { course_id: @course.id, assignment_id: @assignment.id }
-        expect(response).to have_http_status(:unauthorized)
-      end
-
-      it "shows a custom error message about required feature flags" do
-        get :peer_reviews, params: { course_id: @course.id, assignment_id: @assignment.id }
-        expect(assigns[:unauthorized_message]).to include("Canvas Administrator")
-        expect(assigns[:unauthorized_details]).to include("Assignment Enhancements - Student")
-        expect(assigns[:unauthorized_details].length).to eq(4)
-      end
-    end
-
-    context "when user has both student and teacher enrollments" do
-      before :once do
-        @dual_user = @student
-        teacher_in_course(course: @course, user: @dual_user, active_all: true)
-        @course.enable_feature!(:peer_review_allocation_and_grading)
-        @course.enable_feature!(:assignments_2_student)
-        @assignment.create_peer_review_sub_assignment!(
-          peer_reviews: true,
-          peer_review_count: 2
-        )
-      end
-
-      before do
-        user_session(@dual_user)
-      end
-
-      it "renders the A2 peer review student view when assigned to the assignment" do
-        get :peer_reviews, params: { course_id: @course.id, assignment_id: @assignment.id }
-        expect(response).to have_http_status(:ok)
-        expect(response).to render_template(layout: "layouts/application")
-      end
-
-      it "does not redirect to the allocation tray when assigned to the assignment" do
-        get :peer_reviews, params: { course_id: @course.id, assignment_id: @assignment.id }
-        expect(response).not_to redirect_to(course_assignment_path(@course, @assignment, open_allocation_tray: true))
-      end
-
-      it "shows unauthorized view instead of allocation tray when assignments_2_student is disabled" do
-        @course.disable_feature!(:assignments_2_student)
-        get :peer_reviews, params: { course_id: @course.id, assignment_id: @assignment.id }
-        expect(response).to have_http_status(:unauthorized)
-        expect(assigns[:unauthorized_message]).to include("Canvas Administrator")
-      end
-
-      it "redirects to allocation tray when not assigned to the assignment" do
-        @assignment.update!(only_visible_to_overrides: true)
-        other_section = @course.course_sections.create!(name: "Other Section")
-        @assignment.assignment_overrides.create!(set: other_section)
-        get :peer_reviews, params: { course_id: @course.id, assignment_id: @assignment.id }
-        expect(response).to redirect_to(course_assignment_path(@course, @assignment, open_allocation_tray: true))
       end
     end
   end

@@ -99,8 +99,8 @@ describe UserLearningObjectScopes do
         @quiz.due_at = 2.days.from_now
       end
 
-      it "includes assignments with no due date but have overrides that are due" do
-        @quiz.due_at = nil
+      it "includes targeted assignments with a shared deadline" do
+        @quiz.due_at = 6.days.from_now
         @quiz.save!
         section = @course.course_sections.create! name: "Test"
         @student = student_in_section section
@@ -108,8 +108,6 @@ describe UserLearningObjectScopes do
         override.title = "Shows up in todos"
         override.set_type = "CourseSection"
         override.set = section
-        override.due_at = 1.week.from_now - 1.day
-        override.due_at_overridden = true
         override.save!
         SubmissionLifecycleManager.recompute(@quiz.assignment)
         expect(@student.assignments_for_student("submitting", contexts: [@course]))
@@ -208,11 +206,8 @@ describe UserLearningObjectScopes do
       it "returns assignments with due dates in the 'due_after' 'due_before' window for the student" do
         # if this spec fails due to new logic, please consider updating ungraded quizzes due date logic
         # and verifying the differentiated assignments spec for ungraded quizzes in this file
-        assignment = create_assignment_with_override(override: true, due_at: 2.days.from_now)
-        ad_hoc = create_adhoc_override_for_assignment(assignment, @student)
-        ad_hoc.due_at = 2.weeks.from_now
-        ad_hoc.due_at_overridden = true
-        ad_hoc.save!
+        assignment = create_assignment_with_override(override: true, due_at: 2.weeks.from_now)
+        create_adhoc_override_for_assignment(assignment, @student)
         SubmissionLifecycleManager.recompute(assignment)
         assigns1 = @student.assignments_for_student("submitting", due_after: 1.week.from_now, due_before: 3.weeks.from_now)
         assigns2 = @student.assignments_for_student("submitting", due_after: Time.zone.now, due_before: 1.week.from_now)
@@ -224,10 +219,7 @@ describe UserLearningObjectScopes do
         # if this spec fails due to new logic, please consider updating ungraded quizzes due date logic
         # and verifying the differentiated assignments spec for ungraded quizzes in this file
         assignment = create_assignment_with_override(override: true, due_at: 2.days.from_now)
-        ad_hoc = create_adhoc_override_for_assignment(assignment, @student)
-        ad_hoc.lock_at = 2.weeks.from_now
-        ad_hoc.lock_at_overridden = true
-        ad_hoc.save!
+        create_adhoc_override_for_assignment(assignment, @student)
         SubmissionLifecycleManager.recompute(assignment)
         assigns1 = @student.assignments_for_student("submitting", due_after: 1.week.from_now, due_before: 3.weeks.from_now)
         assigns2 = @student.assignments_for_student("submitting", due_after: Time.zone.now, due_before: 1.week.from_now)
@@ -235,18 +227,6 @@ describe UserLearningObjectScopes do
         expect(assigns2).to include(assignment)
       end
 
-      it "does not return assignments where the override removes the user's due date" do
-        # if this spec fails due to new logic, please consider updating ungraded quizzes due date logic
-        # and verifying the differentiated assignments spec for ungraded quizzes in this file
-        assignment = create_assignment_with_override(override: true, due_at: 2.days.from_now)
-        ad_hoc = create_adhoc_override_for_assignment(assignment, @student)
-        ad_hoc.due_at = nil
-        ad_hoc.due_at_overridden = true
-        ad_hoc.save!
-        SubmissionLifecycleManager.recompute(assignment)
-        assignments = @student.assignments_for_student("submitting", due_after: 4.weeks.ago, due_before: 4.weeks.from_now)
-        expect(assignments).not_to include(assignment)
-      end
     end
 
     context "include_concluded" do
@@ -307,7 +287,7 @@ describe UserLearningObjectScopes do
       end
 
       it "only includes assignments from given course ids" do
-        opts = @opts.merge({ course_ids: [@course1.id], group_ids: [] })
+        opts = @opts.merge({ course_ids: [@course1.id] })
         expect(@student.assignments_for_student("submitting", **opts).order(:id)).to eq [@assignment1]
       end
     end
@@ -442,10 +422,8 @@ describe UserLearningObjectScopes do
 
       it "returns ungraded quizzes with due dates in the 'due_after' 'due_before' window for the student" do
         quiz = create_ungraded_quiz_with_override(override: true)
-        ad_hoc = create_adhoc_override_for_assignment(quiz, @student)
-        ad_hoc.due_at = 2.weeks.from_now
-        ad_hoc.due_at_overridden = true
-        ad_hoc.save!
+        quiz.update!(due_at: 2.weeks.from_now)
+        create_adhoc_override_for_assignment(quiz, @student)
         quizzes1 = @student.ungraded_quizzes(due_after: 1.week.from_now, due_before: 3.weeks.from_now)
         quizzes2 = @student.ungraded_quizzes(due_after: Time.zone.now, due_before: 1.week.from_now)
         expect(quizzes1).to include(quiz)
@@ -454,25 +432,13 @@ describe UserLearningObjectScopes do
 
       it "returns ungraded quizzes with overrides where the due date is not overridden for the student" do
         quiz = create_ungraded_quiz_with_override(override: true)
-        ad_hoc = create_adhoc_override_for_assignment(quiz, @student)
-        ad_hoc.lock_at = 2.weeks.from_now
-        ad_hoc.lock_at_overridden = true
-        ad_hoc.save!
+        create_adhoc_override_for_assignment(quiz, @student)
         quizzes1 = @student.ungraded_quizzes(due_after: 1.week.from_now, due_before: 3.weeks.from_now)
         quizzes2 = @student.ungraded_quizzes(due_after: Time.zone.now, due_before: 1.week.from_now)
         expect(quizzes1).not_to include(quiz)
         expect(quizzes2).to include(quiz)
       end
 
-      it "does not return ungraded quizzes where an applicable due date is nil" do
-        quiz = create_ungraded_quiz_with_override(override: true)
-        ad_hoc = create_adhoc_override_for_assignment(quiz, @student)
-        ad_hoc.due_at = nil
-        ad_hoc.due_at_overridden = true
-        ad_hoc.save!
-        quizzes = @student.ungraded_quizzes(due_after: 4.weeks.ago, due_before: 4.weeks.from_now)
-        expect(quizzes).not_to include(quiz)
-      end
     end
 
     context "sharding" do
@@ -482,117 +448,6 @@ describe UserLearningObjectScopes do
         student_in_course course: @course, user: other_user, active_all: true
         expect(other_user.ungraded_quizzes(needing_submitting: true)).to include @quiz
       end
-    end
-  end
-
-  describe "submissions_needing_peer_review" do
-    before do
-      @reviewer = course_with_student(active_all: true).user
-      @reviewee = course_with_student(course: @course, active_all: true).user
-
-      add_section("section1")
-      @course.enroll_user(@reviewer,
-                          "StudentEnrollment",
-                          section: @course_section,
-                          enrollment_state: "active",
-                          allow_multiple_enrollments: true)
-      @course.enroll_user(@reviewee,
-                          "StudentEnrollment",
-                          section: @course_section,
-                          enrollment_state: "active",
-                          allow_multiple_enrollments: true)
-
-      assignment_model(course: @course, peer_reviews: true)
-
-      @assessment_request = @assignment.assign_peer_review(@reviewer, @reviewee)
-    end
-
-    it "includeds assessment requests where the user is the assessor" do
-      expect(@reviewer.submissions_needing_peer_review.length).to eq 1
-    end
-
-    it "does not include assessment requests that have been ignored" do
-      Ignore.create!(asset: @assessment_request, user: @reviewer, purpose: "reviewing")
-      expect(@reviewer.submissions_needing_peer_review.length).to eq 0
-    end
-
-    it "does not include assessment requests the user does not have permission to perform" do
-      @assignment.peer_reviews = false
-      @assignment.save!
-      expect(@reviewer.submissions_needing_peer_review.length).to eq 0
-    end
-
-    it "does not include assessment requests for users not assigned the assignment" do
-      @assignment.update(only_visible_to_overrides: true)
-      # create a new section with only the reviewer student
-      # since the reviewee is no longer assigned @assignment, the reviewer should
-      # have nothing to do.
-      add_section("section2")
-      @course.enroll_user(@reviewer,
-                          "StudentEnrollment",
-                          section: @course_section,
-                          enrollment_state: "active",
-                          allow_multiple_enrollments: true)
-      override = @assignment.assignment_overrides.build
-      override.set = @course_section
-      override.save!
-      AssignmentOverrideApplicator.assignment_with_overrides(@assignment, [@override])
-
-      expect(@reviewer.submissions_needing_peer_review.length).to eq 0
-    end
-
-    it "does not include assessment requests when the user of the assessment is not an active enrollment" do
-      @assessment_request.user.enrollments.update_all(workflow_state: "inactive")
-      expect(@reviewer.submissions_needing_peer_review.length).to eq 0
-    end
-
-    it "does not include assessment requests for courses with peer_review_allocation_and_grading enabled" do
-      @course.enable_feature!(:peer_review_allocation_and_grading)
-      expect(@reviewer.submissions_needing_peer_review.length).to eq 0
-    end
-  end
-
-  describe "peer_review_sub_assignments_needing_submitting" do
-    before do
-      @reviewer = course_with_student(active_all: true).user
-      @prsa = peer_review_model(course: @course)
-      # peer_review_model enables peer_review_allocation_and_grading
-    end
-
-    it "returns PRSAs as soon as they are created for enrolled students" do
-      expect(@reviewer.peer_review_sub_assignments_needing_submitting).to include(@prsa)
-    end
-
-    it "does not return PRSAs when peer_review_allocation_and_grading is disabled" do
-      @course.disable_feature!(:peer_review_allocation_and_grading)
-      expect(@reviewer.peer_review_sub_assignments_needing_submitting).to be_empty
-    end
-
-    it "does not return PRSAs once the peer review has been submitted" do
-      @prsa.find_or_create_submission(@reviewer).update_columns(submission_type: "peer_review", workflow_state: "submitted")
-      expect(@reviewer.peer_review_sub_assignments_needing_submitting).to be_empty
-    end
-
-    it "does not return PRSAs for users with only teacher enrollment (no student enrollment)" do
-      teacher_only = user_model
-      @course.enroll_teacher(teacher_only, enrollment_state: :active)
-      expect(teacher_only.peer_review_sub_assignments_needing_submitting).to be_empty
-    end
-
-    it "returns PRSAs with no due date (due_at: nil)" do
-      @prsa.update_column(:due_at, nil)
-      expect(@reviewer.peer_review_sub_assignments_needing_submitting).to include(@prsa)
-    end
-
-    it "does not return PRSAs with due_at outside the 2-week window" do
-      @prsa.update_column(:due_at, 3.weeks.ago)
-      expect(@reviewer.peer_review_sub_assignments_needing_submitting).to be_empty
-    end
-
-    it "returns PRSAs from the student course for a user with mixed enrollments" do
-      teacher_course = course_factory(active_all: true)
-      teacher_course.enroll_teacher(@reviewer, enrollment_state: :active)
-      expect(@reviewer.peer_review_sub_assignments_needing_submitting).to include(@prsa)
     end
   end
 
@@ -817,69 +672,6 @@ describe UserLearningObjectScopes do
         expect(@teacher.assignments_needing_grading.length).to eq 2
       end
     end
-
-    context "with peer review sub assignments" do
-      before :once do
-        @course = course_with_teacher(active_all: true).course
-        @student1 = user_with_pseudonym(active_all: true)
-        @student2 = user_with_pseudonym(active_all: true)
-        @course.enroll_student(@student1, enrollment_state: "active")
-        @course.enroll_student(@student2, enrollment_state: "active")
-
-        @assignment = @course.assignments.create!(
-          title: "Peer Review Assignment",
-          submission_types: ["online_text_entry"],
-          peer_reviews: true,
-          peer_review_count: 2,
-          points_possible: 10
-        )
-
-        @peer_review_sub_assignment = @assignment.create_peer_review_sub_assignment!(
-          points_possible: 5,
-          due_at: 1.day.from_now
-        )
-      end
-
-      it "does not include peer review sub assignments when feature flag is disabled" do
-        @course.account.disable_feature!(:peer_review_allocation_and_grading)
-        expect(@teacher.assignments_needing_grading(is_peer_review_sub_assignment: true)).to be_empty
-      end
-
-      it "does not include peer review sub assignments when feature flag is disabled even with ungraded submissions" do
-        @peer_review_sub_assignment.submit_homework(@student1, submission_type: "online_text_entry", body: "peer review 1")
-        @peer_review_sub_assignment.submit_homework(@student2, submission_type: "online_text_entry", body: "peer review 2")
-        expect(@teacher.assignments_needing_grading(is_peer_review_sub_assignment: true)).to be_empty
-      end
-
-      it "includes peer review sub assignments when feature flag is enabled and submissions need grading" do
-        @course.account.enable_feature!(:peer_review_allocation_and_grading)
-
-        @peer_review_sub_assignment.submit_homework(@student1, submission_type: "online_text_entry", body: "peer review 1")
-        @peer_review_sub_assignment.submit_homework(@student2, submission_type: "online_text_entry", body: "peer review 2")
-
-        result = @teacher.assignments_needing_grading(is_peer_review_sub_assignment: true)
-        expect(result).to include(@peer_review_sub_assignment)
-      end
-
-      it "does not include peer review sub assignments without submissions" do
-        @course.account.enable_feature!(:peer_review_allocation_and_grading)
-
-        result = @teacher.assignments_needing_grading(is_peer_review_sub_assignment: true)
-        expect(result).not_to include(@peer_review_sub_assignment)
-      end
-
-      it "does not include peer review sub assignments when all are graded" do
-        @course.account.enable_feature!(:peer_review_allocation_and_grading)
-
-        @peer_review_sub_assignment.submit_homework(@student1, submission_type: "online_text_entry", body: "peer review 1")
-        @peer_review_sub_assignment.submit_homework(@student2, submission_type: "online_text_entry", body: "peer review 2")
-        @peer_review_sub_assignment.grade_student(@student1, grade: 5, grader: @teacher)
-        @peer_review_sub_assignment.grade_student(@student2, grade: 5, grader: @teacher)
-
-        result = @teacher.assignments_needing_grading(is_peer_review_sub_assignment: true)
-        expect(result).not_to include(@peer_review_sub_assignment)
-      end
-    end
   end
 
   describe "#submissions_needing_grading_count" do
@@ -923,115 +715,23 @@ describe UserLearningObjectScopes do
     end
   end
 
-  describe "#assignments_needing_moderation" do
-    before :once do
-      # create courses and sections
-      @course1 = course_with_teacher(active_all: true).course
-      @course2 = course_with_teacher(active_all: true, user: @teacher).course
-      @section1b = @course1.course_sections.create!(name: "section B")
-      @section2b = @course2.course_sections.create!(name: "section B")
-
-      # put a student in each section
-      @student_a = user_with_pseudonym(active_all: true, name: "StudentA", username: "studentA@instructure.com")
-      @student_b = user_with_pseudonym(active_all: true, name: "StudentB", username: "studentB@instructure.com")
-      @course1.enroll_student(@student_a).update_attribute(:workflow_state, "active")
-      @section1b.enroll_user(@student_b, "StudentEnrollment", "active")
-      @course2.enroll_student(@student_a).update_attribute(:workflow_state, "active")
-      @section2b.enroll_user(@student_b, "StudentEnrollment", "active")
-
-      # make some assignments and submissions
-      [@course1, @course2].each do |course|
-        assignment = course.assignments.create!(
-          final_grader: @teacher,
-          grader_count: 2,
-          moderated_grading: true,
-          submission_types: ["online_text_entry"],
-          title: "some assignment"
-        )
-        [@student_a, @student_b].each do |student|
-          assignment.submit_homework student, body: "submission for #{student.name}"
-        end
-      end
-      @course2.assignments.first.update_attribute(:moderated_grading, true)
-      @course2.assignments.first.update_attribute(:grader_count, 2)
-    end
-
-    it "does not count assignments with no provisional grades" do
-      expect(@teacher.assignments_needing_moderation.length).to eq 0
-    end
-
-    it "shows a count for final grader" do
-      assmt = @course2.assignments.first
-      assmt.update!(final_grader: @teacher)
-      assmt.grade_student(@student_a, grade: "1", grader: @teacher, provisional: true)
-      expect(@teacher.assignments_needing_moderation).to eq [assmt]
-    end
-
-    it "does not show a count for admins that can moderate grades but are not final grader" do
-      admin = account_admin_user(account: @course2.account)
-      assmt = @course2.assignments.first
-      assmt.update!(final_grader: @teacher)
-      assmt.grade_student(@student_a, grade: "1", grader: @teacher, provisional: true)
-      expect(admin.assignments_needing_moderation).to be_empty
-    end
-
-    it "does not count assignments whose grades have been published" do
-      assmt = @course2.assignments.first
-      assmt.update!(final_grader: @teacher)
-      assmt.grade_student(@student_a, grade: "1", grader: @teacher, provisional: true)
-      assmt.update!(grades_published_at: Time.now.utc)
-      expect(@teacher.assignments_needing_moderation).to be_empty
-    end
-
-    it "does not return duplicates" do
-      assmt = @course2.assignments.first
-      assmt.update!(final_grader: @teacher)
-      assmt.grade_student(@student_a, grade: "1", grader: @teacher, provisional: true)
-      assmt.grade_student(@student_b, grade: "2", grader: @teacher, provisional: true)
-      expect(@teacher.assignments_needing_moderation.length).to eq 1
-      expect(@teacher.assignments_needing_moderation.first).to eq assmt
-    end
-
-    it "does not give a count for non-moderators" do
-      assmt = @course2.assignments.first
-      assmt.grade_student(@student_a, grade: "1", grader: @teacher, provisional: true)
-      ta = ta_in_course(course: @course, active_all: true).user
-      expect(ta.assignments_needing_moderation.length).to eq 0
-    end
-  end
-
   describe "wiki_pages_needing_viewing" do
     before do
       course_with_student(active_all: true)
       @course_page = wiki_page_model(course: @course)
-      @group_category = @course.group_categories.create(name: "Project Group")
-      @group1 = group_model(name: "Project Group 1", group_category: @group_category, context: @course)
-      group_membership_model(group: @group1, user: @student)
-      @group_page = wiki_page_model(course: @group1)
-      account = @course.account
-      @group_category = account.group_categories.create(name: "Project Group")
-      @group2 = group_model(name: "Project Group 1", group_category: @group_category, context: account)
-      group_membership_model(group: @group2, user: @student)
-      @account_page = wiki_page_model(course: @group2)
     end
 
     let(:opts) { { due_after: 1.day.ago, due_before: 2.days.from_now } }
 
     it "shows for wiki pages with todo dates within the opts date range" do
       @course_page.todo_date = 1.day.from_now
-      @group_page.todo_date = 1.day.from_now
-      @account_page.todo_date = 1.day.from_now
-      pages = [@course_page, @group_page, @account_page]
-      pages.each(&:save!)
-      expect(@student.wiki_pages_needing_viewing(**opts).sort_by(&:id)).to eq pages
+      @course_page.save!
+      expect(@student.wiki_pages_needing_viewing(**opts)).to eq [@course_page]
     end
 
     it "does not show for wiki pages with todo dates outside the range" do
       @course_page.todo_date = 3.days.ago
-      @group_page.todo_date = 3.days.ago
-      @account_page.todo_date = 3.days.ago
-      pages = [@course_page, @group_page, @account_page]
-      pages.each(&:save!)
+      @course_page.save!
       expect(@student.wiki_pages_needing_viewing(**opts)).to eq []
     end
 
@@ -1044,25 +744,16 @@ describe UserLearningObjectScopes do
       @course_page.workflow_state = "unpublished"
       @course_page.todo_date = 1.day.from_now
       @course_page.save!
-      @group_page.workflow_state = "unpublished"
-      @group_page.todo_date = 1.day.from_now
-      @account_page.workflow_state = "unpublished"
-      @account_page.todo_date = 1.day.from_now
-      pages = [@course_page, @group_page, @account_page]
-      pages.each(&:save!)
       expect(@student.wiki_pages_needing_viewing(**opts)).to eq []
       expect(@teacher.wiki_pages_needing_viewing(**opts)).to eq []
     end
 
     it "does not show for users not enrolled in course" do
       @course_page.todo_date = 1.day.from_now
-      @group_page.todo_date = 1.day.from_now
-      @account_page.todo_date = 1.day.from_now
-      pages = [@course_page, @group_page, @account_page]
-      pages.each(&:save!)
+      @course_page.save!
       user1 = @student
       course_with_student(active_all: true)
-      expect(user1.wiki_pages_needing_viewing(**opts).sort_by(&:id)).to eq pages
+      expect(user1.wiki_pages_needing_viewing(**opts)).to eq [@course_page]
       expect(@student.wiki_pages_needing_viewing(**opts)).to eq []
     end
 
@@ -1119,20 +810,18 @@ describe UserLearningObjectScopes do
         @opts = opts.merge({ scope_only: true })
         @course1 = course_with_student(active_all: true).course
         @course2 = course_with_student(active_all: true, user: @student).course
-        group_with_user(active_all: true, user: @student)
         @page1 = wiki_page_model(course: @course1, todo_date: 1.day.from_now)
         @page2 = wiki_page_model(course: @course2, todo_date: 1.day.from_now)
-        @group_page = wiki_page_model(course: @group, todo_date: 1.day.from_now)
       end
 
       it "includes assignments from active courses by default" do
-        expect(@student.wiki_pages_needing_viewing(**@opts).order(:id)).to eq [@page1, @page2, @group_page]
+        expect(@student.wiki_pages_needing_viewing(**@opts).order(:id)).to eq [@page1, @page2]
       end
 
-      it "only includes assignments from given course/group ids" do
-        expect(@student.wiki_pages_needing_viewing(**@opts, course_ids: [], group_ids: []).order(:id)).to eq []
-        opts = @opts.merge({ course_ids: [@course1.id], group_ids: [@group.id] })
-        expect(@student.wiki_pages_needing_viewing(**opts).order(:id)).to eq [@page1, @group_page]
+      it "only includes assignments from given course ids" do
+        expect(@student.wiki_pages_needing_viewing(**@opts, course_ids: []).order(:id)).to eq []
+        opts = @opts.merge({ course_ids: [@course1.id] })
+        expect(@student.wiki_pages_needing_viewing(**opts).order(:id)).to eq [@page1]
       end
     end
 

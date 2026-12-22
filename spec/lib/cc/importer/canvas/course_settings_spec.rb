@@ -36,7 +36,6 @@ describe CC::Importer::Canvas::CourseSettings do
 
     %w[allow_final_grade_override
        allow_student_assignment_edits
-       allow_student_organized_groups
        allow_student_wiki_edits
        allow_wiki_comments
        enable_course_paces

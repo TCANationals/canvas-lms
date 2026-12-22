@@ -27,7 +27,6 @@ class StreamItem < ApplicationRecord
   belongs_to :asset, polymorphic: %i[
     message
     submission
-    assessment_request
   ]
   validates :asset_type, :data, presence: true
 
@@ -135,8 +134,6 @@ class StreamItem < ApplicationRecord
       res.delete "body" # this can be pretty large, and we don't display it
       res["assignment"] = object.assignment.attributes.slice("id", "title", "due_at", "points_possible", "submission_types", "group_category_id")
       res[:course_id] = object.context.id
-    when AssessmentRequest
-      res = object.attributes
     else
       raise "Unexpected stream item type: #{object.class}"
     end

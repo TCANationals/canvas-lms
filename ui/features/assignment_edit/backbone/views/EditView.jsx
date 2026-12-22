@@ -38,7 +38,6 @@ import GroupCategorySelector, {
 } from '@canvas/groups/backbone/views/GroupCategorySelector'
 import ConditionalRelease from '@canvas/conditional-release-editor'
 import deparam from 'deparam'
-import ModeratedGradingFormFieldGroup from '../../react/ModeratedGradingFormFieldGroup'
 import AllowedAttemptsWithState from '../../react/allowed_attempts/AllowedAttemptsWithState'
 import UsageRightsSelectBox from '@canvas/files/react/components/UsageRightsSelectBox'
 import * as returnToHelper from '@canvas/util/validateReturnToURL'
@@ -50,9 +49,7 @@ import {AnnotatedDocumentSelector} from '../../react/EditAssignment'
 import {queryClient} from '@instructure/platform-query'
 import YAML from 'yaml'
 import FormattedErrorMessage from '@canvas/assignments/react/FormattedErrorMessage'
-import {unfudgeDateForProfileTimezone} from '@instructure/moment-utils'
 import {getUrlWithHorizonParams} from '@canvas/horizon/utils'
-import {SETTING_MESSAGES} from '@canvas/assignments/react/hooks/useSettingDependency'
 
 const I18n = createI18nScope('assignment_editview')
 
@@ -74,15 +71,10 @@ const GRADING_TYPE_SELECTOR = '#grading_type_selector'
 const GRADED_ASSIGNMENT_FIELDS = '#graded_assignment_fields'
 const ALLOWED_ATTEMPTS_CONTAINER = '#allowed_attempts_fields'
 const GROUP_CATEGORY_SELECTOR = '#group_category_selector'
-const PEER_REVIEWS_FIELDS = '#assignment_peer_reviews_fields'
 const ASSIGNMENT_POINTS_POSSIBLE = '#assignment_points_possible'
 const ASSIGNMENT_POINTS_CHANGE_WARN = '#point_change_warning'
-const PEER_REVIEWS_BOX = '#assignment_peer_reviews'
-const PEER_REVIEWS_ALLOCATION_AND_GRADING_BOX = '#assignment_peer_reviews_checkbox'
-const INTRA_GROUP_PEER_REVIEWS = '#intra_group_peer_reviews_toggle'
 const GROUP_CATEGORY_BOX = '#has_group_category'
 const CONDITIONAL_RELEASE_TARGET = '#conditional_release_target'
-const ANONYMOUS_GRADING_BOX = '#assignment_anonymous_grading'
 const SUPPRESS_FROM_GRADEBOOK = '#assignment_suppress_from_gradebook'
 const USAGE_RIGHTS_CONTAINER = '#annotated_document_usage_rights_container'
 const USAGE_RIGHTS_SELECTOR = '#usageRightSelector'
@@ -109,18 +101,11 @@ RichContentEditor.preloadRemoteModule()
 extend(EditView, ValidatedFormView)
 
 function EditView() {
-  this.uncheckAndHideGraderAnonymousToGraders =
-    this.uncheckAndHideGraderAnonymousToGraders.bind(this)
-  this.handleGraderCommentsVisibleToGradersChanged =
-    this.handleGraderCommentsVisibleToGradersChanged.bind(this)
-  this.handleModeratedGradingChanged = this.handleModeratedGradingChanged.bind(this)
   this._validateAllowedAttempts = this._validateAllowedAttempts.bind(this)
   this._validatePointsPossible = this._validatePointsPossible.bind(this)
   this._validateAllowedExtensions = this._validateAllowedExtensions.bind(this)
   this._validateSubmissionTypes = this._validateSubmissionTypes.bind(this)
   this._validateTitle = this._validateTitle.bind(this)
-  this.validateGraderCount = this.validateGraderCount.bind(this)
-  this.validateFinalGrader = this.validateFinalGrader.bind(this)
   this.validateBeforeSave = this.validateBeforeSave.bind(this)
   this._filterAllowedExtensions = this._filterAllowedExtensions.bind(this)
   this._inferSubmissionTypes = this._inferSubmissionTypes.bind(this)
@@ -128,7 +113,6 @@ function EditView() {
   this.submit = this.submit.bind(this)
   this.saveFormData = this.saveFormData.bind(this)
   this.getFormData = this.getFormData.bind(this)
-  this.showGradedPeerReviewSettings = this.showGradedPeerReviewSettings.bind(this)
   this._datesDifferIgnoringSeconds = this._datesDifferIgnoringSeconds.bind(this)
   this._attachEditorToDescription = this._attachEditorToDescription.bind(this)
   this.toJSON = this.toJSON.bind(this)
@@ -153,8 +137,6 @@ function EditView() {
   this.toggleRestrictFileUploads = this.toggleRestrictFileUploads.bind(this)
   this.cacheAssignmentSettings = this.cacheAssignmentSettings.bind(this)
   this.setDefaultsIfNew = this.setDefaultsIfNew.bind(this)
-  this.togglePeerReviewsAndGroupCategoryEnabled =
-    this.togglePeerReviewsAndGroupCategoryEnabled.bind(this)
   this.handlePointsChange = this.handlePointsChange.bind(this)
   this.settingsToCache = this.settingsToCache.bind(this)
   this.handleCancel = this.handleCancel.bind(this)
@@ -185,12 +167,10 @@ EditView.prototype.els = {
     els['' + ANNOTATED_DOCUMENT_OPTIONS] = '$annotatedDocumentOptions'
     els['' + ALLOWED_EXTENSIONS] = '$allowedExtensions'
     els['' + GRADED_ASSIGNMENT_FIELDS] = '$gradedAssignmentFields'
-    els['' + PEER_REVIEWS_FIELDS] = '$peerReviewsFields'
     els['' + ALLOWED_ATTEMPTS_CONTAINER] = '$allowedAttemptsContainer'
     els['' + ASSIGNMENT_POINTS_POSSIBLE] = '$assignmentPointsPossible'
     els['' + ASSIGNMENT_POINTS_CHANGE_WARN] = '$pointsChangeWarning'
     els['' + CONDITIONAL_RELEASE_TARGET] = '$conditionalReleaseTarget'
-    els['' + ANONYMOUS_GRADING_BOX] = '$anonymousGradingBox'
     els['' + SUPPRESS_FROM_GRADEBOOK] = '$suppressAssignment'
     return els
   })(),
@@ -207,11 +187,7 @@ EditView.prototype.events = {
     events['change ' + ALLOW_FILE_UPLOADS] = 'toggleRestrictFileUploads'
     events['change ' + ALLOW_ANNOTATED_DOCUMENT] = 'toggleAnnotatedDocument'
     events['change #assignment_points_possible'] = 'handlePointsChange'
-    events['change ' + PEER_REVIEWS_BOX] = 'togglePeerReviewsAndGroupCategoryEnabled'
-    events['change ' + PEER_REVIEWS_ALLOCATION_AND_GRADING_BOX] =
-      'togglePeerReviewsAndGroupCategoryEnabled'
     events['change ' + GROUP_CATEGORY_BOX] = 'handleGroupCategoryChange'
-    events['change ' + ANONYMOUS_GRADING_BOX] = 'handleAnonymousGradingChange'
     events['change ' + SUPPRESS_FROM_GRADEBOOK] = 'handlesuppressFromGradebookChange'
     events['input ' + `[name="${ASSIGNMENT_NAME_INPUT_NAME}"]`] = 'validateInput'
     events['input ' + `[name="${ALLOWED_EXTENSIONS_INPUT_NAME}"]`] = 'validateInput'
@@ -232,7 +208,6 @@ EditView.child('gradingTypeSelector', '' + GRADING_TYPE_SELECTOR)
 
 EditView.child('groupCategorySelector', '' + GROUP_CATEGORY_SELECTOR)
 
-EditView.child('peerReviewsSelector', '' + PEER_REVIEWS_FIELDS)
 
 EditView.prototype.initialize = function (options) {
   EditView.__super__.initialize.apply(this, arguments)
@@ -332,12 +307,7 @@ EditView.prototype.checkboxAccessibleAdvisory = function (box) {
   let advisory
   const label = box.parent()
   const srOnly =
-    box === this.$peerReviewsBox ||
-    box === this.$groupCategoryBox ||
-    box === this.$anonymousGradingBox ||
-    box === this.$suppressAssignment
-      ? ''
-      : 'screenreader-only'
+    box === this.$groupCategoryBox || box === this.$suppressAssignment ? '' : 'screenreader-only'
   advisory = label.find('div.accessible_label')
   if (!advisory.length) {
     advisory = $(
@@ -384,42 +354,6 @@ EditView.prototype.enableCheckbox = function (box) {
   }
 }
 
-EditView.prototype.isPeerReviewChecked = function () {
-  if (this.showGradedPeerReviewSettings()) {
-    const peerReviewHidden = document.getElementById('assignment_peer_reviews_hidden')
-    if (peerReviewHidden) {
-      return peerReviewHidden.value === 'true'
-    }
-    return this.assignment.peerReviews() || false
-  }
-  return !!this.$peerReviewsBox.prop('checked')
-}
-
-// Disables the peer review checkbox AND unchecks it.
-// The React component (PeerReviewDetails) responds by setting both
-// peerReviewEnabled=false (disables interaction) and peerReviewChecked=false (unchecks).
-EditView.prototype.disablePeerReviewsCheckbox = function () {
-  window.top.postMessage({subject: SETTING_MESSAGES.TOGGLE_PEER_REVIEWS, enabled: false}, '*')
-}
-
-// Enables the peer review checkbox for interaction only.
-// Does NOT check the checkbox - the user must manually enable peer reviews.
-// The React component responds by setting peerReviewEnabled=true only.
-EditView.prototype.enablePeerReviewsCheckbox = function () {
-  window.top.postMessage({subject: SETTING_MESSAGES.TOGGLE_PEER_REVIEWS, enabled: true}, '*')
-}
-
-EditView.prototype.canEnablePeerReviews = function () {
-  if (this.assignment.moderatedGrading()) return false
-  if ($('#assignment_grading_type').val() === 'not_graded') return false
-
-  return true
-}
-
-EditView.prototype.showGradedPeerReviewSettings = function () {
-  return ENV.PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED && !this.assignment.isLegacyPeerReview()
-}
-
 EditView.prototype.handlesuppressFromGradebookChange = function () {
   return this.model.suppressAssignment(this.$suppressAssignment.prop('checked'))
 }
@@ -427,78 +361,14 @@ EditView.prototype.handlesuppressFromGradebookChange = function () {
 EditView.prototype.handleGroupCategoryChange = function () {
   // clear any errors
   this.clearGroupSetErrors()
-  const isGrouped = this.$groupCategoryBox.prop('checked')
-  const isAnonymous = this.$anonymousGradingBox.prop('checked')
-  if (isAnonymous) {
-    this.$groupCategoryBox.prop('checked', false)
-  } else if (isGrouped) {
+  if (this.$groupCategoryBox.prop('checked')) {
     this.disableCheckbox(
       this.$allowAnnotatedDocument,
       I18n.t('Student annotation assignments are not currently supported for group assignments'),
     )
-    this.disableCheckbox(
-      this.$anonymousGradingBox,
-      I18n.t('Anonymous grading cannot be enabled for group assignments'),
-    )
   } else {
-    this.enableCheckbox(this.$anonymousGradingBox)
     this.enableCheckbox(this.$allowAnnotatedDocument)
   }
-  this.$intraGroupPeerReviews.toggleAccessibly(isGrouped)
-  return this.togglePeerReviewsAndGroupCategoryEnabled()
-}
-
-EditView.prototype.handleAnonymousGradingChange = function () {
-  const isGrouped = this.$groupCategoryBox.prop('checked')
-  const isAnonymous = !isGrouped && this.$anonymousGradingBox.prop('checked')
-  const isAnnotated = this.$allowAnnotatedDocument.prop('checked')
-  this.assignment.anonymousGrading(isAnonymous)
-  if (isGrouped) {
-    return this.$anonymousGradingBox.prop('checked', false)
-  } else if (this.assignment.anonymousGrading() || this.assignment.gradersAnonymousToGraders()) {
-    return this.disableCheckbox(
-      this.$groupCategoryBox,
-      I18n.t('Group assignments cannot be enabled for anonymously graded assignments'),
-    )
-  } else if (!this.assignment.moderatedGrading()) {
-    if (isAnnotated) {
-      return this.disableCheckbox(
-        this.$groupCategoryBox,
-        I18n.t('Group assignments do not currently support student annotation assignments'),
-      )
-    } else if (this.model.canGroup()) {
-      return this.enableCheckbox(this.$groupCategoryBox)
-    }
-  }
-}
-
-EditView.prototype.togglePeerReviewsAndGroupCategoryEnabled = function () {
-  const isGradedPeerReviewInLegacyMode =
-    this.assignment.peerReviewSubAssignment() != null &&
-    !ENV.PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED
-
-  if (this.assignment.moderatedGrading()) {
-    this.disableCheckbox(
-      this.$peerReviewsBox,
-      I18n.t('Peer reviews cannot be enabled for moderated assignments'),
-    )
-    this.disablePeerReviewsCheckbox()
-    this.disableCheckbox(
-      this.$groupCategoryBox,
-      I18n.t('Group assignments cannot be enabled for moderated assignments'),
-    )
-  } else {
-    if (isGradedPeerReviewInLegacyMode) {
-      this.disablePeerReviewsCheckbox()
-    } else {
-      this.enableCheckbox(this.$peerReviewsBox)
-      this.enablePeerReviewsCheckbox()
-    }
-    if (this.model.canGroup()) {
-      this.enableCheckbox(this.$groupCategoryBox)
-    }
-  }
-  return this.renderModeratedGradingFormFieldGroup()
 }
 
 EditView.prototype.setDefaultsIfNew = function () {
@@ -555,27 +425,25 @@ EditView.prototype.toggleRestrictFileUploads = function () {
   return this.$restrictFileUploadsOptions.toggleAccessibly(fileUploadsAllowed)
 }
 
+EditView.prototype.disableGroupsForAnnotation = function () {
+  this.disableCheckbox(
+    this.$groupCategoryBox,
+    I18n.t('Group assignments do not currently support student annotation assignments'),
+  )
+}
+
 EditView.prototype.toggleAnnotatedDocument = function () {
   this.hideErrors('online_submission_types[student_annotation]_errors')
-  const isAnonymous = this.$anonymousGradingBox.prop('checked')
   this.$annotatedDocumentOptions.toggleAccessibly(this.$allowAnnotatedDocument.prop('checked'))
   if (this.$allowAnnotatedDocument.prop('checked')) {
-    this.disableCheckbox(
-      this.$groupCategoryBox,
-      I18n.t('Group assignments do not currently support student annotation assignments'),
-    )
+    this.disableGroupsForAnnotation()
     this.renderAnnotatedDocumentSelector()
     if (this.shouldRenderUsageRights()) {
       this.renderAnnotatedDocumentUsageRightsSelectBox()
     }
     return this.$allowAnnotatedDocumentInfo.show()
   } else {
-    if (isAnonymous) {
-      this.disableCheckbox(
-        this.$groupCategoryBox,
-        I18n.t('Group assignments cannot be enabled for anonymously graded assignments'),
-      )
-    } else if (this.model.canGroup()) {
+    if (this.model.canGroup()) {
       this.enableCheckbox(this.$groupCategoryBox)
     }
     this.unmountAnnotatedDocumentSelector()
@@ -754,19 +622,6 @@ EditView.prototype.handleRestrictFileUploadsChange = function () {
 EditView.prototype.handleGradingTypeChange = function (gradingType) {
   const isNotGraded = gradingType === 'not_graded'
   this.$gradedAssignmentFields.toggleAccessibly(!isNotGraded)
-
-  this.$peerReviewsFields.toggleAccessibly(!isNotGraded)
-  if (isNotGraded) {
-    if (this.$peerReviewsBox.prop('checked')) {
-      this.$peerReviewsBox.prop('checked', false)
-    }
-    this.disablePeerReviewsCheckbox()
-    $('#peer_reviews_details')?.toggleAccessibly(false)
-  } else if (!this.assignment.moderatedGrading()) {
-    this.enablePeerReviewsCheckbox()
-  }
-
-  this.renderModeratedGradingFormFieldGroup()
   return this.handleSubmissionTypeChange(null)
 }
 
@@ -774,12 +629,6 @@ EditView.prototype.handleSubmissionTypeChange = function (_ev) {
   if (this.$submissionType.length === 0) return
   const subVal = this.$submissionType.val()
   this.$onlineSubmissionTypes.toggleAccessibly(subVal === 'online')
-  if (this.showGradedPeerReviewSettings() && this.canEnablePeerReviews()) {
-    this.enablePeerReviewsCheckbox()
-  }
-  const gradingType = $('#assignment_grading_type').val()
-  const isNotGraded = gradingType === 'not_graded'
-  this.$peerReviewsFields.toggleAccessibly(!isNotGraded)
   this.$allowedAttemptsContainer.toggleAccessibly(subVal === 'online')
 }
 
@@ -810,20 +659,12 @@ EditView.prototype.handleMessageEvent = function (event) {
 }
 
 EditView.prototype.afterRender = function () {
-  this.$peerReviewsBox = $('' + PEER_REVIEWS_BOX)
-  this.$intraGroupPeerReviews = $('' + INTRA_GROUP_PEER_REVIEWS)
   this.$groupCategoryBox = $('' + GROUP_CATEGORY_BOX)
-  this.$anonymousGradingBox = $('' + ANONYMOUS_GRADING_BOX)
-  this.renderModeratedGradingFormFieldGroup()
   this.renderAllowedAttempts()
-  this.$graderCommentsVisibleToGradersBox = $('#assignment_grader_comment_visibility')
-  this.$gradersAnonymousToGradersLabel = $('label[for="assignment_graders_anonymous_to_graders"]')
 
   this._attachEditorToDescription()
-  this.togglePeerReviewsAndGroupCategoryEnabled()
   this.handleSubmissionTypeChange()
   this.handleGroupCategoryChange()
-  this.handleAnonymousGradingChange()
   if (ENV.ANNOTATED_DOCUMENT) {
     this.setAnnotatedDocument({
       id: ENV.ANNOTATED_DOCUMENT.id,
@@ -833,9 +674,8 @@ EditView.prototype.afterRender = function () {
     })
   }
   if (this.$allowAnnotatedDocument.prop('checked')) {
+    this.disableGroupsForAnnotation()
     this.renderAnnotatedDocumentSelector()
-  }
-  if (this.$allowAnnotatedDocument.prop('checked')) {
     this.$allowAnnotatedDocumentInfo.show()
   } else {
     this.$allowAnnotatedDocumentInfo.hide()
@@ -877,7 +717,6 @@ EditView.prototype.toJSON = function () {
         : void 0) || false,
     lockedItems: this.lockedItems,
     cannotEditGrades: this.cannotEditGrades,
-    anonymousGradingEnabled: !!ENV.ANONYMOUS_GRADING_ENABLED,
     is_horizon_course: !!ENV.horizon_course,
   })
 }
@@ -949,10 +788,6 @@ EditView.prototype.getFormData = function () {
     data.unlock_at = null
   }
 
-  if (data.peer_reviews_assign_at) {
-    data.peer_reviews_assign_at = unfudgeDateForProfileTimezone(data.peer_reviews_assign_at)
-  }
-
   if (ENV.COURSE_PACE_ENABLED && ENV.FEATURES.course_pace_pacing_with_mastery_paths) {
     data.assignment_overrides = this.masteryPathToggleView.getOverrides()
     data.only_visible_to_overrides = this.masteryPathToggleView.setOnlyVisibleToOverrides()
@@ -966,77 +801,6 @@ EditView.prototype.getFormData = function () {
   }
   if (data.points_possible) {
     data.points_possible = round(numberHelper.parse(data.points_possible), 2)
-  }
-  if (data.peer_review_count) {
-    data.peer_review_count = numberHelper.parse(data.peer_review_count)
-  }
-  const $grader_count = $('#grader_count')
-  if ($grader_count.length > 0) {
-    data.grader_count = numberHelper.parse($grader_count[0].value)
-  }
-  if (this.showGradedPeerReviewSettings()) {
-    const peerReviewHidden = document.getElementById('assignment_peer_reviews_hidden')
-    data.peer_reviews = peerReviewHidden?.value === 'true'
-
-    // Read from hidden inputs to preserve values when Advanced Configuration is collapsed
-    const withinGroupsHidden = document.getElementById('peer_reviews_within_groups_checkbox_hidden')
-    data.intra_group_peer_reviews = withinGroupsHidden?.value === 'true'
-
-    const anonymityHidden = document.getElementById('peer_reviews_anonymity_checkbox_hidden')
-    data.anonymous_peer_reviews = anonymityHidden?.value === 'true'
-
-    const peerReviewCountHidden = document.getElementById('assignment_peer_reviews_count_hidden')
-    if (peerReviewCountHidden?.value) {
-      const reviewsCount = numberHelper.parse(peerReviewCountHidden.value)
-      if (!isNaN(reviewsCount)) {
-        data.peer_review_count = reviewsCount
-      }
-    }
-
-    const reviewsRequiredHidden = document.getElementById('assignment_peer_reviews_count_hidden')
-    const pointsPerReviewHidden = document.getElementById(
-      'assignment_peer_reviews_max_input_hidden',
-    )
-
-    const acrossSectionsInput = document.getElementById(
-      'peer_reviews_across_sections_checkbox_hidden',
-    )
-    data.peer_review_across_sections = acrossSectionsInput?.value === 'true'
-
-    const passFailHidden = document.getElementById('peer_reviews_pass_fail_grading_checkbox_hidden')
-
-    if (reviewsRequiredHidden && pointsPerReviewHidden) {
-      const reviewsRequired = numberHelper.parse(reviewsRequiredHidden.value)
-      const pointsPerReview = numberHelper.parse(pointsPerReviewHidden.value)
-
-      if (!isNaN(reviewsRequired) && !isNaN(pointsPerReview)) {
-        data.peer_review = {
-          points_possible: round(reviewsRequired * pointsPerReview, 2),
-          grading_type: passFailHidden?.value === 'true' ? 'pass_fail' : 'points',
-        }
-      }
-    }
-
-    const submissionRequiredHidden = document.getElementById(
-      'peer_reviews_submission_required_checkbox_hidden',
-    )
-    data.peer_review_submission_required = submissionRequiredHidden?.value === 'true'
-
-    // Add peer review due dates and overrides
-    const storedPeerReviewData = this.assignment.get('peer_review_data')
-    if (data.peer_reviews) {
-      data.peer_review = {
-        ...(data.peer_review || {}),
-        ...(storedPeerReviewData || {}),
-      }
-      // Auto-set peer review available/until from assignment dates
-      data.peer_review.unlock_at = data.due_at
-      data.peer_review.lock_at = data.lock_at
-      // JSON.stringify strips undefined but preserves null, so
-      // convert to ensure the API receives an explicit null when
-      // dates are cleared
-      data.peer_review.due_at = data.peer_review.due_at ?? null
-    }
   }
 
   return data
@@ -1153,9 +917,6 @@ EditView.prototype.fieldSelectors = Object.assign(
   AssignmentGroupSelector.prototype.fieldSelectors,
   GroupCategorySelector.prototype.fieldSelectors,
   {
-    grader_count: '#grader_count',
-  },
-  {
     usage_rights_use_justification: USAGE_RIGHTS_SELECTOR,
   },
   {
@@ -1167,31 +928,12 @@ EditView.prototype.showErrors = function (errors) {
   errors = this.sortErrorsByVerticalScreenPosition(errors)
   let shouldFocus = true
   Object.entries(errors).forEach(([key, value]) => {
-    if (key === 'peer_review_details') {
-      if (this.showGradedPeerReviewSettings() && shouldFocus) {
-        const peerReviewDetailsEl = document.getElementById(
-          'peer_reviews_allocation_and_grading_details',
-        )
-        if (peerReviewDetailsEl && typeof peerReviewDetailsEl.focusOnFirstError === 'function') {
-          peerReviewDetailsEl.focusOnFirstError()
-          shouldFocus = false
-        }
-      }
-      delete errors[key]
-      return
-    }
-
     // For this to function properly
     // the error containers must have an ID formatted as ${key}_errors.
     const errorsContainerID = `${key}_errors`
     const errorsContainer = document.getElementById(errorsContainerID)
     if (errorsContainer) {
-      const noMargin = [
-        'allowed_attempts',
-        'final_grader_id',
-        'grader_count',
-        ONLINE_SUBMISSION_CHECKBOXES_GROUP,
-      ].includes(key)
+      const noMargin = ['allowed_attempts', ONLINE_SUBMISSION_CHECKBOXES_GROUP].includes(key)
       const marginTop = [
         ASSIGNMENT_NAME_INPUT_NAME,
         POINTS_POSSIBLE_INPUT_NAME,
@@ -1258,12 +1000,7 @@ EditView.prototype.showErrors = function (errors) {
 EditView.prototype.sortErrorsByVerticalScreenPosition = function (errors) {
   return Object.entries(errors)
     .map(([errorKey, errorMessage]) => {
-      let errorElement = this.getElement(errorKey)
-
-      if (!errorElement && errorKey === 'peer_review_details') {
-        errorElement = document.getElementById('peer_reviews_allocation_and_grading_details')
-      }
-
+      const errorElement = this.getElement(errorKey)
       if (!errorElement) return null
 
       const elementRect = errorElement.getBoundingClientRect()
@@ -1325,8 +1062,6 @@ EditView.prototype.validateBeforeSave = function (data, errors) {
   errors = this._validateSubmissionTypes(data, errors)
   errors = this._validateAllowedExtensions(data, errors)
   errors = this.assignmentGroupSelector.validateBeforeSave(data, errors)
-  Object.assign(errors, this.validateFinalGrader(data))
-  Object.assign(errors, this.validateGraderCount(data))
   if (
     this.groupCategorySelector &&
     !(typeof ENV !== 'undefined' && ENV !== null ? ENV.IS_LARGE_ROSTER : void 0)
@@ -1356,58 +1091,6 @@ EditView.prototype.validateBeforeSave = function (data, errors) {
     delete errors.invalid_card
   }
 
-  if (this.showGradedPeerReviewSettings()) {
-    const peerReviewHidden = document.getElementById('assignment_peer_reviews_hidden')
-    if (peerReviewHidden && peerReviewHidden.value === 'true') {
-      const peerReviewDetailsEl = document.getElementById(
-        'peer_reviews_allocation_and_grading_details',
-      )
-      if (
-        peerReviewDetailsEl &&
-        typeof peerReviewDetailsEl.validatePeerReviewDetails === 'function'
-      ) {
-        const isValid = peerReviewDetailsEl.validatePeerReviewDetails()
-        if (!isValid) {
-          errors.peer_review_details = true
-        }
-      }
-    }
-  }
-
-  return errors
-}
-
-EditView.prototype.validateFinalGrader = function (data) {
-  const errors = {}
-  if (data.moderated_grading === 'on' && !data.final_grader_id) {
-    errors.final_grader_id = [
-      {
-        message: I18n.t('Must select a grader'),
-      },
-    ]
-    $(document).trigger('validateFinalGraderSelectedValue', {error: true})
-  }
-  return errors
-}
-
-EditView.prototype.validateGraderCount = function (data) {
-  const errors = {}
-  if (data.moderated_grading !== 'on') {
-    return errors
-  }
-  let message
-  if (!data.grader_count) {
-    message = I18n.t('Must have at least one grader')
-  } else if (data.grader_count > ENV.MODERATED_GRADING_GRADER_LIMIT) {
-    message = I18n.t('Only a maximum of %{max} graders can be assigned', {
-      max: ENV.MODERATED_GRADING_GRADER_LIMIT,
-    })
-  }
-
-  if (message) {
-    errors.grader_count = [{message}]
-    $(document).trigger('validateGraderCountNumber', {error: true})
-  }
   return errors
 }
 
@@ -1635,7 +1318,6 @@ EditView.prototype.disableFields = function () {
   const ignoreFields = [
     '#overrides-wrapper *',
     '#submission_type_fields *',
-    '#assignment_peer_reviews_fields *',
     '#assignment_description',
     '#assignment_notify_of_update',
   ]
@@ -1666,68 +1348,6 @@ EditView.prototype.lockSelectValueHandler = function () {
     this.value = lockedValue
     return event.stopPropagation()
   })
-}
-
-EditView.prototype.handleModeratedGradingChanged = function (isModerated) {
-  this.assignment.moderatedGrading(isModerated)
-  this.togglePeerReviewsAndGroupCategoryEnabled()
-  if (isModerated) {
-    if (this.assignment.graderCommentsVisibleToGraders()) {
-      return this.$gradersAnonymousToGradersLabel.show()
-    }
-  } else {
-    return this.uncheckAndHideGraderAnonymousToGraders()
-  }
-}
-
-EditView.prototype.handleGraderCommentsVisibleToGradersChanged = function (commentsVisible) {
-  this.assignment.graderCommentsVisibleToGraders(commentsVisible)
-  if (commentsVisible) {
-    return this.$gradersAnonymousToGradersLabel.show()
-  } else {
-    return this.uncheckAndHideGraderAnonymousToGraders()
-  }
-}
-
-EditView.prototype.uncheckAndHideGraderAnonymousToGraders = function () {
-  this.assignment.gradersAnonymousToGraders(false)
-  $('#assignment_graders_anonymous_to_graders').prop('checked', false)
-  return this.$gradersAnonymousToGradersLabel.hide()
-}
-
-EditView.prototype.renderModeratedGradingFormFieldGroup = function () {
-  if (!ENV.MODERATED_GRADING_ENABLED) {
-    return
-  }
-  const clearNumberInputErrors = () => {
-    $(document).trigger('validateGraderCountNumber', {error: false})
-    this.hideErrors('grader_count_errors')
-  }
-  const clearFinalGraderSelectErrors = () => {
-    $(document).trigger('validateFinalGraderSelectedValue', {error: false})
-    this.hideErrors('final_grader_id_errors')
-  }
-  const isPeerReviewChecked = this.isPeerReviewChecked()
-  const props = {
-    availableModerators: ENV.AVAILABLE_MODERATORS,
-    currentGraderCount: this.assignment.get('grader_count'),
-    finalGraderID: this.assignment.get('final_grader_id'),
-    graderCommentsVisibleToGraders: this.assignment.graderCommentsVisibleToGraders(),
-    graderNamesVisibleToFinalGrader: !!this.assignment.get('grader_names_visible_to_final_grader'),
-    gradedSubmissionsExist: ENV.HAS_GRADED_SUBMISSIONS,
-    isGroupAssignment: !!this.$groupCategoryBox.prop('checked'),
-    isPeerReviewAssignment: isPeerReviewChecked,
-    locale: ENV.LOCALE,
-    moderatedGradingEnabled: this.assignment.moderatedGrading(),
-    availableGradersCount: ENV.MODERATED_GRADING_MAX_GRADER_COUNT,
-    onGraderCommentsVisibleToGradersChange: this.handleGraderCommentsVisibleToGradersChanged,
-    onModeratedGradingChange: this.handleModeratedGradingChanged,
-    hideNumberInputErrors: clearNumberInputErrors,
-    hideFinalGraderErrors: clearFinalGraderSelectErrors,
-  }
-  const element = React.createElement(ModeratedGradingFormFieldGroup, props)
-  const container = document.querySelector("[data-component='ModeratedGradingFormFieldGroup']")
-  this.moderatedGradingRoot = syncRender(this.moderatedGradingRoot, element, container)
 }
 
 EditView.prototype.renderAllowedAttempts = function () {

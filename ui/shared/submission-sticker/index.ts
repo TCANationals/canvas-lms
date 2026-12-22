@@ -24,9 +24,6 @@ type Features = {
 }
 
 type Assignment = {
-  anonymizeStudents: boolean
-  moderatedGrading: boolean
-  gradesPublished: boolean
   submissionTypes: string[]
 }
 
@@ -36,8 +33,6 @@ export function stickersAvailable(features: Features, assignment: Assignment): b
   if (!features.stickersEnabled) return false
   if (!features.assignmentEnhancementsEnabled) return false
   if (assignment.submissionTypes.some(subType => unsupportedTypes.includes(subType))) return false
-  if (assignment.anonymizeStudents) return false
-  if (assignment.moderatedGrading && !assignment.gradesPublished) return false
 
   return true
 }

@@ -140,30 +140,6 @@ describe "manage groups" do
       expect(ff(group2_users_selector).size).to eq 1
     end
 
-    it "supports student-organized groups" do
-      course_with_teacher_logged_in(active_all: true)
-      student_in_course
-      student_in_course
-
-      cat = GroupCategory.student_organized_for(@course)
-      add_groups_in_category cat, 1
-
-      get "/courses/#{@course.id}/groups"
-      wait_for_ajaximations
-
-      expect(f("#content")).not_to contain_css(".group-category-actions .al-trigger") # can't edit/delete etc.
-
-      # user never leaves "Everyone" list, only gets added to a group once
-      2.times do
-        expect(f(".unassigned-users-heading").text).to eq "Everyone (2)"
-        ff("div[data-view='unassignedUsers'] .assign-to-group").first.click
-        wait_for_animations
-        ff(".assign-to-group-menu .set-group").first.click
-        wait_for_ajaximations
-        expect(fj(".group-summary:visible:first").text).to eq "1 student"
-      end
-    end
-
     it "allows a teacher to reassign a student with an accessible modal dialog" do
       groups_student_enrollment 2
       group_categories = create_categories(@course, 1)
@@ -241,25 +217,4 @@ describe "manage groups" do
     end
   end
 
-  it "lets students create groups and invite other users" do
-    course_with_student_logged_in(active_all: true)
-    student_in_course(course: @course, active_all: true, name: "other student")
-    other_student = @student
-
-    get "/courses/#{@course.id}/groups"
-    f('button[data-testid="add-group-button"]').click
-    wait_for_ajaximations
-    f("#group-name").send_keys("group name")
-    click_option("#join-level-select", "invitation_only", :value)
-    f("#invite-filter").click
-    f("#invite-filter").send_keys(:arrow_down, :return)
-    wait_for_ajaximations
-
-    f('button[type="submit"]').click
-    wait_for_ajaximations
-    new_group = @course.groups.first
-    expect(new_group.name).to eq "group name"
-    expect(new_group.join_level).to eq "invitation_only"
-    expect(new_group.users).to include(other_student)
-  end
 end

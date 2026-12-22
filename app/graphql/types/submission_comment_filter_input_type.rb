@@ -32,15 +32,10 @@ module Types
       it will return the comments for the current submission or submission history.
     MD
 
-    argument :peer_review, Boolean, <<~MD, required: false, default_value: false
-      Whether the current user is completing a peer review and should only see
-      comments authored by themselves.
-    MD
-
     argument :status, [Types::SubmissionCommentStatusType], <<~MD, required: false, default_value: nil
       Filter comments by status type.
       - ALL: Returns all comments visible to the current user (published + drafts based on permissions)
-      When set, includeDraftComments, includeDraftsFromOthers and includeProvisionalComments will be ignored.
+      When set, includeDraftComments and includeDraftsFromOthers will be ignored.
     MD
   end
 end

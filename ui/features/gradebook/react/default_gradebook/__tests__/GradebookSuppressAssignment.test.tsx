@@ -120,24 +120,5 @@ describe('Gradebook showSuppressedAssignments toggle', () => {
       expect(gradebook.filterAssignmentBySuppressStatus(suppressedAssignment)).toBe(true)
     })
 
-    it('returns false for peer review when parent assignment is suppressed and showSuppressedAssignments is false', () => {
-      window.ENV.SETTINGS = {suppress_assignments: true}
-      gradebook.gridDisplaySettings.showSuppressedAssignments = false
-      const peerReview = {
-        suppress_assignment: false,
-        parent_assignment: {suppress_assignment: true},
-      }
-      expect(gradebook.filterAssignmentBySuppressStatus(peerReview)).toBe(false)
-    })
-
-    it('returns true for peer review when parent assignment is suppressed and showSuppressedAssignments is true', () => {
-      window.ENV.SETTINGS = {suppress_assignments: true}
-      gradebook.gridDisplaySettings.showSuppressedAssignments = true
-      const peerReview = {
-        suppress_assignment: false,
-        parent_assignment: {suppress_assignment: true},
-      }
-      expect(gradebook.filterAssignmentBySuppressStatus(peerReview)).toBe(true)
-    })
   })
 })

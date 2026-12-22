@@ -29,7 +29,6 @@ vi.mock('@canvas/grading/jquery/SetDefaultGradeDialog', () => ({
 
 const createAssignmentProp = () => ({
   id: '1',
-  grades_published: true,
   html_url: 'http://assignment_htmlUrl',
   invalid: false,
   muted: false,
@@ -99,19 +98,6 @@ describe('SetDefaultGradeDialogManager#isDialogEnabled', () => {
     expect(manager.isDialogEnabled()).toBe(false)
   })
 
-  it('returns false when grades are not published', () => {
-    const manager = new SetDefaultGradeDialogManager(
-      {...createAssignmentProp(), grades_published: false},
-      createGetStudentsProp(),
-      'contextId',
-      true,
-      'selectedSection',
-      false,
-      true,
-    )
-
-    expect(manager.isDialogEnabled()).toBe(false)
-  })
 })
 
 describe('SetDefaultGradeDialogManager#showDialog', () => {

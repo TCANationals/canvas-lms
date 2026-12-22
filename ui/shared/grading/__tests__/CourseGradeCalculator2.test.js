@@ -27,21 +27,19 @@ let assignmentGroups
 let gradingPeriodSet
 let effectiveDueDates
 
-function calculateWithoutGradingPeriods(weightingScheme, ignoreUnpostedAnonymous = true) {
+function calculateWithoutGradingPeriods(weightingScheme) {
   return CourseGradeCalculator.calculate(
     submissions,
     assignmentGroups,
     weightingScheme,
-    ignoreUnpostedAnonymous,
   )
 }
 
-function calculateWithGradingPeriods(weightingScheme, ignoreUnpostedAnonymous = true) {
+function calculateWithGradingPeriods(weightingScheme) {
   return CourseGradeCalculator.calculate(
     submissions,
     assignmentGroups,
     weightingScheme,
-    ignoreUnpostedAnonymous,
     gradingPeriodSet,
     effectiveDueDates,
   )
@@ -106,11 +104,11 @@ describe('CourseGradeCalculator.calculate with some assignments and submissions'
       {assignment_id: 205, score: null},
     ]
     assignments = [
-      {id: 201, points_possible: 100, omit_from_final_grade: false, anonymize_students: false},
-      {id: 202, points_possible: 91, omit_from_final_grade: false, anonymize_students: false},
-      {id: 203, points_possible: 55, omit_from_final_grade: false, anonymize_students: false},
-      {id: 204, points_possible: 38, omit_from_final_grade: false, anonymize_students: false},
-      {id: 205, points_possible: 1000, omit_from_final_grade: false, anonymize_students: false},
+      {id: 201, points_possible: 100, omit_from_final_grade: false},
+      {id: 202, points_possible: 91, omit_from_final_grade: false},
+      {id: 203, points_possible: 55, omit_from_final_grade: false},
+      {id: 204, points_possible: 38, omit_from_final_grade: false},
+      {id: 205, points_possible: 1000, omit_from_final_grade: false},
     ]
     assignmentGroups = [
       {id: 301, rules: {}, group_weight: 50, assignments: assignments.slice(0, 2)},
@@ -127,10 +125,10 @@ describe('CourseGradeCalculator.calculate with some assignments and submissions'
     ]
 
     assignments = [
-      {id: 201, points_possible: 200, anonymize_students: false},
-      {id: 202, points_possible: 100, anonymize_students: false},
-      {id: 203, points_possible: 100, anonymize_students: false},
-      {id: 204, points_possible: 100, anonymize_students: false},
+      {id: 201, points_possible: 200},
+      {id: 202, points_possible: 100},
+      {id: 203, points_possible: 100},
+      {id: 204, points_possible: 100},
     ]
 
     assignmentGroups = [
@@ -248,32 +246,6 @@ describe('CourseGradeCalculator.calculate with some assignments and submissions'
     equal(grades.assignmentGroups[302].current.possible, 93)
     equal(grades.assignmentGroups[302].final.possible, 1093)
   })
-
-  test('excludes assignments that are anonymizing students in total calculations', () => {
-    assignments[0].anonymize_students = true
-    const grades = calculateWithoutGradingPeriods('points')
-    equal(grades.assignmentGroups[301].current.score, 42)
-    equal(grades.assignmentGroups[301].final.score, 42)
-    equal(grades.assignmentGroups[301].current.possible, 91)
-    equal(grades.assignmentGroups[301].final.possible, 91)
-  })
-
-  test(
-    'includes assignments that are anonymizing students in total calculations when' +
-      '"grade calc ignore unposted anonymous" flag is disabled',
-    () => {
-      assignments[0].anonymize_students = true
-      const grades = calculateWithoutGradingPeriods('points', false)
-      equal(grades.assignmentGroups[301].current.score, 142)
-      equal(grades.assignmentGroups[301].final.score, 142)
-      equal(grades.assignmentGroups[301].current.possible, 191)
-      equal(grades.assignmentGroups[301].final.possible, 191)
-      equal(grades.assignmentGroups[302].current.score, 17)
-      equal(grades.assignmentGroups[302].final.score, 17)
-      equal(grades.assignmentGroups[302].current.possible, 93)
-      equal(grades.assignmentGroups[302].final.possible, 1093)
-    },
-  )
 
   test('includes all assignment group grades regardless of weight', () => {
     assignmentGroups[0].group_weight = 200

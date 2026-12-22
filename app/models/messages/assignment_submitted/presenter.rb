@@ -25,11 +25,7 @@ module Messages::AssignmentSubmitted
     end
 
     def link
-      if anonymous?
-        message.speed_grader_course_gradebook_url(course.id, assignment_id: assignment.id, anonymous_id: submission.anonymous_id)
-      else
-        message.course_assignment_submission_url(course.id, assignment, submission.user_id)
-      end
+      message.course_assignment_submission_url(course.id, assignment, submission.user_id)
     end
 
     protected
@@ -38,10 +34,6 @@ module Messages::AssignmentSubmitted
 
     def assignment
       submission.assignment
-    end
-
-    def anonymous?
-      assignment.anonymize_students?
     end
 
     def course

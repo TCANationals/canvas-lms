@@ -21,9 +21,6 @@
 module Types
   class GroupMembershipStateType < Types::BaseEnum
     value "accepted"
-    value "invited"
-    value "requested"
-    value "rejected"
     value "deleted"
   end
 

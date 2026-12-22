@@ -92,7 +92,6 @@ describe Submission do
 
         it { is_expected.to be :pending_review }
       end
-
     end
 
     describe "attachment_id for media_recording submissions" do
@@ -328,35 +327,6 @@ describe Submission do
             expect(@submission.grants_right?(@student, :grade)).to be(false)
           end
         end
-
-        context "when part of a moderated assignment" do
-          before(:once) do
-            @assignment.update!(
-              moderated_grading: true,
-              grader_count: 2
-            )
-            submission_spec_model(assignment: @assignment)
-          end
-
-          it "may not be graded if grades are not published" do
-            expect(@submission.grants_right?(@teacher, :grade)).to be false
-          end
-
-          it "sets an error message indicating moderation is in progress if grades are not published" do
-            @submission.grants_right?(@teacher, :grade)
-            expect(@submission.grading_error_message).to eq "This assignment is currently being moderated"
-          end
-
-          it "may be graded if grades are not published but grade_posting_in_progress is true" do
-            @submission.grade_posting_in_progress = true
-            expect(@submission.grants_right?(@teacher, :grade)).to be true
-          end
-
-          it "may be graded when grades for the assignment are published" do
-            @submission.assignment.update!(grades_published_at: Time.zone.now)
-            expect(@submission.grants_right?(@teacher, :grade)).to be true
-          end
-        end
       end
 
       describe "make_group_comment" do
@@ -386,15 +356,7 @@ describe Submission do
           expect(@submission.grants_right?(teacher, :make_group_comment)).to be true
         end
 
-        it "allows a peer reviewer to make a group comment for their assigned submission" do
-          @group_assignment.update!(peer_reviews: true)
-          peer_submission = @group_assignment.submissions.find_by(user: student2)
-          AssessmentRequest.create!(assessor: student2, assessor_asset: peer_submission, asset: @submission, user: student)
-          expect(@submission.grants_right?(student2, :make_group_comment)).to be true
-        end
-
-        it "does not allow a student not peer reviewing to make a group comment" do
-          @group_assignment.update!(peer_reviews: true)
+        it "does not allow a student to make a group comment" do
           expect(@submission.grants_right?(student2, :make_group_comment)).to be false
         end
       end
@@ -1557,7 +1519,6 @@ describe Submission do
         end
       end
     end
-
   end
 
   describe "#apply_late_policy_before_save" do
@@ -2473,85 +2434,6 @@ describe Submission do
         @course.account.save!
         expect(@submission.grants_right?(@student, :comment)).to be false
       end
-
-      context "for peer reviewers" do
-        before(:once) do
-          @assignment.update!(peer_reviews: true, submission_types: "online_text_entry")
-          @peer_reviewer = @course.enroll_user(User.create!, "StudentEnrollment", enrollment_state: "active").user
-          @peer_reviewer_submission = @assignment.submissions.find_by(user: @peer_reviewer)
-          AssessmentRequest.create!(
-            assessor: @peer_reviewer,
-            assessor_asset: @peer_reviewer_submission,
-            asset: @submission,
-            user: @student
-          )
-        end
-
-        context "when peer_review_allocation_and_grading feature is disabled" do
-          before do
-            @course.root_account.disable_feature!(:peer_review_allocation_and_grading)
-          end
-
-          it "allows peer reviewer to read and comment when they have submitted" do
-            @assignment.submit_homework(@peer_reviewer, body: "my submission")
-            expect(@submission.grants_right?(@peer_reviewer, :read)).to be true
-            expect(@submission.grants_right?(@peer_reviewer, :comment)).to be true
-            expect(@submission.grants_right?(@peer_reviewer, :make_group_comment)).to be true
-          end
-
-          it "does not allow peer reviewer to read and comment when they have not submitted" do
-            expect(@submission.grants_right?(@peer_reviewer, :read)).to be false
-            expect(@submission.grants_right?(@peer_reviewer, :comment)).to be false
-            expect(@submission.grants_right?(@peer_reviewer, :make_group_comment)).to be false
-          end
-        end
-
-        context "when peer_review_allocation_and_grading feature is enabled" do
-          before do
-            @course.root_account.enable_feature!(:peer_review_allocation_and_grading)
-          end
-
-          context "when peer_review_submission_required is false" do
-            before do
-              @assignment.update!(peer_review_submission_required: false)
-              @submission.reload
-            end
-
-            it "allows peer reviewer to read and comment even without submission" do
-              expect(@submission.grants_right?(@peer_reviewer, :read)).to be true
-              expect(@submission.grants_right?(@peer_reviewer, :comment)).to be true
-              expect(@submission.grants_right?(@peer_reviewer, :make_group_comment)).to be true
-            end
-
-            it "allows peer reviewer to read and comment with submission" do
-              @assignment.submit_homework(@peer_reviewer, body: "my submission")
-              expect(@submission.grants_right?(@peer_reviewer, :read)).to be true
-              expect(@submission.grants_right?(@peer_reviewer, :comment)).to be true
-              expect(@submission.grants_right?(@peer_reviewer, :make_group_comment)).to be true
-            end
-          end
-
-          context "when peer_review_submission_required is true" do
-            before do
-              @assignment.update!(peer_review_submission_required: true)
-              @submission.reload
-            end
-
-            it "allows peer reviewer to read and comment when they have submitted" do
-              @assignment.submit_homework(@peer_reviewer, body: "my submission")
-              expect(@submission.grants_right?(@peer_reviewer, :read)).to be true
-              expect(@submission.grants_right?(@peer_reviewer, :comment)).to be true
-              expect(@submission.grants_right?(@peer_reviewer, :make_group_comment)).to be true
-            end
-
-            it "does not allow peer reviewer to read and comment when they have not submitted" do
-              expect(@submission.grants_right?(@peer_reviewer, :read)).to be false
-              expect(@submission.grants_right?(@peer_reviewer, :comment)).to be false
-              expect(@submission.grants_right?(@peer_reviewer, :make_group_comment)).to be false
-            end
-          end
-        end
-      end
     end
 
     describe "can :download" do
@@ -2825,62 +2707,8 @@ describe Submission do
       @submission = @assignment.submissions.find_by(user: @student)
     end
 
-    context "with anonymous grading" do
-      before(:once) do
-        @assignment.update!(anonymous_grading: true)
-      end
-
-      it "returns true when the user is the submission's owner" do
-        expect(@submission.can_read_submission_user_name?(@student, nil)).to be true
-      end
-
-      it "returns false when the user is not the submission's owner" do
-        expect(@submission.can_read_submission_user_name?(@teacher, nil)).to be false
-      end
-    end
-
-    context "anonymous peer reviews" do
-      before(:once) do
-        @assignment.update!(anonymous_peer_reviews: true)
-        @reviewer = @course.enroll_user(User.create!, "StudentEnrollment", enrollment_state: "active").user
-      end
-
-      it "returns true when the user is the submission's owner" do
-        expect(@submission.can_read_submission_user_name?(@student, nil)).to be true
-      end
-
-      it "returns false for peer reviewers" do
-        expect(@submission.can_read_submission_user_name?(@reviewer, nil)).to be false
-      end
-
-      it "returns true for users with view_all_grades permission" do
-        admin = account_admin_user(account: @course.root_account)
-        expect(@submission.can_read_submission_user_name?(admin, nil)).to be true
-      end
-    end
-
-    context "with both anonymous grading and anonymous peer reviews enabled" do
-      before(:once) do
-        @assignment.update!(anonymous_grading: true, anonymous_peer_reviews: true)
-        @reviewer = @course.enroll_user(User.create!, "StudentEnrollment", enrollment_state: "active").user
-      end
-
-      it "returns true when the user is the submission's owner" do
-        expect(@submission.can_read_submission_user_name?(@student, nil)).to be true
-      end
-
-      it "returns false for teachers" do
-        expect(@submission.can_read_submission_user_name?(@teacher, nil)).to be false
-      end
-
-      it "returns false for peer reviewers" do
-        expect(@submission.can_read_submission_user_name?(@reviewer, nil)).to be false
-      end
-    end
-
     context "with session context" do
       before(:once) do
-        @assignment.update!(anonymous_peer_reviews: true)
         @ta = @course.enroll_ta(User.create!, enrollment_state: "active").user
         @admin = account_admin_user(account: @course.root_account)
       end
@@ -2894,7 +2722,6 @@ describe Submission do
 
     context "with different permission levels" do
       before(:once) do
-        @assignment.update!(anonymous_peer_reviews: true)
         @ta_with_permissions = @course.enroll_ta(User.create!, enrollment_state: "active").user
         role = custom_account_role("Limited TA", account: @course.account)
         @ta_without_permissions = @course.enroll_user(
@@ -2909,6 +2736,7 @@ describe Submission do
           enabled: false,
           role:
         )
+        @course.account.role_overrides.create!(permission: "manage_grades", enabled: false, role:)
       end
 
       it "allows TAs with view_all_grades permission to see names" do
@@ -2920,10 +2748,10 @@ describe Submission do
       end
     end
 
-    context "non-anonymous assignments" do
-      it "returns true for any user" do
+    context "for other students" do
+      it "does not disclose a classmate’s name" do
         student2 = @course.enroll_user(User.create!, "StudentEnrollment", enrollment_state: "active").user
-        expect(@submission.can_read_submission_user_name?(student2, nil)).to be true
+        expect(@submission.can_read_submission_user_name?(student2, nil)).to be false
       end
     end
   end
@@ -3124,7 +2952,6 @@ describe Submission do
       comment = submission.submission_comments.first
 
       expect do
-        comment.updating_user = @current_user
         comment.destroy!
       end.to change { SubmissionComment.count }.from(1).to(0)
 
@@ -3153,7 +2980,6 @@ describe Submission do
       comment = submission.submission_comments.first
 
       expect do
-        comment.updating_user = @current_user
         comment.destroy!
       end.to change { SubmissionComment.count }.from(2).to(1)
 
@@ -3186,7 +3012,6 @@ describe Submission do
       comment = submission.submission_comments[1]
 
       expect do
-        comment.updating_user = @current_user
         comment.destroy!
       end.to change { SubmissionComment.count }.from(2).to(1)
 
@@ -3219,7 +3044,6 @@ describe Submission do
       comment = submission.submission_comments.first
 
       expect do
-        comment.updating_user = @current_user
         comment.destroy!
       end.to change { SubmissionComment.count }.from(2).to(1)
 
@@ -3755,7 +3579,6 @@ describe Submission do
 
         expect(Submission.missing).to be_empty
       end
-
     end
 
     context "submitted" do
@@ -4073,7 +3896,6 @@ describe Submission do
 
       expect(@submission).not_to be_missing
     end
-
   end
 
   describe "update_attachment_associations" do
@@ -4400,53 +4222,6 @@ describe Submission do
     end
   end
 
-  describe "#assign_assessor" do
-    def peer_review_assignment
-      assignment = @course.assignments.build(title: "Peer review",
-                                             due_at: 1.day.ago,
-                                             points_possible: 5,
-                                             submission_types: "online_text_entry")
-      assignment.peer_reviews_assigned = true
-      assignment.peer_reviews = true
-      assignment.automatic_peer_reviews = true
-      assignment.save!
-
-      assignment
-    end
-
-    before do
-      student_in_course(active_all: true)
-      @student2 = user_factory
-      @student2_enrollment = @course.enroll_student(@student2)
-      @student2_enrollment.accept!
-      @assignment = peer_review_assignment
-      @student1_homework = @assignment.submit_homework(@student,  body: "Lorem ipsum dolor")
-      @student2_homework = @assignment.submit_homework(@student2, body: "Sit amet consectetuer")
-    end
-
-    it "sends a reminder notification" do
-      expect_any_instance_of(AssessmentRequest).to receive(:send_reminder!).once
-      submission1, submission2 = @assignment.submissions
-      submission1.assign_assessor(submission2)
-    end
-
-    it "does not allow read access when assignment's peer reviews are off" do
-      @student1_homework.assign_assessor(@student2_homework)
-      expect(@student1_homework.grants_right?(@student2, :read)).to be true
-      @assignment.peer_reviews = false
-      @assignment.save!
-      @student1_homework.reload
-      AdheresToPolicy::Cache.clear
-      expect(@student1_homework.grants_right?(@student2, :read)).to be false
-    end
-
-    it "does not allow read access when other student's enrollment is not active" do
-      @student2_homework.assign_assessor(@student1_homework)
-      @student2_enrollment.conclude
-      expect(@student2_homework.grants_right?(@student, :read)).to be false
-    end
-  end
-
   describe "#get_web_snapshot" do
     it "does not blow up if web snapshotting fails" do
       sub = submission_spec_model
@@ -4770,189 +4545,6 @@ describe Submission do
     end
   end
 
-  describe "find_or_create_provisional_grade!" do
-    before(:once) do
-      @assignment.grader_count = 1
-      @assignment.moderated_grading = true
-      @assignment.final_grader = @teacher
-      @assignment.save!
-      submission_spec_model
-
-      @teacher2 = User.create(name: "some teacher 2")
-      @context.enroll_teacher(@teacher2)
-    end
-
-    context "when force_save is true" do
-      it do
-        expect { @submission.find_or_create_provisional_grade!(@teacher, force_save: true) }
-          .to change { AnonymousOrModerationEvent.provisional_grade_created.count }.by(1)
-      end
-
-      it do
-        expect { @submission.find_or_create_provisional_grade!(@teacher, force_save: true) }
-          .not_to change { AnonymousOrModerationEvent.provisional_grade_updated.count }
-      end
-
-      context "given an existing provisional grade" do
-        before(:once) { @submission.find_or_create_provisional_grade!(@teacher, force_save: true) }
-
-        it do
-          expect { @submission.find_or_create_provisional_grade!(@teacher, force_save: true) }
-            .to change { AnonymousOrModerationEvent.provisional_grade_updated.count }.by(1)
-        end
-
-        it do
-          expect { @submission.find_or_create_provisional_grade!(@teacher, force_save: true) }
-            .not_to change { AnonymousOrModerationEvent.provisional_grade_created.count }
-        end
-      end
-    end
-
-    it "properly creates a provisional grade with all default values but scorer" do
-      @submission.find_or_create_provisional_grade!(@teacher)
-
-      expect(@submission.provisional_grades.length).to be 1
-
-      pg = @submission.provisional_grades.first
-
-      expect(pg.scorer_id).to eql @teacher.id
-      expect(pg.final).to be false
-      expect(pg.graded_anonymously).to be_nil
-      expect(pg.grade).to be_nil
-      expect(pg.score).to be_nil
-      expect(pg.source_provisional_grade).to be_nil
-    end
-
-    it "properly amends information to an existing provisional grade" do
-      @submission.find_or_create_provisional_grade!(@teacher)
-      @submission.find_or_create_provisional_grade!(
-        @teacher,
-        score: 15.0,
-        grade: "20",
-        graded_anonymously: true
-      )
-
-      expect(@submission.provisional_grades.length).to be 1
-
-      pg = @submission.provisional_grades.first
-
-      expect(pg.scorer_id).to eql @teacher.id
-      expect(pg.final).to be false
-      expect(pg.graded_anonymously).to be true
-      expect(pg.grade).to eql "20"
-      expect(pg.score).to be 15.0
-      expect(pg.source_provisional_grade).to be_nil
-    end
-
-    it "computes provisional grade grade if not given" do
-      @submission.find_or_create_provisional_grade!(@teacher)
-      @submission.find_or_create_provisional_grade!(
-        @teacher,
-        score: 15.0
-      )
-
-      expect(@submission.provisional_grades.length).to be 1
-
-      pg = @submission.provisional_grades.first
-
-      expect(pg.grade).to eql "15"
-    end
-
-    it "does not update grade or score if not given" do
-      @submission.find_or_create_provisional_grade!(@teacher, grade: "20", score: 12.0)
-
-      expect(@submission.provisional_grades.first.grade).to eql "20"
-      expect(@submission.provisional_grades.first.score).to be 12.0
-
-      @submission.find_or_create_provisional_grade!(@teacher)
-
-      expect(@submission.provisional_grades.first.grade).to eql "20"
-      expect(@submission.provisional_grades.first.score).to be 12.0
-    end
-
-    it "does not update graded_anonymously if not given" do
-      @submission.find_or_create_provisional_grade!(@teacher, graded_anonymously: true)
-
-      expect(@submission.provisional_grades.first.graded_anonymously).to be true
-
-      @submission.find_or_create_provisional_grade!(@teacher)
-
-      expect(@submission.provisional_grades.first.graded_anonymously).to be true
-    end
-
-    it "raises an exception if final is true and user is not allowed to select final grade" do
-      expect { @submission.find_or_create_provisional_grade!(@student, final: true) }
-        .to raise_error(Assignment::GradeError, "User not authorized to give final provisional grades")
-    end
-
-    it "raises an exception if grade is not final and student does not need a provisional grade" do
-      @assignment.grade_student(@student, grade: 2, grader: @teacher2, provisional: true)
-      third_teacher = User.create!
-      @course.enroll_teacher(third_teacher, enrollment_state: :active)
-
-      expect { @submission.find_or_create_provisional_grade!(third_teacher, final: false) }
-        .to raise_error(Assignment::GradeError, "Student already has the maximum number of provisional grades")
-    end
-
-    it "raises an exception if the grade is final and no non-final provisional grades exist" do
-      expect { @submission.find_or_create_provisional_grade!(@teacher, final: true) }
-        .to raise_error(Assignment::GradeError,
-                        "Cannot give a final mark for a student with no other provisional grades")
-    end
-
-    it "raises an exception if the grade has been selected and is associated with a provisional grader" do
-      pg = @submission.find_or_create_provisional_grade!(@teacher2, grade: "2", score: 2)
-      selection = @assignment.moderated_grading_selections.where(student: @submission.user).first
-      selection.provisional_grade = pg
-      selection.save!
-
-      expect do
-        @submission.find_or_create_provisional_grade!(@teacher2, grade: "3", score: 3)
-      end.to raise_error(Assignment::GradeError) do |error|
-        expect(error.error_code).to eq Assignment::GradeError::PROVISIONAL_GRADE_MODIFY_SELECTED
-      end
-    end
-
-    it "does not raise an exception if the grade has been selected and is associated with the final grader" do
-      pg = @submission.find_or_create_provisional_grade!(@teacher, grade: "2", score: 2)
-      selection = @assignment.moderated_grading_selections.where(student: @submission.user).first
-      selection.provisional_grade = pg
-      selection.save!
-
-      expect do
-        @submission.find_or_create_provisional_grade!(@teacher, grade: "3", score: 3)
-      end.not_to raise_error
-    end
-
-    it "sets the source provisional grade if one is provided" do
-      new_source = ModeratedGrading::ProvisionalGrade.new
-      provisional_grade = @submission.find_or_create_provisional_grade!(@teacher, source_provisional_grade: new_source)
-      expect(provisional_grade.source_provisional_grade).to be new_source
-    end
-
-    it "does not wipe out the existing source provisional grade, if a source_provisional_grade is not provided" do
-      @submission.find_or_create_provisional_grade!(@teacher)
-      expect { @submission.find_or_create_provisional_grade!(@teacher, force_save: true) }
-        .not_to change { @submission.provisional_grades.last.source_provisional_grade }
-    end
-  end
-
-  describe "anonymous_identities" do
-    let(:submission) { @assignment.submissions.first }
-
-    it "includes the student in the list" do
-      expect(submission.anonymous_identities).to have_key @student.id
-    end
-
-    it "includes the anonymous name" do
-      expect(submission.anonymous_identities.dig(@student.id, :name)).to eq "Student"
-    end
-
-    it "includes the anonymous id" do
-      expect(submission.anonymous_identities.dig(@student.id, :id)).to eq submission.anonymous_id
-    end
-  end
-
   describe "#visible_rubric_assessments_for" do
     subject { @submission.visible_rubric_assessments_for(@viewing_user) }
 
@@ -4982,31 +4574,6 @@ describe Submission do
 
       it "excludes assessments by other users" do
         expect(subject).not_to include(@teacher_assessment)
-      end
-
-      it "includes assessments authored by the viewing user" do
-        course = Course.create!
-        assessed_student = course.enroll_student(User.create!, workflow_state: "active").user
-        assessing_student = course.enroll_student(User.create!, workflow_state: "active").user
-
-        assignment = course.assignments.create!(peer_reviews: true)
-        rubric_association = rubric_association_model(context: course, association_object: assignment, purpose: "grading")
-
-        submission = assignment.submission_for_student(assessed_student)
-        submission.assessment_requests.create!(
-          user: assessed_student,
-          assessor: assessing_student,
-          assessor_asset: assignment.submission_for_student(assessing_student)
-        )
-        peer_review_assessment = rubric_association.rubric_assessments.create!({
-                                                                                 artifact: submission,
-                                                                                 assessment_type: "grading",
-                                                                                 assessor: assessing_student,
-                                                                                 rubric: rubric_association.rubric,
-                                                                                 user: assessed_student
-                                                                               })
-
-        expect(submission.visible_rubric_assessments_for(assessing_student)).to include(peer_review_assessment)
       end
     end
 
@@ -5164,175 +4731,12 @@ describe Submission do
       end
     end
 
-    context "with provisional grades" do
-      before(:once) do
-        @final_grader = @teacher
-        @moderated_assignment = @course.assignments.create!(
-          due_at: 2.years.from_now,
-          final_grader: @final_grader,
-          grader_count: 2,
-          moderated_grading: true,
-          points_possible: 10,
-          submission_types: :online_text_entry,
-          title: "Moderated Assignment"
-        )
-        @moderated_rubric_association = rubric_association_model(
-          context: @course,
-          rubric: @rubric,
-          association_object: @moderated_assignment,
-          purpose: "grading"
-        )
-        @moderated_submission = @moderated_assignment.submit_homework(@student, body: "foo", submitted_at: 2.hours.ago)
-
-        moderator_provisional_grade = @moderated_submission.find_or_create_provisional_grade!(@final_grader)
-        @moderator_assessment = @moderated_rubric_association.assess({
-                                                                       user: @student,
-                                                                       assessor: @final_grader,
-                                                                       artifact: moderator_provisional_grade,
-                                                                       assessment: { assessment_type: "grading", criterion_crit1: { points: 5 } }
-                                                                     })
-
-        @provisional_grader = user_factory(active_all: true)
-        @course.enroll_ta(@provisional_grader, enrollment_state: "active")
-        provisional_grade = @moderated_submission.find_or_create_provisional_grade!(@provisional_grader)
-        @provisional_assessment = @moderated_rubric_association.assess({
-                                                                         user: @student,
-                                                                         assessor: @provisional_grader,
-                                                                         artifact: provisional_grade,
-                                                                         assessment: { assessment_type: "grading", criterion_crit1: { points: 5 } }
-                                                                       })
-        @other_grader = user_factory(active_all: true)
-        @course.enroll_ta(@other_grader, enrollment_state: "active")
-        other_provisional_grade = @moderated_submission.find_or_create_provisional_grade!(@other_grader)
-        @other_assessment = @moderated_rubric_association.assess({
-                                                                   user: @student,
-                                                                   assessor: @other_grader,
-                                                                   artifact: other_provisional_grade,
-                                                                   assessment: { assessment_type: "grading", criterion_crit1: { points: 5 } }
-                                                                 })
-        @all_provisional_assessments = [@moderator_assessment, @provisional_assessment, @other_assessment]
-      end
-
-      it "excludes provisional assessments by default" do
-        assessments = @moderated_submission.visible_rubric_assessments_for(@provisional_grader)
-        expect(assessments).to be_empty
-      end
-
-      it "includes provisional assessments when include_provisional is true" do
-        assessments = @moderated_submission.visible_rubric_assessments_for(@provisional_grader, include_provisional: true, provisional_assessments: @all_provisional_assessments)
-        expect(assessments).to contain_exactly(@provisional_assessment)
-      end
-
-      it "allows moderators to see all provisional assessments" do
-        assessments = @moderated_submission.visible_rubric_assessments_for(@final_grader, include_provisional: true, provisional_assessments: @all_provisional_assessments)
-        expect(assessments).to contain_exactly(@moderator_assessment, @provisional_assessment, @other_assessment)
-      end
-
-      it "allows provisional graders to see only their own provisional assessments" do
-        assessments = @moderated_submission.visible_rubric_assessments_for(@other_grader, include_provisional: true, provisional_assessments: @all_provisional_assessments)
-        expect(assessments).to contain_exactly(@other_assessment)
-      end
-
-      context "when grades are published" do
-        before(:once) do
-          @final_assessment = @moderated_rubric_association.assess({
-                                                                     user: @student,
-                                                                     assessor: @final_grader,
-                                                                     artifact: @moderated_submission,
-                                                                     assessment: { assessment_type: "grading", criterion_crit1: { points: 9 } }
-                                                                   })
-          @moderated_assignment.update!(grades_published_at: Time.zone.now)
-        end
-
-        it "returns only the selected rubric assessment when grades are published" do
-          assessments = @moderated_submission.visible_rubric_assessments_for(@final_grader)
-          expect(assessments).to contain_exactly(@final_assessment)
-        end
-
-        it "returns only the selected rubric assessment for provisional graders when grades are published" do
-          assessments = @moderated_submission.visible_rubric_assessments_for(@provisional_grader)
-          expect(assessments).to contain_exactly(@final_assessment)
-        end
-
-        it "returns only the selected rubric assessment for students when grades are published and posted" do
-          @moderated_submission.update!(posted_at: Time.zone.now)
-          assessments = @moderated_submission.visible_rubric_assessments_for(@student)
-          expect(assessments).to contain_exactly(@final_assessment)
-        end
-
-        it "does not return provisional assessments when grades are published" do
-          assessments = @moderated_submission.visible_rubric_assessments_for(@final_grader, include_provisional: true, provisional_assessments: @all_provisional_assessments)
-          expect(assessments).to contain_exactly(@final_assessment)
-          expect(assessments).not_to include(@provisional_assessment, @other_assessment)
-        end
-
-        context "when grades are not yet posted to students" do
-          it "does not return rubric assessments to students" do
-            expect(@moderated_submission.posted_at).to be_nil
-            assessments = @moderated_submission.visible_rubric_assessments_for(@student)
-            expect(assessments).to be_empty
-          end
-
-          it "still returns rubric assessments to teachers" do
-            assessments = @moderated_submission.visible_rubric_assessments_for(@final_grader)
-            expect(assessments).to contain_exactly(@final_assessment)
-          end
-        end
-      end
-    end
-
-    context "anonymous peer reviews" do
-      before(:once) do
-        course = Course.create!
-        @reviewed_student = course.enroll_student(User.create!, workflow_state: "active").user
-        @reviewing_student = course.enroll_student(User.create!, workflow_state: "active").user
-        @grading_teacher = course.enroll_teacher(User.create!, workflow_state: "active").user
-
-        assignment = course.assignments.create!(peer_reviews: true, anonymous_peer_reviews: true)
-        rubric_association = rubric_association_model(context: course, association_object: assignment, purpose: "grading")
-
-        @submission = assignment.submission_for_student(@reviewed_student)
-        @submission.assessment_requests.create!(
-          user: @reviewed_student,
-          assessor: @reviewing_student,
-          assessor_asset: assignment.submission_for_student(@reviewing_student)
-        )
-        rubric_association.rubric_assessments.create!({
-                                                        artifact: @submission,
-                                                        assessment_type: "peer_review",
-                                                        assessor: @reviewing_student,
-                                                        rubric: rubric_association.rubric,
-                                                        user: @reviewed_student
-                                                      })
-
-        rubric_association.rubric_assessments.create!({
-                                                        artifact: @submission,
-                                                        assessment_type: "grading",
-                                                        assessor: @grading_teacher,
-                                                        rubric: rubric_association.rubric,
-                                                        user: @reviewed_student
-                                                      })
-      end
-
-      it "viewed by reviewed_student include rubric assessments from teachers with identity attached" do
-        expect(@submission.visible_rubric_assessments_for(@reviewed_student)[0].assessor).to eql(@grading_teacher)
-      end
-
-      it "viewed by reviewed_student does not include peer reviewer's identity when viewed by the reviewee" do
-        expect(@submission.visible_rubric_assessments_for(@reviewed_student)[1].assessor).to be_nil
-      end
-
-      it "includes peer reviewer's identity when viewed by the reviewer" do
-        expect(@submission.visible_rubric_assessments_for(@reviewing_student)[0].assessor).to eql(@reviewing_student)
-      end
-    end
-
     context "self assessments" do
       before(:once) do
         course = Course.create!
         @student = course.enroll_student(User.create!, workflow_state: "active").user
 
-        assignment = course.assignments.create!(peer_reviews: true, anonymous_peer_reviews: true)
+        assignment = course.assignments.create!
         rubric_association = rubric_association_model(context: course, association_object: assignment, purpose: "grading")
 
         @submission = assignment.submission_for_student(@student)
@@ -5469,146 +4873,6 @@ describe Submission do
       expect(comment).to be_hidden
     end
 
-    describe "audit event logging" do
-      let(:course) { Course.create! }
-      let(:assignment) { course.assignments.create!(title: "ok", anonymous_grading: true) }
-      let(:student) { course.enroll_student(User.create!, enrollment_state: "active").user }
-      let(:teacher) { course.enroll_teacher(User.create!, enrollment_state: "active").user }
-      let(:submission) { assignment.submissions.find_by!(user: student) }
-      let(:comment_params) { { comment: "my great submission", author: student } }
-      let(:last_event) { AnonymousOrModerationEvent.where(assignment:, submission:).last }
-
-      context "for an auditable assignment" do
-        it "creates an event when a non-draft comment is published" do
-          expect { submission.add_comment(comment_params) }.to change {
-            AnonymousOrModerationEvent.where(assignment:, submission:).count
-          }.by(1)
-        end
-
-        it 'sets "submission_comment_created" as the event type' do
-          submission.add_comment(comment_params)
-          expect(last_event.event_type).to eq "submission_comment_created"
-        end
-
-        it "sets the user ID to the author of the comment" do
-          submission.add_comment(comment_params)
-          expect(last_event.user_id).to eq student.id
-        end
-
-        it "does not create events for draft comments" do
-          draft_params = comment_params.merge(draft_comment: true)
-          expect { submission.add_comment(draft_params) }.not_to change {
-            AnonymousOrModerationEvent.where(assignment:, submission:).count
-          }
-        end
-
-        describe "auditable attributes" do
-          it 'captures the value of the "comment" attribute' do
-            submission.add_comment(comment_params)
-            expect(last_event.payload["comment"]).to eq "my great submission"
-          end
-
-          it 'captures the value of the "author_id" attribute' do
-            submission.add_comment(comment_params)
-            expect(last_event.payload["author_id"]).to eq student.id
-          end
-
-          it 'captures the value of the "media_comment_id" attribute' do
-            media_object(media_id: "12", context: student, user: student)
-            submission.add_comment(comment_params.merge(media_comment_id: 12, media_comment_type: "video"))
-            expect(last_event.payload["media_comment_id"]).to eq "12"
-          end
-
-          it 'captures the value of the "media_comment_type" attribute' do
-            submission.add_comment(comment_params.merge(media_comment_type: "audio"))
-            expect(last_event.payload["media_comment_type"]).to eq "audio"
-          end
-
-          it 'captures the value of the "group_comment_id" attribute' do
-            submission.add_comment(comment_params.merge(group_comment_id: 12))
-            expect(last_event.payload["group_comment_id"]).to eq "12"
-          end
-
-          it 'captures the value of the "assessment_request" attribute' do
-            assessment_request = submission.assessment_requests.create!(
-              user: student,
-              assessor: student,
-              assessor_asset: submission
-            )
-            submission.add_comment(comment_params.merge(assessment_request:))
-            expect(last_event.payload["assessment_request_id"]).to eq assessment_request.id
-          end
-
-          it 'captures the value of the "attachments" attribute' do
-            attachment = Attachment.create!(
-              filename: "my_great_file.txt",
-              uploaded_data: StringIO.new("hello!"),
-              context: course
-            )
-            submission.add_comment(comment_params.merge(attachments: [attachment]))
-            expect(last_event.payload["attachment_ids"]).to eq attachment.id.to_s
-          end
-
-          it 'captures the value of the "anonymous" attribute' do
-            assignment.update!(anonymous_peer_reviews: true)
-            submission.add_comment(comment_params)
-            expect(last_event.payload["anonymous"]).to be true
-          end
-
-          it 'captures the value of the "provisional_grade_id" attribute' do
-            assignment.update!(moderated_grading: true, final_grader: teacher, grader_count: 1)
-            provisional_grade = submission.find_or_create_provisional_grade!(teacher)
-
-            provisional_comment_params = comment_params.merge(provisional: true, author: teacher)
-            submission.add_comment(provisional_comment_params)
-            expect(last_event.payload["provisional_grade_id"]).to eq provisional_grade.id
-          end
-        end
-
-        describe "quiz autograding" do
-          let(:quiz) do
-            quiz = course.quizzes.create!
-            quiz.workflow_state = "available"
-            quiz.quiz_questions.create!({ question_data: test_quiz_data.first })
-            quiz.save!
-            quiz.assignment.updating_user = teacher
-            quiz.assignment.update_attribute(:anonymous_grading, true)
-            quiz
-          end
-          let(:quiz_assignment) { quiz.assignment }
-          let(:quiz_submission) do
-            qsub = Quizzes::SubmissionManager.new(quiz).find_or_create_submission(student)
-            qsub.quiz_data = test_quiz_data
-            qsub.started_at = 1.minute.ago
-            qsub.attempt = 1
-            qsub.submission_data = [{ points: 0, text: "7051", question_id: 128, correct: false, answer_id: 7051 }]
-            qsub.score = 0
-            qsub.save!
-            qsub.finished_at = Time.now.utc
-            qsub.workflow_state = "complete"
-            qsub.submission = quiz.assignment.find_or_create_submission(student)
-            qsub
-          end
-
-          it "creates an event when graded by a quiz" do
-            real_submission = quiz_submission.submission
-            real_submission.audit_grade_changes = true
-            expect { quiz_submission.with_versioning { quiz_submission.save! } }.to change {
-              AnonymousOrModerationEvent.where(assignment: quiz_assignment, submission: real_submission).count
-            }.by(1)
-          end
-        end
-      end
-
-      it "does not create audit events when the assignment is not auditable" do
-        assignment1 = course.assignments.create!(title: "ok", anonymous_grading: false)
-        submission1 = assignment1.submission_for_student(student)
-        expect { submission1.add_comment(comment_params) }.not_to change {
-          AnonymousOrModerationEvent.where(assignment:, submission:).count
-        }
-      end
-    end
-
     describe "submission posting" do
       let(:course) { Course.create! }
       let(:assignment) { course.assignments.create!(title: "ok") }
@@ -5644,19 +4908,6 @@ describe Submission do
           comment_params.delete(:author)
           submission.add_comment(comment_params)
           expect(submission).not_to be_posted
-        end
-
-        it "does not post the submission if the comment is provisional" do
-          moderated_assignment = course.assignments.create!(
-            title: "aa",
-            moderated_grading: true,
-            final_grader: teacher,
-            grader_count: 2
-          )
-
-          moderated_submission = moderated_assignment.submission_for_student(student)
-          moderated_submission.add_comment(comment_params.merge({ provisional: true }))
-          expect(moderated_submission).not_to be_posted
         end
 
         it "does not post the submission if the assignment is manually-posted" do
@@ -6025,62 +5276,6 @@ describe Submission do
       expect(comments).to match_array([@student_comment])
     end
 
-    context "for an assignment with peer reviews" do
-      let_once(:assignment) do
-        @course.assignments.create!(name: "peer review assignment", peer_reviews: true, muted: true)
-      end
-
-      before(:once) do
-        assignment.ensure_post_policy(post_manually: true)
-        @submission = assignment.submissions.find_by(user: @student)
-        @student2 = course_with_user("StudentEnrollment", course: @course, name: "Student2", active_all: true).user
-        student2_sub = assignment.submissions.find_by(user: @student2)
-        student2_request = AssessmentRequest.create!(assessor: @student2, assessor_asset: student2_sub, asset: @submission, user: @student)
-        @teacher_comment = @submission.add_comment(author: @teacher, comment: "A teacher comment")
-        @peer_review_comment = @submission.add_comment(author: @student2, comment: "A peer reviewer's comment", assessment_request: student2_request)
-        @student_comment = @submission.add_comment(author: @student, comment: "A comment by the submitter")
-      end
-
-      context "when grades are hidden" do
-        before(:once) do
-          other_assessor = @course.enroll_student(User.create!(name: "Student3")).user
-          other_request = AssessmentRequest.create!(
-            assessor: other_assessor,
-            assessor_asset: @assignment.submission_for_student(other_assessor),
-            asset: @submission,
-            user: @student
-          )
-          @alternate_assessment_comment = @submission.add_comment(author: other_assessor, comment: "Other assessment", assessment_request: other_request)
-        end
-
-        it "shows the submitting student their own comments and any peer review comments" do
-          comments = @submission.reload.visible_submission_comments_for(@student)
-          expect(comments).to match_array([@peer_review_comment, @student_comment, @alternate_assessment_comment])
-        end
-
-        it "shows a peer-reviewing student only their own comments" do
-          comments = @submission.reload.visible_submission_comments_for(@student2)
-          expect(comments).to match_array([@peer_review_comment])
-        end
-      end
-
-      context "when grades have been posted" do
-        before(:once) do
-          assignment.post_submissions
-        end
-
-        it "shows the submitting student comments from all users" do
-          comments = @submission.reload.visible_submission_comments_for(@student)
-          expect(comments).to match_array([@peer_review_comment, @student_comment, @teacher_comment])
-        end
-
-        it "shows a peer-reviewing student only their own comments" do
-          comments = @submission.reload.visible_submission_comments_for(@student2)
-          expect(comments).to match_array([@peer_review_comment])
-        end
-      end
-    end
-
     context "when assignment is graded as a group" do
       let_once(:all_groups) { @course.group_categories.create!(name: "all groups") }
 
@@ -6102,334 +5297,6 @@ describe Submission do
       it "returns comments scoped to that group" do
         comments = @submission.reload.visible_submission_comments_for(@teacher)
         expect(comments).to match_array([@student_comment, @student2_comment])
-      end
-
-      context "when peer reviews are enabled" do
-        before(:once) do
-          @student = @course.enroll_student(User.create!, enrollment_state: "active").user
-          @student2 = @course.enroll_student(User.create!, enrollment_state: "active").user
-          all_groups.groups.create!(context: @course).add_user(@student)
-          all_groups.groups.create!(context: @course).add_user(@student2)
-          assignment = @course.assignments.create!(
-            grade_group_students_individually: false,
-            group_category: all_groups,
-            name: "group assignment",
-            peer_reviews: true
-          )
-          @submission = assignment.submissions.find_by(user: @student)
-          student2_sub = assignment.submissions.find_by(user: @student2)
-          AssessmentRequest.create!(
-            assessor: @student2,
-            assessor_asset: student2_sub,
-            asset: @submission,
-            user: @student
-          )
-          @peer_review_comment = @submission.add_comment(author: @student2, comment: "Student2", group_comment_id: "ab")
-          @student_comment = @submission.add_comment(author: @student, comment: "Student", group_comment_id: "ac")
-          @teacher_comment = @submission.add_comment(author: @teacher, comment: "Teacher", group_comment_id: "ad")
-        end
-
-        it "shows a peer reviewer only their own comments" do
-          comments = @submission.reload.visible_submission_comments_for(@student2)
-          expect(comments).to match_array([@peer_review_comment])
-        end
-
-        it "shows all comments to the submitting student" do
-          comments = @submission.reload.visible_submission_comments_for(@student)
-          expect(comments).to match_array([@peer_review_comment, @student_comment, @teacher_comment])
-        end
-
-        it "shows all comments to a teacher" do
-          comments = @submission.reload.visible_submission_comments_for(@teacher)
-          expect(comments).to match_array([@peer_review_comment, @student_comment, @teacher_comment])
-        end
-      end
-    end
-
-    context "when the assignment is a group peer-reviewed assignment" do
-      let_once(:student1) { @course.enroll_student(User.create!, active_all: true).user }
-      let_once(:student2) { @course.enroll_student(User.create!, active_all: true).user }
-      let_once(:student3) { @course.enroll_student(User.create!, active_all: true).user }
-      let_once(:student4) { @course.enroll_student(User.create!, active_all: true).user }
-
-      let_once(:group_category) do
-        group_category = @course.group_categories.create!(name: "a group")
-        group_category.create_groups(3)
-
-        group_category.groups.first.add_user(student1)
-        group_category.groups.second.add_user(student2)
-        group_category.groups.second.add_user(student3)
-        group_category.groups.third.add_user(student4)
-        group_category
-      end
-
-      let_once(:assignment) do
-        @course.assignments.create!(group_category:, peer_reviews: true)
-      end
-
-      before(:once) do
-        assignment.submit_homework(student1, body: "I am student 1")
-        assignment.submit_homework(student2, body: "I am student 2")
-        assignment.submit_homework(student3, body: "I am student 3")
-        assignment.submit_homework(student4, body: "I am student 4")
-
-        assignment.assign_peer_review(student1, student2)
-        assignment.assign_peer_review(student1, student4)
-      end
-
-      context "when the assignment is manually posted" do
-        before(:once) do
-          assignment.post_policy.update!(post_manually: true)
-
-          # Call update_submission to post the comment (rather than add_comment)
-          # so that it gets propagated to other group members
-          student2_submission_params = {
-            assessment_request: AssessmentRequest.find_by(assessor: student1, user: student2),
-            author: student1,
-            comment: "good job",
-            group_comment: true
-          }
-          assignment.update_submission(student2, student2_submission_params)
-
-          student4_submission_params = {
-            assessment_request: AssessmentRequest.find_by(assessor: student1, user: student4),
-            author: student1,
-            comment: "bad job",
-            group_comment: true
-          }
-          assignment.update_submission(student4, student4_submission_params)
-        end
-
-        it "allows the specific recipient of the comment to view it" do
-          comment = SubmissionComment.find_by(submission: assignment.submission_for_student(student2), author: student1)
-
-          expect(comment).to be_grants_right(student2, :read)
-        end
-
-        it "allows other students in the recipient's group to view their respective comment" do
-          comment = SubmissionComment.find_by(submission: assignment.submission_for_student(student3), author: student1)
-
-          expect(comment).to be_grants_right(student3, :read)
-        end
-
-        it "does not allow assessed students in a different group to view the comment" do
-          comment = SubmissionComment.find_by(submission: assignment.submission_for_student(student2), author: student1)
-
-          expect(comment).not_to be_grants_right(student4, :read)
-        end
-      end
-    end
-
-    context "for a moderated assignment" do
-      before(:once) do
-        @assignment = @course.assignments.create!(
-          name: "moderated assignment",
-          moderated_grading: true,
-          grader_count: 10,
-          final_grader: @teacher
-        )
-        @assignment.grade_student(@student, grade: 1, grader: @first_ta, provisional: true)
-        @assignment.grade_student(@student, grade: 1, grader: @second_ta, provisional: true)
-        @assignment.grade_student(@student, grade: 1, grader: @teacher, provisional: true)
-        @submission = @assignment.submissions.find_by(user: @student)
-        @student_comment = @submission.add_comment(author: @student, comment: "Student comment")
-        @first_ta_comment = @submission.add_comment(author: @first_ta, comment: "First Ta comment", provisional: true)
-        @second_ta_comment = @submission.add_comment(author: @second_ta, comment: "Second Ta comment", provisional: true)
-        @third_ta_comment = @submission.add_comment(author: @third_ta, comment: "Third Ta comment", provisional: true)
-        @final_grader_comment = @submission.add_comment(author: @teacher, comment: "Final Grader comment", provisional: true)
-      end
-
-      context "when graders can view other graders' comments" do
-        context "when grades are unpublished" do
-          it "shows final grader all submission comments" do
-            comments = @submission.reload.visible_submission_comments_for(@teacher)
-            expect(comments).to match_array([
-                                              @student_comment,
-                                              @first_ta_comment,
-                                              @second_ta_comment,
-                                              @third_ta_comment,
-                                              @final_grader_comment
-                                            ])
-          end
-
-          it "shows provisional grader all submission comments" do
-            comments = @submission.reload.visible_submission_comments_for(@first_ta)
-            expect(comments).to match_array([
-                                              @student_comment,
-                                              @first_ta_comment,
-                                              @second_ta_comment,
-                                              @third_ta_comment,
-                                              @final_grader_comment
-                                            ])
-          end
-
-          it "shows student only their own comments" do
-            comments = @submission.reload.visible_submission_comments_for(@student)
-            expect(comments).to match_array([@student_comment])
-          end
-
-          it "shows admins all submission comments" do
-            comments = @submission.reload.visible_submission_comments_for(@admin)
-            expect(comments).to match_array([
-                                              @student_comment,
-                                              @first_ta_comment,
-                                              @second_ta_comment,
-                                              @third_ta_comment,
-                                              @final_grader_comment
-                                            ])
-          end
-        end
-
-        context "when grades are published" do
-          before(:once) do
-            ModeratedGrading::ProvisionalGrade.find_by(submission: @submission, scorer: @first_ta).publish!
-            @assignment.update!(grades_published_at: Time.zone.now)
-            @submission.reload
-          end
-
-          it "shows final grader all submission comments" do
-            comments = @submission.reload.visible_submission_comments_for(@teacher)
-            expect(comments.pluck(:comment)).to match_array([
-                                                              "Student comment",
-                                                              "First Ta comment",
-                                                              "Second Ta comment",
-                                                              "Third Ta comment",
-                                                              "Final Grader comment"
-                                                            ])
-          end
-
-          it "shows provisional grader all submission comments" do
-            comments = @submission.reload.visible_submission_comments_for(@first_ta)
-            expect(comments.pluck(:comment)).to match_array([
-                                                              "Student comment",
-                                                              "First Ta comment",
-                                                              "Second Ta comment",
-                                                              "Third Ta comment",
-                                                              "Final Grader comment"
-                                                            ])
-          end
-
-          it "shows student only their own comments" do
-            comments = @submission.reload.visible_submission_comments_for(@student)
-            expect(comments).to match_array([@student_comment])
-          end
-
-          it "when grades are posted, shows student their own, chosen grader's, and final grader's comments" do
-            @assignment.post_submissions
-            comments = @submission.reload.visible_submission_comments_for(@student)
-            expect(comments.pluck(:comment)).to match_array([
-                                                              "Student comment",
-                                                              "First Ta comment",
-                                                              "Final Grader comment"
-                                                            ])
-          end
-
-          it "shows admins all submission comments" do
-            comments = @submission.reload.visible_submission_comments_for(@admin)
-            expect(comments.pluck(:comment)).to match_array([
-                                                              "Student comment",
-                                                              "First Ta comment",
-                                                              "Second Ta comment",
-                                                              "Third Ta comment",
-                                                              "Final Grader comment"
-                                                            ])
-          end
-        end
-      end
-
-      context "when graders cannot view other graders' comments" do
-        before(:once) do
-          @assignment.update!(grader_comments_visible_to_graders: false)
-        end
-
-        context "when grades are unpublished" do
-          it "shows final grader all submission comments" do
-            comments = @submission.reload.visible_submission_comments_for(@teacher)
-            expect(comments).to match_array([
-                                              @student_comment,
-                                              @first_ta_comment,
-                                              @second_ta_comment,
-                                              @third_ta_comment,
-                                              @final_grader_comment
-                                            ])
-          end
-
-          it "shows provisional grader their own and student's" do
-            comments = @submission.reload.visible_submission_comments_for(@second_ta)
-            expect(comments.pluck(:comment)).to match_array(["Student comment", "Second Ta comment"])
-          end
-
-          it "shows student only their own comments" do
-            comments = @submission.reload.visible_submission_comments_for(@student)
-            expect(comments).to match_array([@student_comment])
-          end
-
-          it "shows admins all submission comments" do
-            comments = @submission.reload.visible_submission_comments_for(@admin)
-            expect(comments).to match_array([
-                                              @student_comment,
-                                              @first_ta_comment,
-                                              @second_ta_comment,
-                                              @third_ta_comment,
-                                              @final_grader_comment
-                                            ])
-          end
-        end
-
-        context "when grades are published" do
-          before(:once) do
-            ModeratedGrading::ProvisionalGrade.find_by(submission: @submission, scorer: @first_ta).publish!
-            @assignment.update!(grades_published_at: Time.zone.now)
-            @submission.reload
-          end
-
-          it "shows final grader all submission comments" do
-            comments = @submission.reload.visible_submission_comments_for(@teacher)
-            expect(comments.pluck(:comment)).to match_array([
-                                                              "Student comment",
-                                                              "First Ta comment",
-                                                              "Second Ta comment",
-                                                              "Third Ta comment",
-                                                              "Final Grader comment"
-                                                            ])
-          end
-
-          it "shows provisional grader their own, student's, chosen grader's, and final grader's comments" do
-            comments = @submission.reload.visible_submission_comments_for(@second_ta)
-            expect(comments.pluck(:comment)).to match_array([
-                                                              "Student comment",
-                                                              "First Ta comment",
-                                                              "Second Ta comment",
-                                                              "Final Grader comment"
-                                                            ])
-          end
-
-          it "shows student only their own comments" do
-            comments = @submission.reload.visible_submission_comments_for(@student)
-            expect(comments).to match_array([@student_comment])
-          end
-
-          it "when grades are posted, shows student own, chosen grader's, and final grader's comments" do
-            @assignment.post_submissions
-            comments = @submission.reload.visible_submission_comments_for(@student)
-            expect(comments.pluck(:comment)).to match_array([
-                                                              "Student comment",
-                                                              "First Ta comment",
-                                                              "Final Grader comment"
-                                                            ])
-          end
-
-          it "shows admins all submission comments" do
-            comments = @submission.reload.visible_submission_comments_for(@admin)
-            expect(comments.pluck(:comment)).to match_array([
-                                                              "Student comment",
-                                                              "First Ta comment",
-                                                              "Second Ta comment",
-                                                              "Third Ta comment",
-                                                              "Final Grader comment"
-                                                            ])
-          end
-        end
       end
     end
   end
@@ -6526,34 +5393,7 @@ describe Submission do
 
   describe "#can_view_details?" do
     before do
-      @assignment.update!(anonymous_grading: true)
       @submission = @assignment.submit_homework(@student, submission_type: "online_text_entry", body: "a body")
-    end
-
-    context "for peer reviewers" do
-      let(:reviewer) { @context.enroll_user(User.create!, "StudentEnrollment", enrollment_state: "active").user }
-      let(:reviewer_sub) { @assignment.submissions.find_by!(user: reviewer) }
-
-      before do
-        @assignment.update!(submission_types: "online_text_entry", peer_reviews: true)
-      end
-
-      it "returns false for peer reviewer of student under view that has not submitted" do
-        AssessmentRequest.create!(assessor: reviewer, assessor_asset: reviewer_sub, asset: @submission, user: @student)
-        expect(@submission.can_view_details?(reviewer)).to be false
-      end
-
-      it "returns true for peer reviewer of student under view that has submitted" do
-        AssessmentRequest.create!(assessor: reviewer, assessor_asset: reviewer_sub, asset: @submission, user: @student)
-        @assignment.submit_homework(reviewer, body: "hi")
-        expect(@submission.can_view_details?(reviewer)).to be true
-      end
-
-      it "returns false for peer reviewer of student not under view" do
-        new_student = @context.enroll_user(User.create!, "StudentEnrollment", enrollment_state: "active").user
-        new_student_sub = @assignment.submissions.find_by!(user: new_student)
-        expect(new_student_sub.can_view_details?(reviewer)).to be false
-      end
     end
 
     context "when the assignment is muted" do
@@ -6561,25 +5401,25 @@ describe Submission do
         expect(@submission).not_to be_can_view_details(nil)
       end
 
-      it "returns true for submitting student if assignment anonymous grading" do
+      it "returns true for submitting student" do
         expect(@submission.can_view_details?(@student)).to be true
       end
 
-      it "returns false for non-submitting student if assignment anonymous grading" do
+      it "returns false for non-submitting student" do
         new_student = User.create!
         @context.enroll_student(new_student, enrollment_state: "active")
         expect(@submission.can_view_details?(@new_student)).to be false
       end
 
-      it "returns false for teacher if assignment anonymous grading" do
-        expect(@submission.can_view_details?(@teacher)).to be false
+      it "returns true for teacher" do
+        expect(@submission.can_view_details?(@teacher)).to be true
       end
 
-      it "returns false for admin if assignment anonymous grading" do
-        expect(@submission.can_view_details?(account_admin_user)).to be false
+      it "returns true for admin" do
+        expect(@submission.can_view_details?(account_admin_user)).to be true
       end
 
-      it "returns true for site admin if assignment anonymous grading" do
+      it "returns true for site admin" do
         expect(@submission.can_view_details?(site_admin_user)).to be true
       end
     end
@@ -6593,25 +5433,25 @@ describe Submission do
         expect(@submission).not_to be_can_view_details(nil)
       end
 
-      it "returns true for submitting student if assignment anonymous grading" do
+      it "returns true for submitting student" do
         expect(@submission.can_view_details?(@student)).to be true
       end
 
-      it "returns false for non-submitting student if assignment anonymous grading" do
+      it "returns false for non-submitting student" do
         new_student = User.create!
         @context.enroll_student(new_student, enrollment_state: "active")
         expect(@submission.can_view_details?(@new_student)).to be false
       end
 
-      it "returns true for teacher if assignment anonymous grading" do
+      it "returns true for teacher" do
         expect(@submission.can_view_details?(@teacher)).to be true
       end
 
-      it "returns true for admin if assignment anonymous grading" do
+      it "returns true for admin" do
         expect(@submission.can_view_details?(account_admin_user)).to be true
       end
 
-      it "returns true for site admin if assignment anonymous grading" do
+      it "returns true for site admin" do
         expect(@submission.can_view_details?(site_admin_user)).to be true
       end
     end
@@ -7159,38 +5999,6 @@ describe Submission do
     end
   end
 
-  describe "#provisional_grade" do
-    before(:once) do
-      @assignment.update!(moderated_grading: true, grader_count: 2, final_grader: @teacher)
-      @assignment.grade_student(@student, score: 10, grader: @teacher, provisional: true)
-      @assignment.grade_student(@student, score: 50, grader: @teacher, provisional: true, final: true)
-    end
-
-    let(:submission) { @assignment.submissions.first }
-
-    it "returns the provisional grade matching the passed-in scorer if provided" do
-      expect(submission.provisional_grade(@teacher).score).to eq 10
-    end
-
-    it "returns the final provisional grade if final is true" do
-      expect(submission.provisional_grade(@teacher, final: true).score).to eq 50
-    end
-
-    context "when no matching grade is found" do
-      let(:non_scorer) { User.new }
-
-      it "returns a null provisional grade by default" do
-        provisional_grade = submission.provisional_grade(non_scorer)
-        expect(provisional_grade).to be_a(ModeratedGrading::NullProvisionalGrade)
-      end
-
-      it "returns nil if default_to_null_grade is false" do
-        provisional_grade = submission.provisional_grade(non_scorer, default_to_null_grade: false)
-        expect(provisional_grade).to be_nil
-      end
-    end
-  end
-
   describe "#delete_ignores" do
     context "for submission ignores" do
       before :once do
@@ -7252,9 +6060,6 @@ describe Submission do
                   else
                     assignment.submissions.find_by!(user:)
                   end
-    unless assignment.grades_published? || @submission.grade_posting_in_progress || assignment.permits_moderation?(user)
-      opts.delete(:grade)
-    end
     @submission.update!(opts)
     @submission
   end
@@ -7316,38 +6121,6 @@ describe Submission do
           submission.extra_attempts = 10
           expect(submission).not_to be_valid
         end
-      end
-    end
-  end
-
-  describe "submission_type_is_valid" do
-    describe "peer_review submission type" do
-      it "is valid without body field" do
-        parent_assignment = @course.assignments.create!
-        peer_review_sub_assignment = PeerReviewSubAssignment.create!(
-          parent_assignment:,
-          submission_types: PeerReviewSubAssignment::PEER_REVIEW_SUBMISSION_TYPE
-        )
-        submission = peer_review_sub_assignment.submit_homework(
-          @user,
-          submission_type: PeerReviewSubAssignment::PEER_REVIEW_SUBMISSION_TYPE
-        )
-        expect(submission).to be_valid
-        expect(submission.body).to be_nil
-      end
-
-      it "is valid with empty body" do
-        parent_assignment = @course.assignments.create!
-        peer_review_sub_assignment = PeerReviewSubAssignment.create!(
-          parent_assignment:,
-          submission_types: PeerReviewSubAssignment::PEER_REVIEW_SUBMISSION_TYPE
-        )
-        submission = peer_review_sub_assignment.submit_homework(
-          @user,
-          submission_type: PeerReviewSubAssignment::PEER_REVIEW_SUBMISSION_TYPE,
-          body: ""
-        )
-        expect(submission).to be_valid
       end
     end
   end
@@ -8043,79 +6816,6 @@ describe Submission do
     end
   end
 
-  describe "#peer_reviewer?" do
-    before do
-      student_in_course(active_all: true)
-      @peer_reviewer = user_factory
-      @course.enroll_student(@peer_reviewer).accept!
-      @assignment = @course.assignments.build(
-        title: "Peer Reviews",
-        submission_types: "online_text_entry",
-        peer_reviews: true
-      )
-      @assignment.save!
-      @submission = @assignment.submission_for_student(@student)
-      @submission.assessment_requests.create!(
-        user: @student,
-        assessor: @peer_reviewer,
-        assessor_asset: @submission
-      )
-    end
-
-    it "is true for reviewer" do
-      expect(@submission.peer_reviewer?(@peer_reviewer)).to be true
-    end
-
-    it "is false for student" do
-      expect(@submission.peer_reviewer?(@student)).to be false
-    end
-
-    it "is false for teacher" do
-      expect(@submission.peer_reviewer?(@teacher)).to be false
-    end
-
-    it "is false for others" do
-      expect(@submission.peer_reviewer?(user_factory)).to be false
-    end
-  end
-
-  describe "#peer_reviewer_for?" do
-    before do
-      student_in_course(active_all: true)
-      @peer_reviewer = user_factory
-      @course.enroll_student(@peer_reviewer).accept!
-      @assignment = @course.assignments.build(
-        title: "Peer Reviews",
-        submission_types: "online_text_entry",
-        peer_reviews: true
-      )
-      @assignment.save!
-      @submission = @assignment.submission_for_student(@student)
-      @submission.assessment_requests.create!(
-        user: @student,
-        assessor: @peer_reviewer,
-        assessor_asset: @submission
-      )
-    end
-
-    it "caches false values to prevent N+1 queries" do
-      # Expect peer_reviewer? to be called only once, not on subsequent calls
-      expect(@submission).to receive(:peer_reviewer?).with(@student).once.and_call_original
-
-      # Call multiple times - should only query once
-      expect(@submission.peer_reviewer_for?(@student)).to be false
-      expect(@submission.peer_reviewer_for?(@student)).to be false
-      expect(@submission.peer_reviewer_for?(@student)).to be false
-    end
-
-    it "caches true values" do
-      expect(@submission).to receive(:peer_reviewer?).with(@peer_reviewer).once.and_call_original
-
-      expect(@submission.peer_reviewer_for?(@peer_reviewer)).to be true
-      expect(@submission.peer_reviewer_for?(@peer_reviewer)).to be true
-    end
-  end
-
   describe "send_timing_data_if_needed" do
     it "calls Statsd when a classic quiz is manually graded" do
       expect(InstStatsd::Statsd).to receive(:gauge).once.with("submission.manually_graded.grading_time", 600.0, 1.0, tags: { quiz_type: "classic_quiz" })
@@ -8163,131 +6863,6 @@ describe Submission do
       Timecop.freeze(29.seconds.from_now(now)) do
         @quiz_submission.set_final_score(7)
         @quiz_submission.save!
-      end
-    end
-  end
-
-  describe "#visible_provisional_comments" do
-    context "with moderated grading" do
-      before(:once) do
-        @course = Course.create!
-        @teacher = course_with_teacher(course: @course, active_all: true).user
-        @first_ta = course_with_ta(course: @course, active_all: true).user
-        @second_ta = course_with_ta(course: @course, active_all: true).user
-        @student = course_with_student(course: @course, active_all: true).user
-
-        @assignment = @course.assignments.create!(
-          moderated_grading: true,
-          grader_count: 2,
-          final_grader: @teacher
-        )
-        @submission = @assignment.submit_homework(@student, body: "hello")
-
-        first_ta_pg = @submission.find_or_create_provisional_grade!(@first_ta)
-        second_ta_pg = @submission.find_or_create_provisional_grade!(@second_ta)
-        final_grader_pg = @submission.find_or_create_provisional_grade!(@teacher)
-
-        @first_ta_comment = @submission.add_comment(author: @first_ta, comment: "First TA comment", provisional: true)
-        @first_ta_comment.update!(provisional_grade_id: first_ta_pg.id)
-
-        @second_ta_comment = @submission.add_comment(author: @second_ta, comment: "Second TA comment", provisional: true)
-        @second_ta_comment.update!(provisional_grade_id: second_ta_pg.id)
-
-        @final_grader_comment = @submission.add_comment(author: @teacher, comment: "Final Grader comment", provisional: true)
-        @final_grader_comment.update!(provisional_grade_id: final_grader_pg.id)
-      end
-
-      context "when grades are not published" do
-        context "when grader comments are visible to graders" do
-          before(:once) do
-            @assignment.update!(grader_comments_visible_to_graders: true)
-          end
-
-          it "returns all provisional comments for the moderator" do
-            comments = @submission.visible_provisional_comments(@teacher)
-            expect(comments).to match_array([@first_ta_comment, @second_ta_comment, @final_grader_comment])
-          end
-
-          it "returns all provisional comments for a grader" do
-            comments = @submission.visible_provisional_comments(@first_ta)
-            expect(comments).to match_array([@first_ta_comment, @second_ta_comment, @final_grader_comment])
-          end
-
-          it "returns no comments for a student" do
-            comments = @submission.visible_provisional_comments(@student)
-            expect(comments).to be_empty
-          end
-        end
-
-        context "when grader comments are not visible to graders" do
-          before(:once) do
-            @assignment.update!(grader_comments_visible_to_graders: false)
-          end
-
-          it "returns all provisional comments for the moderator" do
-            comments = @submission.visible_provisional_comments(@teacher)
-            expect(comments).to match_array([@first_ta_comment, @second_ta_comment, @final_grader_comment])
-          end
-
-          it "returns only their own comments for a grader" do
-            comments = @submission.visible_provisional_comments(@first_ta)
-            expect(comments).to match_array([@first_ta_comment])
-          end
-
-          it "returns no comments for a student" do
-            comments = @submission.visible_provisional_comments(@student)
-            expect(comments).to be_empty
-          end
-        end
-      end
-
-      context "when grades are published" do
-        before(:once) do
-          # Select the first TA's provisional grade and publish grades
-          first_ta_pg = @submission.find_or_create_provisional_grade!(@first_ta)
-          first_ta_pg.publish!
-          @assignment.update!(grades_published_at: Time.zone.now)
-
-          # When grades are published, the selected grader's comments are duplicated as non-provisional
-          @submission.add_comment(author: @first_ta, comment: "First TA comment")
-        end
-
-        it "filters out the selected grader's provisional comments" do
-          comments = @submission.visible_provisional_comments(@teacher)
-          expect(comments).to match_array([@second_ta_comment, @final_grader_comment])
-          expect(comments).not_to include(@first_ta_comment)
-        end
-
-        it "still shows other graders' provisional comments" do
-          comments = @submission.visible_provisional_comments(@teacher)
-          expect(comments).to include(@second_ta_comment)
-        end
-
-        context "when grader comments are not visible to graders" do
-          before(:once) do
-            @assignment.update!(grader_comments_visible_to_graders: false)
-          end
-
-          it "allows graders to see their own comments" do
-            comments = @submission.visible_provisional_comments(@second_ta)
-            expect(comments).to include(@second_ta_comment)
-          end
-
-          it "allows graders to see moderator comments after grades are published" do
-            comments = @submission.visible_provisional_comments(@second_ta)
-            expect(comments).to include(@final_grader_comment)
-          end
-
-          it "does not allow graders to see other graders' comments" do
-            comments = @submission.visible_provisional_comments(@second_ta)
-            expect(comments).not_to include(@first_ta_comment)
-          end
-
-          it "allows moderators to see all comments" do
-            comments = @submission.visible_provisional_comments(@teacher)
-            expect(comments).to match_array([@second_ta_comment, @final_grader_comment])
-          end
-        end
       end
     end
   end

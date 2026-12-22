@@ -145,11 +145,6 @@ module Plannable
   end
 
   def planner_override_for(user)
-    if is_a?(PeerReviewSubAssignment)
-      return PlannerOverride.for_user(user)
-                            .where(plannable_id: id, plannable_type: type)
-                            .where.not(workflow_state: "deleted").take
-    end
 
     if respond_to? :submittable_object
       submittable_override = submittable_object&.planner_override_for(user)
@@ -180,7 +175,7 @@ module Plannable
     #   e.g. Plannable::Bookmarker.new(Assignment, true, [:due_at, :created_at], :id)
     #   You can also pass in a hash with the association name as the key and column name as the value
     #   to order by the joined values:
-    #   e.g. Plannable::Bookmarker.new(AssessmentRequest, true, {submission: {assignment: :due_at}}, :id)
+    #   e.g. Plannable::Bookmarker.new(Submission, true, {assignment: :due_at}, :id)
 
     def initialize(model, descending, *columns)
       @model = model
@@ -273,7 +268,6 @@ module Plannable
       bookmark.descending = @descending
       # coming from users_controller, @columns looks like ["due_at", "id"]
       # coming from planner_controller, like [[:due_at, :created_at], :id]
-      #   or [[{:submission=>{:assignment=>:peer_reviews_due_at}}, {:assessor_asset=>:cached_due_date}, "created_at"], "id"]
       @columns.each do |col|
         val = column_value(object, col)
         val = val.utc.strftime("%Y-%m-%d %H:%M:%S.%6N") if val.respond_to?(:strftime)

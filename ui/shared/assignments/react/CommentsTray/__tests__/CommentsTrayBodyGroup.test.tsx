@@ -33,7 +33,6 @@ async function mockSubmissionCommentQuery(overrides = {}, variableOverrides = {}
   const variables = {
     submissionAttempt: 0,
     submissionId: '1',
-    peerReview: false,
     ...variableOverrides,
   }
   const allOverrides = [
@@ -93,7 +92,7 @@ describe('CommentsTrayBody - group assignments', () => {
       <StudentViewContext.Provider
         value={{
           allowChangesToSubmission: true,
-          allowPeerReviewComments: true,
+          allowSubmissionComments: true,
         }}
       >
         <MockedProvider mocks={mocks}>

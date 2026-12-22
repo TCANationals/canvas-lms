@@ -1243,38 +1243,6 @@ BASE_PERMISSIONS = {
       { description: -> { I18n.t("To add or remove users to a course via SIS, the appropriate Users permission must be enabled (e.g. Users - Teachers).") } }
     ]
   },
-  select_final_grade: {
-    label: -> { I18n.t("Grades - select final grade for moderation") },
-    true_for: %w[AccountAdmin TeacherEnrollment TaEnrollment],
-    available_to: %w[AccountAdmin AccountMembership TeacherEnrollment TaEnrollment],
-    details: [
-      { title: -> { I18n.t("Grades") },
-        description: -> { I18n.t("Allows user to select final grade for moderated assignments.") } }
-    ],
-    considerations: [
-      { title: -> { I18n.t("Assignments") },
-        description: -> { I18n.t("To add students to a moderation set, Grades - view all grades must also be enabled.") } },
-      { title: -> { I18n.t("Grades") },
-        description: -> { I18n.t("To publish final grades for a moderated assignment, Grades - edit must also be enabled.") } },
-      { description: -> { I18n.t("To post or hide grades for a moderated assignment, Grades - edit must also be enabled.") } },
-      { title: -> { I18n.t("SpeedGrader") },
-        description: -> { I18n.t("To review a moderated assignment in SpeedGrader, Grades - edit must also be enabled.") } }
-    ]
-  },
-  view_audit_trail: {
-    label: -> { I18n.t("Grades - view audit trail") },
-    true_for: %w[AccountAdmin],
-    available_to: %w[TeacherEnrollment AccountAdmin AccountMembership],
-    details: [
-      { title: -> { I18n.t("Grades") },
-        description: -> { I18n.t("Allows user to review an audit trail in assignments, both moderated and anonymous.") } }
-    ],
-    considerations: [
-      { title: -> { I18n.t("Grades") },
-        description: -> { I18n.t("To moderate grades, Grades - Select final grade for moderation must also be enabled.") } },
-      { description: -> { I18n.t("To post or hide grades for an assignment, Grades - edit must also be enabled.") } }
-    ]
-  },
   view_all_grades: {
     label: -> { I18n.t("Grades - view all grades") },
     available_to: %w[TaEnrollment DesignerEnrollment TeacherEnrollment AccountAdmin AccountMembership],
@@ -1353,26 +1321,6 @@ BASE_PERMISSIONS = {
         description: -> { I18n.t("To access the Student Interactions report, Reports - manage must also be enabled.") } },
       { title: -> { I18n.t("Student Context Card") },
         description: -> { I18n.t("Student Context Cards must be enabled for an account by an admin.") } }
-    ]
-  },
-  view_group_pages: {
-    label: -> { I18n.t("Groups - view all student groups") },
-    available_to: %w[StudentEnrollment
-                     TaEnrollment
-                     DesignerEnrollment
-                     TeacherEnrollment
-                     AccountAdmin
-                     AccountMembership],
-    true_for: %w[TaEnrollment DesignerEnrollment TeacherEnrollment AccountAdmin],
-    applies_to_concluded: true,
-    details: [
-      { title: -> { I18n.t("Groups") },
-        description: -> { I18n.t("Allows user to view the group home pages of all student groups.") } },
-      { description: -> { I18n.t("Allows students to access other student groups within a group set with a direct link.") } }
-    ],
-    considerations: [
-      { title: -> { I18n.t("Groups") },
-        description: -> { I18n.t("By default students are able to create groups; to restrict students from creating groups, do not select the Let students organize their own groups checkbox in Course Settings.") } }
     ]
   },
   view_quiz_answer_audits: {

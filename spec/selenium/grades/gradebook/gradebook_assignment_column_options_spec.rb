@@ -148,34 +148,6 @@ shared_examples "Gradebook - Assignment Column" do |ff_enabled|
     end
   end
 
-  context "with anonymous assignment" do
-    before do
-      # enable anonymous flag at account level
-      Account.default.enable_feature!(:anonymous_marking)
-
-      # re-use the course and student setup from the describe block up-above
-      # update assignment to be an anonymous assignment
-      @assignment.update(title: "Anon Assignment", anonymous_grading: true)
-      @assignment.submissions.update_all(posted_at: nil)
-
-      # visit gradebook as teacher
-      Gradebook.visit(@course)
-    end
-
-    it "assignment header cell contains ANONYMOUS label" do
-      expect(Gradebook.select_assignment_header_secondary_label("Anon Assignment").text).to eq "ANONYMOUS"
-    end
-
-    it "speedgrader link on tray displays warning", priority: "1" do
-      Gradebook::Cells.open_tray(@course.students.first, @assignment)
-      Gradebook::GradeDetailTray.speedgrader_link.click
-
-      expect(Gradebook.overlay_info_screen.text.split("\n")).to include(
-        "Anonymous Mode On:",
-        "Unable to access specific student. Go to assignment in SpeedGrader?"
-      )
-    end
-  end
 end
 
 describe "Gradebook - Assignment Column" do

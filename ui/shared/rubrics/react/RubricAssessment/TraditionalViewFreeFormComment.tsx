@@ -35,7 +35,6 @@ export type TraditionalViewFreeFormCommentProps = {
   criterionSelfAssessment?: RubricAssessmentData
   hasValidationError?: boolean
   hidePoints: boolean
-  isPeerReview?: boolean
   isPreviewMode: boolean
   minWidth: string
   rubricSavedComments: string[]
@@ -48,7 +47,6 @@ export const TraditionalViewFreeFormComment: FC<TraditionalViewFreeFormCommentPr
   criterion,
   hasValidationError,
   hidePoints,
-  isPeerReview,
   isPreviewMode,
   minWidth,
   rubricSavedComments,
@@ -68,7 +66,7 @@ export const TraditionalViewFreeFormComment: FC<TraditionalViewFreeFormCommentPr
     >
       <View as="div" minWidth={minWidth}>
         <Flex direction="column">
-          {!isPreviewMode && !isPeerReview && rubricSavedComments.length > 0 && (
+          {!isPreviewMode && rubricSavedComments.length > 0 && (
             <>
               <Flex.Item>
                 <Text weight="bold">{I18n.t('Comment Library')}</Text>
@@ -109,7 +107,7 @@ export const TraditionalViewFreeFormComment: FC<TraditionalViewFreeFormCommentPr
               />
             )}
           </Flex.Item>
-          {!isPeerReview && !isPreviewMode && (
+          {!isPreviewMode && (
             <Flex.Item margin="medium 0 x-small 0" shouldGrow={true}>
               <Checkbox
                 checked={isSaveCommentChecked}

@@ -44,26 +44,15 @@ module Api::V1::Assignment
       created_at
       updated_at
       due_at
-      final_grader_id
-      grader_count
-      graders_anonymous_to_graders
-      grader_comments_visible_to_graders
-      grader_names_visible_to_final_grader
       lock_at
       unlock_at
       assignment_group_id
-      peer_reviews
-      anonymous_peer_reviews
-      automatic_peer_reviews
-      intra_group_peer_reviews
       grade_group_students_individually
       group_category_id
       grading_standard_id
-      moderated_grading
       hide_in_gradebook
       omit_from_final_grade
       suppress_assignment
-      anonymous_grading
       allowed_attempts
       annotatable_attachment_id
     ]
@@ -71,9 +60,6 @@ module Api::V1::Assignment
 
   API_ASSIGNMENT_NEW_RECORD_FIELDS = {
     only: %w[
-      graders_anonymous_to_graders
-      grader_comments_visible_to_graders
-      grader_names_visible_to_final_grader
       points_possible
       due_at
       assignment_group_id
@@ -84,18 +70,10 @@ module Api::V1::Assignment
   EDITABLE_ATTRS_IN_CLOSED_GRADING_PERIOD = %w[
     description
     submission_types
-    peer_reviews
-    peer_review_count
-    anonymous_peer_reviews
-    peer_reviews_due_at
-    automatic_peer_reviews
     allowed_extensions
     due_at
     only_visible_to_overrides
     time_zone_edited
-    graders_anonymous_to_graders
-    grader_comments_visible_to_graders
-    grader_names_visible_to_final_grader
   ].freeze
 
   def assignments_json(assignments, user, session, opts = {})
@@ -125,8 +103,6 @@ module Api::V1::Assignment
       exclude_response_fields: [],
       include_planner_override: false,
       include_can_edit: false,
-      include_assessment_requests: false,
-      include_peer_review: false
     )
 
     if opts[:override_dates] && !assignment.new_record?
@@ -164,7 +140,6 @@ module Api::V1::Assignment
     availability = calculate_availability_status(assignment.unlock_at, assignment.lock_at)
     hash["availability_status"] = availability if availability&.dig(:status)
 
-    hash["grades_published"] = assignment.grades_published? if opts[:include_grades_published]
     hash["graded_submissions_exist"] = assignment.graded_submissions_exist?
 
     if opts[:overrides].present?
@@ -205,9 +180,7 @@ module Api::V1::Assignment
 
     can_manage = assignment.context.grants_any_right?(user, :manage, :manage_grades, :manage_assignments_edit)
     hash["muted"] = assignment.muted?
-    # For peer review sub-assignments, use the parent assignment in the URL
-    assignment_for_url = (assignment.is_a?(PeerReviewSubAssignment) && assignment.parent_assignment) ? assignment.parent_assignment : assignment
-    hash["html_url"] = course_assignment_url(assignment.context_id, assignment_for_url)
+    hash["html_url"] = course_assignment_url(assignment.context_id, assignment)
     if assignment.can_view_speed_grader?(user)
       hash["speed_grader_url"] = speed_grader_course_gradebook_url(assignment.context, assignment_id: assignment.id)
     end
@@ -215,8 +188,6 @@ module Api::V1::Assignment
       hash["has_overrides"] = assignment.has_overrides?
     end
 
-    peer_review_params = extract_peer_review_params(assignment)
-    hash.merge!(peer_review_params) if peer_review_params
 
     include_needs_grading_count = opts[:exclude_response_fields].exclude?("needs_grading_count")
     if include_needs_grading_count && assignment.context.grants_right?(user, :manage_grades)
@@ -243,16 +214,6 @@ module Api::V1::Assignment
 
     if assignment.allowed_extensions.present?
       hash["allowed_extensions"] = assignment.allowed_extensions
-    end
-
-    if opts[:include_assessment_requests]
-      if user.assigned_assessments.any?
-        submission = assignment.submission_for_student(user)
-        assessment_requests = user.assigned_assessments.where(assessor_asset: submission).preload(:asset, assessor_asset: :assignment)
-        hash["assessment_requests"] = assessment_requests.map { |assessment_request| assessment_request_json(assessment_request, anonymous_peer_reviews: assignment.anonymous_peer_reviews?) }
-      else
-        hash["assessment_requests"] = []
-      end
     end
 
     if opts[:include_has_rubric]
@@ -402,8 +363,6 @@ module Api::V1::Assignment
     end
 
     hash["post_manually"] = assignment.post_manually?
-    hash["anonymous_grading"] = value_to_boolean(assignment.anonymous_grading)
-    hash["anonymize_students"] = assignment.anonymize_students?
 
     if opts[:include_can_submit] && !assignment.quiz? && !submission.is_a?(Array)
       hash["can_submit"] = assignment.expects_submission? &&
@@ -422,42 +381,7 @@ module Api::V1::Assignment
       hash["estimated_duration"] = estimated_duration_json(assignment.estimated_duration, user, session)
     end
 
-    if opts[:include_peer_review]
-      peer_review_sub_assignment = assignment.peer_review_sub_assignment
-      if peer_review_sub_assignment
-        # Exclude recursive peer_review_sub_assignment
-        sub_opts = opts.merge(include_peer_review: false)
-        peer_review_json = assignment_json(peer_review_sub_assignment, user, session, sub_opts)
-        hash["peer_review_sub_assignment"] = peer_review_json
-      elsif assignment.context.feature_enabled?(:peer_review_allocation_and_grading)
-        # Only set to null when feature flag is enabled and no peer review sub-assignment exists
-        hash["peer_review_sub_assignment"] = nil
-      end
-    end
-
     hash
-  end
-
-  def extract_peer_review_params(assignment)
-    return unless assignment.peer_reviews?
-
-    context = assignment.context
-    automatic_peer_reviews = assignment.automatic_peer_reviews?
-    allocation_and_grading_enabled = context.feature_enabled?(:peer_review_allocation_and_grading)
-
-    return unless automatic_peer_reviews || allocation_and_grading_enabled
-
-    attrs = [:peer_review_count]
-    if automatic_peer_reviews
-      attrs += [:peer_reviews_assign_at, :intra_group_peer_reviews]
-    elsif allocation_and_grading_enabled
-      attrs += [:peer_review_submission_required, :peer_review_across_sections]
-    end
-
-    params = assignment.slice(*attrs)
-    params[:has_peer_review_submissions] = assignment.peer_review_submissions? if allocation_and_grading_enabled
-
-    params
   end
 
   API_ALLOWED_ASSIGNMENT_INPUT_FIELDS = %w[
@@ -465,10 +389,6 @@ module Api::V1::Assignment
     description
     position
     points_possible
-    graders_anonymous_to_graders
-    grader_comments_visible_to_graders
-    grader_names_visible_to_final_grader
-    grader_count
     grading_type
     allowed_extensions
     due_at
@@ -476,15 +396,6 @@ module Api::V1::Assignment
     unlock_at
     assignment_group_id
     group_category_id
-    peer_reviews
-    anonymous_peer_reviews
-    peer_reviews_assign_at
-    peer_review_count
-    automatic_peer_reviews
-    intra_group_peer_reviews
-    peer_review_submission_required
-    peer_review_across_sections
-    peer_review
     grade_group_students_individually
     grading_standard_id
     freeze_on_copy
@@ -505,56 +416,18 @@ module Api::V1::Assignment
     return false unless prepared_create[:valid]
 
     response = :created
-    has_peer_reviews = prepared_create[:assignment].peer_reviews && prepared_create[:assignment].context.feature_enabled?(:peer_review_allocation_and_grading)
 
     Assignment.suspend_due_date_caching do
-      if has_peer_reviews
-        Assignment.transaction do
-          prepared_create[:assignment].skip_peer_review_sub_assignment_sync = true
-          response = if prepared_create[:overrides].present?
-                       create_api_assignment_with_overrides(prepared_create, user)
-                     else
-                       prepared_create[:assignment].save!
-                       :created
-                     end
-
-          if [:created, :ok].include?(response)
-            peer_review_result = create_api_peer_review_sub_assignment(
-              prepared_create[:assignment],
-              assignment_params[:peer_review]
-            )
-
-            if peer_review_result == false
-              response = false
-              raise ActiveRecord::Rollback
-            else
-              prepared_create[:assignment].association(:peer_review_sub_assignment).reload
-            end
-          end
-        ensure
-          prepared_create[:assignment].skip_peer_review_sub_assignment_sync = false
-        end
-      else
-        response = if prepared_create[:overrides].present?
-                     create_api_assignment_with_overrides(prepared_create, user)
-                   else
-                     prepared_create[:assignment].save!
-                     :created
-                   end
-      end
+      response = if prepared_create[:overrides].present?
+                   create_api_assignment_with_overrides(prepared_create, user)
+                 else
+                   prepared_create[:assignment].save!
+                   :created
+                 end
     end
 
     calc_grades = calculate_grades ? value_to_boolean(calculate_grades) : true
     SubmissionLifecycleManager.recompute(prepared_create[:assignment], update_grades: calc_grades, executing_user: user)
-
-    # Recompute peer review sub assignment to ensure cached_due_date is updated
-    if has_peer_reviews && prepared_create[:assignment].peer_review_sub_assignment.present?
-      SubmissionLifecycleManager.recompute(
-        prepared_create[:assignment].peer_review_sub_assignment,
-        update_grades: calc_grades,
-        executing_user: user
-      )
-    end
 
     response
   rescue ActiveRecord::RecordInvalid
@@ -570,97 +443,23 @@ module Api::V1::Assignment
     cached_due_dates_changed = prepared_update[:assignment].update_cached_due_dates?
     response = :ok
 
-    has_peer_reviews = prepared_update[:assignment].peer_reviews
-    peer_review_grading_enabled = prepared_update[:assignment].context.feature_enabled?(:peer_review_allocation_and_grading)
-
-    should_recompute_peer_review_sub = false
-
-    prepared_update[:assignment].skip_peer_review_sub_assignment_sync = true if prepared_update[:assignment].context.feature_enabled?(:peer_review_allocation_and_grading)
-
     Assignment.suspend_due_date_caching do
-      if peer_review_grading_enabled
-        Assignment.transaction do
-          response = if prepared_update[:overrides]
-                       update_api_assignment_with_overrides(prepared_update, user)
-                     else
-                       if assignment_params["force_updated_at"] && !prepared_update[:assignment].changed?
-                         prepared_update[:assignment].touch
-                       else
-                         prepared_update[:assignment].save!
-                       end
-                       :ok
-                     end
-
-          if response == :ok
-            peer_review_result = true
-
-            if has_peer_reviews
-              if prepared_update[:assignment].peer_review_sub_assignment.present?
-                peer_review_result = update_api_peer_review_sub_assignment(
-                  prepared_update[:assignment],
-                  assignment_params[:peer_review]
-                )
-              # Do not create peer review sub assignment for assignments with legacy peer reviews
-              # Only create when peer_reviews is being newly enabled (old_assignment had peer_reviews=false)
-              elsif prepared_update[:old_assignment].nil? || !prepared_update[:old_assignment].peer_reviews
-                peer_review_result = create_api_peer_review_sub_assignment(
-                  prepared_update[:assignment],
-                  assignment_params[:peer_review]
-                )
-              end
-
-              if peer_review_result.is_a?(Hash)
-                peer_review_overrides_affected = peer_review_result[:overrides_affected] || 0
-                peer_review_cached_due_dates_changed = peer_review_result[:peer_review_sub_assignment]&.update_cached_due_dates? || false
-                should_recompute_peer_review_sub = peer_review_overrides_affected > 0 || peer_review_cached_due_dates_changed
-              end
-            else
-              prepared_update[:assignment]&.peer_review_sub_assignment&.destroy
-            end
-
-            if peer_review_result == false
-              response = false
-              raise ActiveRecord::Rollback
-            else
-              prepared_update[:assignment].association(:peer_review_sub_assignment).reload
-            end
-          end
-        end
-      else
-        response = if prepared_update[:overrides]
-                     update_api_assignment_with_overrides(prepared_update, user)
+      response = if prepared_update[:overrides]
+                   update_api_assignment_with_overrides(prepared_update, user)
+                 else
+                   if assignment_params["force_updated_at"] && !prepared_update[:assignment].changed?
+                     prepared_update[:assignment].touch
                    else
-                     if assignment_params["force_updated_at"] && !prepared_update[:assignment].changed?
-                       prepared_update[:assignment].touch
-                     else
-                       prepared_update[:assignment].save!
-                     end
-                     :ok
+                     prepared_update[:assignment].save!
                    end
-      end
+                   :ok
+                 end
     end
 
     if @overrides_affected.to_i > 0 || cached_due_dates_changed
       assignment.clear_cache_key(:availability)
       assignment.quiz.clear_cache_key(:availability) if assignment.quiz?
       SubmissionLifecycleManager.recompute(prepared_update[:assignment], update_grades: true, executing_user: user)
-    end
-
-    # Recompute peer review sub assignment to ensure cached_due_date is updated
-    if should_recompute_peer_review_sub &&
-       has_peer_reviews &&
-       peer_review_grading_enabled &&
-       prepared_update[:assignment].peer_review_sub_assignment.present?
-      prepared_update[:assignment].peer_review_sub_assignment.clear_cache_key(:availability)
-      SubmissionLifecycleManager.recompute(
-        prepared_update[:assignment].peer_review_sub_assignment,
-        update_grades: true,
-        executing_user: user
-      )
-    end
-
-    if prepared_update[:assignment].context.feature_enabled?(:peer_review_allocation_and_grading)
-      prepared_update[:assignment].skip_peer_review_sub_assignment_sync = false
     end
 
     response
@@ -709,7 +508,7 @@ module Api::V1::Assignment
 
   # validate that date and times are iso8601
   def assignment_dates_valid?(assignment, assignment_params)
-    errors = %w[due_at lock_at unlock_at peer_reviews_assign_at].map do |v|
+    errors = %w[due_at lock_at unlock_at].map do |v|
       next unless assignment_params[v].present? && assignment_params[v] !~ Api::ISO8601_REGEX
 
       assignment.errors.add("assignment[#{v}]",
@@ -726,21 +525,6 @@ module Api::V1::Assignment
     # if ag_id is a non-numeric string, ag_id.to_i will == 0
     if ag_id && ag_id.to_i <= 0
       assignment.errors.add("assignment[assignment_group_id]", I18n.t(:not_a_number, "must be a positive number"))
-      false
-    else
-      true
-    end
-  end
-
-  def assignment_final_grader_valid?(assignment, course)
-    return true unless assignment.final_grader_id && assignment.final_grader_id_changed?
-
-    final_grader = course.participating_instructors.find_by(id: assignment.final_grader_id)
-    if final_grader.nil?
-      assignment.errors.add("final_grader_id", I18n.t("course has no active instructors with this ID"))
-      false
-    elsif !course.grants_right?(final_grader, :select_final_grade)
-      assignment.errors.add("final_grader_id", I18n.t("user does not have permission to select final grade"))
       false
     else
       true
@@ -767,16 +551,6 @@ module Api::V1::Assignment
 
   def update_from_params(assignment, assignment_params, user, context = assignment.context)
     update_params = assignment_params.permit(allowed_assignment_input_fields(assignment))
-
-    if update_params.key?("peer_reviews_assign_at")
-      update_params["peer_reviews_due_at"] = update_params["peer_reviews_assign_at"]
-      update_params.delete("peer_reviews_assign_at")
-    end
-
-    if update_params.key?("anonymous_peer_reviews") &&
-       Canvas::Plugin.value_to_boolean(update_params["anonymous_peer_reviews"]) != assignment.anonymous_peer_reviews
-      ::AssessmentRequest.where(asset: assignment.submissions).update_all(updated_at: Time.now.utc)
-    end
 
     if update_params["submission_types"].is_a? Array
       update_params["submission_types"] = update_params["submission_types"].map do |type|
@@ -852,17 +626,6 @@ module Api::V1::Assignment
       assignment.only_visible_to_overrides = value_to_boolean(assignment_params["only_visible_to_overrides"])
     end
 
-    if assignment_params.key?("moderated_grading")
-      assignment.moderated_grading = value_to_boolean(assignment_params["moderated_grading"])
-    end
-
-    grader_changes = final_grader_changes(assignment, assignment_params)
-    assignment.final_grader_id = grader_changes.grader_id if grader_changes.grader_changed?
-
-    if assignment_params.key?("anonymous_grading") && assignment.course.feature_enabled?(:anonymous_marking)
-      assignment.anonymous_grading = value_to_boolean(assignment_params["anonymous_grading"])
-    end
-
     if update_params.key?(:submission_types)
       if update_params[:submission_types].include?("student_annotation")
         if assignment_params.key?(:annotatable_attachment_id)
@@ -884,15 +647,9 @@ module Api::V1::Assignment
       update_params["important_dates"] = value_to_boolean(update_params["important_dates"])
     end
 
-    # Extract peer_review parameter to avoid conflict with assignment attributes
-    peer_review_sub_assignment_params = update_params.delete("peer_review")
-
     assignment.updating_user = user
     assignment.attributes = update_params
     assignment.infer_times
-
-    # Store peer review params in assignment_params for later use
-    assignment_params[:peer_review] = peer_review_sub_assignment_params if peer_review_sub_assignment_params.present?
 
     assignment
   end
@@ -907,16 +664,6 @@ module Api::V1::Assignment
   end
 
   private
-  def final_grader_changes(assignment, assignment_params)
-    no_changes = OpenStruct.new(grader_changed?: false)
-    return no_changes unless assignment.moderated_grading && assignment_params.key?("final_grader_id")
-
-    final_grader_id = assignment_params.fetch("final_grader_id")
-    return OpenStruct.new(grader_changed?: true, grader_id: nil) if final_grader_id.blank?
-
-    OpenStruct.new(grader_changed?: true, grader_id: final_grader_id)
-  end
-
   def prepare_assignment_create_or_update(assignment, assignment_params, user, context = assignment.context)
     raise "needs strong params" unless assignment_params.is_a?(ActionController::Parameters)
 
@@ -946,7 +693,6 @@ module Api::V1::Assignment
 
     updated_assignment = update_from_params(assignment, assignment_params, user, context)
     return invalid unless assignment_editable_fields_valid?(updated_assignment, user)
-    return invalid unless assignment_final_grader_valid?(updated_assignment, context)
 
     assignment.saving_user = user
 
@@ -1061,95 +807,10 @@ module Api::V1::Assignment
       { "ab_guid" => strong_anything },
       ({ "suppress_assignment" => strong_anything } if assignment.root_account.suppress_assignments?),
       ({ "estimated_duration_attributes" => strong_anything } if estimated_duration_enabled?(assignment)),
-      (if assignment.context.feature_enabled?(:peer_review_allocation_and_grading)
-         { "peer_review" => (%w[points_possible grading_type due_at unlock_at lock_at] +
-                             [{ "peer_review_overrides" => strong_anything }]) }
-       end),
     ].compact
   end
 
   def estimated_duration_enabled?(assignment)
     assignment.context.is_a?(Course) && assignment.context.horizon_course?
-  end
-
-  def assessment_request_json(assessment_request, anonymous_peer_reviews: false)
-    fields = %i[workflow_state]
-    api_json(assessment_request, @current_user, session, only: fields).tap do |json|
-      if anonymous_peer_reviews
-        json[:anonymous_id] = assessment_request.asset.anonymous_id
-      else
-        json[:user_id] = assessment_request.user.id
-        json[:user_name] = assessment_request.user.name
-      end
-      json[:available] = assessment_request.available?
-    end
-  end
-
-  def prepare_peer_review_params(params)
-    peer_review_params = {}
-
-    unless params.nil?
-      # Use .key? to allow explicit nil, but also check for present? to filter blank strings
-      %i[points_possible grading_type due_at unlock_at lock_at].each do |key|
-        peer_review_params[key] = params[key] if params.key?(key) && (params[key].nil? || params[key].present?)
-      end
-
-      if params.key?(:peer_review_overrides)
-        overrides = params[:peer_review_overrides]
-        # Form-encoded empty arrays come through as [""] (array with empty string)
-        # Filter out blank entries to ensure we get a true empty array
-        overrides = overrides.compact_blank if overrides.is_a?(Array)
-        peer_review_params[:peer_review_overrides] = overrides
-      end
-    end
-
-    peer_review_params
-  end
-
-  def create_api_peer_review_sub_assignment(parent_assignment, params)
-    peer_review_params = prepare_peer_review_params(params)
-    overrides = peer_review_params.delete(:peer_review_overrides)
-    peer_review_sub_assignment = PeerReview::PeerReviewCreatorService.call(
-      parent_assignment:,
-      **peer_review_params
-    )
-
-    overrides_affected = 0
-    unless overrides.nil?
-      overrides_affected = PeerReview::DateOverriderService.call(
-        peer_review_sub_assignment:,
-        overrides:,
-        reload_associations: true
-      )
-    end
-
-    { peer_review_sub_assignment:, overrides_affected: }
-  rescue PeerReview::PeerReviewError => e
-    parent_assignment.errors.add(:base, "Peer Review: #{e.message}")
-    false
-  end
-
-  def update_api_peer_review_sub_assignment(parent_assignment, params)
-    peer_review_params = prepare_peer_review_params(params)
-    overrides = peer_review_params.delete(:peer_review_overrides)
-
-    peer_review_sub_assignment = PeerReview::PeerReviewUpdaterService.call(
-      parent_assignment:,
-      **peer_review_params
-    )
-
-    overrides_affected = 0
-    unless overrides.nil?
-      overrides_affected = PeerReview::DateOverriderService.call(
-        peer_review_sub_assignment:,
-        overrides:,
-        reload_associations: true
-      )
-    end
-
-    { peer_review_sub_assignment:, overrides_affected: }
-  rescue PeerReview::PeerReviewError => e
-    parent_assignment.errors.add(:base, "Peer Review: #{e.message}")
-    false
   end
 end

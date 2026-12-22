@@ -26,7 +26,6 @@ import {Text} from '@instructure/ui-text'
 import {
   IconAssignmentLine,
   IconGroupLine,
-  IconPeerReviewLine,
 } from '@instructure/ui-icons'
 
 import SelectableText from './SelectableText'
@@ -34,11 +33,6 @@ import SelectableText from './SelectableText'
 const I18n = createI18nScope('assignments_2')
 
 const assignment_type = {value: 'assignment', label: I18n.t('Assignment'), icon: IconAssignmentLine}
-const peer_review_type = {
-  value: 'peer-review',
-  label: I18n.t('Peer Review Assignment'),
-  icon: IconPeerReviewLine,
-}
 const group_type = {value: 'group', label: I18n.t('Group Assignment'), icon: IconGroupLine}
 
 const assignmentTypePlaceholder = I18n.t('Assignment Type')
@@ -61,7 +55,7 @@ export default class AssignmentType extends React.Component {
     super(props)
 
     // @ts-expect-error
-    this.assignmentTypes = [assignment_type, peer_review_type, group_type]
+    this.assignmentTypes = [assignment_type, group_type]
   }
 
   // @ts-expect-error

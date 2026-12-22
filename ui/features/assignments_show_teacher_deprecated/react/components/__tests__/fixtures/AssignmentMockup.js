@@ -511,19 +511,3 @@ export function variedSubmissionTypes() {
   ]
   return submissions
 }
-/*
-  To-Do
-  Published, any submission type,
-  with peer reviews
-*/
-/*
-  To-Do
-  Published, any submission type,
-  due for everyone
-  moderated and anonymous
-*/
-/*
-  To-Do
-  Published, any submission type,
-  group assignment, moderated and anonymous
-*/

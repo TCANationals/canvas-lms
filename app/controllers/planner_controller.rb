@@ -190,14 +190,10 @@ class PlannerController < ApplicationController
   end
 
   def planner_items(completion_filter: nil)
-    collections = [assignment_collection(completion_filter:),
-                   ungraded_quiz_collection(completion_filter:),
-                   planner_note_collection(completion_filter:),
-                   page_collection(completion_filter:),
-                   calendar_events_collection(completion_filter:),
-                   peer_reviews_collection(completion_filter:),
-                   peer_review_sub_assignment_collection(completion_filter:)]
-    BookmarkedCollection.merge(*collections)
+    BookmarkedCollection.merge(assignment_collection(completion_filter:),
+                               ungraded_quiz_collection(completion_filter:),
+                               planner_note_collection(completion_filter:),
+                               page_collection(completion_filter:))
   end
 
   def unread_items
@@ -225,17 +221,6 @@ class PlannerController < ApplicationController
     item_collection("viewing",
                     viewing,
                     Assignment,
-                    [{ submissions: :cached_due_date }, :due_at, :created_at],
-                    :id)
-  end
-
-  def peer_review_sub_assignment_collection(completion_filter: nil)
-    scope = @user.assignments_for_student("viewing", is_peer_review_sub_assignment: true, **default_opts)
-                 .preload(:parent_assignment)
-    scope = apply_completion_filter(scope, @user, completion_filter)
-    item_collection("peer_review_sub_assignment_viewing",
-                    scope,
-                    PeerReviewSubAssignment,
                     [{ submissions: :cached_due_date }, :due_at, :created_at],
                     :id)
   end
@@ -289,35 +274,6 @@ class PlannerController < ApplicationController
                     [:todo_date, :created_at],
                     :id)
   end
-
-  def peer_reviews_collection(completion_filter: nil)
-    scope = @user.submissions_needing_peer_review(**default_opts.except(:include_locked))
-
-    # Exclude AssessmentRequests that have non-null peer_review_sub_assignment_id
-    # in courses where peer_review_allocation_and_grading feature is enabled
-    # (those are handled in peer_review_sub_assignment_collection)
-    if @course_ids.present?
-      courses_with_feature = Course.where(id: @course_ids)
-                                   .select { |c| c.feature_enabled?(:peer_review_allocation_and_grading) }
-                                   .pluck(:id)
-      if courses_with_feature.present?
-        scope = scope.where.not(
-          "peer_review_sub_assignment_id IS NOT NULL AND submissions.course_id IN (?)",
-          courses_with_feature
-        )
-      end
-    end
-
-    scope = apply_completion_filter(scope, @user, completion_filter)
-    item_collection("peer_reviews",
-                    scope,
-                    AssessmentRequest,
-                    [{ submission: { assignment: :peer_reviews_due_at } },
-                     { assessor_asset: :cached_due_date },
-                     :created_at],
-                    :id)
-  end
-
   def item_collection(label, scope, base_model, *order_by)
     descending = params[:order] == "desc"
     bookmarker = Plannable::Bookmarker.new(base_model, descending, *order_by)
@@ -442,7 +398,6 @@ class PlannerController < ApplicationController
       due_after: start_date,
       scope_only: true,
       course_ids: @course_ids,
-      group_ids: @group_ids,
       limit: per_page.to_i + 1, # needs a + 1 because otherwise folio might think there aren't any more objects
     }
   end

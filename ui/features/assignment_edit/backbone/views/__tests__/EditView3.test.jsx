@@ -21,7 +21,6 @@ import 'jquery-migrate'
 import Assignment from '@canvas/assignments/backbone/models/Assignment'
 import AssignmentGroupSelector from '@canvas/assignments/backbone/views/AssignmentGroupSelector'
 import GradingTypeSelector from '@canvas/assignments/backbone/views/GradingTypeSelector'
-import PeerReviewsSelector from '@canvas/assignments/backbone/views/PeerReviewsSelector'
 import DueDateList from '@canvas/due-dates/backbone/models/DueDateList'
 import GroupCategorySelector from '@canvas/groups/backbone/views/GroupCategorySelector'
 import RCELoader from '@canvas/rce/serviceRCELoader'
@@ -87,11 +86,9 @@ describe('EditView', () => {
     document.body.appendChild(fixtures)
 
     fakeENV.setup({
-      AVAILABLE_MODERATORS: [],
       current_user_roles: ['teacher'],
       HAS_GRADING_PERIODS: false,
       LOCALE: 'en',
-      MODERATED_GRADING_MAXIMUM_GRADER_COUNT: 2,
       VALID_DATE_RANGE: {},
       COURSE_ID: 1,
     })
@@ -116,8 +113,6 @@ describe('EditView', () => {
       name: 'Test Assignment',
       assignment_group_id: '1',
       grading_type: 'points',
-      peer_reviews: false,
-      automatic_peer_reviews: false,
       points_possible: 10,
       ...assignmentOpts,
     }
@@ -132,7 +127,6 @@ describe('EditView', () => {
       assignmentGroupSelector: new AssignmentGroupSelector({parentModel: assignment}),
       gradingTypeSelector: new GradingTypeSelector({parentModel: assignment}),
       groupCategorySelector: new GroupCategorySelector({parentModel: assignment}),
-      peerReviewsSelector: new PeerReviewsSelector({parentModel: assignment}),
       dueDateList,
       views: {
         'js-assignment-overrides': dueDateList,
@@ -142,15 +136,7 @@ describe('EditView', () => {
     view.assignment = assignment
 
     // Mock view methods
-    view.$ = vi.fn(selector => {
-      const element = $('<div>')
-      if (selector === '#assignment_peer_reviews') {
-        element.prop('disabled', true)
-      } else if (selector === '#intra_group_peer_reviews') {
-        element.prop('checked', true)
-      }
-      return element
-    })
+    view.$ = vi.fn(() => $('<input type="checkbox">'))
 
     view.$el = $('<div>')
     view.setElement = vi.fn()
@@ -159,7 +145,6 @@ describe('EditView', () => {
     // Mock getFormData to return a simple object
     view.getFormData = vi.fn().mockReturnValue({
       name: 'Test Assignment',
-      peer_reviews: false,
     })
 
     // Mock conditional release editor
@@ -188,7 +173,7 @@ describe('EditView', () => {
     view.setDefaultsIfNew = function () {
       const defaults = userSettings.default.contextGet('new_assignment_settings') || {}
       Object.entries(defaults).forEach(([key, value]) => {
-        if (key === 'peer_reviews') {
+        if (value === '1' || value === '0') {
           value = parseInt(value, 10)
         }
         if (
@@ -212,7 +197,7 @@ describe('EditView', () => {
       const formData = this.getFormData()
       const newSettings = {}
       Object.entries(formData).forEach(([key, value]) => {
-        if (key === 'points_possible' || key === 'peer_reviews') {
+        if (key === 'points_possible') {
           newSettings[key] = value
         } else {
           newSettings[key] = null
@@ -262,7 +247,7 @@ describe('EditView', () => {
 
   it('enables checkbox', () => {
     const view = createEditView()
-    const $checkbox = view.$('#assignment_peer_reviews')
+    const $checkbox = view.$('#group_category_checkbox')
     $checkbox.prop('disabled', true)
     view.enableCheckbox($checkbox)
     expect($checkbox.prop('disabled')).toBe(false)
@@ -271,7 +256,7 @@ describe('EditView', () => {
   it('does nothing if assignment is in closed grading period', () => {
     const view = createEditView()
     view.assignment.inClosedGradingPeriod.mockReturnValue(true)
-    const $checkbox = view.$('#assignment_peer_reviews')
+    const $checkbox = view.$('#group_category_checkbox')
     $checkbox.prop('disabled', true)
     view.enableCheckbox($checkbox)
     expect($checkbox.prop('disabled')).toBe(true)
@@ -279,14 +264,10 @@ describe('EditView', () => {
 
   describe('setDefaultsIfNew', () => {
     beforeEach(() => {
-      fixtures.innerHTML = '<span data-component="ModeratedGradingFormFieldGroup"></span>'
       fakeENV.setup({
-        AVAILABLE_MODERATORS: [],
         current_user_roles: ['teacher'],
         HAS_GRADED_SUBMISSIONS: false,
         LOCALE: 'en',
-        MODERATED_GRADING_ENABLED: true,
-        MODERATED_GRADING_MAX_GRADER_COUNT: 2,
         VALID_DATE_RANGE: {},
         COURSE_ID: 1,
       })
@@ -304,14 +285,14 @@ describe('EditView', () => {
     })
 
     it('returns string booleans as integers', () => {
-      vi.mocked(userSettings.default.contextGet).mockReturnValue({peer_reviews: '1'})
+      vi.mocked(userSettings.default.contextGet).mockReturnValue({grade_group_students_individually: '1'})
       const view = createEditView()
       view.assignment = {
         get: vi.fn(),
         set: vi.fn(),
       }
       view.setDefaultsIfNew()
-      expect(view.assignment.set).toHaveBeenCalledWith('peer_reviews', 1)
+      expect(view.assignment.set).toHaveBeenCalledWith('grade_group_students_individually', 1)
     })
 
     it('doesnt overwrite existing assignment settings', () => {
@@ -361,14 +342,10 @@ describe('EditView', () => {
 
   describe('setDefaultsIfNew: no localStorage', () => {
     beforeEach(() => {
-      fixtures.innerHTML = '<span data-component="ModeratedGradingFormFieldGroup"></span>'
       fakeENV.setup({
-        AVAILABLE_MODERATORS: [],
         current_user_roles: ['teacher'],
         HAS_GRADED_SUBMISSIONS: false,
         LOCALE: 'en',
-        MODERATED_GRADING_ENABLED: true,
-        MODERATED_GRADING_MAX_GRADER_COUNT: 2,
         VALID_DATE_RANGE: {},
         COURSE_ID: 1,
       })
@@ -388,14 +365,10 @@ describe('EditView', () => {
 
   describe('cacheAssignmentSettings', () => {
     beforeEach(() => {
-      fixtures.innerHTML = '<span data-component="ModeratedGradingFormFieldGroup"></span>'
       fakeENV.setup({
-        AVAILABLE_MODERATORS: [],
         current_user_roles: ['teacher'],
         HAS_GRADED_SUBMISSIONS: false,
         LOCALE: 'en',
-        MODERATED_GRADING_ENABLED: true,
-        MODERATED_GRADING_MAX_GRADER_COUNT: 2,
         VALID_DATE_RANGE: {},
         COURSE_ID: 1,
       })
@@ -422,40 +395,14 @@ describe('EditView', () => {
     })
   })
 
-  describe('cacheAssignmentSettings does not persist peer review fields', () => {
-    it('excludes peer review fields from cached settings', () => {
-      const fakeView = {
-        settingsToCache: EditView.prototype.settingsToCache,
-        getFormData: vi.fn().mockReturnValue({
-          points_possible: 10,
-          peer_reviews: true,
-          peer_review_count: 2,
-          automatic_peer_reviews: true,
-        }),
-      }
-
-      EditView.prototype.cacheAssignmentSettings.call(fakeView)
-      const savedSettings = vi.mocked(userSettings.default.contextSet).mock.calls[0][1]
-
-      expect(savedSettings).not.toHaveProperty('peer_reviews')
-      expect(savedSettings).not.toHaveProperty('peer_review_count')
-      expect(savedSettings).not.toHaveProperty('automatic_peer_reviews')
-      expect(savedSettings).toHaveProperty('points_possible', 10)
-    })
-  })
-
   describe('Conditional Release', () => {
     beforeEach(() => {
-      fixtures.innerHTML = '<span data-component="ModeratedGradingFormFieldGroup"></span>'
       fakeENV.setup({
-        AVAILABLE_MODERATORS: [],
         current_user_roles: ['teacher'],
         CONDITIONAL_RELEASE_ENV: {assignment: {id: 1}},
         CONDITIONAL_RELEASE_SERVICE_ENABLED: true,
         HAS_GRADED_SUBMISSIONS: false,
         LOCALE: 'en',
-        MODERATED_GRADING_ENABLED: true,
-        MODERATED_GRADING_MAX_GRADER_COUNT: 2,
         VALID_DATE_RANGE: {},
         COURSE_ID: 1,
       })
@@ -525,37 +472,6 @@ describe('EditView', () => {
       const focusOnErrorSpy = vi.spyOn(view.conditionalReleaseEditor, 'focusOnError')
       view.showErrors({conditional_release: {type: 'foo'}})
       expect(focusOnErrorSpy).toHaveBeenCalled()
-    })
-  })
-
-  describe('Intra-Group Peer Review toggle', () => {
-    beforeEach(() => {
-      fixtures.innerHTML = '<span data-component="ModeratedGradingFormFieldGroup"></span>'
-      fakeENV.setup({
-        AVAILABLE_MODERATORS: [],
-        current_user_roles: ['teacher'],
-        HAS_GRADED_SUBMISSIONS: false,
-        LOCALE: 'en',
-        MODERATED_GRADING_ENABLED: true,
-        MODERATED_GRADING_MAX_GRADER_COUNT: 2,
-        VALID_DATE_RANGE: {},
-        COURSE_ID: 1,
-      })
-    })
-
-    it('only appears for group assignments', () => {
-      vi.mocked(userSettings.default.contextGet).mockReturnValue({
-        peer_reviews: '1',
-        group_category_id: 1,
-        automatic_peer_reviews: '1',
-      })
-      const view = createEditView()
-
-      view.render()
-      view.$el.appendTo(fixtures)
-
-      const $intraGroupPeerReviews = view.$('#intra_group_peer_reviews')
-      expect($intraGroupPeerReviews.prop('checked')).toBe(true)
     })
   })
 })

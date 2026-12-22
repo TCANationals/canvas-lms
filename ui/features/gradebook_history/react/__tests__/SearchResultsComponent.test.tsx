@@ -25,7 +25,6 @@ function defaultHistoryItems() {
   return [
     {
       assignment: {
-        anonymousGrading: false,
         gradingType: 'points',
         muted: false,
         name: 'Rustic Rubber Duck',
@@ -64,7 +63,6 @@ interface SearchResultsComponentProps {
   fetchHistoryStatus?: string
   historyItems?: Array<{
     assignment: {
-      anonymousGrading: boolean
       gradingType: string
       muted: boolean
       name: string

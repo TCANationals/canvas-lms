@@ -71,7 +71,6 @@ export type Assessment = {
 export type RubricsStore = {
   displayedAssessment: Assessment | null
   selfAssessment: Assessment | null
-  isSavingRubricAssessment?: boolean
 }
 
 export type Assignment = {
@@ -122,16 +121,10 @@ export type Env = {
   } | null
   moduleUrl: string
   belongsToUnpublishedModule: boolean
-  peerReviewModeEnabled: boolean
-  peerReviewAvailable: boolean
-  peerDisplayName: string
-  revieweeId?: string | number
-  anonymousAssetId?: string | number
 }
 
 export type Submission = {
   _id: string
-  assignedAssessments: number | null
   attachment: Attachment | null
   attachments: Attachment[]
   attempt: number | null

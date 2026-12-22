@@ -19,10 +19,8 @@
 #
 
 require_relative "../views_helper"
-require_relative "../../selenium/helpers/groups_common"
 
 describe "submissions/show" do
-  include GroupsCommon
 
   before :once do
     course_with_student(active_all: true)
@@ -41,7 +39,7 @@ describe "submissions/show" do
     before :once do
       @group_category = @course.group_categories.create!(name: "Test Group Set")
       @group = @course.groups.create!(name: "a group", group_category: @group_category)
-      add_user_to_group(@user, @group, is_leader: true)
+      @group.add_user(@user)
       @assignment =
         @course.assignments.create!(
           assignment_valid_attributes.merge(
@@ -76,26 +74,8 @@ describe "submissions/show" do
       expect(checkbox.attr("style").value).to include("display:none")
     end
 
-    it "peer reviewers are allowed to make group comments" do
-      @assignment.update!(grade_group_students_individually: false, peer_reviews: true)
-      peer = @course.enroll_student(User.create, enrollment_state: "active").user
-      peer_submission = @assignment.submissions.find_by(user: peer)
-      AssessmentRequest.create!(
-        assessor: peer,
-        assessor_asset: peer_submission,
-        asset: @submission,
-        user: @user
-      )
-      view_context(@course, peer)
-      assign(:assignment, @assignment)
-      assign(:submission, @submission)
-      render "submissions/show"
-      html = Nokogiri::HTML5.fragment(response.body)
-      expect(html.css("#submission_group_comment").attr("checked")).not_to be_nil
-    end
-
-    it "students that are not peer reviewers are not allowed to make group comments" do
-      @assignment.update!(grade_group_students_individually: false, peer_reviews: true)
+    it "unrelated students are not allowed to make group comments" do
+      @assignment.update!(grade_group_students_individually: false)
       student2 = @course.enroll_student(User.create, enrollment_state: "active").user
       view_context(@course, student2)
       assign(:assignment, @assignment)
@@ -430,69 +410,6 @@ describe "submissions/show" do
           render "submissions/show"
           expect(comment_contents).to match_array ["I did a great job!"]
         end
-
-        context "for a moderated assignment" do
-          let(:moderated_assignment) do
-            course.assignments.create!(
-              name: "moderated",
-              moderated_grading: true,
-              final_grader: teacher,
-              grader_count: 2
-            )
-          end
-          let(:moderated_submission) { moderated_assignment.submission_for_student(student) }
-          let(:first_ta) { course_with_user("TaEnrollment", course:, active_all: true).user }
-          let(:second_ta) do
-            course_with_user("TaEnrollment", course:, active_all: true).user
-          end
-
-          before do
-            moderated_submission.add_comment(author: student, comment: "I did a great job!")
-            moderated_submission.add_comment(
-              author: teacher,
-              comment: "No, you did not.",
-              provisional: true
-            )
-            moderated_submission.add_comment(
-              author: first_ta,
-              comment: "Maybe they did?",
-              provisional: true
-            )
-            moderated_submission.add_comment(
-              author: second_ta,
-              comment: "Who cares?",
-              provisional: true
-            )
-            moderated_assignment.grade_student(
-              student,
-              grade: 1,
-              grader: second_ta,
-              provisional: true
-            )
-            assign(:assignment, moderated_assignment)
-            assign(:submission, moderated_submission)
-          end
-
-          it "shows only the student's comments while muted" do
-            render "submissions/show"
-            expect(comment_contents).to match_array(["I did a great job!"])
-          end
-
-          it "shows the student's, chosen grader's, and final grader's comments when unmuted" do
-            ModeratedGrading::ProvisionalGrade.find_by(
-              submission: moderated_submission,
-              scorer: second_ta
-            ).publish!
-            moderated_assignment.update!(grades_published_at: Time.zone.now)
-            moderated_assignment.unmute!
-            moderated_submission.reload
-
-            render "submissions/show"
-            expect(comment_contents).to match_array(
-              ["I did a great job!", "No, you did not.", "Who cares?"]
-            )
-          end
-        end
       end
     end
   end
@@ -563,111 +480,22 @@ describe "submissions/show" do
         classes = html.css("div.rubric_container").attribute("class").value.split
         expect(classes).to include("assessing")
       end
-    end
-
-    context "when current user is assessing student submission" do
-      before :once do
-        student_in_course(active_all: true)
-        @course.workflow_state = "available"
-        @course.save!
-        @assessment_request =
-          @submission.assessment_requests.create!(
-            assessor: @student,
-            assessor_asset: @submission,
-            user: @submission.user
-          )
-      end
-
-      it 'shows the "Show Rubric" link after request is complete' do
-        @assessment_request.complete!
-
-        view_context(@course, @student)
+      it "offers the shared grade for editing instead of a second assessment" do
+        assessment = rubric_assessment_model(user: @student, assessor: @teacher, rubric_association: @rubric_association, assessment_type: "grading")
+        judge = teacher_in_course(course: @course, active_all: true).user
+        view_context(@course, judge)
         assign(:assignment, @assignment)
         assign(:submission, @submission)
-        assign(:rubric_association, @assignment.rubric_association)
-
+        assign(:visible_rubric_assessments, [assessment])
         render "submissions/show"
+
         html = Nokogiri::HTML5.fragment(response.body)
-        rubric_link_text = html.css(".assess_submission_link")[0].text
-        expect(rubric_link_text).to match(/Show Rubric/)
-      end
-
-      it "shows a message when the request is complete" do
-        @assessment_request.complete!
-
-        view_context(@course, @student)
-        assign(:assignment, @assignment)
-        assign(:submission, @submission)
-        assign(:assessment_request, @assessment_request)
-
-        render "submissions/show"
-        html = Nokogiri::HTML5.fragment(response.body)
-        completed_message = html.css(".assessment_request_completed_message")
-        expect(completed_message.attr("style").value).not_to match(/display:\s*none/)
-      end
-
-      it "adds assessing class to rubric_container" do
-        view_context(@course, @student)
-        assign(:assignment, @assignment)
-        assign(:submission, @submission)
-        assign(:assessment_request, @assessment_request)
-        render "submissions/show"
-        html = Nokogiri::HTML5.fragment(response.body)
-        classes = html.css("div.rubric_container").attribute("class").value.split
-        expect(classes).to include("assessing")
+        expect(html.at_css("#rubric_assessment_option_#{assessment.id}").text).to include(assessment.assessor_name)
+        expect(html.at_css("#new_rubric_assessment_option")).to be_nil
+        expect(controller.js_env.dig(:SUBMISSION, :submission, "grading_revision")).to eq(@submission.grading_revision)
       end
     end
   end
-
-  context "when an assignment is peer-reviewed" do
-    let(:assignment) { @course.assignments.create!(peer_reviews: true) }
-    let(:student_to_assess) do
-      @course.enroll_student(User.create!, enrollment_state: "active").user
-    end
-    let(:submission) { assignment.submission_for_student(student_to_assess) }
-
-    let(:assessment_request) do
-      submission.assessment_requests.create!(
-        assessor: @student,
-        assessor_asset: assignment.submission_for_student(@student),
-        user: submission.user
-      )
-    end
-
-    before do
-      view_context(@course, @student)
-      assign(:assignment, assignment)
-      assign(:submission, submission)
-      assign(:assessment_request, assessment_request)
-    end
-
-    it "shows assessment instructions when the assignment does not have a rubric" do
-      render "submissions/show"
-      html = Nokogiri::HTML5.fragment(response.body)
-      message_container = html.at_css(".assessment_request_incomplete_message")
-      expect(message_container.text).to include("This peer review is not finished yet.")
-      expect(message_container.attr("style")).not_to match(/display:\s*none/)
-    end
-
-    it "does not show assessment instructions when the assignment has a rubric" do
-      rubric_association =
-        rubric_association_model(association_object: assignment, purpose: "grading")
-      assessment_request.update!(rubric_association:)
-
-      render "submissions/show"
-      html = Nokogiri::HTML5.fragment(response.body)
-      message_container = html.at_css(".assessment_request_incomplete_message")
-      expect(message_container.attr("style")).to match(/display:\s*none/)
-    end
-
-    it "shows a warning that only commments written by the peer reviewer will be displayed" do
-      render "submissions/show"
-      html = Nokogiri::HTML5.fragment(response.body)
-      comment_sidebar = html.css(".submission-details-comments")
-      expect(comment_sidebar.text).to include("As a peer reviewing student, you will only see comments written by you.")
-    end
-  end
-
   describe "media comments" do
     let_once(:assignment) { @course.assignments.create! }
     let_once(:student) do

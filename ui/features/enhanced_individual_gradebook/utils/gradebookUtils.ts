@@ -64,36 +64,11 @@ export function mapAssignmentGroupQueryResults(
   return assignmentGroup.reduce(
     (prev, curr) => {
       const assignments = curr.assignmentsConnection.nodes
-      const mappedAssignments: SortableAssignment[] = []
-
-      // Flatten peer review sub assignments into the list, right after their parent
-      assignments.forEach(assignment => {
-        mappedAssignments.push(
-          mapToSortableAssignment(
-            assignment,
-            curr.position,
-            assignmentGradingPeriodMap[assignment.id],
-          ),
+      for (const assignment of assignments) {
+        prev.mappedAssignments.push(
+          mapToSortableAssignment(assignment, curr.position, assignmentGradingPeriodMap[assignment.id]),
         )
-
-        // If this assignment has a peer review sub assignment, add it right after the parent
-        if (assignment.peerReviewSubAssignment) {
-          mappedAssignments.push(
-            mapToSortableAssignment(
-              assignment.peerReviewSubAssignment as AssignmentConnection,
-              curr.position,
-              assignmentGradingPeriodMap[assignment.id],
-              {
-                isPeerReviewSubAssignment: true,
-                parentAssignmentId: assignment.id,
-                parentAssignmentName: assignment.name, // Use parent's name for sorting
-              },
-            ),
-          )
-        }
-      })
-
-      prev.mappedAssignments.push(...mappedAssignments)
+      }
 
       const assignmentGroupGradingPeriods: string[] = []
 
@@ -107,30 +82,15 @@ export function mapAssignmentGroupQueryResults(
           assignmentGroupGradingPeriods.push(currentAssignmentGradingPeriod)
         }
 
-        // Add parent assignment
         assignmentGroupAssignments.push({
           id: assignment.id,
           name: assignment.name,
           points_possible: assignment.pointsPossible,
           submission_types: assignment.submissionTypes,
-          anonymize_students: assignment.anonymizeStudents,
           omit_from_final_grade: assignment.omitFromFinalGrade,
           workflow_state: assignment.workflowState,
         })
 
-        // Add peer review sub assignment if it exists
-        if (assignment.peerReviewSubAssignment) {
-          totalGroupPoints += assignment.peerReviewSubAssignment.pointsPossible
-          assignmentGroupAssignments.push({
-            id: assignment.peerReviewSubAssignment.id,
-            name: assignment.peerReviewSubAssignment.name,
-            points_possible: assignment.peerReviewSubAssignment.pointsPossible,
-            submission_types: assignment.peerReviewSubAssignment.submissionTypes,
-            anonymize_students: assignment.peerReviewSubAssignment.anonymizeStudents,
-            omit_from_final_grade: assignment.peerReviewSubAssignment.omitFromFinalGrade,
-            workflow_state: assignment.peerReviewSubAssignment.workflowState,
-          })
-        }
       }
 
       prev.mappedAssignmentGroupMap[curr.id] = {
@@ -235,16 +195,7 @@ export function filterAssignmentsByStudent(
     },
     {} as {[key: string]: boolean},
   )
-  return assignments.filter(assignment => {
-    // For peer review sub assignments, check if the parent assignment has a submission
-    if (assignment.isPeerReviewSubAssignment) {
-      if (!assignment.parentAssignmentId) {
-        throw new Error(`Peer review sub assignment ${assignment.id} is missing parentAssignmentId`)
-      }
-      return assignmentIdMap[assignment.parentAssignmentId]
-    }
-    return assignmentIdMap[assignment.id]
-  })
+  return assignments.filter(assignment => assignmentIdMap[assignment.id])
 }
 
 // This logic was taken directly from ui/features/screenreader_gradebook/jquery/AssignmentDetailsDialog.js
@@ -341,8 +292,6 @@ export function gradebookOptionsSetup(env: GlobalEnv) {
     downloadAssignmentSubmissionsUrl: env.GRADEBOOK_OPTIONS?.download_assignment_submissions_url,
     exportGradebookCsvUrl: env.GRADEBOOK_OPTIONS?.export_gradebook_csv_url,
     finalGradeOverrideEnabled: env.GRADEBOOK_OPTIONS?.final_grade_override_enabled,
-    gradeCalcIgnoreUnpostedAnonymousEnabled:
-      env.GRADEBOOK_OPTIONS?.grade_calc_ignore_unposted_anonymous_enabled,
     gradebookCsvProgress: env.GRADEBOOK_OPTIONS?.gradebook_csv_progress,
     gradesAreWeighted: env.GRADEBOOK_OPTIONS?.grades_are_weighted,
     gradingPeriodSet: env.GRADEBOOK_OPTIONS?.grading_period_set,
@@ -435,7 +384,6 @@ export function getLetterGrade(
 
 type CalculateGradesForUserProps = {
   assignmentGroupMap: AssignmentGroupCriteriaMap
-  gradeCalcIgnoreUnpostedAnonymousEnabled?: boolean | null
   gradingPeriodSet?: GradingPeriodSet | null
   groupWeightingScheme?: string | null
   studentId?: string
@@ -443,7 +391,6 @@ type CalculateGradesForUserProps = {
 }
 export function calculateGradesForStudent({
   assignmentGroupMap,
-  gradeCalcIgnoreUnpostedAnonymousEnabled,
   gradingPeriodSet,
   groupWeightingScheme,
   studentId,
@@ -482,7 +429,6 @@ export function calculateGradesForStudent({
     gradeCriteriaSubmissions,
     assignmentGroupMap,
     groupWeightingScheme ?? 'points',
-    gradeCalcIgnoreUnpostedAnonymousEnabled ?? false,
     hasGradingPeriods ? camelizedGradingPeriodSet : undefined,
     hasGradingPeriods ? scopeToUser(effectiveDueDates, studentId) : undefined,
   )
@@ -510,11 +456,6 @@ function mapToSortableAssignment(
   assignment: AssignmentConnection,
   assignmentGroupPosition: number,
   gradingPeriodId?: string | null,
-  options?: {
-    isPeerReviewSubAssignment?: boolean
-    parentAssignmentId?: string
-    parentAssignmentName?: string
-  },
 ): SortableAssignment {
   // Used sort date logic from screenreader_gradebook_controller.js
   // @ts-expect-error
@@ -522,11 +463,7 @@ function mapToSortableAssignment(
   const displayName = assignment.name
 
   // For sorting: append assignment ID to make identical names sort uniquely
-  // For peer reviews: use parent's name+ID, then append another null to sort right after parent
-  const sortableName =
-    options?.isPeerReviewSubAssignment && options.parentAssignmentName && options.parentAssignmentId
-      ? `${options.parentAssignmentName.toLowerCase()}\x00${options.parentAssignmentId}\x00` // parent name + parent ID + null to sort after parent
-      : `${displayName.toLowerCase()}\x00${assignment.id}` // name + ID for unique sort key
+  const sortableName = `${displayName.toLowerCase()}\x00${assignment.id}`
 
   return {
     ...assignment,
@@ -535,10 +472,6 @@ function mapToSortableAssignment(
     sortableDueDate,
     assignmentGroupPosition,
     gradingPeriodId,
-    ...(options?.isPeerReviewSubAssignment && {
-      isPeerReviewSubAssignment: true,
-      parentAssignmentId: options.parentAssignmentId,
-    }),
   }
 }
 

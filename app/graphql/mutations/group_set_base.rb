@@ -19,13 +19,6 @@
 #
 
 module Mutations
-  class Types::AutoLeaderType < Types::BaseEnum
-    graphql_name "AutoLeaderType"
-    description "Method of selecting an automatic leader for groups"
-    value "first"
-    value "random"
-  end
-
   class Types::GroupSetContextType < Types::BaseEnum
     graphql_name "GroupSetContextType"
     description "Type of context for group set"
@@ -42,16 +35,11 @@ module Mutations
     # various options for creating group set
     argument :assign_async, Boolean, required: false
     argument :assign_unassigned_members, Boolean, required: false
-    argument :auto_leader_type, Types::AutoLeaderType, required: false
     argument :create_group_count, Int, required: false
     argument :create_group_member_count, Int, required: false
-    argument :enable_auto_leader, Boolean, required: false
-    argument :enable_self_signup, Boolean, required: false
     argument :group_by_section, Boolean, required: false
     argument :group_limit, Int, required: false
     argument :non_collaborative, Boolean, required: false
-    argument :restrict_self_signup, Boolean, required: false
-    argument :self_signup, Boolean, required: false
 
     field :group_set, Types::GroupSetType, null: true
   end

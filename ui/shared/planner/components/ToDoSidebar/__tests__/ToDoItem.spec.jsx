@@ -17,7 +17,7 @@
  */
 
 import React from 'react'
-import {fireEvent, render, waitFor} from '@testing-library/react'
+import {fireEvent, render} from '@testing-library/react'
 import moment from 'moment-timezone'
 import ToDoItem from '../ToDoItem'
 
@@ -55,26 +55,6 @@ it('renders quiz icon for quizzes', () => {
 it('renders page icon for pages', () => {
   const {container} = render(<ToDoItem {...getDefaultProps({type: 'Page'})} />)
   expect(container.querySelector('svg[name="IconDocument"]')).toBeInTheDocument()
-})
-
-it('renders peer review icon and title for peer reviews', () => {
-  const {container, getByText} = render(<ToDoItem {...getDefaultProps({type: 'Peer Review'})} />)
-  expect(container.querySelector('svg[name="IconPeerReview"]')).toBeInTheDocument()
-  expect(getByText(/Peer Review for/)).toBeInTheDocument()
-})
-
-it('renders peer review icon for peer review assignments without adding prefix', () => {
-  const {container, getByText, queryByText} = render(
-    <ToDoItem
-      {...getDefaultProps({
-        type: 'Peer Review Sub Assignment',
-        title: 'Assignment 1 Peer Review (2)',
-      })}
-    />,
-  )
-  expect(container.querySelector('svg[name="IconPeerReview"]')).toBeInTheDocument()
-  expect(getByText('Assignment 1 Peer Review (2)')).toBeInTheDocument()
-  expect(queryByText(/Peer Review for/)).not.toBeInTheDocument()
 })
 
 it('renders note icon for planner_notes', () => {

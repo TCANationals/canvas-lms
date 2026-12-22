@@ -21,10 +21,8 @@
 <%
   recent_event ||= nil
   show_context ||= false
-  is_sub_assignment = recent_event.is_a?(SubAssignment)
-  is_peer_review_sub_assignment = recent_event.is_a?(PeerReviewSubAssignment)
-  is_assignment_or_sub_assignment = recent_event.is_a?(Assignment) || is_sub_assignment || is_peer_review_sub_assignment
-  if is_assignment_or_sub_assignment
+  is_assignment = recent_event.is_a?(Assignment)
+  if is_assignment
     if @current_user_submissions
       submission = @current_user_submissions.detect { |s| s.assignment_id == recent_event.id }
       submission.assignment = recent_event if submission

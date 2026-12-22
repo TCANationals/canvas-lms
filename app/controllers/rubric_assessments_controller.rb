@@ -38,17 +38,13 @@ class RubricAssessmentsController < ApplicationController
   #   The id of the course
   # @argument rubric_association_id [Integer]
   #   The id of the object with which this rubric assessment is associated
-  # @argument provisional [String]
-  #   (optional) Indicates whether this assessment is provisional, defaults to false.
-  # @argument final [String]
-  #   (optional) Indicates a provisional grade will be marked as final. It only takes effect if the provisional param is passed as true. Defaults to false.
   # @argument graded_anonymously [Boolean]
   #   (optional) Defaults to false
   # @argument rubric_assessment [Hash]
   #   A Hash of data to complement the rubric assessment:
   #   The user id that refers to the person being assessed
   #     rubric_assessment[user_id]
-  #   Assessment type. There are only three valid types:  'grading', 'peer_review', or 'provisional_grade'
+  #   Assessment type. Valid types: 'grading' or 'self_assessment'
   #     rubric_assessment[assessment_type]
   #   The points awarded for this row.
   #     rubric_assessment[criterion_id][points]
@@ -58,16 +54,6 @@ class RubricAssessmentsController < ApplicationController
   #   If the criterion_id is not specified it defaults to false, and nothing is updated.
   def create
     update
-  end
-
-  def remind
-    @association = @context.rubric_associations.find(params[:rubric_association_id])
-    @rubric = @association.rubric
-    @request = @association.assessment_requests.find(params[:assessment_request_id])
-    if authorized_action(@association, @current_user, :manage)
-      @request.send_reminder!
-      render json: @request
-    end
   end
 
   # @API Update a single rubric assessment
@@ -83,17 +69,13 @@ class RubricAssessmentsController < ApplicationController
   #   The id of the course
   # @argument rubric_association_id [Integer]
   #   The id of the object with which this rubric assessment is associated
-  # @argument provisional [String]
-  #   (optional) Indicates whether this assessment is provisional, defaults to false.
-  # @argument final [String]
-  #   (optional) Indicates a provisional grade will be marked as final. It only takes effect if the provisional param is passed as true. Defaults to false.
   # @argument graded_anonymously [Boolean]
   #   (optional) Defaults to false
   # @argument rubric_assessment [Hash]
   #   A Hash of data to complement the rubric assessment:
   #   The user id that refers to the person being assessed
   #     rubric_assessment[user_id]
-  #   Assessment type. There are only three valid types:  'grading', 'peer_review', or 'provisional_grade'
+  #   Assessment type. Valid types: 'grading' or 'self_assessment'
   #     rubric_assessment[assessment_type]
   #   The points awarded for this row.
   #     rubric_assessment[criterion_id][points]
@@ -115,88 +97,63 @@ class RubricAssessmentsController < ApplicationController
     if @assessment && !authorized_action(@assessment, @current_user, :update)
       nil
     else
-      opts = {}
-      provisional = value_to_boolean(params[:provisional])
-      if provisional
-        opts[:provisional_grader] = @current_user
-        opts[:final] = true if mark_provisional_grade_as_final?
+      assessment_type = params.dig(:rubric_assessment, :assessment_type)
+      unless %w[grading self_assessment].include?(assessment_type)
+        return render json: { message: I18n.t("Invalid assessment type") }, status: :bad_request
       end
 
-      # For a moderated assignment, submitting an assessment claims a grading
-      # slot for the submitting provisional grader (or throws an error if no
-      # slots remain).
       begin
-        ensure_adjudication_possible(provisional:) do
-          @asset, @user = @association_object.find_asset_for_assessment(@association, user_id, opts)
-          assessment_type = params.dig(:rubric_assessment, :assessment_type)
-          unless @association.user_can_assess_for?(assessor: @current_user, assessee: @user, assessment_type:)
-            return render_unauthorized_action
-          end
+        @asset, @user = @association_object.find_asset_for_assessment(@association, user_id)
+        unless @association.user_can_assess_for?(assessor: @current_user, assessee: @user, assessment_type:)
+          return render_unauthorized_action
+        end
 
-          @assessment = @association.assess(
-            assessor: @current_user,
-            user: @user,
-            artifact: @asset,
-            assessment: params[:rubric_assessment],
-            grading_revision: expected_grading_revision,
-            graded_anonymously: value_to_boolean(params[:graded_anonymously])
-          )
-          if @asset.is_a?(Submission) && @association.assessments_unique_per_asset?(assessment_type)
-            response.set_header("X-Grading-Revision", @asset.grading_revision)
-          else
-            @asset.reload
-          end
+        @assessment = @association.assess(
+          assessor: @current_user,
+          user: @user,
+          artifact: @asset,
+          assessment: params[:rubric_assessment],
+          grading_revision: expected_grading_revision,
+          graded_anonymously: value_to_boolean(params[:graded_anonymously])
+        )
+        if @asset.is_a?(Submission) && @association.assessments_unique_per_asset?(assessment_type)
+          response.set_header("X-Grading-Revision", @asset.grading_revision)
+        else
+          @asset.reload
+        end
 
-          staff = @association_object.user_can_read_grades?(@current_user, session)
-          assessment_methods = %i[ratings assessor_name]
-          assessment_methods << :related_group_submissions_and_assessments if staff
-          artifact_includes =
-            case @asset
-            when Submission
-              excluded = [:submission_comments]
-              excluded << :submission_history unless staff
-              { artifact: Submission.json_serialization_full_parameters(except: excluded), rubric_association: {} }
-            when ModeratedGrading::ProvisionalGrade
-              { rubric_association: {} }
-            else
-              [:artifact, :rubric_association]
-            end
-          json = @assessment.as_json(
-            methods: assessment_methods,
-            include: artifact_includes,
-            include_root: false
-          )
-
+        staff = @association_object.user_can_read_grades?(@current_user, session)
+        assessment_methods = %i[ratings assessor_name]
+        assessment_methods << :related_group_submissions_and_assessments if staff
+        artifact_includes =
           case @asset
           when Submission
-            submission = @asset
-            submission.filter_attributes_for_user(json[:artifact], @current_user, session)
-          when ModeratedGrading::ProvisionalGrade
-            submission = @asset.submission
-            json[:artifact] = @asset.submission
-                                    .as_json(Submission.json_serialization_full_parameters(except: [:submission_comments], include_root: false))
-                                    .merge(@asset.grade_attributes)
-
-            if @association_object.moderated_grading? && !@association_object.can_view_other_grader_identities?(@current_user)
-              current_user_moderation_grader = @association_object.moderation_graders.find_by(user: @current_user)
-              json[:anonymous_assessor_id] = current_user_moderation_grader.anonymous_id
-            end
+            excluded = [:submission_comments]
+            excluded << :submission_history unless staff
+            { artifact: Submission.json_serialization_full_parameters(except: excluded), rubric_association: {} }
+          else
+            [:artifact, :rubric_association]
           end
+        json = @assessment.as_json(
+          methods: assessment_methods,
+          include: artifact_includes,
+          include_root: false
+        )
 
-          if submission.present?
-            json[:artifact][:grading_revision] = submission.grading_revision if assessment_type == "grading"
-            json[:artifact][:submission_comments] = anonymous_moderated_submission_comments_json(
-              assignment: submission.assignment,
-              course: submission.assignment.course,
-              current_user: @current_user,
-              avatars: service_enabled?(:avatars),
-              submission_comments: submission.visible_submission_comments_for(@current_user),
-              submissions: [submission]
-            )
-          end
-
-          render json:
+        if @asset.is_a?(Submission)
+          submission = @asset
+          submission.filter_attributes_for_user(json[:artifact], @current_user, session)
+          json[:artifact][:grading_revision] = submission.grading_revision if assessment_type == "grading"
+          json[:artifact][:submission_comments] = visible_submission_comments_json(
+            assignment: submission.assignment,
+            course: submission.assignment.course,
+            current_user: @current_user,
+            avatars: service_enabled?(:avatars),
+            submission_comments: submission.visible_submission_comments_for(@current_user),
+          )
         end
+
+        render json:
       rescue Assignment::GradeError => e
         json = { errors: { base: e.to_s, error_code: e.error_code } }
         render json:, status: e.status_code || :bad_request
@@ -231,10 +188,6 @@ class RubricAssessmentsController < ApplicationController
       return render json: { message: I18n.t("Assignment not found or does not have a rubric association") }, status: :bad_request
     end
 
-    if assignment.anonymize_students?
-      return render json: { message: I18n.t("Rubric export is not supported for assignments with anonymous grading") }, status: :bad_request
-    end
-
     options = { filter: params[:filter] }
 
     send_data(
@@ -251,30 +204,6 @@ class RubricAssessmentsController < ApplicationController
     user_id = params[:rubric_assessment][:user_id]
     if user_id
       Api::ID_REGEX.match?(user_id) ? user_id.to_i : nil
-    elsif params[:rubric_assessment][:anonymous_id]
-      Submission.find_by!(
-        anonymous_id: params[:rubric_assessment][:anonymous_id],
-        assignment_id: @association.association_id
-      ).user_id
     end
-  end
-
-  def mark_provisional_grade_as_final?
-    value_to_boolean(params[:final]) && @association_object.permits_moderation?(@current_user)
-  end
-
-  def ensure_adjudication_possible(provisional:, &)
-    # Non-assignment association objects crash if they're passed into this
-    # controller, since find_asset_for_assessment only exists on assignments.
-    # The check here thus serves only to make sure the crash doesn't happen on
-    # the call below.
-    return yield unless @association_object.is_a?(Assignment)
-
-    @association_object.ensure_grader_can_adjudicate(
-      grader: @current_user,
-      provisional:,
-      occupy_slot: true,
-      &
-    )
   end
 end

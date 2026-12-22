@@ -32,7 +32,7 @@ class Loaders::CourseSubmissionDataLoader < GraphQL::Batch::Loader
 
     submissions_by_course_id = @current_user.submissions
                                             .joins(:assignment)
-                                            .merge(AbstractAssignment.published)
+                                            .merge(Assignment.published)
                                             .where(assignments: { context: courses })
                                             .group_by(&:course_id)
 

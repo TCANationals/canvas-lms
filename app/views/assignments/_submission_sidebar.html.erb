@@ -21,9 +21,6 @@
   @current_user.id,
   @current_user_submission,
   Time.zone.utc_offset,
-  @assigned_assessments.count,
-  @assigned_assessments.count(&:incomplete?),
-  @assignment.anonymous_peer_reviews ? 1 : 0
 ].cache_key) do %>
 <div class="details">
   <h2><%= t 'titles.submission', "Submission" %></h2>
@@ -115,17 +112,6 @@
         </a>
       <% end %>
     </div>
-
-    <% if @assignment.has_peer_reviews? && @current_user_submission.user == @current_user %>
-      <h3><%= t 'titles.assigned_peer_reviews', "Assigned Peer Reviews" %></h3>
-
-      <ul class="unstyled_list Submission__List">
-        <li style="<%= hidden unless @assigned_assessments.empty? %>"><%= t 'labels.none_assigned', "None Assigned" %></li>
-        <% @assigned_assessments.each do |assessment| %>
-          <li><%= student_peer_review_link_for @context, @assignment, assessment %></li>
-        <% end %>
-      </ul>
-    <% end %>
 
     <div class="comments module">
       <% if @current_user_submission.hide_grade_from_student? %>

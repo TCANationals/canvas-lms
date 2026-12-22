@@ -30,123 +30,30 @@ describe Messages::SubmissionCommentForTeacher::SMSPresenter do
 
   let(:assignment) { course.assignments.create!(name: "Introductions", due_at: 1.day.ago) }
   let(:submission) { assignment.submit_homework(submitter) }
-  let(:commenter_submission) { assignment.submissions.find_by!(user: commenter) }
   let(:submission_comment) { submission.add_comment(author: commenter, comment: "Looks good!") }
 
   describe "Presenter instance" do
     let(:message) { Message.new(context: submission_comment, user: teacher) }
     let(:presenter) { Messages::SubmissionCommentForTeacher::SMSPresenter.new(message) }
 
-    context "when the assignment is not anonymously graded" do
-      it "#subject includes the name of the submitter" do
-        expect(presenter.subject).to include("Adam Jones")
-      end
-
-      it "#subject includes the name of the comment author" do
-        expect(presenter.subject).to include("Betty Ford")
-      end
+    it "#subject includes the name of the submitter" do
+      expect(presenter.subject).to include("Adam Jones")
     end
 
-    context "when the assignment is anonymously graded" do
-      before do
-        assignment.update!(anonymous_grading: true)
-      end
-
-      context "when grades have not been posted" do
-        it "#subject excludes the name of the submitter" do
-          expect(presenter.subject).not_to include("Adam Jones")
-        end
-
-        it "#subject includes the anonymous id of the submitter" do
-          expect(presenter.subject).to include(submission.anonymous_id)
-        end
-
-        it "#subject excludes the name of the comment author" do
-          expect(presenter.subject).not_to include("Betty Ford")
-        end
-
-        it "#subject includes the anonymous id of the comment author" do
-          expect(presenter.subject).to include(commenter_submission.anonymous_id)
-        end
-
-        it "#subject excludes the author identity when not able to anonymously mention them" do
-          anonymous_id = commenter_submission.anonymous_id
-          commenter_submission.destroy!
-          expect(presenter.subject).not_to include(anonymous_id)
-        end
-      end
-
-      context "when grades have been posted" do
-        before do
-          assignment.unmute!
-        end
-
-        it "#subject includes the name of the submitter" do
-          expect(presenter.subject).to include("Adam Jones")
-        end
-
-        it "#subject includes the name of the comment author" do
-          expect(presenter.subject).to include("Betty Ford")
-        end
-      end
+    it "#subject includes the name of the comment author" do
+      expect(presenter.subject).to include("Betty Ford")
     end
   end
 
   describe "generated message" do
     let(:message) { generate_message("Submission Comment For Teacher", :sms, submission_comment, {}) }
 
-    context "when the assignment is not anonymously graded" do
-      it "#body includes the name of the submitter" do
-        expect(message.body).to include("Adam Jones")
-      end
-
-      it "#body includes the name of the comment author" do
-        expect(message.body).to include("Betty Ford")
-      end
+    it "#body includes the name of the submitter" do
+      expect(message.body).to include("Adam Jones")
     end
 
-    context "when the assignment is anonymously graded" do
-      before do
-        assignment.update!(anonymous_grading: true)
-      end
-
-      context "when grades have not been posted" do
-        it "#body excludes the name of the submitter" do
-          expect(message.body).not_to include("Adam Jones")
-        end
-
-        it "#body includes the anonymous id of the submitter" do
-          expect(message.body).to include(submission.anonymous_id)
-        end
-
-        it "#body excludes the name of the comment author" do
-          expect(message.body).not_to include("Betty Ford")
-        end
-
-        it "#body includes the anonymous id of the comment author" do
-          expect(message.body).to include(commenter_submission.anonymous_id)
-        end
-
-        it "#body excludes the author identity when not able to anonymously mention them" do
-          anonymous_id = commenter_submission.anonymous_id
-          commenter_submission.destroy!
-          expect(message.body).not_to include(anonymous_id)
-        end
-      end
-
-      context "when grades have been posted" do
-        before do
-          assignment.unmute!
-        end
-
-        it "#body includes the name of the submitter" do
-          expect(message.body).to include("Adam Jones")
-        end
-
-        it "#body includes the name of the comment author" do
-          expect(message.body).to include("Betty Ford")
-        end
-      end
+    it "#body includes the name of the comment author" do
+      expect(message.body).to include("Betty Ford")
     end
   end
 end

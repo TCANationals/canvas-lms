@@ -113,7 +113,6 @@ export const SelfAssessmentTray = ({
       isOpen={isOpen}
       isPreviewMode={isPreviewMode}
       isSelfAssessment={true}
-      isPeerReview={false}
       onDismiss={onDismiss}
       rubricAssessmentData={selfAssessmentData}
       rubric={rubric}

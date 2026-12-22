@@ -32,8 +32,7 @@ class RubricAssessment < ApplicationRecord
   belongs_to :assessor, class_name: "User"
   belongs_to :artifact,
              touch: true,
-             polymorphic: [:submission, :assignment, { provisional_grade: "ModeratedGrading::ProvisionalGrade" }]
-  has_many :assessment_requests, dependent: :destroy
+             polymorphic: [:submission, :assignment]
   serialize :data
 
   simply_versioned
@@ -44,7 +43,7 @@ class RubricAssessment < ApplicationRecord
   before_save :htmlify_rating_comments
   before_save :mark_unread_assessments
   before_create :set_root_account_id
-  after_save :update_assessment_requests, :update_artifact
+  after_save :update_artifact
   after_save :advance_grading_revision
   after_destroy :advance_grading_revision
 
@@ -57,9 +56,7 @@ class RubricAssessment < ApplicationRecord
   private :advance_grading_revision
 
   def update_artifact_parameters
-    if artifact_type == "Submission" && artifact
-      self.artifact_attempt = artifact.attempt
-    end
+    self.artifact_attempt = artifact.attempt if artifact.is_a?(Submission)
   end
 
   def htmlify_rating_comments
@@ -94,32 +91,6 @@ class RubricAssessment < ApplicationRecord
   end
   private :any_comments?
 
-  def update_assessment_requests
-    requests = assessment_requests
-    if active_rubric_association?
-      requests += rubric_association.assessment_requests.where({
-                                                                 assessor_id:,
-                                                                 asset_id: artifact_id,
-                                                                 asset_type: artifact_type
-                                                               })
-    end
-    requests.each do |a|
-      a.attributes = { rubric_assessment: self, assessor: }
-      a.complete
-    end
-
-    # Use a separate loop as all ARs must be completed before checking the PRs threshold
-    requests.each do |a| # rubocop:disable Style/CombinableLoops
-      next unless a.peer_review_sub_assignment
-
-      PeerReview::SubmissionCreatorService.new(
-        parent_assignment: a.asset.assignment,
-        assessor: a.assessor
-      ).call
-    end
-  end
-  protected :update_assessment_requests
-
   def attempt
     (artifact_type == "Submission") ? artifact.attempt : nil
   end
@@ -129,11 +100,23 @@ class RubricAssessment < ApplicationRecord
   end
 
   def update_artifact
+    return unless assessment_type == "grading" && artifact_type == "Submission"
     return if artifact.blank? || !rubric_association&.use_for_grading? || artifact.score == score
     return if score.nil? && data&.any? { |rating| rating[:ignore_for_scoring] }
 
-    case artifact_type
-    when "Submission"
+    assignment = rubric_association.association_object
+    return unless assignment.grants_right?(assessor, :grade)
+
+    assignment.grade_student(
+      artifact.student,
+      score:,
+      grader: assessor,
+      graded_anonymously: @graded_anonymously_set,
+      grade_posting_in_progress: artifact.grade_posting_in_progress
+    )
+    artifact.reload
+
+    if artifact_type == "Submission"
       assignment = rubric_association.association_object
       return unless assignment.grants_right?(assessor, :grade)
 
@@ -145,8 +128,6 @@ class RubricAssessment < ApplicationRecord
         grade_posting_in_progress: artifact.grade_posting_in_progress
       )
       artifact.reload
-    when "ModeratedGrading::ProvisionalGrade"
-      artifact.update!(score:, grade: nil)
     end
   end
   protected :update_artifact
@@ -179,7 +160,6 @@ class RubricAssessment < ApplicationRecord
   scope :of_type, ->(type) { where(assessment_type: type.to_s) }
 
   scope :for_submissions, -> { where(artifact_type: "Submission") }
-  scope :for_provisional_grades, -> { where(artifact_type: "ModeratedGrading::ProvisionalGrade") }
 
   scope :for_course_context, lambda { |course_id|
     joins(:rubric_association).where(rubric_associations: { context_id: course_id, context_type: "Course" })
@@ -208,8 +188,6 @@ class RubricAssessment < ApplicationRecord
   def can_read_assessor_name?(user, session)
     return false unless user
     return true if assessor_id == user.id
-    return false if provisional_grader_names_hidden?
-    return true if assessment_type == "peer_review" && !considered_anonymous?
 
     !!rubric_association&.context&.grants_any_right?(user, session, :manage_grades, :view_all_grades)
   end
@@ -222,26 +200,12 @@ class RubricAssessment < ApplicationRecord
     hash.delete("assessor_name")
   end
 
-  def considered_anonymous?
-    return false unless active_rubric_association?
-
-    rubric_association.association_type == "Assignment" &&
-      rubric_association.association_object.anonymous_peer_reviews?
-  end
-
-  def provisional_grader_names_hidden?
-    return false unless active_rubric_association?
-    return false unless rubric_association.association_type == "Assignment"
-
-    !rubric_association.association_object.grader_names_visible_to_final_grader?
-  end
-
   def ratings
     data
   end
 
   def related_group_submissions_and_assessments
-    if active_rubric_association? && rubric_association.association_object.is_a?(Assignment) && !artifact.is_a?(ModeratedGrading::ProvisionalGrade) && !rubric_association.association_object.grade_group_students_individually
+    if assessment_type == "grading" && active_rubric_association? && rubric_association.association_object.is_a?(Assignment) && !rubric_association.association_object.grade_group_students_individually
       students = rubric_association.association_object.group_students(user).last
       students.map do |student|
         submission = rubric_association.association_object.find_asset_for_assessment(rubric_association, student).first

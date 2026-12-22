@@ -23,7 +23,6 @@ const parseDateOrNull = (date: string | null) => (date ? new Date(date) : null)
 export const transformSubmission = (it: Submission): ApiSubmission => {
   return {
     id: it._id,
-    anonymous_id: it.anonymousId ?? undefined,
     assignment_id: it.assignment._id ?? '',
     attempt: it.attempt === 0 ? null : it.attempt,
     cached_due_date: it.cachedDueDate,
@@ -56,13 +55,11 @@ export const transformSubmission = (it: Submission): ApiSubmission => {
     // @ts-expect-error
     attachments: it.attachments.map(x => ({id: x._id})),
     // The following attributes are either set by gradebook or not used
-    assignedAssessments: undefined,
     assignment_visible: undefined,
     gradeLocked: undefined as unknown as boolean,
     versioned_attachments: undefined,
     rawGrade: null,
     graded_at: null,
-    provisional_grade_id: undefined as unknown as string,
     word_count: null,
     hidden: undefined as unknown as boolean,
     submission_comments: undefined as unknown as [],

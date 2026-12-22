@@ -189,31 +189,6 @@ describe('submissions', () => {
     expect(capturedRequest.get('submission[user_id]')).toBe('1')
   })
 
-  test('comment_change submits the anonymous_id of the submission if the user_id is not present', async () => {
-    delete window.ENV.SUBMISSION.user_id
-    window.ENV.SUBMISSION.anonymous_id = 'zxcvb'
-
-    let capturedRequest
-    server.use(
-      http.post('http://localhost/submission_data_url.com', async ({request}) => {
-        capturedRequest = await request.formData()
-        return HttpResponse.json({
-          submission: {
-            anonymous_id: 'zxcvb',
-            assignment_id: 27,
-            submission_comments: [],
-          },
-        })
-      }),
-    )
-
-    $('.grading_comment').val('Hello again.')
-    $('.save_comment_button').click()
-
-    await waitFor(() => expect(capturedRequest).toBeDefined())
-    expect(capturedRequest.get('submission[anonymous_id]')).toBe('zxcvb')
-  })
-
   test('comment_change does not submit if no comment', async () => {
     let requestMade = false
     server.use(

@@ -31,11 +31,9 @@ describe('SpeedGrader Comment Rendering', () => {
   const requiredDOMFixtures = `
     <div id="hide-assignment-grades-tray"></div>
     <div id="post-assignment-grades-tray"></div>
-    <div id="speed_grader_assessment_audit_tray_mount_point"></div>
     <span id="speed_grader_post_grades_menu_mount_point"></span>
     <span id="speed_grader_settings_mount_point"></span>
     <div id="speed_grader_rubric_assessment_tray_wrapper"><div>
-    <div id="speed_grader_assessment_audit_button_mount_point"></div>
     <div id="speed_grader_submission_comments_download_mount_point"></div>
     <div id="speed_grader_hidden_submission_pill_mount_point"></div>
     <div id="grades-loading-spinner"></div>
@@ -71,7 +69,6 @@ describe('SpeedGrader Comment Rendering', () => {
     window.jsonData = {
       id: 27,
       GROUP_GRADING_MODE: false,
-      anonymous_grader_ids: ['asdfg', 'mry2b'],
     }
 
     SpeedGrader.EG.currentStudent = {
@@ -86,7 +83,6 @@ describe('SpeedGrader Comment Rendering', () => {
             group_comment_id: null,
             publishable: false,
             anonymous: false,
-            assessment_request_id: null,
             attachment_ids: '',
             author_id: 1000,
             author_name: 'An Author',
@@ -105,7 +101,6 @@ describe('SpeedGrader Comment Rendering', () => {
             group_comment_id: null,
             publishable: false,
             anonymous: false,
-            assessment_request_id: null,
             attachment_ids: '',
             cached_attachments: [
               {
@@ -144,11 +139,6 @@ describe('SpeedGrader Comment Rendering', () => {
     ENV.RUBRIC_ASSESSMENT = {
       assessment_type: 'grading',
       assessor_id: 1,
-    }
-
-    ENV.anonymous_identities = {
-      mry2b: {id: 'mry2b', name: 'Grader 2'},
-      asdfg: {id: 'asdfg', name: 'Grader 1'},
     }
 
     const commentBlankHtml = `
@@ -202,112 +192,12 @@ describe('SpeedGrader Comment Rendering', () => {
     )
   })
 
-  it('renders generic grader name when graders cannot view other grader names', () => {
-    const studentWithAnonymousComment = {
-      id: '4',
-      index: 1,
-      name: 'Michael B. Jordan',
-      submission: {
-        provisional_grades: [
-          {
-            anonymous_grader_id: 'mry2b',
-            final: false,
-            provisional_grade_id: '53',
-            readonly: true,
-            scorer_id: '1101',
-          },
-        ],
-        submission_comments: [
-          {
-            anonymous_id: 'mry2b',
-            comment: 'a comment',
-            created_at: '2018-07-30T15:42:14Z',
-            id: '44',
-            author_id: 'mry2b',
-            anonymous: true,
-          },
-        ],
-      },
-    }
-
-    SpeedGrader.EG.currentStudent = studentWithAnonymousComment
-    const commentToRender = SpeedGrader.EG.currentStudent.submission.submission_comments[0]
-    const renderedComment = SpeedGrader.EG.renderComment(commentToRender, commentRenderingOptions)
-    expect(renderedComment.find('.author_name').text().trim()).toBe('Grader 2')
-  })
-
   it('should add comment text to delete link for screenreaders', () => {
     const commentToRender = SpeedGrader.EG.currentStudent.submission.submission_comments[0]
     const renderedComment = SpeedGrader.EG.renderComment(commentToRender, commentRenderingOptions)
     expect(renderedComment.find('.delete_comment_link .screenreader-only').text()).toBe(
       'Delete comment: test',
     )
-  })
-
-  it('refreshes provisional grader display names when names are stale', () => {
-    const firstStudent = {
-      id: '4',
-      index: 1,
-      name: 'Michael B. Jordan',
-      submission: {
-        provisional_grades: [
-          {
-            anonymous_grader_id: 'mry2b',
-            final: false,
-            provisional_grade_id: '53',
-            readonly: true,
-            scorer_id: '1101',
-          },
-        ],
-        submission_comments: [
-          {
-            anonymous_id: 'mry2b',
-            comment: 'a comment',
-            created_at: '2018-07-30T15:42:14Z',
-            id: '44',
-            author_id: 'mry2b',
-            anonymous: true,
-          },
-        ],
-      },
-    }
-    const secondStudent = {
-      id: '5',
-      index: 2,
-      name: 'Chadwick Boseman',
-      submission: {
-        provisional_grades: [
-          {
-            anonymous_grader_id: 'asdfg',
-            final: false,
-            provisional_grade_id: '54',
-            readonly: true,
-            scorer_id: '1102',
-          },
-        ],
-        submission_comments: [
-          {
-            anonymous_id: 'asdfg',
-            comment: 'canvas forever',
-            created_at: '2018-07-30T15:43:14Z',
-            id: '45',
-            author_id: 'asdfg',
-            anonymous: true,
-          },
-        ],
-      },
-    }
-
-    SpeedGrader.EG.currentStudent = firstStudent
-    SpeedGrader.EG.renderComment(
-      SpeedGrader.EG.currentStudent.submission.submission_comments[0],
-      commentRenderingOptions,
-    )
-
-    SpeedGrader.EG.currentStudent = secondStudent
-    const commentToRender = SpeedGrader.EG.currentStudent.submission.submission_comments[0]
-    const renderedComment = SpeedGrader.EG.renderComment(commentToRender, commentRenderingOptions)
-    expect(renderedComment.find('.author_name').text().trim()).toBe('Grader 1')
   })
 
   describe('group assignment comment filtering', () => {

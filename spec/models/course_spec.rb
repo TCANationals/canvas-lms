@@ -162,60 +162,6 @@ describe Course do
       end
     end
 
-    describe "#moderated_grading_max_grader_count" do
-      before(:once) do
-        @course = Course.create!
-      end
-
-      it "returns 1 if the course has no instructors" do
-        expect(@course.moderated_grading_max_grader_count).to eq 1
-      end
-
-      it "returns 1 if the course has one instructor" do
-        teacher = User.create!
-        @course.enroll_teacher(teacher)
-        expect(@course.moderated_grading_max_grader_count).to eq 1
-      end
-
-      it "returns 10 if the course has more than 11 instructors" do
-        create_users_in_course(@course, 6, enrollment_type: "TeacherEnrollment")
-        create_users_in_course(@course, 6, enrollment_type: "TaEnrollment")
-        expect(@course.moderated_grading_max_grader_count).to eq 10
-      end
-
-      it "returns N-1 if the course has between 1 < N < 12 instructors" do
-        create_users_in_course(@course, 2, enrollment_type: "TeacherEnrollment")
-        @course.enroll_ta(User.create!, enrollment_state: "active")
-        expect { @course.enroll_ta(User.create!, enrollment_state: "active") }.to change {
-          @course.moderated_grading_max_grader_count
-        }.from(2).to(3)
-      end
-
-      it "ignores deactivated instructors" do
-        create_users_in_course(@course, 2, enrollment_type: "TeacherEnrollment")
-        @course.enroll_ta(User.create!, enrollment_state: "active").deactivate
-        expect(@course.moderated_grading_max_grader_count).to eq 1
-      end
-
-      it "ignores concluded instructors" do
-        create_users_in_course(@course, 2, enrollment_type: "TeacherEnrollment")
-        @course.enroll_ta(User.create!, enrollment_state: "active").conclude
-        expect(@course.moderated_grading_max_grader_count).to eq 1
-      end
-
-      it "ignores deleted instructors" do
-        create_users_in_course(@course, 2, enrollment_type: "TeacherEnrollment")
-        @course.enroll_ta(User.create!, enrollment_state: "active").destroy
-        expect(@course.moderated_grading_max_grader_count).to eq 1
-      end
-
-      it "ignores non-instructors" do
-        create_users_in_course(@course, 2, enrollment_type: "TeacherEnrollment")
-        @course.enroll_student(User.create!, enrollment_state: "active")
-        expect(@course.moderated_grading_max_grader_count).to eq 1
-      end
-    end
-
     describe "#membership_for_user" do
       it "returns active enrollments" do
         course = Course.create!(name: "the best")
@@ -223,75 +169,6 @@ describe Course do
         course.enroll_teacher(user, enrollment_state: :completed)
         course.enroll_student(user, enrollment_state: :active)
         expect(course.membership_for_user(user).active?).to be true
-      end
-    end
-
-    describe "#moderators" do
-      before(:once) do
-        @course = Course.create!
-        @teacher = User.create!
-        @course.enroll_teacher(@teacher, enrollment_state: :active)
-        @ta = User.create!
-        @course.enroll_ta(@ta, enrollment_state: :active)
-      end
-
-      it "includes active teachers" do
-        expect(@course.moderators).to include @teacher
-      end
-
-      it "includes active TAs" do
-        expect(@course.moderators).to include @ta
-      end
-
-      it "only includes a user once when they are enrolled multiple times in a course" do
-        section = @course.course_sections.create!
-        @course.enroll_teacher(@teacher, section:, allow_multiple_enrollments: true, enrollment_state: :active)
-        expect(@course.moderators.count { |user| user == @teacher }).to eq 1
-      end
-
-      it "excludes invited teachers" do
-        @course.enrollments.find_by!(user: @teacher).update!(workflow_state: :invited)
-        expect(@course.moderators).not_to include @teacher
-      end
-
-      it "excludes invited TAs" do
-        @course.enrollments.find_by!(user: @ta).update!(workflow_state: :invited)
-        expect(@course.moderators).not_to include @ta
-      end
-
-      it 'excludes active teachers if teachers have "Select Final Grade" priveleges revoked' do
-        @course.root_account.role_overrides.create!(permission: "select_final_grade", role: teacher_role, enabled: false)
-        expect(@course.moderators).not_to include @teacher
-      end
-
-      it 'excludes active TAs if TAs have "Select Final Grade" priveleges revoked' do
-        @course.root_account.role_overrides.create!(permission: "select_final_grade", role: ta_role, enabled: false)
-        expect(@course.moderators).not_to include @ta
-      end
-
-      it "excludes inactive teachers" do
-        @course.enrollments.find_by!(user: @teacher).deactivate
-        expect(@course.moderators).not_to include @teacher
-      end
-
-      it "excludes concluded teachers" do
-        @course.enrollments.find_by!(user: @teacher).conclude
-        expect(@course.moderators).not_to include @teacher
-      end
-
-      it "excludes inactive TAs" do
-        @course.enrollments.find_by!(user: @ta).deactivate
-        expect(@course.moderators).not_to include @ta
-      end
-
-      it "excludes concluded TAs" do
-        @course.enrollments.find_by!(user: @ta).conclude
-        expect(@course.moderators).not_to include @ta
-      end
-
-      it "excludes admins" do
-        admin = account_admin_user
-        expect(@course.moderators).not_to include admin
       end
     end
 
@@ -1164,7 +1041,6 @@ describe Course do
           expect(@enrollment.state_based_on_date).to eq :completed
           expect(c.grants_right?(@student, :read)).to be_falsey
         end
-
       end
 
       context "as an admin" do
@@ -1177,7 +1053,6 @@ describe Course do
       end
 
       it "clears content" do
-
         @course.quizzes.create!
         @course.assignments.create!
         @course.wiki.set_front_page_url!("front-page")
@@ -1377,32 +1252,6 @@ describe Course do
           course.apply_post_policy!(post_manually: true)
         end.not_to change {
           PostPolicy.find_by!(assignment:).updated_at
-        }
-      end
-
-      it "does not change the post policy for anonymous assignments" do
-        course.apply_post_policy!(post_manually: true)
-        anonymous_assignment = course.assignments.create!(anonymous_grading: true)
-
-        expect do
-          course.apply_post_policy!(post_manually: false)
-        end.not_to change {
-          PostPolicy.find_by!(assignment: anonymous_assignment).post_manually
-        }
-      end
-
-      it "does not change the post policy for moderated assignments" do
-        course.apply_post_policy!(post_manually: true)
-        moderated_assignment = course.assignments.create!(
-          final_grader: course.enroll_teacher(User.create!, enrollment_state: :active).user,
-          grader_count: 2,
-          moderated_grading: true
-        )
-
-        expect do
-          course.apply_post_policy!(post_manually: false)
-        end.not_to change {
-          PostPolicy.find_by(assignment: moderated_assignment).post_manually
         }
       end
     end
@@ -2717,7 +2566,6 @@ describe Course do
             syllabus_tab = @course.tabs_available(@user).find { |t| t[:id] == Course::TAB_SYLLABUS }
             expect(syllabus_tab[:label]).to eq("Important Info")
           end
-
         end
 
         context "subject course" do
@@ -2789,7 +2637,6 @@ describe Course do
               tab_ids = @course.tabs_available(@teacher, course_subject_tabs: true).pluck(:id)
               expect(tab_ids).to include Course::TAB_GROUPS
             end
-
           end
 
           context "public k5 subject" do
@@ -2880,7 +2727,6 @@ describe Course do
 
       # no spec for student homeroom because students should never navigate to the homeroom course
     end
-
   end
 
   describe "#tab_hidden?" do
@@ -3042,7 +2888,6 @@ describe Course do
 
       expect(@course.rights_status(@user, :read, :participate_as_student)).to eq({ read: true, participate_as_student: false })
     end
-
   end
 
   describe "#inherited_assessment_question_banks" do
@@ -3105,7 +2950,6 @@ describe Course do
 
       @student2 = User.create
       @course.enroll_user(@student2, "StudentEnrollment", section: @other_section, enrollment_state: "active")
-
     end
 
     it "returns a scope from sections_visible_to" do
@@ -3221,7 +3065,6 @@ describe Course do
     end
 
     context "restricted" do
-
       it "returns student's sections" do
         RoleOverride.create!(context: @course.account,
                              permission: "read_roster",
@@ -6281,7 +6124,6 @@ describe Course do
       course_model
       expect { @course.destroy }.to change { @course.reload.deleted_at }.from(nil).to be_truthy
     end
-
   end
 
   describe "#all_dates" do

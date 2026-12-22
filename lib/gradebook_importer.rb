@@ -31,9 +31,6 @@ class GradebookImporter
     created_at
     due_at
     only_visible_to_overrides
-    moderated_grading
-    grades_published_at
-    final_grader_id
     workflow_state
   ].freeze
 
@@ -149,7 +146,6 @@ class GradebookImporter
                                .select(ASSIGNMENT_PRELOADED_FIELDS)
                                .to_a
 
-    Assignment.preload_unposted_anonymous_submissions(@all_assignments)
     @all_assignments = @all_assignments.index_by(&:id)
     @all_students = @context.all_students
                             .select(["users.id", :name, :sortable_name, "users.updated_at"])
@@ -850,8 +846,6 @@ class GradebookImporter
     # `submission#grants_right?` will check if the user
     # is an admin, but if we've pre-loaded that value already
     # to avoid an N+1, check that first.
-    assignment = @all_assignments[submission.assignment_id]
-    return false if assignment&.unposted_anonymous_submissions?
 
     is_admin || submission.grants_right?(@user, :grade)
   end

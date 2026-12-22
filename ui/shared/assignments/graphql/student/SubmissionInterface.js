@@ -20,7 +20,6 @@ import {gql} from '@apollo/client'
 import {MediaObject} from './MediaObject'
 import {SubmissionDraft} from './SubmissionDraft'
 import {SubmissionFile} from './File'
-import {AssessmentRequest} from './AssessmentRequest'
 
 export const SubmissionInterface = {
   fragment: gql`
@@ -59,14 +58,10 @@ export const SubmissionInterface = {
       feedbackForCurrentAttempt
       unreadCommentCount
       url
-      assignedAssessments {
-        ...AssessmentRequest
-      }
     }
     ${MediaObject.fragment}
     ${SubmissionFile.fragment}
     ${SubmissionDraft.fragment}
-    ${AssessmentRequest.fragment}
   `,
 
   shape: shape({
@@ -92,7 +87,6 @@ export const SubmissionInterface = {
     feedbackForCurrentAttempt: bool.isRequired,
     unreadCommentCount: number.isRequired,
     url: string,
-    assignedAssessments: arrayOf(AssessmentRequest.shape),
   }),
 }
 
@@ -121,6 +115,5 @@ export const DefaultMocks = {
     feedbackForCurrentAttempt: false,
     unreadCommentCount: 0,
     url: null,
-    assignedAssessments: () => [],
   }),
 }

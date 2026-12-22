@@ -34,7 +34,6 @@ const MANUAL_POST = 'manual'
 const AUTOMATIC_POST = 'auto'
 
 export interface LayoutProps {
-  allowAutomaticPosting: boolean
   allowCanceling: boolean
   allowSaving: boolean
   assignmentId: string
@@ -143,7 +142,6 @@ export default function Layout(props: LayoutProps) {
           <RadioInput
             data-testid="assignment-posting-policy-automatic-radio"
             className="AssignmentPostingPolicyTray__RadioInput"
-            disabled={!props.allowAutomaticPosting}
             name="postPolicy"
             label={automaticallyPostLabel}
             value={AUTOMATIC_POST}
@@ -204,7 +202,6 @@ export default function Layout(props: LayoutProps) {
 }
 
 Layout.propTypes = {
-  allowAutomaticPosting: bool.isRequired,
   allowCanceling: bool.isRequired,
   allowSaving: bool.isRequired,
   onDismiss: func.isRequired,

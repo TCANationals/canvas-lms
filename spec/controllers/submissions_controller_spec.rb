@@ -19,7 +19,7 @@
 #
 
 describe SubmissionsController do
-  it_behaves_like "a submission update action", :submissions
+  it_behaves_like "a submission update action"
   it_behaves_like "a submission redo_submission action", :submissions
 
   describe "POST create" do
@@ -841,7 +841,6 @@ describe SubmissionsController do
 
     it "renders the page for submitting student who can access the course" do
       user_session(@student)
-      @assignment.update!(anonymous_grading: true)
       @assignment.ensure_post_policy(post_manually: true)
       get :show, params: { course_id: @context.id, assignment_id: @assignment.id, id: @student.id }
       assert_status(200)
@@ -850,105 +849,34 @@ describe SubmissionsController do
 
     it "does not render the page for submitting student who cannot access the course" do
       user_session(@student)
-      @assignment.update!(anonymous_grading: true)
       @assignment.ensure_post_policy(post_manually: true)
       @course.enrollments.find_by(user: @student).deactivate
       get :show, params: { course_id: @context.id, assignment_id: @assignment.id, id: @student.id }
       assert_unauthorized
     end
 
-    describe "peer reviewers" do
-      let(:course) { Course.create!(workflow_state: "available") }
-      let(:assignment) { course.assignments.create!(peer_reviews: true) }
-      let(:reviewer) { course.enroll_user(User.create!, "StudentEnrollment", enrollment_state: "active").user }
-      let(:reviewer_sub) { assignment.submissions.find_by!(user: reviewer) }
-      let(:student) { course.enroll_user(User.create!, "StudentEnrollment", enrollment_state: "active").user }
-      let(:student_sub) { assignment.submissions.find_by!(user: student) }
-
-      before do
-        AssessmentRequest.create!(assessor: reviewer, assessor_asset: reviewer_sub, asset: student_sub, user: student)
-        user_session(student)
-      end
-
-      it "renders okay for peer reviewer of student under view" do
-        get :show, params: { course_id: course.id, assignment_id: assignment.id, id: student.id }
-        expect(response).to have_http_status(:ok)
-      end
-
-      it "renders unauthorized for peer reviewer of a student not under view" do
-        new_student = course.enroll_user(User.create!, "StudentEnrollment", enrollment_state: "active").user
-        get :show, params: { course_id: course.id, assignment_id: assignment.id, id: new_student.id }
-        expect(response).to have_http_status(:unauthorized)
-      end
-
-      context "when anonymous grading is enabled for the assignment" do
-        before do
-          assignment.update!(anonymous_grading: true)
-        end
-
-        it "renders okay for peer reviewer of student under view" do
-          get :show, params: { course_id: course.id, assignment_id: assignment.id, id: student.id }
-          expect(response).to have_http_status(:ok)
-        end
-
-        it "renders unauthorized for peer reviewer of a student not under view" do
-          new_student = course.enroll_user(User.create!, "StudentEnrollment", enrollment_state: "active").user
-          get :show, params: { course_id: course.id, assignment_id: assignment.id, id: new_student.id }
-          expect(response).to have_http_status(:unauthorized)
-        end
-      end
-
-      context "when anonymous peer reviews are enabled for the assignment" do
-        before do
-          assignment.update!(anonymous_peer_reviews: true)
-        end
-
-        it "returns okay when a student attempts to view their own submission" do
-          get :show, params: { course_id: course.id, assignment_id: assignment.id, id: student.id }
-          expect(response).to have_http_status(:ok)
-        end
-
-        it "returns okay when a teacher attempts to view a student's submission" do
-          teacher = course.enroll_teacher(User.create!, enrollment_state: "active").user
-          user_session(teacher)
-          get :show, params: { course_id: course.id, assignment_id: assignment.id, id: student.id }
-          expect(response).to have_http_status(:ok)
-        end
-
-        it "renders unauthorized when a peer reviewer attempts to view the submission under review non-anonymously" do
-          user_session(reviewer)
-          get :show, params: { course_id: course.id, assignment_id: assignment.id, id: student.id }
-          expect(response).to have_http_status(:unauthorized)
-        end
-      end
-    end
-
     it "renders unauthorized for non-submitting student" do
       new_student = User.create!
       @context.enroll_student(new_student, enrollment_state: "active")
       user_session(new_student)
-      @assignment.update!(anonymous_grading: true)
       get :show, params: { course_id: @context.id, assignment_id: @assignment.id, id: @student.id }
       assert_unauthorized
     end
 
-    it "renders unauthorized for teacher" do
+    it "renders the submission for a teacher" do
       user_session(@teacher)
-      @assignment.update!(anonymous_grading: true)
       get :show, params: { course_id: @context.id, assignment_id: @assignment.id, id: @student.id }
-      assert_unauthorized
+      assert_status(200)
     end
 
-    it "renders unauthorized for admin" do
+    it "renders the submission for an account admin" do
       user_session(account_admin_user)
-      @assignment.update!(anonymous_grading: true)
       get :show, params: { course_id: @context.id, assignment_id: @assignment.id, id: @student.id }
-      assert_unauthorized
+      assert_status(200)
     end
 
     it "renders the page for site admin" do
       user_session(site_admin_user)
-      @assignment.update!(anonymous_grading: true)
       get :show, params: { course_id: @context.id, assignment_id: @assignment.id, id: @student.id }
       assert_status(200)
     end
@@ -967,211 +895,6 @@ describe SubmissionsController do
       it "redirects to context assignment url" do
         get :show, params: { course_id: @context.id, assignment_id: @assignment.id, id: @student.id }
         expect(response).to redirect_to(course_assignment_url(@context, @assignment))
-      end
-    end
-
-    it "shows rubric assessments to peer reviewers" do
-      @course.account.enable_service(:avatars)
-      @assessor = @student
-      mixed_rubric_model
-      @association = @rubric.associate_with @assignment, @context, purpose: "grading"
-      @assignment.peer_reviews = true
-      @assignment.save!
-      @assignment.unmute!
-      @assignment.assign_peer_review(@assessor, @submission.user)
-      @assessment = @association.assess(assessor: @assessor, user: @submission.user, artifact: @submission, assessment: { assessment_type: "grading" })
-      user_session(@assessor)
-
-      get "show", params: { id: @submission.user.id, assignment_id: @assignment.id, course_id: @context.id }
-
-      expect(response).to be_successful
-
-      expect(assigns[:visible_rubric_assessments]).to eq [@assessment]
-    end
-  end
-
-  describe "GET audit_events" do
-    let(:first_student) { course_with_user("StudentEnrollment", course: @course, name: "First", active_all: true).user }
-
-    before do
-      @course = Course.create!
-      @course.account.enable_service(:avatars)
-      second_student = course_with_user("StudentEnrollment", course: @course, name: "Second", active_all: true).user
-      @teacher = course_with_user("TeacherEnrollment", course: @course, name: "Teacher", active_all: true).user
-      @assignment = @course.assignments.create!(name: "anonymous", anonymous_grading: true, updating_user: @teacher)
-      @submission = @assignment.submissions.find_by!(user: first_student)
-      @submission.submission_comments.create!(author: first_student, comment: "Student comment")
-      @submission.submission_comments.create!(author: @teacher, comment: "Teacher comment")
-      @unrelated_submission = @assignment.submissions.find_by!(user: second_student)
-      @teacher.account.role_overrides.create!(permission: :view_audit_trail, role: teacher_role, enabled: true)
-    end
-
-    before do
-      user_session(@teacher)
-    end
-
-    let(:params) do
-      {
-        assignment_id: @assignment.id,
-        course_id: @course.id,
-        submission_id: @submission.id
-      }
-    end
-
-    it "does not disclose the audit trail to the student who owns the submission" do
-      user_session(first_student)
-      get :audit_events, params:, format: :json
-      expect(response).to have_http_status(:forbidden)
-    end
-
-    it "renders forbidden if user does not have view_audit_trail permission" do
-      @teacher.account.role_overrides.where(permission: :view_audit_trail).destroy_all
-      get :audit_events, params:, format: :json
-      expect(response).to have_http_status(:forbidden)
-    end
-
-    it "renders ok if user does have view_audit_trail permission" do
-      get :audit_events, params:, format: :json
-      expect(response).to have_http_status(:ok)
-    end
-
-    it "returns only related audit events" do
-      @unrelated_submission.submission_comments.create!(author: @teacher, comment: "unrelated Teacher comment")
-      @course.assignments.create!(name: "unrelated", anonymous_grading: true, updating_user: @teacher)
-      get :audit_events, params:, format: :json
-      audit_events = json_parse(response.body).fetch("audit_events")
-      expect(audit_events.count).to be 3
-    end
-
-    it "returns the assignment audit events" do
-      get :audit_events, params:, format: :json
-      assignment_audit_events = json_parse(response.body).fetch("audit_events").select do |event|
-        event.fetch("event_type").include?("assignment_")
-      end
-      expect(assignment_audit_events.count).to be 1
-    end
-
-    it "returns the submission audit events" do
-      get :audit_events, params:, format: :json
-      submission_audit_events = json_parse(response.body).fetch("audit_events").select do |event|
-        event.fetch("event_type").include?("submission_")
-      end
-      expect(submission_audit_events.count).to be 2
-    end
-
-    it "returns the audit events in order of created at" do
-      get :audit_events, params:, format: :json
-      audit_event_ids = json_parse(response.body).fetch("audit_events").map do |event|
-        event.fetch("id")
-      end
-      expect(audit_event_ids).to eql audit_event_ids.sort
-    end
-
-    describe "user names and roles" do
-      let(:admin) { site_admin_user }
-      let(:final_grader) { @teacher }
-      let(:other_grader) { User.create!(name: "Nobody") }
-
-      let(:returned_users) { json_parse(response.body).fetch("users") }
-
-      before do
-        @course.enroll_teacher(other_grader, enrollment_state: "active")
-        @assignment.update!(moderated_grading: true, grader_count: 2, final_grader:)
-
-        @submission.submission_comments.create!(author: admin, comment: "I am an administrator :)")
-        @submission.submission_comments.create!(
-          author: other_grader,
-          comment: "I am nobody. Who are you? Are you nobody too?"
-        )
-      end
-
-      it "returns all users who have generated events for a submission" do
-        extraneous_grader = User.create!
-        @assignment.create_moderation_grader(extraneous_grader, occupy_slot: true)
-
-        get :audit_events, params:, format: :json
-        user_ids = returned_users.pluck("id")
-        expect(user_ids).to match_array([first_student.id, admin.id, other_grader.id, final_grader.id])
-      end
-
-      it "returns the name associated with a user" do
-        get :audit_events, params:, format: :json
-        expect(returned_users).to include(hash_including({ "id" => other_grader.id, "name" => "Nobody" }))
-      end
-
-      it "returns a role of 'final_grader' if a user is the final grader" do
-        get :audit_events, params:, format: :json
-        expect(returned_users).to include(hash_including({ "id" => final_grader.id, "role" => "final_grader" }))
-      end
-
-      it "returns a role of 'admin' if a user is an administrator" do
-        get :audit_events, params:, format: :json
-        expect(returned_users).to include(hash_including({ "id" => admin.id, "role" => "admin" }))
-      end
-
-      it "returns a role of 'grader' if a user is a grader" do
-        get :audit_events, params:, format: :json
-        expect(returned_users).to include(hash_including({ "id" => other_grader.id, "role" => "grader" }))
-      end
-
-      it "returns a role of 'student' if a user is a student" do
-        get :audit_events, params:, format: :json
-        expect(returned_users).to include(hash_including({ "id" => first_student.id, "role" => "student" }))
-      end
-    end
-
-    describe "quiz events" do
-      let(:quiz) do
-        quiz = @course.quizzes.create!
-        quiz.workflow_state = "available"
-        quiz.quiz_questions.create!({ question_data: test_quiz_data.first })
-        quiz.save!
-        quiz.assignment.updating_user = @teacher
-        quiz.assignment.update_attribute(:anonymous_grading, true)
-
-        qsub = Quizzes::SubmissionManager.new(quiz).find_or_create_submission(first_student)
-        qsub.quiz_data = test_quiz_data
-        qsub.started_at = 1.minute.ago
-        qsub.attempt = 1
-        qsub.submission_data = [{ points: 0, text: "7051", question_id: 128, correct: false, answer_id: 7051 }]
-        qsub.score = 0
-        qsub.save!
-        qsub.finished_at = Time.now.utc
-        qsub.workflow_state = "complete"
-        qsub.submission = quiz.assignment.find_or_create_submission(first_student)
-        qsub.submission.audit_grade_changes = true
-        qsub.with_versioning { qsub.save! }
-
-        quiz
-      end
-      let(:quiz_assignment) { quiz.assignment }
-      let(:quiz_audit_params) do
-        {
-          assignment_id: quiz_assignment.id,
-          course_id: @course.id,
-          submission_id: quiz_assignment.submissions.find_by!(user: first_student).id
-        }
-      end
-      let(:returned_quizzes) { json_parse(response.body).fetch("quizzes") }
-      let(:quiz_events) do
-        json_parse(response.body).fetch("audit_events").select do |event|
-          event.fetch("event_type").include?("submission_") && event.fetch("quiz_id").present?
-        end
-      end
-
-      it "returns an event for a quiz" do
-        get :audit_events, params: quiz_audit_params, format: :json
-        expect(quiz_events.count).to be 1
-      end
-
-      it "returns the name associated with the quiz" do
-        get :audit_events, params: quiz_audit_params, format: :json
-        expect(returned_quizzes).to include(hash_including({ "id" => quiz.id, "name" => "Unnamed Quiz" }))
-      end
-
-      it "returns the role of grader for a quiz" do
-        get :audit_events, params: quiz_audit_params, format: :json
-        expect(returned_quizzes).to include(hash_including({ "id" => quiz.id, "role" => "grader" }))
       end
     end
   end
@@ -1231,100 +954,5 @@ describe SubmissionsController do
         expect(response).to have_http_status(:not_found)
       end
     end
-
-    context "with peer review sub assignment" do
-      before(:once) do
-        @course.enable_feature!(:peer_review_allocation_and_grading)
-        @parent_assignment = @course.assignments.create!(
-          title: "Assignment with Peer Review",
-          points_possible: 10,
-          peer_reviews: true,
-          peer_reviews_due_at: 1.day.from_now
-        )
-        @peer_review = PeerReviewSubAssignment.create!(
-          parent_assignment: @parent_assignment,
-          points_possible: 5
-        )
-        @reviewer = student_in_course(course: @course, active_all: true).user
-        @assessment_request = AssessmentRequest.create!(
-          user: @student,
-          asset: @parent_assignment.find_or_create_submission(@student),
-          assessor: @reviewer,
-          assessor_asset: @peer_review.find_or_create_submission(@reviewer),
-          peer_review_sub_assignment: @peer_review
-        )
-        @peer_review_submission = @peer_review.grade_student(@reviewer, grade: "3", grader: @teacher).first
-      end
-
-      before { user_session(@reviewer) }
-
-      it "allows finding peer review assignment in update action" do
-        put :update,
-            params: {
-              course_id: @course.id,
-              assignment_id: @peer_review.id,
-              id: @reviewer.id,
-              submission: { comment: "peer review comment" }
-            },
-            format: :json
-        expect(response).to have_http_status(:created)
-        expect(@peer_review_submission.reload.submission_comments.length).to be 1
-        expect(@peer_review_submission.submission_comments.first.comment).to eq("peer review comment")
-      end
-
-      it "does not allow updating deleted peer review assignments" do
-        @peer_review.destroy
-        put :update,
-            params: {
-              course_id: @course.id,
-              assignment_id: @peer_review.id,
-              id: @reviewer.id,
-              submission: { comment: "peer review comment" }
-            },
-            format: :json
-        expect(response).to have_http_status(:not_found)
-      end
-
-      it "updates student_entered_score for peer review sub assignment" do
-        put :update,
-            params: {
-              course_id: @course.id,
-              assignment_id: @peer_review.id,
-              id: @reviewer.id,
-              submission: { student_entered_score: 4 }
-            },
-            format: :json
-        expect(response).to have_http_status(:ok)
-        expect(@peer_review_submission.reload.student_entered_score).to eq(4.0)
-      end
-
-      it "clears student_entered_score for peer review when set to null" do
-        @peer_review_submission.update!(student_entered_score: 2)
-        put :update,
-            params: {
-              course_id: @course.id,
-              assignment_id: @peer_review.id,
-              id: @reviewer.id,
-              submission: { student_entered_score: nil }
-            },
-            format: :json
-        expect(response).to have_http_status(:ok)
-        expect(@peer_review_submission.reload.student_entered_score).to be_nil
-      end
-
-      it "persists student_entered_score to database" do
-        put :update,
-            params: {
-              course_id: @course.id,
-              assignment_id: @peer_review.id,
-              id: @reviewer.id,
-              submission: { student_entered_score: 5 }
-            },
-            format: :json
-        expect(response).to have_http_status(:ok)
-        expect(@peer_review_submission.reload.student_entered_score).to eq(5.0)
-      end
-    end
-
   end
 end

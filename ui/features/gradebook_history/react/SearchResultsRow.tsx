@@ -31,8 +31,6 @@ import {Text} from '@instructure/ui-text'
 const I18n = createI18nScope('gradebook_history')
 
 interface Assignment {
-  anonymousGrading: boolean
-  muted: boolean
   name: string
 }
 
@@ -86,11 +84,7 @@ function displayGrade(grade: string, possible: string, displayAsPoints: boolean)
   return GradeFormatHelper.formatGrade(grade, {defaultValue: '–'})
 }
 
-function displayStudentName(studentName: string, assignment?: Assignment) {
-  if (assignment != null && assignment.anonymousGrading && assignment.muted) {
-    return I18n.t('Not available; assignment is anonymous')
-  }
-
+function displayStudentName(studentName: string) {
   if (!studentName) {
     return I18n.t('Not available')
   }
@@ -131,7 +125,7 @@ const SearchResultsRow: React.FC<SearchResultsRowProps> = props => {
         {datetimeString(new Date(date), {format: 'medium', timezone: environment.timezone()})}
       </Table.Cell>
       <Table.Cell>{anonymouslyGraded(gradedAnonymously)}</Table.Cell>
-      <Table.Cell>{displayStudentName(student, assignment)}</Table.Cell>
+      <Table.Cell>{displayStudentName(student)}</Table.Cell>
       <Table.Cell>{grader || I18n.t('Not available')}</Table.Cell>
       <Table.Cell>{displayAssignmentName(assignment, courseOverrideGrade)}</Table.Cell>
       <Table.Cell>{displayGrade(gradeBefore, pointsPossibleBefore, displayAsPoints)}</Table.Cell>

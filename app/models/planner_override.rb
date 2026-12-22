@@ -27,15 +27,12 @@ class PlannerOverride < ApplicationRecord
 
   belongs_to :plannable, polymorphic:
     [:assignment,
-     :peer_review_sub_assignment,
      :planner_note,
      :wiki_page,
-     :assessment_request,
      quiz: "Quizzes::Quiz"]
   belongs_to :user
   validates :plannable_id, :plannable_type, :workflow_state, :user_id, presence: true
   validates :plannable_id, uniqueness: { scope: [:user_id, :plannable_type] }
-
   scope :active, -> { where workflow_state: "active" }
   scope :deleted, -> { where workflow_state: "deleted" }
   scope :not_deleted, -> { where.not deleted }

@@ -56,46 +56,14 @@ export const SPEED_GRADER_HIDDEN_SUBMISSION_PILL_MOUNT_POINT =
 export const SPEED_GRADER_EDIT_STATUS_MENU_MOUNT_POINT = 'speed_grader_edit_status_mount_point'
 export const SPEED_GRADER_EDIT_STATUS_MENU_SECONDARY_MOUNT_POINT =
   'speed_grader_edit_status_secondary_mount_point'
-export const ASSESSMENT_AUDIT_BUTTON_MOUNT_POINT =
-  'speed_grader_assessment_audit_button_mount_point'
-export const ASSESSMENT_AUDIT_TRAY_MOUNT_POINT = 'speed_grader_assessment_audit_tray_mount_point'
-
-export function setupIsModerated({moderated_grading}: {moderated_grading: boolean}) {
-  return moderated_grading
-}
-
-export function setupIsAnonymous({anonymize_students}: {anonymize_students: boolean}) {
-  return Boolean(anonymize_students)
-}
-
-export function setupAnonymousGraders({anonymize_graders}: {anonymize_graders: boolean}) {
-  return Boolean(anonymize_graders)
-}
-
-export function setupAnonymizableId(isAnonymous: boolean) {
-  return isAnonymous ? 'anonymous_id' : 'id'
-}
-
-export function setupAnonymizableStudentId(isAnonymous: boolean) {
-  return isAnonymous ? 'anonymous_id' : 'student_id'
-}
-
-export function setupAnonymizableUserId(isAnonymous: boolean) {
-  return isAnonymous ? 'anonymous_id' : 'user_id'
-}
-
-export function setupAnonymizableAuthorId(isAnonymous: boolean) {
-  return isAnonymous ? 'anonymous_id' : 'author_id'
-}
-
-export function extractStudentIdFromHash(hashString: string, anonymizableStudentId: string) {
+export function extractStudentIdFromHash(hashString: string) {
   let studentId
 
   try {
     // The hash, if present, will be of the form '#{"student_id": "12"}';
     // remove the first character and parse the rest
     const hash = JSON.parse(decodeURIComponent(hashString.substr(1)))
-    studentId = hash[anonymizableStudentId].toString()
+    studentId = hash.student_id.toString()
   } catch (_error) {
     studentId = null
   }
@@ -241,9 +209,6 @@ export function renderStatusMenu(component: React.ReactElement | null, mountPoin
   legacyRender(component || <></>, mountPoint)
 }
 
-// anonymous_name is preferred and will be available for all anonymous
-// assignments. Fall back to naming based on index for assignments that are not
-// anonymous, but the teacher has selected to 'Hide Student Names' in SpeedGrader.
 export function anonymousName(student: StudentWithSubmission): string {
   return student.anonymous_name || I18n.t('Student %{number}', {number: student.index + 1})
 }
@@ -258,14 +223,6 @@ export function teardownSettingsMenu() {
   const mountPoint = document.getElementById(SPEED_GRADER_SETTINGS_MOUNT_POINT)
   if (!mountPoint) throw new Error('could not find mount point for settings menu')
   legacyUnmountComponentAtNode(mountPoint)
-}
-
-export function tearDownAssessmentAuditTray(EG: SpeedGrader) {
-  const mount1 = document.getElementById(ASSESSMENT_AUDIT_TRAY_MOUNT_POINT)
-  if (mount1) legacyUnmountComponentAtNode(mount1)
-  const mount2 = document.getElementById(ASSESSMENT_AUDIT_BUTTON_MOUNT_POINT)
-  if (mount2) legacyUnmountComponentAtNode(mount2)
-  EG.assessmentAuditTray = null
 }
 
 export function unexcuseSubmission(grade: string, submission: Submission, assignment: unknown) {
@@ -439,12 +396,9 @@ export function renderSettingsMenu(header) {
   }
 
   const props = {
-    assignmentID: ENV.assignment_id,
-    courseID: ENV.course_id,
     helpURL: ENV.help_url,
     openOptionsModal: showOptionsModal,
     openKeyboardShortcutsModal: showKeyboardShortcutsModal,
-    showModerationMenuItem: ENV.grading_role === 'moderator',
     showHelpMenuItem: ENV.show_help_menu_item,
     showKeyboardShortcutsMenuItem: !ENV.disable_keyboard_shortcuts,
   }

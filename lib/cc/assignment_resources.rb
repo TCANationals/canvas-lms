@@ -168,7 +168,6 @@ module CC
         node.module_locked assignment.locked_by_module_item?(manifest.user, deep_check_if_needed: true).present?
       end
       node.all_day_date CCHelper.ims_date(assignment.all_day_date) if assignment.all_day_date
-      node.peer_reviews_due_at CCHelper.ims_datetime(assignment.peer_reviews_due_at) if assignment.peer_reviews_due_at
       node.assignment_group_identifierref key_generator.create_key(assignment.assignment_group) if assignment.assignment_group && (!manifest || manifest.export_object?(assignment.assignment_group))
       if assignment.grading_standard && !(Account.site_admin.feature_enabled?(:archived_grading_schemes) && !assignment.grading_standard.active?)
         if assignment.grading_standard.context == assignment.context
@@ -215,22 +214,11 @@ module CC
                 all_day
                 submission_types
                 position
-                peer_review_count
-                peer_reviews
-                automatic_peer_reviews
-                anonymous_peer_reviews
                 grade_group_students_individually
                 freeze_on_copy
                 omit_from_final_grade
                 hide_in_gradebook
-                intra_group_peer_reviews
                 only_visible_to_overrides
-                moderated_grading
-                grader_count
-                grader_comments_visible_to_graders
-                anonymous_grading
-                graders_anonymous_to_graders
-                grader_names_visible_to_final_grader
                 allowed_attempts]
       atts.each do |att|
         node.tag!(att, assignment.send(att)) if assignment.send(att) == false || assignment.send(att).present?

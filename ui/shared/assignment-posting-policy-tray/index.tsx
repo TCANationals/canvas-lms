@@ -149,12 +149,6 @@ export default class AssignmentPostingPolicyTray extends PureComponent<Props, St
 
     const {assignment, onExited, requestInProgress, selectedPostManually} = this.state
 
-    // Anonymous assignments must always be manually posted, as must moderated
-    // assignments whose grades are not published yet
-    const allowAutomaticPosting = !(
-      assignment.anonymousGrading ||
-      (assignment.moderatedGrading && !assignment.gradesPublished)
-    )
     const allowSaving = assignment.postManually !== selectedPostManually && !requestInProgress
 
     return (
@@ -188,7 +182,6 @@ export default class AssignmentPostingPolicyTray extends PureComponent<Props, St
 
         <QueryClientProvider client={queryClient}>
           <Layout
-            allowAutomaticPosting={allowAutomaticPosting}
             allowCanceling={!requestInProgress}
             allowSaving={allowSaving}
             assignmentId={assignment.id}

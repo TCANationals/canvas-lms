@@ -89,21 +89,11 @@
           <a href="<%= edit_polymorphic_path([@context, @assignment]) %>" class='btn edit_assignment_link<%= ' disabled' unless can_do(@assignment, @current_user, :update) %>'>
             <i class='icon-edit'></i> <%= t('links.edit', 'Edit') %>
             <% unless can_do(@assignment, @current_user, :update) %>
-              <span class="screenreader-only">You do not have permissions to edit this moderated assignment</span>
+              <span class="screenreader-only">You do not have permissions to edit this assignment</span>
             <% end %>
           </a>
         <% end %>
         <%= assignment_submission_button(@assignment, @current_user, @current_user_submission, @first_annotation_submission) %>
-        <% if show_moderation_link %>
-          <a
-            href='<%= course_assignment_moderate_url(@context, @assignment) %>'
-            id="moderated_grading_button"
-            class='Button'
-            style='<%= "display:none" unless @assignment.published? %>'
-          >
-            <%= t('Moderate') %>
-          </a>
-        <% end %>
 
         <% if @can_link_to_speed_grader || @can_direct_share %>
           <button class="al-trigger btn" aria-haspopup="true" aria-owns="toolbar-1">
@@ -243,12 +233,8 @@
         </a>
       </div>
     <% end %>
-    <% if show_peer_review_widget? %>
-      <div id="peer-review-assignment-widget-mount-point"></div>
-    <% end %>
 
     <div class="course_id" style="display: none;"><%= @context.id if @context && @context.is_a?(Course) %></div>
-
   <% end %>
 
   <div style="display: none;">

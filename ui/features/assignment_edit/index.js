@@ -28,13 +28,10 @@ import MasteryPathToggle from '@canvas/mastery-path-toggle'
 import AssignmentGroupSelector from '@canvas/assignments/backbone/views/AssignmentGroupSelector'
 import GradingTypeSelector from '@canvas/assignments/backbone/views/GradingTypeSelector'
 import GroupCategorySelector from '@canvas/groups/backbone/views/GroupCategorySelector'
-import PeerReviewsSelector from '@canvas/assignments/backbone/views/PeerReviewsSelector'
 import '@canvas/grading-standards'
 import LockManager from '@canvas/blueprint-courses/react/components/LockManager/index'
 import renderEditAssignmentsApp from './react/index'
 import {renderEnhancedRubrics} from './react/AssignmentRubric'
-import {renderPeerReviewDetails} from './react/PeerReviewDetails'
-import {flattenPeerReviewDates} from '@canvas/context-modules/differentiated-modules/utils/assignToHelper'
 
 function loadBackboneComponents() {
   function maybeScrollToTarget() {
@@ -57,17 +54,7 @@ function loadBackboneComponents() {
     const lockedItems = lockManager.isChildContent() ? lockManager.getItemLocks() : {}
 
     if (ENV.ASSIGNMENT) {
-      let assignmentOverrides = ENV.ASSIGNMENT_OVERRIDES
-      if (
-        ENV.ASSIGNMENT.peer_reviews &&
-        ENV.PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED &&
-        ENV.ASSIGNMENT.peer_review_sub_assignment
-      ) {
-        // Flatten nested peer_review_dates to flat fields at entry point
-        assignmentOverrides = flattenPeerReviewDates(ENV.ASSIGNMENT_OVERRIDES)
-      }
-
-      ENV.ASSIGNMENT.assignment_overrides = assignmentOverrides
+      ENV.ASSIGNMENT.assignment_overrides = ENV.ASSIGNMENT_OVERRIDES
     }
 
     const userIsAdmin = ENV.current_user_is_admin
@@ -101,9 +88,6 @@ function loadBackboneComponents() {
       inClosedGradingPeriod: assignment.inClosedGradingPeriod(),
       showNewErrors: true,
     })
-    const peerReviewsSelector = new PeerReviewsSelector({
-      parentModel: assignment,
-    })
 
     const editView = new EditView({
       el: '#edit_assignment_form',
@@ -111,7 +95,6 @@ function loadBackboneComponents() {
       assignmentGroupSelector,
       gradingTypeSelector,
       ...(!ENV.horizon_course && {groupCategorySelector}),
-      ...(!ENV.horizon_course && {peerReviewsSelector}),
       views: {
         'js-assignment-overrides': new DueDateOverride({
           model: dueDateList,
@@ -140,7 +123,6 @@ function loadBackboneComponents() {
       },
     })
     editHeaderView.render()
-    renderPeerReviewDetails(assignment)
     renderEnhancedRubrics()
   }
 }

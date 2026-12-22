@@ -22,41 +22,22 @@ describe StreamItemsHelper do
   before :once do
     Notification.create!(name: "Assignment Created", category: "TestImmediately")
     course_with_teacher(active_all: true)
-    @reviewee_student = course_with_student(active_all: true, course: @course).user
-    @reviewer_student = course_with_student(active_all: true, course: @course).user
 
     @context = @course
-    @assignment = assignment_model(course: @course, peer_reviews: true)
-    assessor_submission1 = @assignment.submit_homework(@reviewer_student, body: "submission text")
-    assessor_submission2 = @assignment.submit_homework(@teacher, body: "submission text")
-    submission1 = submission_model(assignment: @assignment, user: @reviewee_student)
-    submission2 = submission_model(assignment: @assignment, user: @student)
-    AssessmentRequest.create!(
-      assessor: @reviewer_student,
-      assessor_asset: assessor_submission1,
-      asset: submission1,
-      user: @reviewee_student
-    )
-    AssessmentRequest.create!(
-      assessor: @teacher,
-      assessor_asset: assessor_submission2,
-      asset: submission2,
-      user: @student
-    )
+    @assignment = assignment_model(course: @course)
   end
 
   context "categorize_stream_items" do
     it "categorizes different types correctly" do
       @items = @teacher.recent_stream_items
-      expect(@items.size).to eq 2
+      expect(@items.size).to eq 1
       @categorized = helper.categorize_stream_items(@items, @teacher)
       expect(@categorized["Assignment"].size).to eq 1
-      expect(@categorized["AssessmentRequest"].size).to eq 1
     end
 
     it "normalizes output into common fields" do
       @items = @teacher.recent_stream_items
-      expect(@items.size).to eq 2
+      expect(@items.size).to eq 1
       @categorized = helper.categorize_stream_items(@items, @teacher)
       @categorized.values.flatten.each do |presenter|
         item = @items.detect { |si| si.id == presenter.stream_item_id }
@@ -66,18 +47,6 @@ describe StreamItemsHelper do
         expect(presenter.context).not_to be_nil
         expect(presenter.summary).not_to be_nil
       end
-    end
-
-    it "skips assessment requests the user doesn't have permission to read" do
-      @items = @reviewer_student.recent_stream_items
-      @categorized = helper.categorize_stream_items(@items, @reviewer_student)
-      expect(@categorized["AssessmentRequest"].size).to eq 1
-      @assignment.peer_reviews = false
-      @assignment.save!
-      AdheresToPolicy::Cache.clear
-      @items = @reviewer_student.recent_stream_items
-      @categorized = helper.categorize_stream_items(@items, @reviewer_student)
-      expect(@categorized["AssessmentRequest"].size).to eq 0
     end
 
     context "across shards" do
@@ -132,75 +101,27 @@ describe StreamItemsHelper do
   context "extract_path" do
     it "links to correct place" do
       @items = @teacher.recent_stream_items
-      expect(@items.size).to eq 2
+      expect(@items.size).to eq 1
       @categorized = helper.categorize_stream_items(@items, @teacher)
       expect(@categorized["Assignment"].first.path).to match("/courses/#{@course.id}/assignments/#{@assignment.id}")
-      expect(@categorized["AssessmentRequest"].first.path).to match("/courses/#{@course.id}/assignments/#{@assignment.id}/submissions/#{@student.id}")
-    end
-
-    it "provides correct link for AssessmentRequest when assignments_2_student feature flag is enabled" do
-      @course.enable_feature!(:assignments_2_student)
-      @items = @teacher.recent_stream_items
-      @categorized = helper.categorize_stream_items(@items, @teacher)
-      expect(@categorized["AssessmentRequest"].first.path).to match("/courses/#{@course.id}/assignments/#{@assignment.id}?reviewee_id=#{@student.id}")
     end
   end
 
   context "extract_context" do
     it "finds the correct context" do
       @items = @teacher.recent_stream_items
-      expect(@items.size).to eq 2
+      expect(@items.size).to eq 1
       @categorized = helper.categorize_stream_items(@items, @teacher)
       expect(@categorized["Assignment"].first.context.id).to eq @course.id
-      expect(@categorized["AssessmentRequest"].first.context.id).to eq @course.id
     end
   end
 
   context "extract_summary" do
     it "finds the right content" do
       @items = @teacher.recent_stream_items
-      expect(@items.size).to eq 2
+      expect(@items.size).to eq 1
       @categorized = helper.categorize_stream_items(@items, @teacher)
       expect(@categorized["Assignment"].first.summary).to match(/Assignment Created/)
-      expect(@categorized["AssessmentRequest"].first.summary).to include(@assignment.title)
-    end
-
-    it "handles anonymous review for AssessmentRequests" do
-      @assignment.update_attribute(:anonymous_peer_reviews, true)
-      student = @student
-      @other_user = user_factory(active_all: true)
-      create_enrollments(@course, [@other_user])
-      assessor_submission = submission_model(assignment: @assignment, user: @other_user)
-      assessment_request = AssessmentRequest.create!(
-        assessor: @other_user,
-        asset: @submission,
-        user: student,
-        assessor_asset: assessor_submission
-      )
-      assessment_request.workflow_state = "assigned"
-      assessment_request.save
-      items = @other_user.recent_stream_items
-      @categorized = helper.categorize_stream_items(items, @other_user)
-      expect(@categorized["AssessmentRequest"].first.summary).to include("Anonymous User")
-    end
-
-    it "anonymizes path for anonymous AssessmentRequests" do
-      @assignment.update_attribute(:anonymous_peer_reviews, true)
-      student = @student
-      @other_user = user_factory(active_all: true)
-      create_enrollments(@course, [@other_user])
-      assessor_submission = @assignment.submit_homework(@other_user, body: "submission text")
-      assessment_request = AssessmentRequest.create!(
-        assessor: @other_user,
-        asset: @submission,
-        user: student,
-        assessor_asset: assessor_submission
-      )
-      assessment_request.workflow_state = "assigned"
-      assessment_request.save
-      items = @other_user.recent_stream_items
-      @categorized = helper.categorize_stream_items(items, @other_user)
-      expect(@categorized["AssessmentRequest"].first.path).to include("anonymous_submission")
     end
   end
 end

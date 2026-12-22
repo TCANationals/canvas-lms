@@ -361,7 +361,7 @@ describe('Gradebook#calculateStudentGrade', () => {
     expect(args[0]).toBe(gradebook.submissions)
     expect(args[1]).toBe(gradebook.assignmentGroups)
     expect(args[2]).toBe(gradebook.options.group_weighting_scheme)
-    expect(args[4]).toBe(gradebook.gradingPeriodSet)
+    expect(args[3]).toBe(gradebook.gradingPeriodSet)
   })
 
   test('scopes effective due dates to the user', () => {
@@ -372,7 +372,7 @@ describe('Gradebook#calculateStudentGrade', () => {
       loaded: true,
       initialized: true,
     })
-    const dueDates = CourseGradeCalculator.calculate.mock.calls[0][5]
+    const dueDates = CourseGradeCalculator.calculate.mock.calls[0][4]
     expect(dueDates).toEqual({
       201: {
         grading_period_id: '701',

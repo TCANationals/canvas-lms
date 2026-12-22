@@ -112,97 +112,6 @@ module Assignments
         end
       end
 
-      context "moderated grading count" do
-        before do
-          @assignment = @course.assignments.create(
-            title: "some assignment",
-            submission_types: ["online_text_entry"],
-            moderated_grading: true,
-            grader_count: 2,
-            points_possible: 3
-          )
-          @students = []
-          3.times do
-            student = student_in_course(course: @course, active_all: true).user
-            @assignment.submit_homework(student, submission_type: "online_text_entry", body: "o hai")
-            @students << student
-          end
-
-          @ta1 = ta_in_course(course: @course, active_all: true).user
-          @ta2 = ta_in_course(course: @course, active_all: true).user
-        end
-
-        it "only includes students with no marks when unmoderated" do
-          querier = NeedsGradingCountQuery.new([@assignment], @teacher)
-          expect(querier.count[@assignment.global_id]).to eq 3
-
-          @students[0].submissions.first.find_or_create_provisional_grade!(@teacher)
-          expect(querier.count[@assignment.global_id]).to eq 3 # should only update when they add a score
-
-          @students[0].submissions.first.find_or_create_provisional_grade!(@teacher, score: 3)
-          expect(querier.count[@assignment.global_id]).to eq 2
-
-          @students[1].submissions.first.find_or_create_provisional_grade!(@ta1)
-          expect(querier.count[@assignment.global_id]).to eq 2
-        end
-
-        it "only includes students without two marks when moderated" do
-          querier = NeedsGradingCountQuery.new([@assignment], @teacher)
-          expect(querier.count[@assignment.global_id]).to eq 3
-
-          @students[0].submissions.first.find_or_create_provisional_grade!(@teacher, score: 2)
-          expect(querier.count[@assignment.global_id]).to eq 2 # should not show because @teacher graded it
-
-          @students[1].submissions.first.find_or_create_provisional_grade!(@ta1)
-          expect(querier.count[@assignment.global_id]).to eq 2 # should still count because it needs another mark
-
-          @students[1].submissions.first.find_or_create_provisional_grade!(@ta2)
-          expect(querier.count[@assignment.global_id]).to eq 1 # should not count because it has two marks now
-        end
-
-        it "returns a default threshold when no ModeratedGrading::Selection exists for the assignment" do
-          # When the flag is on but no students have been selected for moderation yet,
-          # the count should still succeed and treat every student as threshold 1.
-          @students[0].submissions.find_by(assignment: @assignment)
-                      .find_or_create_provisional_grade!(@ta1, score: 1)
-
-          # Forcibly remove all selections so the code path hits an empty hash
-          ModeratedGrading::Selection.where(assignment: @assignment).delete_all
-          expect(ModeratedGrading::Selection.where(assignment: @assignment).count).to eq(0)
-
-          expect { NeedsGradingCountQuery.new([@assignment], @teacher).count }.not_to raise_error
-          expect(NeedsGradingCountQuery.new([@assignment], @teacher).count[@assignment.global_id]).to eq(2)
-        end
-
-        it "only counts submissions in the section-limited TA's visible sections" do
-          section2 = @course.course_sections.create!(name: "section 2")
-          student1 = student_in_course(course: @course, active_all: true).user
-          student2 = user_with_pseudonym(active_all: true)
-          section2.enroll_user(student2, "StudentEnrollment", "active")
-
-          # Use a fresh assignment so the 3 students from the before block don't interfere
-          mod_assignment = @course.assignments.create!(
-            title: "moderated section test",
-            submission_types: ["online_text_entry"],
-            moderated_grading: true,
-            grader_count: 2,
-            points_possible: 3
-          )
-          mod_assignment.submit_homework(student1, submission_type: "online_text_entry", body: "s1")
-          mod_assignment.submit_homework(student2, submission_type: "online_text_entry", body: "s2")
-
-          ta = user_with_pseudonym(active_all: true, name: "SectionTA", username: "section_ta_mod@instructure.com")
-          ta_enrollment = @course.enroll_ta(ta)
-          ta_enrollment.limit_privileges_to_course_section = true
-          ta_enrollment.workflow_state = "active"
-          ta_enrollment.save!
-
-          # TA is only in the default section → visibility_level == :sections →
-          # needs_moderated_grading_count uses section_filtered_submissions (line 154 TRUE path)
-          expect(NeedsGradingCountQuery.new([mod_assignment], ta).count[mod_assignment.global_id]).to eq(1)
-        end
-      end
-
       it "only includes visible sections in count_by_section for a section-limited user" do
         section2 = @course.course_sections.create!(name: "section 2")
         student1 = student_in_course(course: @course, active_all: true).user
@@ -240,20 +149,6 @@ module Assignments
 
         it "returns 0 for a regular assignment" do
           expect(NeedsGradingCountQuery.new([@restricted_assignment], @outsider).count[@restricted_assignment.global_id]).to eq(0)
-        end
-
-        it "returns 0 for a moderated assignment (early return in needs_moderated_grading_count)" do
-          moderated = @course.assignments.create!(
-            title: "moderated restricted",
-            submission_types: ["online_text_entry"],
-            moderated_grading: true,
-            grader_count: 2,
-            points_possible: 1
-          )
-          student_in_course(course: @course, active_all: true).user.tap do |s|
-            moderated.submit_homework(s, submission_type: "online_text_entry", body: "hi")
-          end
-          expect(NeedsGradingCountQuery.new([moderated], @outsider).count[moderated.global_id]).to eq(0)
         end
       end
     end

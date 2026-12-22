@@ -43,7 +43,6 @@ describe "as a teacher" do
           points_possible: 10,
           submission_types: "online_text_entry",
           workflow_state: "published",
-          peer_reviews: true
         )
       end
 

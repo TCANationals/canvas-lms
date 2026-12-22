@@ -31,7 +31,7 @@ class Mutations::PostAssignmentGradesForSections < Mutations::BaseMutation
 
   def resolve(input:)
     begin
-      assignment = AbstractAssignment.find_assignment_or_peer_review(input[:assignment_id])
+      assignment = Assignment.find(input[:assignment_id])
       course = assignment.context
       sections = course.course_sections.where(id: input[:section_ids])
     rescue ActiveRecord::RecordNotFound
@@ -39,11 +39,6 @@ class Mutations::PostAssignmentGradesForSections < Mutations::BaseMutation
     end
 
     verify_authorized_action!(assignment, :grade)
-
-    unless assignment.grades_published?
-      raise GraphQL::ExecutionError, "Assignments under moderation cannot be posted by section before grades are published"
-    end
-    raise GraphQL::ExecutionError, "Anonymous assignments cannot be posted by section" if assignment.anonymous_grading?
 
     if sections.empty? || sections.count != input[:section_ids].size
       raise GraphQL::ExecutionError, "Invalid section ids"

@@ -120,10 +120,6 @@ export interface EnvCommon {
   user_is_only_student: boolean
   current_user_types: string[]
   files_domain: string
-  group_information: {
-    id: string
-    label: string
-  }[]
   ACCOUNT_ID: string
   DOMAIN_ROOT_ACCOUNT_ID: string
   DOMAIN_ROOT_ACCOUNT_UUID: string
@@ -332,7 +328,6 @@ export type BrandAccountFeatureId = 'embedded_release_notes'
 export type OtherFeatureId =
   | 'canvas_k6_theme'
   | 'new_math_equation_handling'
-  | 'peer_review_allocation_and_grading'
 
 /**
  * From ApplicationHelper#set_tutorial_js_env

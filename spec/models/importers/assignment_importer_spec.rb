@@ -34,13 +34,9 @@ describe "Importing assignments" do
       "title" => "",
       "grading_type" => "points",
       "submission_types" => "none",
-      "peer_reviews" => false,
-      "automatic_peer_reviews" => false,
       "muted" => false,
       "due_at" => 1_401_947_999_000,
-      "peer_reviews_due_at" => 1_401_947_999_000,
-      "position" => 6,
-      "peer_review_count" => 0
+      "position" => 6
     }
   end
   let(:date_shift_options_settings) do
@@ -112,27 +108,6 @@ describe "Importing assignments" do
           subject
         end
 
-        describe "skip_schedule_peer_reviews" do
-          before do
-            allow(item).to receive(:skip_schedule_peer_reviews=)
-          end
-
-          context "when migration contains date_shift_options" do
-            let(:migration) { course.content_migrations.create!(date_shift_options_settings) }
-
-            it "should not set the skip_schedule_peer_reviews before save" do
-              expect(item).not_to receive(:skip_schedule_peer_reviews=)
-              subject
-            end
-          end
-
-          context "when migration not contains date_shift_options" do
-            it "should not set the skip_schedule_peer_reviews before save" do
-              expect(item).not_to receive(:skip_schedule_peer_reviews=)
-              subject
-            end
-          end
-        end
       end
 
       context "when FF pre_date_shift_for_assignment_importing disabled" do
@@ -141,28 +116,6 @@ describe "Importing assignments" do
           subject
         end
 
-        describe "skip_schedule_peer_reviews" do
-          before do
-            allow(item).to receive(:skip_schedule_peer_reviews=)
-          end
-
-          context "when migration contains date_shift_options" do
-            let(:migration) { course.content_migrations.create!(date_shift_options_settings) }
-
-            it "should set the skip_schedule_peer_reviews before save" do
-              expect(item).to receive(:skip_schedule_peer_reviews=).with(true).ordered
-              expect(item).to receive(:skip_schedule_peer_reviews=).with(nil).ordered
-              subject
-            end
-          end
-
-          context "when migration not contains date_shift_options" do
-            it "should not set skip_schedule_peer_reviews but cleanup with nil" do
-              expect(item).to receive(:skip_schedule_peer_reviews=).with(nil)
-              subject
-            end
-          end
-        end
       end
     end
   end
@@ -289,47 +242,6 @@ describe "Importing assignments" do
     expect(assignment.title).to eq "untitled assignment"
   end
 
-  it "schedules auto peer reviews if dates are not shifted" do
-    course_model
-    migration = @course.content_migrations.create!
-    assign_hash = {
-      "migration_id" => migration_id,
-      "assignment_group_migration_id" => "i2bc4b8ea8fac88f1899e5e95d76f3004",
-      "workflow_state" => "published",
-      "title" => "auto peer review assignment",
-      "grading_type" => "points",
-      "submission_types" => "none",
-      "peer_reviews" => true,
-      "automatic_peer_reviews" => true,
-      "due_at" => 1_401_947_999_000,
-      "peer_reviews_due_at" => 1_401_947_999_000
-    }
-    expects_job_with_tag("Assignment#do_auto_peer_review") do
-      Importers::AssignmentImporter.import_from_migration(assign_hash, @course, migration)
-    end
-  end
-
-  it "does not schedule auto peer reviews if dates are shifted (it'll be scheduled later)" do
-    course_model
-    assign_hash = {
-      "migration_id" => migration_id,
-      "assignment_group_migration_id" => "i2bc4b8ea8fac88f1899e5e95d76f3004",
-      "workflow_state" => "published",
-      "title" => "auto peer review assignment",
-      "grading_type" => "points",
-      "submission_types" => "none",
-      "peer_reviews" => true,
-      "automatic_peer_reviews" => true,
-      "due_at" => 1_401_947_999_000,
-      "peer_reviews_due_at" => 1_401_947_999_000
-    }
-    migration = @course.content_migrations.create!
-    allow(migration).to receive(:date_shift_options).and_return(true)
-    expects_job_with_tag("Assignment#do_auto_peer_review", 0) do
-      Importers::AssignmentImporter.import_from_migration(assign_hash, @course, migration)
-    end
-  end
-
   it "does not explode if it tries to import negative points possible" do
     course_model
     assign_hash = {
@@ -359,27 +271,17 @@ describe "Importing assignments" do
       "submission_types" => "none",
       "points_possible" => 10,
       "due_at" => nil,
-      "peer_reviews_due_at" => nil,
       "lock_at" => nil,
       "unlock_at" => nil
     }
     migration = @course.content_migrations.create!
-    assignment = @course.assignments.create! title: "test", due_at: Time.zone.now, unlock_at: 1.day.ago, lock_at: 1.day.from_now, peer_reviews_due_at: 2.days.from_now, migration_id: "ib4834d160d180e2e91572e8b9e3b1bc6"
+    assignment = @course.assignments.create! title: "test", due_at: Time.zone.now, unlock_at: 1.day.ago, lock_at: 1.day.from_now, migration_id: "ib4834d160d180e2e91572e8b9e3b1bc6"
     Importers::AssignmentImporter.import_from_migration(assign_hash, @course, migration)
     assignment.reload
     expect(assignment.title).to eq "date clobber or not"
     expect(assignment.due_at).not_to be_nil
-    expect(assignment.peer_reviews_due_at).not_to be_nil
     expect(assignment.unlock_at).not_to be_nil
     expect(assignment.lock_at).not_to be_nil
-  end
-
-  it "results in the creation of an audit event, with the migration user, when configured with anonymous grading" do
-    course_model
-    @course.enable_feature!(:anonymous_marking)
-    migration = @course.content_migrations.create! user: User.create!
-    Importers::AssignmentImporter.import_from_migration({ "title" => "Imported", "anonymous_grading" => true }, @course, migration)
-    expect(AnonymousOrModerationEvent.last.user).to eq migration.user
   end
 
   describe "post_policy" do
@@ -395,11 +297,6 @@ describe "Importing assignments" do
     let(:imported_assignment) do
       Importers::AssignmentImporter.import_from_migration(assignment_hash, course, migration)
       course.assignments.find_by(migration_id:)
-    end
-
-    before do
-      course.enable_feature!(:anonymous_marking)
-      course.enable_feature!(:moderated_grading)
     end
 
     it "sets the assignment to manually-posted if post_policy['post_manually'] is true" do
@@ -442,7 +339,7 @@ describe "Importing assignments" do
     let(:original_date) { Time.zone.parse("2023-06-01") }
     # With the given date shift options, this is the expected date
     let(:expected_date) { Time.zone.parse("2024-05-30") }
-    let(:deletable_error_fields) { %i[due_at lock_at unlock_at peer_reviews_due_at needs_update_cached_due_dates] }
+    let(:deletable_error_fields) { %i[due_at lock_at unlock_at needs_update_cached_due_dates] }
 
     context "when there is no date_shift_options on migration" do
       let(:migration) { super().tap { |m| m.migration_settings.delete(:date_shift_options) } }
@@ -452,7 +349,6 @@ describe "Importing assignments" do
           due_at: original_date,
           lock_at: original_date,
           unlock_at: original_date,
-          peer_reviews_due_at: original_date,
           needs_update_cached_due_dates: false
         )
       end
@@ -467,10 +363,6 @@ describe "Importing assignments" do
 
       it "should not change the unlock_at field" do
         expect(subject.unlock_at).to eq(original_date)
-      end
-
-      it "should not change the peer_reviews_due_at field" do
-        expect(subject.peer_reviews_due_at).to eq(original_date)
       end
 
       it "should not change the needs_update_cached_due_dates field" do
@@ -623,54 +515,6 @@ describe "Importing assignments" do
       context "when field is missing" do
         it "should shift the date" do
           expect(subject.unlock_at).to be_nil
-        end
-      end
-    end
-
-    context "when setting peer_reviews_due_at field" do
-      context "when field is given" do
-        before do
-          item.update!(peer_reviews_due_at: original_date)
-        end
-
-        it "should shift the date" do
-          expect(subject.peer_reviews_due_at).to eq(expected_date)
-        end
-      end
-
-      context "when date is invalid after shifting" do
-        let(:title) { "test title" }
-
-        before do
-          item.update!(title:)
-          item.peer_reviews_due_at = original_date
-          item.errors.add(:peer_reviews_due_at, "a validation error message")
-
-          allow(item).to receive(:invalid?).and_return(true)
-          deletable_error_fields.each { |attr| allow(item.errors).to receive(:delete).with(attr) }
-        end
-
-        it "should keep the original incoming date" do
-          expect(subject.peer_reviews_due_at).to eq(original_date)
-        end
-
-        it "should clear the date error field" do
-          expect(item.errors).to receive(:delete).with(:peer_reviews_due_at)
-          subject
-        end
-
-        it "should add a warning to the migration on record with id" do
-          subject
-          expected_issue_message = "Couldn't adjust dates on assignment #{title} (ID #{item.id})"
-          issues = migration.migration_issues
-          expect(issues.count).to eq(1)
-          expect(migration.migration_issues.first.description).to eq(expected_issue_message)
-        end
-      end
-
-      context "when field is missing" do
-        it "should shift the date" do
-          expect(subject.peer_reviews_due_at).to be_nil
         end
       end
     end

@@ -27,37 +27,6 @@ const I18n = createI18nScope('gradebook')
 const {createCurveGradesAction} = CurveGradesDialogManager
 
 describe('CurveGradesDialogManager.createCurveGradesAction.isDisabled', () => {
-  const getProps = ({
-    points_possible,
-    grades_published,
-    grading_type,
-    submissionsLoaded,
-  }) => [
-    {
-      points_possible,
-      grading_type,
-      grades_published,
-    },
-    [],
-    {
-      isAdmin: false,
-      contextUrl: 'http://contextUrl/',
-      submissionsLoaded,
-    },
-  ]
-
-  it('is disabled when grades are not published', () => {
-    const props = getProps({
-      points_possible: 10,
-      grades_published: false,
-      grading_type: 'points',
-      submissionsLoaded: true,
-    })
-    expect(createCurveGradesAction(...props).isDisabled).toBeTruthy()
-  })
-
-  // ... similar conversion for other isDisabled tests ...
-
   describe('onSelect', () => {
     let flashErrorSpy
 

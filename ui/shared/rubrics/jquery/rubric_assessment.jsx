@@ -236,9 +236,6 @@ window.rubricAssessment = {
     if (ENV.RUBRIC_ASSESSMENT.assessment_user_id || $rubric.find('.user_id').length > 0) {
       data['rubric_assessment[user_id]'] =
         ENV.RUBRIC_ASSESSMENT.assessment_user_id || $rubric.find('.user_id').text()
-    } else {
-      data['rubric_assessment[anonymous_id]'] =
-        ENV.RUBRIC_ASSESSMENT.anonymous_id || $rubric.find('.anonymous_id').text()
     }
     data['rubric_assessment[assessment_type]'] =
       ENV.RUBRIC_ASSESSMENT.assessment_type || $rubric.find('.assessment_type').text()
@@ -366,8 +363,6 @@ window.rubricAssessment = {
     $rubric = rubricAssessment.findRubric($rubric)
     if (ENV.RUBRIC_ASSESSMENT.assessment_user_id || data.user_id) {
       $rubric.find('.user_id').text(ENV.RUBRIC_ASSESSMENT.assessment_user_id || data.user_id)
-    } else {
-      $rubric.find('.anonymous_id').text(ENV.RUBRIC_ASSESSMENT.anonymous_id || data.anonymous_id)
     }
     $rubric
       .find('.assessment_type')

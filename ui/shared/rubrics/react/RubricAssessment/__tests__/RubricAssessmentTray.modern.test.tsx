@@ -64,19 +64,18 @@ describe('RubricAssessmentTray Modern View Tests', () => {
 
   const renderComponentModern = (
     viewMode: string,
-    isPeerReview = false,
     freeFormCriterionComments = false,
     props?: Partial<RubricAssessmentTrayProps>,
   ) => {
     queryClient.setQueryData(['_1_eg_rubric_view_mode'], viewMode)
     return freeFormCriterionComments
-      ? renderFreeformComponent({isPeerReview, ...props})
-      : renderComponent({isPeerReview, ...props})
+      ? renderFreeformComponent({...props})
+      : renderComponent({...props})
   }
 
   it.each(['Horizontal', 'Vertical'])('saves reference ratings without adding points in %s view', mode => {
     const onSubmit = vi.fn()
-    const {getByTestId, getByText} = renderComponentModern(mode, false, false, {
+    const {getByTestId, getByText} = renderComponentModern(mode, false, {
       rubric: {
         ...RUBRIC_DATA,
         pointsPossible: 4,
@@ -205,7 +204,7 @@ describe('RubricAssessmentTray Modern View Tests', () => {
 
     describe('Free Form Comments', () => {
       it('should not render the rating buttons when free form comments are enabled', () => {
-        const {queryByTestId} = renderComponentModern('Horizontal', false, true, {})
+        const {queryByTestId} = renderComponentModern('Horizontal', true, {})
 
         expect(queryByTestId('rubric-assessment-horizontal-display')).not.toBeInTheDocument()
       })
@@ -213,7 +212,6 @@ describe('RubricAssessmentTray Modern View Tests', () => {
       it('should render the comment library dropdown if saved comments exist for that criterion', () => {
         const {getByTestId, queryByTestId, queryByRole} = renderComponentModern(
           'Horizontal',
-          false,
           true,
           {rubricSavedComments: {1: ['comment 1']}},
         )
@@ -225,7 +223,7 @@ describe('RubricAssessmentTray Modern View Tests', () => {
       })
 
       it('should not render the comment library when in preview', () => {
-        const {queryByTestId} = renderComponentModern('Horizontal', false, true, {
+        const {queryByTestId} = renderComponentModern('Horizontal', true, {
           rubricSavedComments: {1: ['comment 1']},
           isPreviewMode: true,
         })
@@ -233,16 +231,8 @@ describe('RubricAssessmentTray Modern View Tests', () => {
         expect(queryByTestId('comment-library-1')).not.toBeInTheDocument()
       })
 
-      it('should not render the comment library when in peer review mode', () => {
-        const {queryByTestId} = renderComponentModern('Horizontal', true, true, {
-          rubricSavedComments: {1: ['comment 1']},
-        })
-
-        expect(queryByTestId('comment-library-1')).not.toBeInTheDocument()
-      })
-
       it('should add a saved comment to the comment text area when a comment is selected from the comment library', () => {
-        const {getByTestId, queryByRole} = renderComponentModern('Horizontal', false, true, {
+        const {getByTestId, queryByRole} = renderComponentModern('Horizontal', true, {
           rubricSavedComments: {1: ['comment 1']},
         })
         const commentLibrary = getByTestId('comment-library-1')
@@ -255,7 +245,7 @@ describe('RubricAssessmentTray Modern View Tests', () => {
       })
 
       it('should render the save comment for later checkbox for each criterion', () => {
-        const {getByTestId} = renderComponentModern('Horizontal', false, true, {
+        const {getByTestId} = renderComponentModern('Horizontal', true, {
           rubricSavedComments: {1: ['comment 1']},
         })
 
@@ -264,7 +254,7 @@ describe('RubricAssessmentTray Modern View Tests', () => {
       })
 
       it('should not render the save comment for later checkbox when in preview', () => {
-        const {queryByTestId} = renderComponentModern('Horizontal', false, true, {
+        const {queryByTestId} = renderComponentModern('Horizontal', true, {
           rubricSavedComments: {1: ['comment 1']},
           isPreviewMode: true,
         })
@@ -273,14 +263,6 @@ describe('RubricAssessmentTray Modern View Tests', () => {
         expect(queryByTestId('save-comment-checkbox-2')).not.toBeInTheDocument()
       })
 
-      it('should not render the save comment for later checkbox when in peer review mode', () => {
-        const {queryByTestId} = renderComponentModern('Horizontal', true, true, {
-          rubricSavedComments: {1: ['comment 1']},
-        })
-
-        expect(queryByTestId('save-comment-checkbox-1')).not.toBeInTheDocument()
-        expect(queryByTestId('save-comment-checkbox-2')).not.toBeInTheDocument()
-      })
     })
 
     it('should not render score input if criterion is ignoreForScoring', () => {
@@ -291,7 +273,7 @@ describe('RubricAssessmentTray Modern View Tests', () => {
         ),
       }
 
-      const {queryByTestId} = renderComponentModern('Horizontal', false, false, {
+      const {queryByTestId} = renderComponentModern('Horizontal', false, {
         rubric: updatedRubric,
       })
       expect(queryByTestId('criterion-score-1')).toBeInTheDocument()
@@ -381,7 +363,7 @@ describe('RubricAssessmentTray Modern View Tests', () => {
         ),
       }
 
-      const {queryByTestId} = renderComponentModern('Vertical', false, false, {
+      const {queryByTestId} = renderComponentModern('Vertical', false, {
         rubric: updatedRubric,
       })
       expect(queryByTestId('criterion-score-1')).toBeInTheDocument()

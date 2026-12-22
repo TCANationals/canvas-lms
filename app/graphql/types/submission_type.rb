@@ -42,19 +42,12 @@ module Types
   class SubmissionType < ApplicationObjectType
     graphql_name "Submission"
 
-    include GraphQLHelpers::AnonymousGrading
-
     implements GraphQL::Types::Relay::Node
     implements Interfaces::TimestampInterface
     implements Interfaces::SubmissionInterface
     implements Interfaces::LegacyIDInterface
 
     connection_type_class TotalCountConnection
-
-    def initialize(object, context)
-      super
-      anonymous_grading_scoped_context(object)
-    end
 
     global_id_field :id
 
@@ -70,9 +63,6 @@ module Types
     field :redo_request, Boolean, null: true
 
     field :user_id, ID, null: true
-    def user_id
-      unless_hiding_user_for_anonymous_grading { object.user_id }
-    end
 
     field :enrollments_connection, EnrollmentType.connection_type, null: true
     def enrollments_connection
@@ -121,43 +111,6 @@ module Types
         end
 
         histories.map { |h| h.fetch(:model) }
-      end
-    end
-
-    field :audit_events_connection, AuditEventType.connection_type, null: true
-    def audit_events_connection
-      return unless object.assignment.context.grants_right?(current_user, :view_audit_trail)
-
-      scoped_ctx = context.scoped
-      Loaders::AuditEventsLoader.load(object.id).then do |audit_events|
-        # The current submission is required for resolving the AuditEvent > User > Role field, and
-        # as such, it needs to be passed down through the context. Although some AuditEvents may
-        # have a `null` value for `submission_id`, these events are still included in the results
-        # if their `assignment_id` matches. In this case, the calculation for the AuditEvent > User
-        # > Role field relies on the current submission to determine the correct role.
-        scoped_ctx.set!(:parent_submission, object)
-        audit_events
-      end
-    end
-
-    field :provisional_grades_connection, Types::ProvisionalGradeType.connection_type, null: true
-    def provisional_grades_connection
-      load_association(:assignment).then do
-        if submission.assignment.moderated_grading?
-          # The current user is an admin or moderator
-          if submission.assignment.permits_moderation?(current_user)
-            # Load all provisional grades for the submission
-            # (admins/moderators can see all grades)
-            load_association(:provisional_grades)
-          elsif submission.assignment.moderation_graders.where(user: current_user).exists?
-            # For provisional graders, only load their own grades
-            Loaders::SubmissionLoaders::ProvisionalGradesLoader.for(current_user).load(submission.id)
-          else
-            nil
-          end
-        else
-          nil
-        end
       end
     end
 

@@ -55,28 +55,6 @@
 #       }
 #     }
 #
-# @model AnonymousUserDisplay
-#     {
-#       "id": "AnonymousUserDisplay",
-#       "description": "This mini-object is returned in place of UserDisplay when returning student data for anonymous assignments, and includes an anonymous ID to identify a user within the scope of a single assignment.",
-#       "properties": {
-#         "anonymous_id": {
-#           "description": "A unique short ID identifying this user within the scope of a particular assignment.",
-#           "example": "xn29Q",
-#           "type": "string"
-#         },
-#         "avatar_image_url": {
-#           "description": "A URL to retrieve a generic avatar.",
-#           "example": "https://en.gravatar.com/avatar/d8cb8c8cd40ddf0cd05241443a591868?s=80&r=g",
-#           "type": "string"
-#         },
-#         "display_name": {
-#           "description": "The anonymized display name for the student.",
-#           "example": "Student 2",
-#           "type": "string"
-#         }
-#       }
-#     }
 #
 #
 class UsersController < ApplicationController
@@ -473,7 +451,7 @@ class UsersController < ApplicationController
   def cached_submissions(user, upcoming_events)
     Rails.cache.fetch(["cached_user_submissions3", user].cache_key,
                       expires_in: 3.minutes) do
-      assignments = upcoming_events.select { |e| e.is_a?(Assignment) || e.is_a?(PeerReviewSubAssignment) }
+      assignments = upcoming_events.select { |e| e.is_a?(Assignment) }
       Shard.partition_by_shard(assignments) do |shard_assignments|
         Submission.active
                   .select(%i[id assignment_id score grade workflow_state updated_at])
@@ -550,7 +528,7 @@ class UsersController < ApplicationController
   #     'id': 1234,
   #     'title': 'Stream Item Subject',
   #     'message': 'This is the body text of the activity stream item. It is plain-text, and can be multiple paragraphs.',
-  #     'type': 'DiscussionTopic|Message|Submission|AssessmentRequest...',
+  #     'type': 'DiscussionTopic|Message|Submission...',
   #     'read_state': false,
   #     'context_type': 'course', // course|group
   #     'course_id': 1,
@@ -572,14 +550,6 @@ class UsersController < ApplicationController
   # Submission:
   #
   # Returns an {api:Submissions:Submission Submission} with its Course and Assignment data.
-  #
-  # AssessmentRequest:
-  #
-  #   !!!javascript
-  #   {
-  #     'type': 'AssessmentRequest',
-  #     'assessment_request_id': 1234
-  #   }
   def activity_stream
     if @current_user
       opts = { paginate_url: :api_v1_user_activity_stream_url }
@@ -894,11 +864,11 @@ class UsersController < ApplicationController
   end
 
   def ignore_item
-    unless %w[grading submitting reviewing moderation].include?(params[:purpose])
+    unless %w[grading submitting].include?(params[:purpose])
       return render(json: { ignored: false }, status: :bad_request)
     end
 
-    @current_user.ignore_item!(ActiveRecord::Base.find_by_asset_string(params[:asset_string], ["Assignment", "AssessmentRequest", "Quizzes::Quiz", "PeerReviewSubAssignment"]),
+    @current_user.ignore_item!(ActiveRecord::Base.find_by_asset_string(params[:asset_string], ["Assignment", "Quizzes::Quiz"]),
                                params[:purpose],
                                permanent: params[:permanent] == "1")
     render json: { ignored: true }
@@ -1014,7 +984,6 @@ class UsersController < ApplicationController
           @body_classes << "full-width"
 
           js_permissions = {
-            can_view_user_generated_access_tokens: @user.grants_right?(@current_user, :view_user_generated_access_tokens),
             can_manage_sis_pseudonyms: @context_account.root_account.grants_right?(@current_user, :manage_sis),
             can_manage_user_details: @user.grants_right?(@current_user, :manage_user_details),
             can_manage_dsr_requests: @context_account.grants_right?(@current_user, :manage_dsr_requests)

@@ -107,13 +107,6 @@ describe('PlannerItem', () => {
     expect(container.querySelector('[name="IconDocument"]')).toBeInTheDocument()
   })
 
-  it('renders peer review with icon', () => {
-    const props = defaultProps({associated_item: 'Peer Review'})
-    const {container} = render(<PlannerItem {...props} />)
-
-    expect(container.querySelector('[name="IconPeerReview"]')).toBeInTheDocument()
-  })
-
   it('renders todo item correctly', () => {
     const props = noteProps({})
     const {getByText, container} = render(<PlannerItem {...props} />)

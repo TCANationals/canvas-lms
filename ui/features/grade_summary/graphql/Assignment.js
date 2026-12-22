@@ -34,7 +34,6 @@ export const Assignment = {
       assignmentGroupId
       dueAt
       gradeGroupStudentsIndividually
-      gradesPublished
       gradingPeriodId
       gradingType
       gradingStandard {
@@ -99,7 +98,6 @@ export const Assignment = {
     assignmentGroupId: string,
     dueAt: string,
     gradeGroupStudentsIndividually: bool,
-    gradesPublished: bool,
     gradingPeriodId: string,
     gradingType: string,
     gradingStandard: GradingStandard.shape,
@@ -153,7 +151,6 @@ export const Assignment = {
     assignmentGroupId = '1',
     dueAt = '2020-01-01T00:00:00Z',
     gradeGroupStudentsIndividually = false,
-    gradesPublished = false,
     gradingPeriodId = '1',
     gradingType = 'points',
     gradingStandard = GradingStandard.mock(),
@@ -209,7 +206,6 @@ export const Assignment = {
     assignmentGroupId,
     dueAt,
     gradeGroupStudentsIndividually,
-    gradesPublished,
     gradingPeriodId,
     gradingType,
     gradingStandard,

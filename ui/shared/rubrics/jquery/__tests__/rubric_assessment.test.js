@@ -154,35 +154,6 @@ describe('RubricAssessment', () => {
       expect(data['rubric_assessment[user_id]']).toBe('234')
     })
 
-    it('returns the anonymous ID if anonymous_id exists in the environment', () => {
-      ENV.RUBRIC_ASSESSMENT.anonymous_id = '7a8c1'
-      const data = rubric_assessment.assessmentData(createRubric())
-      expect(data['rubric_assessment[anonymous_id]']).toBe('7a8c1')
-    })
-
-    it('returns the anonymous ID if one exists in the submitted rubric', () => {
-      const rubric = createRubric(`<div class="anonymous_id">81bc2</div>`)
-      const data = rubric_assessment.assessmentData(rubric)
-      expect(data['rubric_assessment[anonymous_id]']).toBe('81bc2')
-    })
-
-    it('returns the user ID if both flavors of ID are available', () => {
-      const rubric = createRubric(`
-        <div class="user_id">100</div>
-        <div class="anonymous_id">81bc2</div>
-      `)
-      const data = rubric_assessment.assessmentData(rubric)
-      expect(data['rubric_assessment[user_id]']).toBe('100')
-    })
-
-    it('omits the anonymous ID if both flavors of ID are available', () => {
-      const rubric = createRubric(`
-        <div class="user_id">100</div>
-        <div class="anonymous_id">81bc2</div>
-      `)
-      const data = rubric_assessment.assessmentData(rubric)
-      expect(data['rubric_assessment[anonymous_id]']).toBeUndefined()
-    })
   })
 
   describe('populateRubric', () => {
@@ -194,7 +165,6 @@ describe('RubricAssessment', () => {
       $rubric = $(`
         <div class="rubric" id="this_is_not_actually_used">
           <div class="user_id"></div>
-          <div class="anonymous_id"></div>
         </div>
       `)
     })
@@ -214,25 +184,10 @@ describe('RubricAssessment', () => {
       expect($rubric.find('.user_id').text()).toBe('432')
     })
 
-    it('populates the anonymous_id element with ENV.anonymous_id if present', () => {
-      ENV.RUBRIC_ASSESSMENT.anonymous_id = 'vcx12'
-      rubric_assessment.populateRubric($rubric, {})
-      expect($rubric.find('.anonymous_id').text()).toBe('vcx12')
-    })
-
-    it('populates the anonymous_id element with the value from the passed-in data if present', () => {
-      rubric_assessment.populateRubric($rubric, {anonymous_id: 'vv191'})
-      expect($rubric.find('.anonymous_id').text()).toBe('vv191')
-    })
-
-    it('populates the user_id element if both flavors of ID are available', () => {
-      rubric_assessment.populateRubric($rubric, {user_id: '77', anonymous_id: 'vv191'})
+    it('populates the user_id element when the user ID is provided', () => {
+      rubric_assessment.populateRubric($rubric, {user_id: '77'})
       expect($rubric.find('.user_id').text()).toBe('77')
     })
 
-    it('does not populate the anonymous_id element if both flavors of ID are available', () => {
-      rubric_assessment.populateRubric($rubric, {user_id: '77', anonymous_id: 'vv191'})
-      expect($rubric.find('.anonymous_id').text()).toBe('')
-    })
   })
 })

@@ -175,11 +175,7 @@ describe ContentMigration do
     end
 
     it "copies assignment attributes" do
-      assignment_model(course: @copy_from, points_possible: 0, submission_types: "file_upload", grading_type: "points")
-      @assignment.peer_reviews = true
-      @assignment.peer_review_count = 2
-      @assignment.automatic_peer_reviews = true
-      @assignment.anonymous_peer_reviews = true
+      assignment_model(course: @copy_from, points_possible: 0, submission_types: "online_upload", grading_type: "points")
       @assignment.allowed_extensions = ["doc", "xls"]
       @assignment.position = 2
       @assignment.muted = true
@@ -190,13 +186,9 @@ describe ContentMigration do
 
       @assignment.save!
 
-      attrs = %i[peer_reviews
-                 automatic_peer_reviews
-                 anonymous_peer_reviews
-                 grade_group_students_individually
+      attrs = %i[grade_group_students_individually
                  allowed_extensions
                  position
-                 peer_review_count
                  hide_in_gradebook
                  omit_from_final_grade
                  allowed_attempts]
@@ -225,21 +217,10 @@ describe ContentMigration do
       expect(new_assignment.post_policy).to be_post_manually
     end
 
-    it "always sets a moderated assignment to post manually" do
-      @copy_to.enable_feature!(:moderated_grading)
-      assignment_model(course: @copy_from, points_possible: 40, moderated_grading: true, grader_count: 2)
-      @assignment.post_policy.update!(post_manually: false)
-
-      run_course_copy
-
-      new_assignment = @copy_to.assignments.find_by(migration_id: mig_id(@assignment))
-      expect(new_assignment.post_policy).to be_post_manually
-    end
-
     it "unsets allowed extensions" do
       assignment_model(course: @copy_from,
                        points_possible: 40,
-                       submission_types: "file_upload",
+                       submission_types: "online_upload",
                        grading_type: "points",
                        allowed_extensions: ["txt", "doc"])
 
@@ -263,7 +244,7 @@ describe ContentMigration do
       expect(group.name).to eq "Imported Assignments" # hi
       group.destroy # bye
 
-      assign2 = @copy_from.assignments.create!
+      assign2 = @copy_from.assignments.create!(title: "Second assignment")
       run_export_and_import do |export|
         export.selected_content = { "assignments" => { mig_id(assign2) => "1" } }
       end
@@ -275,7 +256,7 @@ describe ContentMigration do
 
     describe "allowed_attempts copying" do
       it "copies nil over properly" do
-        assignment_model(course: @copy_from, points_possible: 40, submission_types: "file_upload", grading_type: "points")
+        assignment_model(course: @copy_from, points_possible: 40, submission_types: "online_upload", grading_type: "points")
         @assignment.allowed_attempts = nil
         @assignment.save!
 
@@ -285,7 +266,7 @@ describe ContentMigration do
       end
 
       it "copies -1 over properly" do
-        assignment_model(course: @copy_from, points_possible: 40, submission_types: "file_upload", grading_type: "points")
+        assignment_model(course: @copy_from, points_possible: 40, submission_types: "online_upload", grading_type: "points")
         @assignment.allowed_attempts = -1
         @assignment.save!
 
@@ -295,46 +276,13 @@ describe ContentMigration do
       end
 
       it "copies values > 0 over properly" do
-        assignment_model(course: @copy_from, points_possible: 40, submission_types: "file_upload", grading_type: "points")
+        assignment_model(course: @copy_from, points_possible: 40, submission_types: "online_upload", grading_type: "points")
         @assignment.allowed_attempts = 3
         @assignment.save!
 
         run_course_copy
         new_assignment = @copy_to.assignments.where(migration_id: mig_id(@assignment)).last
         expect(new_assignment.allowed_attempts).to eq(3)
-      end
-    end
-
-    it "copies other feature-dependent assignment attributes (if enabled downstream)" do
-      assignment_model(course: @copy_from)
-      @assignment.moderated_grading = true
-      @assignment.grader_count = 2
-      @assignment.grader_comments_visible_to_graders = true
-      @assignment.anonymous_grading = true
-      @assignment.graders_anonymous_to_graders = true
-      @assignment.grader_names_visible_to_final_grader = true
-      @assignment.save!
-
-      run_course_copy
-
-      new_assignment = @copy_to.assignments.where(migration_id: mig_id(@assignment)).first
-      [:moderated_grading, :anonymous_grading].each do |attr|
-        expect(new_assignment.send(attr)).to be false
-      end
-
-      @copy_to.enable_feature!(:moderated_grading)
-      @copy_to.enable_feature!(:anonymous_marking)
-
-      run_course_copy
-
-      new_assignment.reload
-      %i[moderated_grading
-         grader_count
-         grader_comments_visible_to_graders
-         anonymous_grading
-         graders_anonymous_to_graders
-         grader_names_visible_to_final_grader].each do |attr|
-        expect(new_assignment.send(attr)).to eq @assignment.send(attr)
       end
     end
 
@@ -450,7 +398,7 @@ describe ContentMigration do
     it "copies group assignment setting" do
       assignment_model(course: @copy_from,
                        points_possible: 40,
-                       submission_types: "file_upload",
+                       submission_types: "online_upload",
                        grading_type: "points")
 
       group_category = @copy_from.group_categories.create!(name: "category")
@@ -462,18 +410,6 @@ describe ContentMigration do
       new_assignment = @copy_to.assignments.where(migration_id: mig_id(@assignment)).first
       expect(new_assignment).to be_has_group_category
       expect(new_assignment.group_category.name).to eq "Project Groups"
-    end
-
-    it "does not copy peer_reviews_assigned" do
-      assignment_model(course: @copy_from, points_possible: 40, submission_types: "file_upload", grading_type: "points")
-      @assignment.peer_reviews_assigned = true
-
-      @assignment.save!
-
-      run_course_copy
-
-      new_assignment = @copy_to.assignments.where(migration_id: mig_id(@assignment)).first
-      expect(new_assignment.peer_reviews_assigned).to be_falsey
     end
 
     it "includes implied objects for context modules" do
@@ -488,9 +424,6 @@ describe ContentMigration do
       mod1.add_item({ id: att.id, type: "attachment" })
       mod1.add_item({ title: "Example 1", type: "external_url", url: "http://a.example.com/" })
       mod1.add_item type: "context_module_sub_header", title: "Sub Header"
-      topic = @copy_from.discussion_topics.create!(title: "topic")
-      topic2 = @copy_from.discussion_topics.create!(title: "topic2")
-      mod1.add_item type: "discussion_topic", id: topic.id
       quiz = @copy_from.quizzes.create!(title: "quiz")
       quiz2 = @copy_from.quizzes.create!(title: "quiz2")
       mod1.add_item type: "quiz", id: quiz.id
@@ -510,19 +443,17 @@ describe ContentMigration do
 
       mod1_copy = @copy_to.context_modules.where(migration_id: mig_id(mod1)).first
       expect(mod1_copy).not_to be_nil
-      expect(mod1_copy.content_tags.count).to eq 7
+      expect(mod1_copy.content_tags.count).to eq 6
 
       expect(@copy_to.assignments.where(migration_id: mig_id(asmnt1)).first).not_to be_nil
       expect(@copy_to.wiki_pages.where(migration_id: mig_id(page)).first).not_to be_nil
       expect(@copy_to.attachments.where(migration_id: mig_id(att)).first).not_to be_nil
-      expect(@copy_to.discussion_topics.where(migration_id: mig_id(topic)).first).not_to be_nil
       expect(@copy_to.quizzes.where(migration_id: mig_id(quiz)).first).not_to be_nil
 
       expect(@copy_to.context_modules.where(migration_id: mig_id(mod2)).first).to be_nil
       expect(@copy_to.assignments.where(migration_id: mig_id(asmnt2)).first).to be_nil
       expect(@copy_to.attachments.where(migration_id: mig_id(att2)).first).to be_nil
       expect(@copy_to.wiki_pages.where(migration_id: mig_id(page2)).first).to be_nil
-      expect(@copy_to.discussion_topics.where(migration_id: mig_id(topic2)).first).to be_nil
       expect(@copy_to.quizzes.where(migration_id: mig_id(quiz2)).first).to be_nil
     end
 
@@ -576,15 +507,6 @@ describe ContentMigration do
         @quiz.assignment.copied = true
         @quiz.assignment.freeze_on_copy = true
         @quiz.save!
-        @topic = @copy_from.discussion_topics.build(title: "topic")
-        assignment = @copy_from.assignments.build(submission_types: "discussion_topic", title: @topic.title)
-        assignment.infer_times
-        assignment.saved_by = :discussion_topic
-        assignment.copied = true
-        assignment.freeze_on_copy = true
-        @topic.assignment = assignment
-        @topic.save
-
         @admin = account_admin_user
       end
 
@@ -594,9 +516,8 @@ describe ContentMigration do
 
         run_course_copy
 
-        expect(@copy_to.assignments.count).to eq(3)
+        expect(@copy_to.assignments.count).to eq(2)
         expect(@copy_to.quizzes.count).to eq 1
-        expect(@copy_to.discussion_topics.count).to eq 1
         expect(@cm.content_export.error_messages).to eq []
       end
 
@@ -606,16 +527,14 @@ describe ContentMigration do
 
         run_course_copy
 
-        expect(@copy_to.assignments.count).to eq(3)
+        expect(@copy_to.assignments.count).to eq(2)
         expect(@copy_to.quizzes.count).to eq 1
-        expect(@copy_to.discussion_topics.count).to eq 1
         expect(@cm.content_export.error_messages).to eq []
       end
 
       it "does not copy for teacher" do
         warnings = [
           "The assignment \"lock locky\" could not be copied because it is locked.",
-          "The topic \"topic\" could not be copied because it is locked.",
           "The quiz \"quiz\" could not be copied because it is locked."
         ]
 
@@ -623,7 +542,6 @@ describe ContentMigration do
 
         expect(@copy_to.assignments.count).to eq 0
         expect(@copy_to.quizzes.count).to eq 0
-        expect(@copy_to.discussion_topics.count).to eq 0
         expect(@cm.content_export.error_messages.sort).to eq(warnings.sort.map { |w| [w, nil] })
       end
 
@@ -632,8 +550,7 @@ describe ContentMigration do
         @asmnt.copied = false
         @asmnt.save!
 
-        warnings = ["The topic \"topic\" could not be copied because it is locked.",
-                    "The quiz \"quiz\" could not be copied because it is locked."]
+        warnings = ["The quiz \"quiz\" could not be copied because it is locked."]
 
         run_course_copy(warnings)
 
@@ -824,20 +741,20 @@ describe ContentMigration do
         expect(to_assignment.assignment_overrides.length).to eq 0
       end
 
-      it "copies dates" do
+      it "copies a shared deadline without giving a target its own date" do
         @copy_from.conditional_release = true
         @copy_from.save!
         due_at = 1.hour.from_now.round
+        @assignment.update!(due_at:)
         assignment_override_model(assignment: @assignment,
                                   set_type: "Noop",
                                   set_id: 1,
-                                  title: "Tag 1",
-                                  due_at:)
+                                  title: "Tag 1")
         run_course_copy
         to_override = @copy_to.assignments.first.assignment_overrides.first
         expect(to_override.title).to eq "Tag 1"
-        expect(to_override.due_at).to eq due_at
-        expect(to_override.due_at_overridden).to be true
+        expect(to_override.assignment.due_at).to eq due_at
+        expect(to_override.due_at_overridden).to be false
         expect(to_override.unlock_at_overridden).to be false
       end
 

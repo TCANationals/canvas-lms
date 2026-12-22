@@ -11,7 +11,7 @@
 
       {{!-- Submission type accepted --}}
       <select id="assignment_submission_type" name="submission_type" style="margin-left: 0; width: 100%;"
-        aria-controls="assignment_online_submission_types assignment_group_selector assignment_peer_reviews_fields"
+        aria-controls="assignment_online_submission_types assignment_group_selector"
         {{disabledIfIncludes frozenAttributes "submission_types"}}>
         <option value="none" {{selectedIf defaultToNone}} {{disabledIf isHorizonCourse}}>
           {{#t "submission_types.no_submission"}}No Submission{{/t}}

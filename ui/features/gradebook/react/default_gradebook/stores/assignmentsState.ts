@@ -181,10 +181,8 @@ export default (
       'assignment_group_id',
       'assignment_visibility',
       'assignments',
-      'grades_published',
       'post_manually',
       'has_rubric',
-      'peer_review',
     ]
 
     if (get().hasModules) {

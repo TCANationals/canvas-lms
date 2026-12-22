@@ -103,9 +103,6 @@ module CanvasCareer
           label: -> { I18n.t("permissions.remove_facilitators_courses", default: "Remove Facilitators from courses") },
           group_label: -> { I18n.t("permissions.users_facilitators", default: "Users - Facilitators") }
         },
-        view_group_pages: {
-          label: -> { I18n.t("permissions.view_group_pages_learner", default: "View the group pages of all learner groups") }
-        },
         view_students_in_need: {
           label: -> { I18n.t("permissions.learners_in_need", default: "Learners in Need of Attention") }
         },

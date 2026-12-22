@@ -159,22 +159,6 @@ class AssignmentCreateEditPage
       f("[data-testid='MasteryPathToggle'] svg[name='IconCheck'], [data-testid='MasteryPathToggle'] svg[name='IconX']")
     end
 
-    # Moderated Grading Options
-    def select_grader_dropdown
-      f("select[name='final_grader_id']")
-    end
-
-    def grader_count_input
-      f(".ModeratedGrading__GraderCountInputContainer input")
-    end
-
-    def moderate_checkbox
-      f("input[type=checkbox][name='moderated_grading']")
-    end
-
-    def filter_grader(grader_name)
-      fj("option:contains(\"#{grader_name}\")")
-    end
 
     def assignment_edit_permission_error_text
       f("#unauthorized_message")
@@ -215,10 +199,6 @@ class AssignmentCreateEditPage
 
     def replace_assignment_name(text)
       assignment_name_textfield.send_keys([:control, "a"], :backspace, text)
-    end
-
-    def add_number_of_graders(number)
-      replace_content(grader_count_input, number, tab_out: true)
     end
 
     def click_manage_assign_to_button

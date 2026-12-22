@@ -96,11 +96,11 @@ describe GradebookImporter do
       end.to raise_error(Delayed::RetriableError)
     end
 
-    it "ignores the line denoting manually posted anonymous assignments if present" do
+    it "ignores the manual posting line if present" do
       importer_with_rows(
         "Student,ID,Section,Assignment 1,Final Score",
         "Points Possible,,,10,",
-        ", ,,Manual Posting (scores cachés aux instructeurs),",
+        ", ,,Manual Posting,",
         '"Blend, Bill",6,My Course,-,',
         '"Farner, Todd",4,My Course,-,'
       )
@@ -377,7 +377,6 @@ describe GradebookImporter do
         expect(importer.context).to eq(gradebook_course)
       end
     end
-
   end
 
   context "User lookup" do
@@ -820,32 +819,6 @@ describe GradebookImporter do
     expect(submission["assignment_id"]).to eq @assignment1.id
   end
 
-  context "anonymous assignments" do
-    before do
-      @student = User.create!
-      course_with_student(user: @student, active_all: true)
-      @assignment = @course.assignments.create!(name: "Assignment 1", anonymous_grading: true, points_possible: 10)
-      @assignment.grade_student(@student, grade: 8, grader: @teacher)
-    end
-
-    it "does not include grade changes for anonymous unposted assignments" do
-      importer_with_rows(
-        "Student,ID,Section,Assignment 1",
-        ",#{@student.id},,10"
-      )
-      expect(@gi.assignments).to be_empty
-    end
-
-    it "includes grade changes for anonymous posted assignments" do
-      @assignment.post_submissions
-      importer_with_rows(
-        "Student,ID,Section,Assignment 1",
-        ",#{@student.id},,10"
-      )
-      expect(@gi.assignments).not_to be_empty
-    end
-  end
-
   context "custom gradebook columns" do
     let(:uploaded_custom_columns) { @gi.upload.gradebook["custom_columns"] }
     let(:uploaded_student_custom_column_data) do
@@ -1089,56 +1062,6 @@ describe GradebookImporter do
                   title]
         expect(assignment.keys.sort).to eql(keys)
       end
-    end
-  end
-
-  context "moderated assignments" do
-    let(:course) { course_model }
-    let(:user) do
-      user = User.create!
-      course.enroll_teacher(user).accept!
-      user
-    end
-    let(:progress) { Progress.create!(tag: "test", context: user) }
-
-    before do
-      @existing_moderated_assignment = Assignment.create!(
-        context: course,
-        name: "An Assignment",
-        moderated_grading: true,
-        grader_count: 1
-      )
-    end
-
-    it "allows importing grades of assignments when user is final grader" do
-      @existing_moderated_assignment.update!(final_grader: user)
-      upload = GradebookUpload.create!(course:, user:, progress:)
-      new_gradebook_importer(
-        attachment_with_rows(
-          "Student;ID;Section;An Assignment",
-          "A Student;1;Section 13;2",
-          "Another Student;2;Section 13;10"
-        ),
-        upload,
-        user,
-        progress
-      )
-      expect(upload.gradebook["students"][1]["submissions"][0]["gradeable"]).to be true
-    end
-
-    it "does not allow importing grades of assignments when user is not final grader" do
-      upload = GradebookUpload.create!(course:, user:, progress:)
-      new_gradebook_importer(
-        attachment_with_rows(
-          "Student;ID;Section;An Assignment",
-          "A Student;1;Section 13;2",
-          "Another Student;2;Section 13;10"
-        ),
-        upload,
-        user,
-        progress
-      )
-      expect(upload.gradebook["students"][1]["submissions"][0]["gradeable"]).to be false
     end
   end
 

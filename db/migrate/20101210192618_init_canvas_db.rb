@@ -167,7 +167,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.text :syllabus_body, limit: 16_777_215
       t.string :default_wiki_editing_roles, limit: 255
       t.references :wiki, foreign_key: true, index: { where: "wiki_id IS NOT NULL" }
-      t.boolean :allow_student_organized_groups, default: true
       t.string :course_code, limit: 255
       t.string :default_view, limit: 255
       t.references :abstract_course, foreign_key: true, index: { where: "abstract_course_id IS NOT NULL" }
@@ -397,37 +396,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.replica_identity_index
     end
 
-    create_table :allocation_rules do |t|
-      t.references :root_account, null: false, foreign_key: { to_table: :accounts }, index: false
-      t.references :course, null: false, foreign_key: true
-      t.references :assignment, null: false, foreign_key: true, index: false
-      t.references :assessor, null: false, foreign_key: { to_table: :users }
-      t.references :assessee, null: false, foreign_key: { to_table: :users }
-      t.boolean :must_review, default: true, null: false
-      t.boolean :review_permitted, default: true, null: false
-      t.boolean :applies_to_assessor, default: true, null: false
-      t.string :workflow_state, default: "active", null: false
-      t.timestamps
-
-      t.check_constraint "workflow_state IN ('active', 'deleted')", name: "chk_workflow_state_enum"
-
-      t.replica_identity_index
-      t.index %i[assignment_id assessor_id must_review review_permitted],
-              name: "index_allocation_rules_on_asgnt_assr_must_review_permitted"
-    end
-
-    create_table :anonymous_or_moderation_events do |t|
-      t.references :assignment, null: false, foreign_key: true
-      t.references :user, foreign_key: true
-      t.references :submission, foreign_key: true
-      t.string :event_type, null: false
-      t.jsonb :payload, null: false, default: {}
-      t.timestamps precision: nil
-      t.references :quiz,
-                   foreign_key: { name: "fk_rails_a862303024" },
-                   index: { where: "quiz_id IS NOT NULL" }
-    end
-
     create_table :assessment_question_banks do |t|
       t.bigint :context_id
       t.string :context_type, limit: 255
@@ -462,26 +430,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.references :root_account, foreign_key: { to_table: :accounts }
 
       t.index [:assessment_question_bank_id, :position], name: "question_bank_id_and_position"
-    end
-
-    create_table :assessment_requests do |t|
-      t.references :rubric_assessment
-      t.references :user, null: false, foreign_key: true
-      t.references :asset, null: false, foreign_key: { to_table: :submissions }, index: false
-      t.string :asset_type, null: false, limit: 255
-      t.bigint :assessor_asset_id, null: false
-      t.string :assessor_asset_type, null: false, limit: 255
-      t.string :workflow_state, null: false, limit: 255
-      t.timestamps precision: nil
-      t.string :uuid, limit: 255
-      t.references :rubric_association, foreign_key: true
-      t.references :assessor, null: false, foreign_key: { to_table: :users }
-      t.references :peer_review_sub_assignment, foreign_key: { to_table: :assignments }
-
-      t.index [:assessor_asset_id, :assessor_asset_type], name: "aa_id_and_aa_type"
-      t.index [:asset_id, :asset_type]
-      t.index [:workflow_state, :asset_id],
-              name: "index_assessment_requests_on_workflow_state_and_asset_id"
     end
 
     create_table :asset_user_accesses do |t|
@@ -559,11 +507,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.references :grading_standard
       t.timestamps null: true, precision: nil
       t.integer :submissions_downloads, default: 0
-      t.integer :peer_review_count, default: 0
-      t.timestamp :peer_reviews_due_at
-      t.boolean :peer_reviews_assigned, default: false, null: false
-      t.boolean :peer_reviews, default: false, null: false
-      t.boolean :automatic_peer_reviews, default: false, null: false
       t.boolean :all_day, default: false, null: false
       t.date :all_day_date
       t.boolean :could_be_locked, default: false, null: false
@@ -571,7 +514,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.integer :position
       t.string :migration_id, limit: 255
       t.boolean :grade_group_students_individually, default: false, null: false
-      t.boolean :anonymous_peer_reviews, default: false, null: false
       t.string :time_zone_edited, limit: 255
       t.string :allowed_extensions, limit: 255
       t.boolean :muted, default: false, null: false
@@ -581,24 +523,10 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.boolean :only_visible_to_overrides, default: false, null: false
       t.string :integration_id, limit: 255
       t.text :integration_data
-      t.boolean :moderated_grading, default: false, null: false
-      t.timestamp :grades_published_at
       t.boolean :omit_from_final_grade, default: false, null: false
-      t.boolean :intra_group_peer_reviews, default: false, null: false
       t.references :duplicate_of,
                    index: { where: "duplicate_of_id IS NOT NULL" },
                    foreign_key: { to_table: :assignments }
-      t.boolean :anonymous_grading, default: false
-      t.boolean :graders_anonymous_to_graders, default: false
-      t.integer :grader_count, default: 0
-      t.boolean :grader_comments_visible_to_graders, default: true
-      t.references :grader_section,
-                   foreign_key: { to_table: :course_sections },
-                   index: { where: "grader_section_id IS NOT NULL" }
-      t.references :final_grader,
-                   foreign_key: { to_table: :users },
-                   index: { where: "final_grader_id IS NOT NULL" }
-      t.boolean :grader_names_visible_to_final_grader, default: true
       t.timestamp :duplication_started_at, index: { where: "duplication_started_at IS NOT NULL AND workflow_state = 'duplicating'" }
       t.timestamp :importing_started_at, index: { where: "importing_started_at IS NOT NULL AND workflow_state = 'importing'" }
       t.integer :allowed_attempts
@@ -614,12 +542,9 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.boolean :important_dates, default: false, null: false, index: { where: "important_dates" }
       t.boolean :hide_in_gradebook, default: false, null: false
       t.string :ab_guid, array: true, default: [], null: false
-      t.references :parent_assignment, foreign_key: { to_table: :assignments }
       t.string :type, null: false, limit: 255, default: "Assignment"
       t.boolean :rubric_self_assessment_enabled, null: false, default: false
       t.boolean :suppress_assignment, default: false, null: false
-      t.boolean :peer_review_submission_required, null: false, default: true
-      t.boolean :peer_review_across_sections, null: false, default: true
 
       t.index [:context_id, :context_type]
       t.index [:sis_source_id, :root_account_id], where: "sis_source_id IS NOT NULL", unique: true
@@ -628,13 +553,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
               name: "index_assignments_duplicating_on_started_at"
       t.index %i[context_id grading_standard_id grading_type],
               name: "index_assignments_on_context_grading_standard_grading_type"
-      t.index :parent_assignment_id,
-              unique: true,
-              where: "type = 'PeerReviewSubAssignment' AND workflow_state != 'deleted'",
-              name: "index_assignments_on_parent_assignment_peer_review_unique"
-      t.index :type,
-              where: "type = 'SubAssignment' AND parent_assignment_id IS NULL AND workflow_state != 'deleted'",
-              name: "index_assignments_on_null_parent_for_subassignments"
     end
 
     create_table :assignment_overrides do |t|
@@ -665,7 +583,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.boolean :unassign_item, default: false, null: false
       t.references :wiki_page, foreign_key: true, index: { where: "wiki_page_id IS NOT NULL" }
       t.references :attachment, foreign_key: true, index: { where: "attachment_id IS NOT NULL" }
-      t.references :parent_override, foreign_key: { to_table: :assignment_overrides }, index: { where: "parent_override_id IS NOT NULL" }
 
       t.check_constraint <<~SQL.squish, name: "chk_require_context"
         workflow_state='deleted' OR
@@ -1826,14 +1743,11 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.string :name, limit: 255
       t.string :role, limit: 255, index: true
       t.timestamp :deleted_at
-      t.string :self_signup, limit: 255
       t.integer :group_limit
-      t.string :auto_leader, limit: 255
       t.timestamps null: true, precision: nil
       t.string :sis_source_id
       t.references :root_account, null: false, foreign_key: { to_table: :accounts }, index: false
       t.boolean :non_collaborative, default: false, null: false
-      t.datetime :self_signup_end_at
 
       t.replica_identity_index
       t.index [:context_id, :context_type], name: "index_group_categories_on_context"
@@ -1848,11 +1762,8 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.bigint :context_id, null: false
       t.string :context_type, null: false, limit: 255
       t.integer :max_membership
-      t.boolean :is_public
       t.references :account, null: false, foreign_key: true
-      t.references :wiki, foreign_key: true, index: { where: "wiki_id IS NOT NULL" }
       t.timestamp :deleted_at
-      t.string :join_level, limit: 255
       t.string :default_view, default: "feed", limit: 255
       t.string :migration_id, limit: 255
       t.bigint :storage_quota
@@ -1863,7 +1774,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.references :group_category, foreign_key: true
       t.text :description
       t.references :avatar_attachment, index: false
-      t.references :leader, foreign_key: { to_table: :users }, index: { where: "leader_id IS NOT NULL" }
       t.boolean :non_collaborative, default: false, null: false
 
       t.replica_identity_index
@@ -1878,7 +1788,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.timestamps precision: nil
       t.references :user, null: false, foreign_key: true
       t.string :uuid, null: false, limit: 255, index: { unique: true }
-      t.boolean :moderator
       t.references :root_account, foreign_key: { to_table: :accounts }, index: false, null: false
 
       t.replica_identity_index
@@ -2171,56 +2080,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.references :error_report, index: false
       t.text :error_message
       t.timestamps precision: nil
-    end
-
-    create_table :moderation_graders do |t|
-      t.string :anonymous_id, limit: 5, null: false
-      t.references :assignment, null: false, foreign_key: true
-      t.references :user, null: false, foreign_key: true, index: false
-      t.timestamps precision: nil
-      t.boolean :slot_taken, default: true, null: false
-
-      t.index [:assignment_id, :anonymous_id], unique: true
-      t.index [:user_id, :assignment_id], unique: true
-    end
-
-    create_table :moderated_grading_provisional_grades do |t|
-      t.string :grade, limit: 255
-      t.float :score
-      t.timestamp :graded_at
-      t.references :scorer, null: false, foreign_key: { to_table: :users }
-      t.references :submission, null: false, foreign_key: true
-      t.timestamps precision: nil
-      t.boolean :final, null: false, default: false
-      t.references :source_provisional_grade,
-                   foreign_key: { to_table: :moderated_grading_provisional_grades,
-                                  name: "provisional_grades_source_provisional_grade_fk" },
-                   index: { where: "source_provisional_grade_id IS NOT NULL",
-                            name: "index_provisional_grades_on_source_grade" }
-      t.boolean :graded_anonymously
-
-      t.index :submission_id,
-              unique: true,
-              where: "final = TRUE",
-              name: "idx_mg_provisional_grades_unique_submission_when_final"
-      t.index [:submission_id, :scorer_id],
-              unique: true,
-              name: "idx_mg_provisional_grades_unique_sub_scorer_when_not_final",
-              where: "final = FALSE"
-    end
-
-    create_table :moderated_grading_selections do |t|
-      t.references :assignment, null: false, foreign_key: true, index: false
-      t.references :student, null: false, foreign_key: {  to_table: :users }
-      t.references :selected_provisional_grade,
-                   foreign_key: { to_table: :moderated_grading_provisional_grades },
-                   index: { where: "selected_provisional_grade_id IS NOT NULL",
-                            name: "index_moderated_grading_selections_on_selected_grade" }
-      t.timestamps precision: nil
-
-      t.index [:assignment_id, :student_id],
-              unique: true,
-              name: "idx_mg_selections_unique_on_assignment_and_student"
     end
 
     create_table :notification_endpoints do |t|
@@ -3092,7 +2951,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.string :group_comment_id, limit: 255
       t.timestamps precision: nil
       t.text :attachment_ids
-      t.references :assessment_request, index: false
       t.string :media_comment_id, limit: 255
       t.string :media_comment_type, limit: 255
       t.bigint :context_id
@@ -3101,7 +2959,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.boolean :anonymous
       t.boolean :teacher_only_comment, default: false
       t.boolean :hidden, default: false
-      t.references :provisional_grade, foreign_key: { to_table: :moderated_grading_provisional_grades }, index: { where: "provisional_grade_id IS NOT NULL" }
       t.boolean :draft, default: false, null: false, index: true
       t.timestamp :edited_at
       t.integer :attempt, index: true
@@ -3154,8 +3011,7 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
            SELECT MAX(submission_comments.created_at) FROM submission_comments
             WHERE submission_comments.submission_id=submissions.id AND
             submission_comments.author_id <> submissions.user_id AND
-            submission_comments.draft <> 't' AND
-            submission_comments.provisional_grade_id IS NULL
+            submission_comments.draft <> 't'
         ) WHERE id = NEW.submission_id;
         RETURN NEW;
       END;
@@ -3170,8 +3026,7 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
            SELECT MAX(submission_comments.created_at) FROM submission_comments
             WHERE submission_comments.submission_id=submissions.id AND
             submission_comments.author_id <> submissions.user_id AND
-            submission_comments.draft <> 't' AND
-            submission_comments.provisional_grade_id IS NULL
+            submission_comments.draft <> 't'
         ) WHERE id = OLD.submission_id;
         RETURN OLD;
       END;
@@ -3186,13 +3041,13 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       CREATE TRIGGER submission_comment_after_insert_set_last_comment_at__tr
         AFTER INSERT ON #{SubmissionComment.quoted_table_name}
         FOR EACH ROW
-        WHEN (NEW.draft <> 't' AND NEW.provisional_grade_id IS NULL)
+        WHEN (NEW.draft <> 't')
         EXECUTE PROCEDURE #{connection.quote_table_name("submission_comment_after_save_set_last_comment_at__tr_fn")}()
     SQL
 
     execute(<<~SQL.squish)
       CREATE TRIGGER submission_comment_after_update_set_last_comment_at__tr
-        AFTER UPDATE OF draft, provisional_grade_id ON #{SubmissionComment.quoted_table_name}
+        AFTER UPDATE OF draft ON #{SubmissionComment.quoted_table_name}
         FOR EACH ROW
         EXECUTE PROCEDURE #{connection.quote_table_name("submission_comment_after_save_set_last_comment_at__tr_fn")}()
     SQL
@@ -3201,7 +3056,7 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       CREATE TRIGGER submission_comment_after_delete_set_last_comment_at__tr
         AFTER DELETE ON #{SubmissionComment.quoted_table_name}
         FOR EACH ROW
-        WHEN (OLD.draft <> 't' AND OLD.provisional_grade_id IS NULL)
+        WHEN (OLD.draft <> 't')
         EXECUTE PROCEDURE #{connection.quote_table_name("submission_comment_after_delete_set_last_comment_at__tr_fn")}()
     SQL
 

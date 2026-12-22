@@ -20,8 +20,6 @@ export interface EnvProfiles {
   register_cc_tabs: Array<'email' | 'sms' | 'slack'>
   is_default_account: boolean
   PERMISSIONS: {
-    can_update_tokens: boolean
-    can_view_user_generated_access_tokens: boolean
     can_manage_dsr_requests: boolean
     can_read_sis: boolean
     can_add_temporary_enrollments: boolean

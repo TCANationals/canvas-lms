@@ -170,13 +170,7 @@ module AssignmentsIndexPage
     ff("input[type='radio']", batch_edit_dialog)[0]
   end
 
-  def peer_review_requests(assignment_id)
-    f("#assignment_student_peer_review_#{assignment_id}")
-  end
 
-  def assessment_request(index, assignment_name)
-    f("a[aria-label='Required Peer Review #{index} for #{assignment_name}']")
-  end
 
   def show_by_date_button
     f("#show_by_date")
@@ -190,9 +184,6 @@ module AssignmentsIndexPage
     f("#assignment_group_#{group_id}")
   end
 
-  def peer_review_sub_assignment(assignment_name)
-    fj("li:contains('#{assignment_name} Peer Reviews')")
-  end
 
   #------------------------------ Actions --------------------------------
 

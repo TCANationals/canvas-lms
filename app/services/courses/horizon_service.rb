@@ -55,9 +55,6 @@ module Courses
           is_published = error[:errors][:workflow_state].present?
           assignment = context.assignments.find(error[:id])
           assignment&.update!(
-            peer_reviews: false,
-            peer_review_count: 0,
-            automatic_peer_reviews: false,
             group_category_id: nil
           )
           if has_rubrics

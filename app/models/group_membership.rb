@@ -26,28 +26,22 @@ class GroupMembership < ApplicationRecord
   belongs_to :user
 
   validates :group_id, :user_id, :workflow_state, :uuid, presence: true
+  validates :workflow_state, inclusion: { in: %w[accepted deleted] }
   before_validation :assign_uuid
-  before_validation :verify_section_homogeneity_if_necessary
   validate :validate_within_group_limit
 
-  before_save :auto_join
   before_save :capture_old_group_id
 
   after_save :ensure_mutually_exclusive_membership
   after_save :touch_groups
-  after_save :update_group_leadership
   after_save :invalidate_user_membership_cache
   after_commit :update_cached_due_dates
   after_destroy :touch_groups
-  after_destroy :update_group_leadership
   after_destroy :invalidate_user_membership_cache
-
-  has_a_broadcast_policy
 
   scope :include_user, -> { preload(:user) }
 
-  scope :active, -> { where("group_memberships.workflow_state<>'deleted'") }
-  scope :moderators, -> { where(moderator: true) }
+  scope :active, -> { where(group_memberships: { workflow_state: "accepted" }) }
   scope :active_for_context_and_users, lambda { |context, users|
     joins(:group).active.where(user_id: users, groups: { context_id: context, workflow_state: "available" })
   }
@@ -68,98 +62,18 @@ class GroupMembership < ApplicationRecord
 
   alias_method :context, :group
 
-  attr_writer :updating_user
-
-  def course_broadcast_data
-    group.broadcast_data
-  end
-
-  set_broadcast_policy do |p|
-    p.dispatch :new_context_group_membership
-    p.to { user }
-    p.whenever do |record|
-      record.previously_new_record? &&
-        record.accepted? &&
-        record.group&.context_available? &&
-        record.group.can_participate?(user)
-    end
-    p.data { course_broadcast_data }
-
-    p.dispatch :new_context_group_membership_invitation
-    p.to { user }
-    p.whenever do |record|
-      record.previously_new_record? &&
-        record.invited? &&
-        record.group&.context_available? &&
-        record.group.can_participate?(user)
-    end
-    p.data { course_broadcast_data }
-
-    p.dispatch :group_membership_accepted
-    p.to { user }
-    p.whenever { |record| record.changed_state(:accepted, :requested) }
-    p.data { course_broadcast_data }
-
-    p.dispatch :group_membership_rejected
-    p.to { user }
-    p.whenever { |record| record.changed_state(:rejected, :requested) }
-    p.data { course_broadcast_data }
-
-    p.dispatch :new_student_organized_group
-    p.to { group.context.participating_admins }
-    p.whenever do |record|
-      record.group.context.is_a?(Course) &&
-        record.previously_new_record? &&
-        record.group.group_memberships.count == 1 &&
-        record.group.student_organized?
-    end
-    p.data { course_broadcast_data }
-  end
-
   def assign_uuid
     self.uuid ||= CanvasSlug.generate_securish_uuid
   end
   protected :assign_uuid
 
-  # auto accept 'requested' or 'invited' memberships until we implement
-  # accepting requests/invitations
-  def auto_join
-    return true if group.try(:group_category).try(:communities?)
-
-    self.workflow_state = "accepted" if group && (requested? || invited?)
-    true
-  end
-  protected :auto_join
-
-  def update_group_leadership
-    GroupLeadership.new(Group.find(group_id)).member_changed_event(self)
-  end
-  protected :update_group_leadership
-
   def ensure_mutually_exclusive_membership
     return unless group
     return if deleted?
 
-    peer_groups = group.peer_groups.map(&:id)
-    GroupMembership.active.where(group_id: peer_groups, user_id:).destroy_all
+    GroupMembership.active.where(group_id: group.peer_groups, user_id:).destroy_all
   end
   protected :ensure_mutually_exclusive_membership
-
-  def restricted_self_signup?
-    group.group_category&.restricted_self_signup?
-  end
-
-  def has_common_section_with_me?
-    group.has_common_section_with_user?(user)
-  end
-
-  def verify_section_homogeneity_if_necessary
-    if new_record? && restricted_self_signup? && !has_common_section_with_me?
-      errors.add(:user_id, t("errors.not_in_group_section", "%{student} does not share a section with the other members of %{group}.", student: user.name, group: group.name))
-      throw :abort
-    end
-  end
-  protected :verify_section_homogeneity_if_necessary
 
   def validate_within_group_limit
     if new_record? && group.full?
@@ -215,12 +129,6 @@ class GroupMembership < ApplicationRecord
 
   workflow do
     state :accepted
-    state :invited do
-      event :reject, transitions_to: :rejected
-      event :accept, transitions_to: :accepted
-    end
-    state :requested
-    state :rejected
     state :deleted
   end
   alias_method :active?, :accepted?
@@ -247,29 +155,9 @@ class GroupMembership < ApplicationRecord
   end
 
   set_policy do
-    # for non-communities, people can be placed into groups by users who can
-    # manage groups at the context level, but not moderators (hence :manage_groups_manage)
     given do |user, session|
-      user && self.user && group &&
-        !group.group_category.try(:communities?) &&
-        !group.non_collaborative? &&
-        (
-          (user == self.user && group.grants_right?(user, session, :join)) ||
-          (
-            group.can_join?(self.user) && group.context &&
-            group.context.grants_right?(user, session, :manage_groups_manage)
-          )
-        )
-    end
-    can :create
-
-    # for communities, users must initiate in order to be added to a group
-    given do |user, _session|
-      user && group &&
-        user == self.user &&
-        group.grants_right?(user, :join) &&
-        group.group_category.try(:communities?) &&
-        !group.non_collaborative?
+      user && self.user && group && !group.non_collaborative? &&
+        group.grants_right?(user, session, :manage) && group.eligible_member?(self.user)
     end
     can :create
 
@@ -278,17 +166,6 @@ class GroupMembership < ApplicationRecord
     can :read
 
     given { |user, session| user && group && !group.non_collaborative? && group.grants_right?(user, session, :manage) }
-    can :update
-
-    # allow moderators to kick people out
-    # hence :manage instead of :manage_groups_delete on the context
-    given do |user, session|
-      user && self.user && group && !group.non_collaborative? &&
-        (
-          (user == self.user && group.grants_right?(self.user, session, :leave)) ||
-          group.grants_right?(user, session, :manage)
-        )
-    end
     can :delete
 
     ##################### Non-Collaborative Group Permission Block ##########################

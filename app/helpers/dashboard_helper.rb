@@ -78,8 +78,6 @@ module DashboardHelper
     case category
     when "Assignment"
       I18n.t("helpers.dashboard_helper.assignment_label", "Visit Course Assignments")
-    when "AssessmentRequest"
-      I18n.t("helpers.dashboard_helper.peer_review_label", "Visit Course Peer Reviews")
     else
       raise "Unknown activity category"
     end
@@ -89,8 +87,6 @@ module DashboardHelper
     case category
     when "Assignment"
       I18n.t("helpers.dashboard_helper.assignment_details", "Assignment Details")
-    when "AssessmentRequest"
-      I18n.t("helpers.dashboard_helper.peer_review_details", "Peer Review Details")
     else
       raise "Unknown activity category"
     end
@@ -102,17 +98,13 @@ module DashboardHelper
       I18n.t("helpers.dashboard_helper.x_new_in_assignments",
              { one: "*1* Assignment Notification", other: "*%{count}* Assignment Notifications" },
              { count: items.size, wrapper: '<b class="count">\1</b>' })
-    when "AssessmentRequest"
-      I18n.t("helpers.dashboard_helper.x_new_in_peer_reviews",
-             { one: "*1* Peer Review", other: "*%{count}* Peer Reviews" },
-             { count: items.size, wrapper: '<b class="count">\1</b>' })
     else
       raise "Unknown activity category"
     end
   end
 
   def todo_ignore_dropdown_type?(activity_type)
-    [:grading, :moderation].include?(activity_type.to_sym)
+    activity_type.to_sym == :grading
   end
 
   def todo_ignore_api_url(activity_type, item)

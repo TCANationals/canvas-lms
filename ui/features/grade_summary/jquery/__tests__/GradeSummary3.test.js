@@ -57,7 +57,7 @@ describe('GradeSummary', () => {
     $fixtures = document.createElement('div')
     $fixtures.id = 'fixtures'
     document.body.appendChild($fixtures)
-    fakeENV.setup({grade_calc_ignore_unposted_anonymous_enabled: true})
+    fakeENV.setup({})
   })
 
   afterEach(() => {
@@ -177,7 +177,6 @@ describe('GradeSummary', () => {
       expect(args[0]).toEqual(ENV.submissions)
       expect(args[1]).toEqual(ENV.assignment_groups)
       expect(args[2]).toEqual(ENV.group_weighting_scheme)
-      expect(args[3]).toEqual(ENV.grade_calc_ignore_unposted_anonymous_enabled)
     })
   })
 })

@@ -91,13 +91,13 @@ describe AssignmentVisibility::AssignmentVisibilityService do
 
     def enroll_user_in_group(group, opts = {})
       @user = opts[:user] || user_model
-      group.add_user(@user, "accepted", true)
+      group.add_user(@user)
     end
 
     def enroller_user_in_both_groups(opts = {})
       @user = opts[:user] || user_model
-      @group_foo.add_user(@user, "accepted", true)
-      @group_bar.add_user(@user, "accepted", true)
+      @group_foo.add_user(@user)
+      @group_bar.add_user(@user)
     end
 
     def add_multiple_sections

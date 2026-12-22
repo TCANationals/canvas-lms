@@ -143,58 +143,6 @@ describe PlannerController do
         expect(page_json["planner_override"]["plannable_type"]).to eq "wiki_page"
       end
 
-      it "shows peer review tasks for the user" do
-        @current_user = @student
-        reviewee = course_with_student(course: @course, active_all: true).user
-        assignment_model(course: @course, peer_reviews: true)
-        submission = submission_model(assignment: @assignment, user: reviewee)
-        assessor_submission = @assignment.submit_homework(@current_user, submission_type: "online_text_entry", body: "text")
-        assessment_request = AssessmentRequest.create!(
-          assessor: @current_user,
-          assessor_asset: assessor_submission,
-          asset: submission,
-          user: reviewee
-        )
-        get :index
-        response_json = json_parse(response.body)
-        peer_review = response_json.detect { |i| i["plannable_type"] == "assessment_request" }
-        expect(peer_review["plannable"]["id"]).to eq assessment_request.id
-        expect(peer_review["plannable"]["title"]).to eq @assignment.title
-        expect(peer_review["html_url"]).to match "/courses/#{@course.id}/assignments/#{@assignment.id}/submissions/#{reviewee.id}"
-      end
-
-      it "shows peer reviews for assignments with no 'everyone' date and no peer review date" do
-        @current_user = @student
-        reviewee = user_model
-        differentiated_assignment(course: @course, peer_reviews: true, due_at: nil)
-        @override.update(due_at: Time.zone.now, due_at_overridden: true)
-        add_section("section 2").enroll_user(reviewee, "StudentEnrollment", "active")
-        create_section_override_for_assignment(@assignment, due_at: nil, course_section: @course_section)
-        submission_model(assignment: @assignment, user: reviewee)
-        assessment_request = @assignment.assign_peer_review(@current_user, reviewee)
-        get :index
-        response_json = json_parse(response.body)
-        peer_review = response_json.detect { |i| i["plannable_type"] == "assessment_request" }
-        expect(peer_review["plannable"]["id"]).to eq assessment_request.id
-        expect(peer_review["plannable_date"]).to eq @assignment.submissions.find_by(user: @current_user).cached_due_date.iso8601
-      end
-
-      it "marks peer reviews as done when they are completed, if they have been marked as incomplete by an override" do
-        @current_user = @student
-        reviewee = course_with_student(course: @course, active_all: true).user
-        assignment_model(course: @course, peer_reviews: true, due_at: 1.day.ago, peer_reviews_due_at: 1.day.from_now)
-        submission_model(assignment: @assignment, user: reviewee)
-        assessment_request = @assignment.assign_peer_review(@current_user, reviewee)
-        PlannerOverride.create!(user: @current_user, plannable_id: assessment_request.id, plannable_type: "AssessmentRequest", marked_complete: false)
-        @submission.add_comment(comment: "comment", author: @current_user, assessment_request:)
-        assessment_request.save!
-        get :index, params: { start_date: @start_date, end_date: @end_date }
-        response_json = json_parse(response.body)
-        peer_review = response_json.detect { |i| i["plannable_type"] == "assessment_request" }
-        expect(peer_review["planner_override"]["plannable_id"]).to eq assessment_request.id
-        expect(peer_review["planner_override"]["marked_complete"]).to be true
-      end
-
       context "include_concluded" do
         before :once do
           @u = User.create!
@@ -257,11 +205,10 @@ describe PlannerController do
           @assignment2 = assignment_model(course: @course2, due_at: 1.day.from_now)
           @group_assignment = @course1.assignments.create!(group_category: @group_category, due_at: 1.day.from_now)
           @course_page = wiki_page_model(course: @course1, todo_date: 1.day.from_now)
-          @group_page = wiki_page_model(todo_date: 1.day.from_now, course: @group)
-          @assignment3 = assignment_model(course: @course1, due_at: Time.zone.now, only_visible_to_overrides: true)
-          create_adhoc_override_for_assignment(@assignment3, @student, { due_at: 2.days.ago })
-          @quiz = @course1.quizzes.create!(quiz_type: "practice_quiz", due_at: 1.day.from_now).publish!
-          create_adhoc_override_for_assignment(@quiz, @student, { due_at: 2.days.ago })
+          @assignment3 = assignment_model(course: @course1, due_at: 2.days.ago, only_visible_to_overrides: true)
+          create_adhoc_override_for_assignment(@assignment3, @student)
+          @quiz = @course1.quizzes.create!(quiz_type: "practice_quiz", due_at: 2.days.ago).publish!
+          create_adhoc_override_for_assignment(@quiz, @student)
           @user_note = planner_note_model(user: @student, todo_date: 1.day.ago)
           @course1_note = planner_note_model(user: @student, todo_date: 1.day.from_now, course: @course1)
           @course2_note = planner_note_model(user: @student, todo_date: 1.day.from_now, course: @course2)
@@ -276,7 +223,7 @@ describe PlannerController do
         it "includes all data by default" do
           get :index, params: { per_page: 50 }
           response_json = json_parse(response.body)
-          expect(response_json.length).to be 10
+          expect(response_json.length).to be 9
         end
 
 
@@ -314,8 +261,8 @@ describe PlannerController do
           response_json = json_parse(response.body)
           response_hash = response_json.map { |i| [i["plannable_type"], i["plannable_id"]] }
           expect(response_hash).to include(["planner_note", @user_note.id])
-          expect(response_hash).to include(["wiki_page", @group_page.id])
-          expect(response_hash.length).to be 2
+          expect(response_hash).not_to include(["wiki_page", @course_page.id])
+          expect(response_hash.length).to be 1
         end
 
         it "returns items from all context_codes specified for group and a different course" do
@@ -325,9 +272,8 @@ describe PlannerController do
           # stuff from course
           expect(response_hash).to include(["assignment", @assignment2.id])
           expect(response_hash).to include(["planner_note", @course2_note.id])
-          # stuff from group of other course
-          expect(response_hash).to include(["wiki_page", @group_page.id])
-          expect(response_hash.length).to be 3
+          expect(response_hash).not_to include(["wiki_page", @course_page.id])
+          expect(response_hash.length).to be 2
         end
 
         it "returns forbidden if the user doesn't have read permission on a context_code" do
@@ -342,10 +288,7 @@ describe PlannerController do
           get :index, params: { filter: "ungraded_todo_items" }
           response_json = json_parse(response.body)
           items = response_json.map { |i| [i["plannable_type"], i["plannable_id"]] }
-          expect(items).to match_array(
-            [["wiki_page", @course_page.id],
-             ["wiki_page", @group_page.id]]
-          )
+          expect(items).to eq([["wiki_page", @course_page.id]])
         end
 
         context "incomplete_items filter" do
@@ -544,10 +487,7 @@ describe PlannerController do
           }
           response_json = json_parse(response.body)
           items = response_json.map { |i| [i["plannable_type"], i["plannable_id"]] }
-          expect(items).to match_array(
-            [["wiki_page", @course_page.id],
-             ["wiki_page", @group_page.id]]
-          )
+          expect(items).to eq([["wiki_page", @course_page.id]])
         end
 
         describe "with public syllabus courses" do
@@ -610,9 +550,7 @@ describe PlannerController do
           }
           response_json = json_parse(response.body)
           items = response_json.map { |i| [i["plannable_type"], i["plannable_id"]] }
-          expect(items).to match_array(
-            [["wiki_page", @group_page.id]]
-          )
+          expect(items).to be_empty
         end
       end
 
@@ -751,35 +689,6 @@ describe PlannerController do
             expect(response_json.pluck("plannable_id")).to eq([@planner_note1.id, assignment1.id, @planner_note2.id, assignment2.id])
           end
 
-          it "orders assignments with overridden due dates correctly" do
-            assignment1 = assignment_model(course: @course, due_at: Time.zone.now, only_visible_to_overrides: true)
-            assign1_override_due_at = 2.days.ago
-            create_adhoc_override_for_assignment(assignment1, @student, { due_at: assign1_override_due_at })
-            assignment2 = assignment_model(course: @course, due_at: 2.days.from_now)
-            assign2_override_due_at = Time.zone.now
-            create_adhoc_override_for_assignment(assignment2, @student, { due_at: assign2_override_due_at })
-            SubmissionLifecycleManager.recompute_course(@course, run_immediately: true)
-
-            get :index, params: { start_date: 2.weeks.ago.iso8601, end_date: 2.weeks.from_now.iso8601 }
-            response_json = json_parse(response.body)
-            expect(response_json.length).to eq 4
-            expect(response_json.pluck("plannable_id")).to eq([assignment1.id, @planner_note1.id, assignment2.id, @planner_note2.id])
-          end
-
-          it "orders ungraded quizzes with overridden due dates correctly" do
-            quiz1 = @course.quizzes.create!(quiz_type: "practice_quiz", due_at: Time.zone.now).publish!
-            quiz1_override_due_at = 2.days.ago
-            create_adhoc_override_for_assignment(quiz1, @student, { due_at: quiz1_override_due_at })
-            quiz2 = @course.quizzes.create!(quiz_type: "practice_quiz", due_at: 2.days.from_now).publish!
-            quiz2_override_due_at = Time.zone.now
-            create_adhoc_override_for_assignment(quiz2, @student, { due_at: quiz2_override_due_at })
-
-            get :index, params: { start_date: 2.weeks.ago.iso8601, end_date: 2.weeks.from_now.iso8601 }
-            response_json = json_parse(response.body)
-            expect(response_json.length).to eq 4
-            expect(response_json.pluck("plannable_id")).to eq([quiz1.id, @planner_note1.id, quiz2.id, @planner_note2.id])
-          end
-
           it "orders mastery path wiki_pages by todo date if applied" do
             page1 = wiki_page_model(course: @course, todo_date: 2.days.ago)
             wiki_page_assignment_model(course: @course)
@@ -828,13 +737,12 @@ describe PlannerController do
             @student = user_with_pseudonym(active_all: true, account: @another_account)
             @another_course.enroll_student(@student, enrollment_state: "active")
             group_with_user(active_all: true, user: @student, context: @another_course)
-            @group.wiki_pages.create!(title: "Page", todo_date: Time.zone.now)
+            @another_course.wiki_pages.create!(title: "Page", todo_date: Time.zone.now)
           end
           group_with_user(active_all: true, user: @student, context: @course)
-          page = @group.wiki_pages.create!(title: "Page", todo_date: Time.zone.now)
+          page = @course.wiki_pages.create!(title: "Page", todo_date: Time.zone.now)
           @course.enroll_student(@student, enrollment_state: "active")
           user_session(@student)
-
           get :index
           response_json = json_parse(response.body)
           expect(response_json.pluck("plannable_id")).to eq [page.id, @assignment.id, @assignment2.id]
@@ -990,69 +898,6 @@ describe PlannerController do
         end
       end
 
-      context "peer_reviews pagination" do
-        let(:per_page) { 5 }
-
-        before do
-          user_session(@user_student)
-        end
-
-        before :once do
-          @user_student = course_with_student(course: @course, active_all: true).user
-
-          @assessment_requests = []
-          @reviewees = []
-
-          assignment = assignment_model(
-            course: @course,
-            peer_reviews: true,
-            due_at: 2.days.from_now,
-            peer_reviews_due_at: 1.day.from_now
-          )
-
-          21.times do
-            reviewee = course_with_student(course: @course, active_all: true).user
-            @reviewees << reviewee
-
-            submission = submission_model(assignment:, user: @student)
-            assessor_submission = assignment.submit_homework(@student, submission_type: "online_text_entry", body: "text")
-
-            assessment_request = AssessmentRequest.create!(
-              assessor: @user_student,
-              assessor_asset: assessor_submission,
-              asset: submission,
-              user: reviewee
-            )
-
-            @assessment_requests << assessment_request
-          end
-        end
-
-        it "paginates results in correct order" do
-          collected_ids = []
-          next_page = nil
-
-          5.times do
-            opts = { per_page: }
-            opts[:page] = next_page if next_page.present?
-
-            get :index, params: opts
-            response_json = json_parse(response.body)
-            peer_reviews = response_json.select { |i| i["plannable_type"] == "assessment_request" }
-
-            collected_ids.concat(peer_reviews.pluck("plannable_id"))
-
-            links = Api.parse_pagination_links(response.headers["Link"])
-            next_link = links&.detect { |l| l[:rel] == "next" }
-
-            next_page = next_link["page"] if next_link
-          end
-
-          # Verify we got all assessment_requests (order may vary)
-          expect(collected_ids).to match_array(@assessment_requests.map(&:id))
-        end
-      end
-
       context "re-viewing the index with caching" do
         before do
           enable_cache
@@ -1204,110 +1049,6 @@ describe PlannerController do
           expect(response_json.length).to eq 1
           note = response_json.detect { |i| i["plannable_type"] == "planner_note" }
           expect(note["plannable"]["title"]).to eq pn.title
-        end
-      end
-
-      context "peer_review_allocation_and_grading FF" do
-        before :once do
-          course_with_student(active_all: true)
-          @course.enable_feature!(:peer_review_allocation_and_grading)
-          @parent_assignment = @course.assignments.create!(
-            title: "Assignment with Peer Review",
-            peer_reviews: true,
-            due_at: 1.week.from_now
-          )
-          @peer_review_sub = PeerReviewSubAssignment.create!(
-            parent_assignment: @parent_assignment,
-            title: "Assignment with Peer Review Peer Review (2)",
-            due_at: 2.weeks.from_now
-          )
-        end
-
-        before do
-          user_session(@student)
-        end
-
-        it "includes peer review sub-assignments from courses with FF enabled" do
-          get :index
-          response_json = json_parse(response.body)
-          items = response_json.map { |i| [i["plannable_type"], i["plannable"]["id"]] }
-          expect(items).to include ["peer_review_sub_assignment", @peer_review_sub.id]
-        end
-
-        it "does not include peer review sub-assignments from courses with FF disabled" do
-          @course.disable_feature!(:peer_review_allocation_and_grading)
-          get :index
-          response_json = json_parse(response.body)
-          items = response_json.map { |i| [i["plannable_type"], i["plannable"]["id"]] }
-          expect(items).not_to include ["peer_review_sub_assignment", @peer_review_sub.id]
-        end
-
-        it "excludes AssessmentRequest when PeerReviewSubAssignment exists" do
-          reviewee = course_with_student(course: @course, active_all: true).user
-          submission = submission_model(assignment: @parent_assignment, user: reviewee)
-          assessor_submission = @parent_assignment.submit_homework(@student, submission_type: "online_text_entry", body: "text")
-          assessment_request = AssessmentRequest.create!(
-            assessor: @student,
-            assessor_asset: assessor_submission,
-            asset: submission,
-            user: reviewee,
-            peer_review_sub_assignment: @peer_review_sub
-          )
-
-          get :index
-          response_json = json_parse(response.body)
-          items = response_json.map { |i| [i["plannable_type"], i["plannable"]["id"]] }
-          expect(items).to include ["peer_review_sub_assignment", @peer_review_sub.id]
-          expect(items).not_to include ["assessment_request", assessment_request.id]
-        end
-
-        it "includes AssessmentRequest when FF is disabled (no PeerReviewSubAssignment)" do
-          @course.disable_feature!(:peer_review_allocation_and_grading)
-          @peer_review_sub.destroy
-
-          assessor_student = @student
-          reviewee = course_with_student(course: @course, active_all: true).user
-          submission = submission_model(assignment: @parent_assignment, user: reviewee)
-          assessor_submission = @parent_assignment.submit_homework(assessor_student, submission_type: "online_text_entry", body: "text")
-          assessment_request = AssessmentRequest.create!(
-            assessor: assessor_student,
-            assessor_asset: assessor_submission,
-            asset: submission,
-            user: reviewee
-          )
-
-          get :index
-          response_json = json_parse(response.body)
-          items = response_json.map { |i| [i["plannable_type"], i["plannable"]["id"]] }
-          expect(items).to include ["assessment_request", assessment_request.id]
-        end
-
-        it "excludes AssessmentRequest with peer_review_sub_assignment_id only when FF is enabled" do
-          assessor_student = @student
-          reviewee = course_with_student(course: @course, active_all: true).user
-          submission = submission_model(assignment: @parent_assignment, user: reviewee)
-          assessor_submission = @parent_assignment.submit_homework(assessor_student, submission_type: "online_text_entry", body: "text")
-          assessment_request = AssessmentRequest.create!(
-            assessor: assessor_student,
-            assessor_asset: assessor_submission,
-            asset: submission,
-            user: reviewee,
-            peer_review_sub_assignment: @peer_review_sub
-          )
-
-          @course.disable_feature!(:peer_review_allocation_and_grading)
-
-          get :index
-          response_json = json_parse(response.body)
-          items = response_json.map { |i| [i["plannable_type"], i["plannable"]["id"]] }
-          expect(items).to include ["assessment_request", assessment_request.id]
-        end
-
-        it "returns correct html_url pointing to peer reviews page" do
-          get :index
-          response_json = json_parse(response.body)
-          peer_review_item = response_json.detect { |i| i["plannable_type"] == "peer_review_sub_assignment" }
-          expect(peer_review_item["html_url"]).to match "/courses/#{@course.id}/assignments/#{@parent_assignment.id}/peer_reviews"
         end
       end
 

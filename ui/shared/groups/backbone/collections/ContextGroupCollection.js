@@ -29,7 +29,7 @@ export default class ContextGroupCollection extends PaginatedCollection {
   url() {
     const url_base = `/api/v1/courses/${this.options.course_id}/groups?`
     const params = {
-      include: ['users', 'group_category', 'permissions'],
+      include: ['users', 'group_category'],
       include_inactive_users: 'true',
       section_restricted: 'true',
       filter: this.options?.filter ?? '',

@@ -83,9 +83,7 @@ async function makeProps(opts = {}) {
 }
 
 function makeStore(props) {
-  const assessment = props.peerReviewModeEnabled
-    ? props.assessments?.find(assessment => assessment.assessor?._id === ENV.current_user.id)
-    : props.assessments?.[0]
+  const assessment = props.assessments?.[0]
   const displayedAssessment = fillAssessment(props.rubric, assessment || {})
   store.setState({displayedAssessment})
 }
@@ -142,22 +140,16 @@ describe('RubricTab - Graded Rubric', () => {
     expect(await findByText('Total Points: 5')).toBeInTheDocument()
   })
 
-  it('displays the name of the assessor if present', async () => {
-    const {findByLabelText, findByText} = renderRubricTab(props)
+  it('keeps assessor names and roles out of the grader menu', async () => {
+    const {findByLabelText, queryByText} = renderRubricTab(props)
     fireEvent.click(await findByLabelText('Select Grader'))
-    expect(await findByText('assessor1')).toBeInTheDocument()
+    expect(queryByText(/assessor1|assessor2|\(TA\)/)).not.toBeInTheDocument()
   })
 
-  it('displays the assessor enrollment if present', async () => {
+  it('distinguishes anonymous assessments', async () => {
     const {findByLabelText, findByText} = renderRubricTab(props)
     fireEvent.click(await findByLabelText('Select Grader'))
-    expect(await findByText('assessor2 (TA)')).toBeInTheDocument()
-  })
-
-  it('displays "Anonymous" if the assessor is hidden', async () => {
-    const {findByLabelText, findByText} = renderRubricTab(props)
-    fireEvent.click(await findByLabelText('Select Grader'))
-    expect(await findByText('Anonymous')).toBeInTheDocument()
+    expect(await findByText('Anonymous 2')).toBeInTheDocument()
   })
 
   it('changes the score when selecting a different assessor', async () => {
@@ -165,7 +157,7 @@ describe('RubricTab - Graded Rubric', () => {
 
     expect(await findByText('Total Points: 5')).toBeInTheDocument()
     fireEvent.click(await findByLabelText('Select Grader'))
-    fireEvent.click(await findByText('Anonymous'))
+    fireEvent.click(await findByText('Anonymous 2'))
     expect(await findByText('Total Points: 10')).toBeInTheDocument()
   })
 
@@ -178,10 +170,10 @@ describe('RubricTab - Graded Rubric', () => {
       window.ENV.enhanced_rubrics_enabled = false
     })
 
-    it('displays the name of the assessor if present', async () => {
-      const {findByLabelText, findByText} = renderRubricTab(props)
+    it('keeps assessor names and roles out of the grader menu', async () => {
+      const {findByLabelText, queryByText} = renderRubricTab(props)
       fireEvent.click(await findByLabelText('Select Grader'))
-      expect(await findByText('assessor1')).toBeInTheDocument()
+      expect(queryByText(/assessor1|assessor2|\(TA\)/)).not.toBeInTheDocument()
     })
 
     it('displays in preview mode', () => {

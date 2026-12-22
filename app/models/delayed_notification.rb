@@ -23,8 +23,7 @@ class DelayedNotification < ApplicationRecord
 
   belongs_to :asset,
              polymorphic:
-                 [:assessment_request,
-                  :attachment,
+                 [:attachment,
                   :content_migration,
                   :content_export,
                   :submission,

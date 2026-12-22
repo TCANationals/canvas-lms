@@ -181,7 +181,7 @@
 #           "type": "integer"
 #         },
 #         "assessment_type": {
-#           "description": "the type of assessment. values will be either 'grading', 'peer_review', or 'provisional_grade'",
+#           "description": "the type of assessment. values will be either 'grading' or 'self_assessment'",
 #           "example": "grading",
 #           "type": "string"
 #         },
@@ -262,7 +262,7 @@ class RubricsApiController < ApplicationController
   before_action :require_context, except: [:upload_template]
   before_action :validate_args
 
-  VALID_ASSESSMENT_SCOPES = %w[assessments graded_assessments peer_assessments].freeze
+  VALID_ASSESSMENT_SCOPES = %w[assessments graded_assessments].freeze
   VALID_ASSOCIATION_SCOPES = %w[associations assignment_associations course_associations account_associations].freeze
 
   VALID_INCLUDE_PARAMS = (VALID_ASSESSMENT_SCOPES + VALID_ASSOCIATION_SCOPES).freeze
@@ -279,7 +279,7 @@ class RubricsApiController < ApplicationController
 
   # @API Get a single rubric
   # Returns the rubric with the given id.
-  # @argument include[] [String, "assessments"|"graded_assessments"|"peer_assessments"|"associations"|"assignment_associations"|"course_associations"|"account_associations"]
+  # @argument include[] [String, "assessments"|"graded_assessments"|"associations"|"assignment_associations"|"course_associations"|"account_associations"]
   #   Related records to include in the response.
   # @argument style [String, "full"|"comments_only"]
   #   Applicable only if assessments are being returned. If included, returns either all criteria data associated with the assessment, or just the comments. If not included, both data and comments are omitted.
@@ -472,11 +472,8 @@ class RubricsApiController < ApplicationController
       scope
     when "graded_assessments"
       scope.where(assessment_type: "grading")
-    when "peer_assessments"
-      scope.where(assessment_type: "peer_review")
     end
   end
-
   def rubric_associations(rubric)
     scope = rubric.rubric_associations
     case (api_includes & VALID_ASSOCIATION_SCOPES)[0]

@@ -277,42 +277,6 @@ shared_examples "Gradebook editing grades" do |ff_enabled|
     end
   end
 
-  context "for a moderated assignment" do
-    before do
-      # turn on the moderation flag
-      Account.default.enable_feature!(:anonymous_marking)
-
-      now = Time.zone.now
-      # create a moderated assignment
-      @moderated_assignment = @course.assignments.create!(
-        title: "Moderated Assignment",
-        submission_types: "online_text_entry",
-        grader_count: 1,
-        final_grader: @teacher,
-        due_at: 1.week.from_now(now),
-        moderated_grading: true,
-        points_possible: 10
-      )
-
-      user_session(@teacher)
-      Gradebook.visit(@course)
-    end
-
-    it "is not allowed until grades are posted", priority: "1" do
-      Gradebook::Cells.grading_cell(@student_1, @moderated_assignment).click
-      grid_cell = Gradebook::Cells.grid_assignment_row_cell(@student_1, @moderated_assignment)
-      class_attribute_fetched = grid_cell.attribute("class")
-      expect(class_attribute_fetched).to include "Grid__ReadOnlyCell"
-    end
-
-    it "is allowed if grades are posted", priority: "1" do
-      @moderated_assignment.update!(grades_published_at: Time.zone.now)
-      @moderated_assignment.unmute!
-      refresh_page
-      Gradebook::Cells.edit_grade(@student_1, @moderated_assignment, "20,000")
-      expect { Gradebook::Cells.get_grade(@student_1, @moderated_assignment) }.to become "20,000"
-    end
-  end
 
   context "with grading periods" do
     before(:once) do

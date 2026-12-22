@@ -67,37 +67,22 @@ module Types
     end
 
     def author
-      # We are preloading submission and assignment here for the permission check.
-      # Not ideal as that could be cached in redis, but in most cases the assignment
-      # and submission will already be in the cache, as that's the graphql query
-      # path to get to a submission comment, and thus costs us nothing to preload here.
-      Promise.all([
-                    load_association(:author),
-                    load_association(:submission).then do |submission|
-                      Loaders::AssociationLoader.for(Submission, :assignment).load(submission)
-                    end
-                  ]).then { object.author if (current_user.id == object.submission.user.id || !object.submission.assignment.moderated_grading) && object.grants_right?(current_user, :read_author) }
+      preload_author_permissions.then { object.author if object.grants_right?(current_user, :read_author) }
     end
 
     def author_visible_name
+      preload_author_permissions.then { object.author_visible_name(current_user) }
+    end
+
+    def preload_author_permissions
       Promise.all([
                     load_association(:author),
                     load_association(:submission).then do |submission|
                       Loaders::AssociationLoader.for(Submission, :assignment).load(submission)
                     end
-                  ]).then do |results|
-        assignment = results[1]
-
-        preload_promises = []
-        if assignment.moderated_grading?
-          preload_promises << Loaders::AssociationLoader.for(Assignment, :moderation_graders).load(assignment)
-        end
-
-        Promise.all(preload_promises).then do
-          object.author_visible_name(current_user)
-        end
-      end
+                  ])
     end
+    private :preload_author_permissions
 
     field :attachments, [Types::FileType], null: false
     def attachments
@@ -170,8 +155,5 @@ module Types
     def publishable
       object.publishable_for?(current_user)
     end
-
-    field :provisional, Boolean, null: false
-    delegate :provisional, to: :object
   end
 end

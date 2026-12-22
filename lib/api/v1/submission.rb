@@ -36,7 +36,6 @@ module Api::V1::Submission
     context = nil,
     includes = [],
     params = {},
-    avatars: false,
     preloaded_enrollments_by_user_id: nil
   )
     context ||= assignment.context
@@ -47,22 +46,6 @@ module Api::V1::Submission
     # submissions, but for quizzes it contains a string that includes grading
     # information. Only return it if the caller has permissions.
     hash["body"] = nil if assignment.quiz? && !submission.user_can_read_grade?(current_user)
-
-    if includes.include?("peer_review_submissions") && context.feature_enabled?(:peer_review_allocation_and_grading)
-      if assignment.peer_reviews? && assignment.peer_review_sub_assignment.present? && !assignment.is_a?(PeerReviewSubAssignment)
-        result = PeerReview::PeerReviewSubmissionSerializer.serialize(assignment:, user_id: submission.user_id)
-
-        peer_review_submission_data = if result[:submission]
-                                        peer_review_submission_json(result[:submission], result[:submission].assignment, current_user, session, context, includes, params, avatars:)
-                                      end
-
-        hash["has_peer_review_submission"] = result[:has_peer_review_submission]
-        hash["peer_review_submission"] = peer_review_submission_data
-      else
-        hash["has_peer_review_submission"] = false
-        hash["peer_review_submission"] = nil
-      end
-    end
 
     if includes.include?("submission_history")
       if submission.quiz_submission && assignment.quiz && !assignment.quiz.anonymous_survey?
@@ -95,19 +78,6 @@ module Api::V1::Submission
             end
           end
       end
-    end
-
-    if current_user && assignment && includes.include?("provisional_grades") &&
-       assignment.moderated_grading? && assignment.user_can_read_grades?(current_user, session)
-      hash["provisional_grades"] =
-        submission_provisional_grades_json(
-          course: context,
-          assignment:,
-          submission:,
-          current_user:,
-          avatars:,
-          includes:
-        )
     end
 
     if includes.include?("has_postable_comments")
@@ -148,16 +118,7 @@ module Api::V1::Submission
     end
 
     if includes.include?("html_url")
-      hash["html_url"] =
-        if assignment.anonymize_students?
-          speed_grader_course_gradebook_url(
-            assignment.context,
-            assignment_id: assignment.id,
-            anonymous_id: submission.anonymous_id
-          )
-        else
-          course_assignment_submission_url(submission.context.id, assignment.id, submission.user_id)
-        end
+      hash["html_url"] = course_assignment_submission_url(submission.context.id, assignment.id, submission.user_id)
     end
 
     if includes.include?("user") && submission.can_read_submission_user_name?(current_user, session)
@@ -186,10 +147,6 @@ module Api::V1::Submission
       if hash["read_state"] == "unread"
         GuardRail.activate(:primary) { submission.mark_read(current_user) }
       end
-    end
-
-    if params[:anonymize_user_id] || context.account_membership_allows(current_user)
-      hash["anonymous_id"] = submission.anonymous_id
     end
 
     hash
@@ -252,11 +209,6 @@ module Api::V1::Submission
       other_fields -= params[:exclude_response_fields]
     end
 
-    if params[:anonymize_user_id]
-      json_fields -= ["user_id"]
-      json_fields << "anonymous_id"
-    end
-
     attempt.assignment = assignment
     hash = api_json(attempt, user, session, only: json_fields, methods: json_methods)
     hash["body"] = api_user_content(hash["body"], context, user, location: attempt.asset_string) if hash["body"].present?
@@ -266,8 +218,7 @@ module Api::V1::Submission
       hash["grade_matches_current_submission"] = hash["grade_matches_current_submission"] != false
     end
 
-    unless params[:exclude_response_fields]&.include?("preview_url") ||
-           assignment.anonymize_students?
+    unless params[:exclude_response_fields]&.include?("preview_url")
       preview_args = { "preview" => "1" }
       preview_args["version"] =
         quiz_submission_version || attempt.quiz_submission_version || attempt.version_number
@@ -346,21 +297,6 @@ module Api::V1::Submission
     hash
   end
 
-  def peer_review_submission_json(
-    submission,
-    assignment,
-    current_user,
-    session,
-    context = nil,
-    includes = [],
-    params = {},
-    avatars: false
-  )
-    # Remove peer_review_submissions from includes to prevent infinite recursion
-    filtered_includes = includes.reject { |inc| inc == "peer_review_submissions" }
-    submission_json(submission, assignment, current_user, session, context, filtered_includes, params, avatars:)
-  end
-
   # Create an attachment with a ZIP archive of an assignment's submissions.
   # The attachment will be re-created if it's 1 hour old, or determined to be
   # "stale". See the argument descriptions for testing the staleness of the attachment.
@@ -393,13 +329,9 @@ module Api::V1::Submission
     attachment = attachments.pop
     attachments.each(&:destroy_permanently_plus)
 
-    anonymous = assignment.anonymize_students?
-
     # Remove the earlier attachment and re-create it if it's "stale"
     if attachment
-      stale = (attachment.locked != anonymous)
-      stale ||=
-        (attachment.created_at < 1.day.ago)
+      stale = attachment.locked || attachment.created_at < 1.day.ago
       stale ||=
         attachment.created_at <
         (updated_at || assignment.submissions.maximum(:submitted_at) || attachment.created_at)
@@ -422,95 +354,11 @@ module Api::V1::Submission
       attachment.workflow_state = "to_be_zipped"
       attachment.file_state = "0"
       attachment.user = @current_user
-      attachment.locked = anonymous
       attachment.save!
 
       ContentZipper.delay(priority: Delayed::LOW_PRIORITY).process_attachment(attachment)
     end
 
     attachment
-  end
-
-  def provisional_grade_json(
-    course:,
-    assignment:,
-    submission:,
-    provisional_grade:,
-    current_user:,
-    avatars: false,
-    includes: []
-  )
-    speedgrader_url =
-      speed_grader_url(submission:, assignment:, current_user:)
-    json = provisional_grade.grade_attributes.merge(speedgrader_url:)
-
-    if includes.include?("submission_comments")
-      json["submission_comments"] =
-        anonymous_moderated_submission_comments_json(
-          course:,
-          assignment:,
-          submissions: [submission],
-          submission_comments: provisional_grade.submission_comments,
-          current_user:,
-          avatars:
-        )
-    end
-
-    if assignment.can_view_other_grader_identities?(current_user)
-      if includes.include?("rubric_assessment")
-        json["rubric_assessments"] =
-          provisional_grade.rubric_assessments.map do |ra|
-            ra.as_json(methods: [:assessor_name], include_root: false)
-          end
-      end
-    else
-      json[:anonymous_grader_id] =
-        assignment.grader_ids_to_anonymous_ids[json.delete(:scorer_id).to_s]
-    end
-
-    json
-  end
-  def submission_provisional_grades_json(
-    course:,
-    assignment:,
-    submission:,
-    current_user:,
-    avatars: false,
-    includes: []
-  )
-    provisional_grades = submission.provisional_grades
-    provisional_grades =
-      if assignment.permits_moderation?(current_user)
-        provisional_grades.sort_by { |pg| pg.final ? CanvasSort::Last : pg.created_at }
-      else
-        provisional_grades.select { |pg| pg.scorer_id == current_user.id }
-      end
-
-    provisional_grades.map do |provisional_grade|
-      provisional_grade_json(
-        course:,
-        assignment:,
-        submission:,
-        provisional_grade:,
-        avatars:,
-        current_user:,
-        includes:
-      )
-    end
-  end
-
-  private
-
-  def speed_grader_url(submission:, assignment:, current_user:)
-    student_or_anonymous_id =
-      if assignment.can_view_student_names?(current_user)
-        { student_id: submission.user_id }
-      else
-        { anonymous_id: submission.anonymous_id }
-      end
-
-    speed_grader_course_gradebook_url(
-      { course_id: assignment.context_id, assignment_id: assignment }.merge(student_or_anonymous_id)
-    )
   end
 end

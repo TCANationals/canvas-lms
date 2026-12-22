@@ -137,8 +137,6 @@ export default class GroupCategoryDetailView extends View {
         groupCategory={{id: this.model.get('id')}}
         group={{
           // @ts-expect-error - Backbone View property
-          role: this.model.get('role'),
-          // @ts-expect-error - Backbone View property
           group_limit: this.model.get('group_limit'),
         }}
         label={I18n.t('Add Group')}

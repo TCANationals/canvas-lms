@@ -51,7 +51,7 @@ class WikiPage < ApplicationRecord
   belongs_to :wiki, touch: true
   belongs_to :user
 
-  belongs_to :context, polymorphic: [:course, :group]
+  belongs_to :context, polymorphic: [:course]
   belongs_to :root_account, class_name: "Account"
 
   belongs_to :current_lookup, class_name: "WikiPageLookup"
@@ -104,11 +104,8 @@ class WikiPage < ApplicationRecord
   }
   scope :todo_date_between, ->(starting, ending) { where(todo_date: starting...ending) }
 
-  scope :visible_to_user_in_courses_and_groups, lambda { |user_id, course_ids, group_ids|
-    wiki_ids = []
-    wiki_ids += Course.where(id: course_ids).pluck(:wiki_id) if course_ids.any?
-    wiki_ids += Group.where(id: group_ids).pluck(:wiki_id) if group_ids.any?
-    context_pages = where(wiki_id: wiki_ids)
+  scope :visible_to_user_in_courses, lambda { |user_id, course_ids|
+    context_pages = where(wiki_id: Course.where(id: course_ids).select(:wiki_id))
     candidate_page_ids = context_pages.pluck(:id)
 
     # Short-circuit if no pages to check (e.g., no pages with todo dates)
@@ -128,7 +125,7 @@ class WikiPage < ApplicationRecord
                           else
                             AssignmentVisibility::AssignmentVisibilityService.assignments_visible_to_students(user_ids: user_id, assignment_ids: scope_assignments).map(&:assignment_id)
                           end
-    context_pages.where("wiki_pages.assignment_id IS NULL AND (wiki_pages.id IN (?) OR wiki_pages.context_type = 'Group')", visible_wiki_pages)
+    context_pages.where(assignment_id: nil, id: visible_wiki_pages)
                  .or(context_pages.where("wiki_pages.assignment_id IS NOT NULL AND wiki_pages.assignment_id IN (?)", visible_assignments))
   }
 
@@ -662,7 +659,6 @@ class WikiPage < ApplicationRecord
 
     if is_front_page?
       self.body = t "#application.wiki_front_page_default_content_course", "Welcome to your new course wiki!" if context.is_a?(Course)
-      self.body = t "#application.wiki_front_page_default_content_group", "Welcome to your new group wiki!" if context.is_a?(Group)
       self.workflow_state = "active"
     end
   end

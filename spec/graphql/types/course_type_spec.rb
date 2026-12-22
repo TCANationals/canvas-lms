@@ -633,82 +633,6 @@ describe Types::CourseType do
         @assignment.destroy
         expect { course_type.resolve(query) }.to raise_error(/assignment not found/)
       end
-
-      context "with peer review sub assignments" do
-        before do
-          course.enable_feature!(:peer_review_allocation_and_grading)
-          @section1 = course.course_sections.create!(name: "Section 1")
-          @section2 = course.course_sections.create!(name: "Section 2")
-          @parent_assignment = course.assignments.create!(
-            title: "Parent Assignment",
-            peer_reviews: true,
-            peer_review_count: 2
-          )
-          @peer_review_sub_assignment = peer_review_model(parent_assignment: @parent_assignment)
-        end
-
-        let(:peer_review_query) { "sectionsConnection(filter: { assignmentId: #{@peer_review_sub_assignment.id} }) { edges { node { _id } } }" }
-
-        it "returns course sections for peer review sub assignment" do
-          result = course_type.resolve(peer_review_query)
-          expect(result).to be_an(Array)
-          expect(result).not_to be_empty
-        end
-
-        it "returns all course sections including multiple sections" do
-          result = course_type.resolve(peer_review_query)
-          expect(result).to include(@section1.id.to_s, @section2.id.to_s)
-        end
-
-        context "with visibility overrides" do
-          before do
-            @section3 = course.course_sections.create!(name: "Section 3")
-            student_in_section(@section1)
-            student_in_section(@section2)
-            @peer_review_sub_assignment.update!(only_visible_to_overrides: true)
-            parent_override1 = @parent_assignment.assignment_overrides.create!(set: @section1)
-            parent_override2 = @parent_assignment.assignment_overrides.create!(set: @section2)
-            @peer_review_sub_assignment.assignment_overrides.create!(set: @section1, parent_override: parent_override1)
-            @peer_review_sub_assignment.assignment_overrides.create!(set: @section2, parent_override: parent_override2)
-          end
-
-          it "returns only sections with overrides when only_visible_to_overrides is true" do
-            result = course_type.resolve(peer_review_query)
-            expect(result).to contain_exactly(@section1.id.to_s, @section2.id.to_s)
-            expect(result).not_to include(@section3.id.to_s)
-          end
-        end
-
-        context "with regular assignment visibility overrides" do
-          before do
-            @regular_assignment = course.assignments.create!(
-              title: "Regular Assignment",
-              only_visible_to_overrides: true
-            )
-            @section3 = course.course_sections.create!(name: "Section 3")
-            student_in_section(@section1)
-            @regular_assignment.assignment_overrides.create!(set: @section1)
-          end
-
-          let(:regular_query) { "sectionsConnection(filter: { assignmentId: #{@regular_assignment.id} }) { edges { node { _id } } }" }
-
-          it "still works correctly for regular assignments" do
-            result = course_type.resolve(regular_query)
-            expect(result).to contain_exactly(@section1.id.to_s)
-            expect(result).not_to include(@section3.id.to_s)
-          end
-        end
-
-        context "when feature flag is disabled" do
-          before do
-            course.disable_feature!(:peer_review_allocation_and_grading)
-          end
-
-          it "raises an error for peer review sub assignment" do
-            expect { course_type.resolve(peer_review_query) }.to raise_error(/assignment not found/)
-          end
-        end
-      end
     end
   end
 
@@ -922,96 +846,6 @@ describe Types::CourseType do
               ) { nodes { _id } }
             GQL
           ).to include @student2a1_submission.id.to_s
-        end
-      end
-    end
-
-    context "with peer review sub assignments" do
-      before(:once) do
-        course.enable_feature!(:peer_review_allocation_and_grading)
-        @parent_assignment = course.assignments.create!(
-          title: "Parent Assignment",
-          submission_types: "online_text_entry",
-          points_possible: 100
-        )
-        @peer_review_sub_assignment = PeerReviewSubAssignment.create!(
-          parent_assignment: @parent_assignment,
-          title: "Peer Review",
-          points_possible: 50
-        )
-        @parent_assignment.submit_homework(@student1, body: "Student 1 submission")
-        @peer_review_submission = @peer_review_sub_assignment.grade_student(@student1, grade: 40, grader: @teacher).first
-      end
-
-      it "includes peer review sub assignment submissions when feature enabled and filter is true" do
-        result = course_type.resolve(<<~GQL, current_user: @teacher)
-          submissionsConnection(
-            studentIds: ["#{@student1.id}"],
-            filter: { includePeerReviewSubmissions: true },
-            orderBy: [{field: _id, direction: ascending}]
-          ) { edges { node { _id } } }
-        GQL
-
-        expect(result).to include(@peer_review_submission.id.to_s)
-      end
-
-      it "excludes peer review submissions when feature disabled" do
-        course.disable_feature!(:peer_review_allocation_and_grading)
-
-        result = course_type.resolve(<<~GQL, current_user: @teacher)
-          submissionsConnection(
-            studentIds: ["#{@student1.id}"],
-            orderBy: [{field: _id, direction: ascending}]
-          ) { edges { node { _id } } }
-        GQL
-
-        expect(result).not_to include(@peer_review_submission.id.to_s)
-      end
-
-      context "with include_peer_review_submissions filter" do
-        it "excludes peer review submissions when filter is false" do
-          result = course_type.resolve(<<~GQL, current_user: @teacher)
-            submissionsConnection(
-              studentIds: ["#{@student1.id}"],
-              filter: { includePeerReviewSubmissions: false }
-            ) { edges { node { _id } } }
-          GQL
-
-          expect(result).not_to include(@peer_review_submission.id.to_s)
-        end
-
-        it "excludes peer review submissions when filter is not provided" do
-          result = course_type.resolve(<<~GQL, current_user: @teacher)
-            submissionsConnection(
-              studentIds: ["#{@student1.id}"]
-            ) { edges { node { _id } } }
-          GQL
-
-          expect(result).not_to include(@peer_review_submission.id.to_s)
-        end
-
-        it "includes peer review submissions when filter is true and feature enabled" do
-          result = course_type.resolve(<<~GQL, current_user: @teacher)
-            submissionsConnection(
-              studentIds: ["#{@student1.id}"],
-              filter: { includePeerReviewSubmissions: true }
-            ) { edges { node { _id } } }
-          GQL
-
-          expect(result).to include(@peer_review_submission.id.to_s)
-        end
-
-        it "excludes peer review submissions when filter is true but feature disabled" do
-          course.disable_feature!(:peer_review_allocation_and_grading)
-
-          result = course_type.resolve(<<~GQL, current_user: @teacher)
-            submissionsConnection(
-              studentIds: ["#{@student1.id}"],
-              filter: { includePeerReviewSubmissions: true }
-            ) { edges { node { _id } } }
-          GQL
-
-          expect(result).not_to include(@peer_review_submission.id.to_s)
         end
       end
     end
@@ -1766,11 +1600,10 @@ describe Types::CourseType do
     before(:once) do
       @teacher_role = Role.get_built_in_role("TeacherEnrollment", root_account_id: Account.default.id)
       @project_groups = course.group_categories.create! name: "Project Groups"
-      @student_groups = GroupCategory.student_organized_for(course)
       @non_collaborative_groups = course.group_categories.create! name: "NC Groups", non_collaborative: true
     end
 
-    it "returns project group sets (not student_organized, not non_collaborative) when not asked for" do
+    it "returns project group sets (not non_collaborative) when not asked for" do
       expect(
         course_type.resolve("groupSetsConnection { edges { node { _id } } }",
                             current_user: @teacher)
@@ -1817,11 +1650,10 @@ describe Types::CourseType do
     before(:once) do
       @teacher_role = Role.get_built_in_role("TeacherEnrollment", root_account_id: Account.default.id)
       @project_groups = course.group_categories.create! name: "Project Groups"
-      @student_groups = GroupCategory.student_organized_for(course)
       @non_collaborative_groups = course.group_categories.create! name: "NC Groups", non_collaborative: true
     end
 
-    it "returns project group sets (not student_organized, not non_collaborative) when not asked for" do
+    it "returns project group sets (not non_collaborative) when not asked for" do
       expect(
         course_type.resolve("groupSets { _id}",
                             current_user: @teacher)
@@ -2199,68 +2031,6 @@ describe Types::CourseType do
             end
           end
         end
-      end
-    end
-  end
-
-  describe "moderators" do
-    def execute_query(pagination_options: {}, user: @teacher)
-      options_string = pagination_options.empty? ? "" : "(#{pagination_options.map { |key, value| "#{key}: #{value.inspect}" }.join(", ")})"
-      CanvasSchema.execute(<<~GQL, context: { current_user: user }).dig("data", "course")
-        query {
-          course(id: #{course.id}) {
-            availableModerators#{options_string} {
-              edges {
-                node {
-                  _id
-                  name
-                }
-              }
-              pageInfo {
-                hasNextPage
-                endCursor
-              }
-            }
-            availableModeratorsCount
-          }
-        }
-      GQL
-    end
-
-    before(:once) do
-      @ta = User.create!
-      course.enroll_ta(@ta, enrollment_state: :active)
-    end
-
-    context "when user has permissions to manage assignments" do
-      it "returns availableModerators and availableModeratorsCount" do
-        result = execute_query
-
-        expect(result["availableModerators"]["edges"]).to match_array [
-          { "node" => { "_id" => @teacher.id.to_s, "name" => @teacher.name } },
-          { "node" => { "_id" => @ta.id.to_s, "name" => @ta.name } },
-        ]
-
-        expect(result["availableModeratorsCount"]).to eq 2
-      end
-
-      it "paginate available moderators" do
-        result = execute_query(pagination_options: { first: 1 })
-        expect(result["availableModerators"]["edges"].length).to eq 1
-        expect(result["availableModerators"]["pageInfo"]["hasNextPage"]).to be true
-
-        end_cursor = result["availableModerators"]["pageInfo"]["endCursor"]
-        result = execute_query(pagination_options: { first: 1, after: end_cursor })
-        expect(result["availableModerators"]["edges"].length).to eq 1
-        expect(result["availableModerators"]["pageInfo"]["hasNextPage"]).to be false
-      end
-    end
-
-    context "when user does not have permissions to manage assignments" do
-      it "returns nil" do
-        result = execute_query(user: @student)
-        expect(result["availableModerators"]).to be_nil
-        expect(result["availableModeratorsCount"]).to be_nil
       end
     end
   end

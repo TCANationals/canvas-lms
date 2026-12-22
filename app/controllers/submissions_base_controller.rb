@@ -21,7 +21,6 @@
 class SubmissionsBaseController < ApplicationController
   include GradebookSettingsHelpers
   include AssignmentsHelper
-  include AssessmentRequestHelper
   include SubmissionsHelper
 
   include Api::V1::Rubric
@@ -31,7 +30,6 @@ class SubmissionsBaseController < ApplicationController
     return unless authorized_action(@submission.context, @current_user, :read)
 
     @visible_rubric_assessments = @submission.visible_rubric_assessments_for(@current_user)
-    @assessment_request = @submission.assessment_requests.where(assessor_id: @current_user).first
 
     if @submission&.user_id == @current_user.id
       @submission&.mark_read(@current_user)
@@ -87,12 +85,7 @@ class SubmissionsBaseController < ApplicationController
 
   def update
     permissions = { user: @current_user, session:, include_permissions: false }
-    provisional = @assignment.moderated_grading? && params[:submission][:provisional]
     submission_json_exclusions = []
-
-    if @assignment.anonymous_peer_reviews && @submission.peer_reviewer?(@current_user)
-      submission_json_exclusions << :user_id
-    end
 
     if @submission.submission_type == "online_quiz" &&
        @submission.hide_grade_from_student? &&
@@ -124,7 +117,6 @@ class SubmissionsBaseController < ApplicationController
         end
       end
       unless @submission.grants_right?(@current_user, session, :submit)
-        @request = @submission.assessment_requests.where(assessor_id: @current_user).first if @current_user
         params[:submission] = {
           attempt: params[:submission][:attempt],
           comment: params[:submission][:comment],
@@ -132,11 +124,8 @@ class SubmissionsBaseController < ApplicationController
           media_comment_id: params[:submission][:media_comment_id],
           media_comment_type: params[:submission][:media_comment_type],
           commenter: @current_user,
-          assessment_request: @request,
           group_comment: params[:submission][:group_comment],
           hidden: @submission.hide_grade_from_student? && admin_in_context,
-          provisional:,
-          final: params[:submission][:final],
           draft_comment: Canvas::Plugin.value_to_boolean(params[:submission][:draft_comment])
         }
         params[:submission].delete(:attempt) unless @context.feature_enabled?(:assignments_2_student)
@@ -151,10 +140,8 @@ class SubmissionsBaseController < ApplicationController
       respond_to do |format|
         if @submissions
           @submissions = @submissions.select { |s| s.grants_right?(@current_user, session, :read) }
-          is_final = provisional && params[:submission][:final] && @assignment.permits_moderation?(@current_user)
           @submissions.each do |s|
             s.limit_comments(@current_user, session) unless @submission.grants_right?(@current_user, session, :submit)
-            s.apply_provisional_grade_filter!(s.provisional_grade(@current_user, final: is_final)) if provisional
           end
 
           flash[:notice] = t("assignment_submitted", "Assignment submitted.")
@@ -164,15 +151,13 @@ class SubmissionsBaseController < ApplicationController
           json_args = Submission.json_serialization_full_parameters({
                                                                       except: [:quiz_submission, :submission_history]
                                                                     }).merge(except: submission_json_exclusions, permissions:)
-          json_args[:methods] << :provisional_grade_id if provisional
           json_args[:methods].delete(:submission_comments)
 
           submissions_json = @submissions.map do |submission|
             submission_json = submission.as_json(json_args)
-            submission_json[:submission][:submission_comments] = anonymous_moderated_submission_comments_json(
+            submission_json[:submission][:submission_comments] = visible_submission_comments_json(
               assignment: @assignment,
               avatars: service_enabled?(:avatars),
-              submissions: @submissions,
               submission_comments: submission.visible_submission_comments_for(@current_user),
               current_user: @current_user,
               course: @context

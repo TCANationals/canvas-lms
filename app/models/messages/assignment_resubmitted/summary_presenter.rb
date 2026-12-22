@@ -23,18 +23,11 @@ module Messages::AssignmentResubmitted
     include TextHelper
 
     def subject
-      if anonymous?
-        I18n.t(
-          "Anonymous Re-Submission: %{assignment_title}",
-          assignment_title: assignment.title
-        )
-      else
-        I18n.t(
-          "Re-Submission: %{user_name}, %{assignment_title}",
-          assignment_title: assignment.title,
-          user_name: submission.user.name
-        )
-      end
+      I18n.t(
+        "Re-Submission: %{user_name}, %{assignment_title}",
+        assignment_title: assignment.title,
+        user_name: submission.user.name
+      )
     end
 
     def body

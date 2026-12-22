@@ -51,7 +51,6 @@ import {Text} from '@instructure/ui-text'
 import GradingPeriodsAPI from '@canvas/grading/jquery/gradingPeriodsApi'
 import type {ItemType} from '../types'
 import {AlertManager} from '@instructure/platform-alerts'
-import PeerReviewSelector from './peer-review/PeerReviewSelector'
 
 const I18n = createI18nScope('differentiated_modules')
 
@@ -59,7 +58,6 @@ export interface DateValidatorInputArgs {
   lock_at: string | null
   unlock_at: string | null
   due_at: string | null
-  peer_review_due_at: string | null
   set_type?: string
   course_section_id?: string | null
   student_ids?: string[]
@@ -76,10 +74,6 @@ export type ItemAssignToCardProps = {
   original_due_at: string | null
   unlock_at: string | null
   lock_at: string | null
-  peer_review_available_to: string | null
-  peer_review_available_from: string | null
-  peer_review_due_at: string | null
-  peerReviewsEnabled?: boolean
   itemType?: ItemType
   onDelete?: (cardId: string) => void
   onValidityChange?: (cardId: string, isValid: boolean) => void
@@ -140,7 +134,6 @@ export default forwardRef(function ItemAssignToCard(
     disabledOptionIdsRef,
     isOpenRef,
     itemType,
-    peerReviewsEnabled,
   } = props
   const [
     dueDate,
@@ -152,13 +145,6 @@ export default forwardRef(function ItemAssignToCard(
     availableToDate,
     setAvailableToDate,
     handleAvailableToDateChange,
-    peerReviewAvailableToDate,
-    setPeerReviewAvailableToDate,
-    peerReviewAvailableFromDate,
-    setPeerReviewAvailableFromDate,
-    peerReviewDueDate,
-    setPeerReviewDueDate,
-    handlePeerReviewDueDateChange,
   ] = useDates(props)
 
   const [showValidations, setShowValidations] = useState<boolean>(false)
@@ -223,7 +209,6 @@ export default forwardRef(function ItemAssignToCard(
       due_at: dueDate,
       unlock_at: availableFromDate,
       lock_at: availableToDate,
-      peer_review_due_at: peerReviewDueDate,
       student_ids: students.length === selectedAssigneeIds.length ? students : [],
       course_section_id: sectionId,
       persisted: !dueAtHasChanged(),
@@ -233,7 +218,6 @@ export default forwardRef(function ItemAssignToCard(
     dueDate,
     availableFromDate,
     availableToDate,
-    peerReviewDueDate,
     dueAtHasChanged,
     selectedAssigneeIds,
   ])
@@ -245,15 +229,6 @@ export default forwardRef(function ItemAssignToCard(
       )
     },
     [validationErrors?.due_at],
-  )
-
-  const validatePeerReviewDates = useCallback(
-    (newErrors: Record<string, string>) => {
-      const oldError = validationErrors?.['peer_review_due_at']
-      const newError = newErrors?.['peer_review_due_at']
-      return oldError !== newError
-    },
-    [validationErrors],
   )
 
   useEffect(() => {
@@ -271,11 +246,7 @@ export default forwardRef(function ItemAssignToCard(
     const newErrors = dateValidator.validateDatetimes(dateValidatorInputArgs)
     const newBadDates = Object.keys(newErrors)
     const oldBadDates = Object.keys(validationErrors)
-    if (
-      !arrayEquals(newBadDates, oldBadDates) ||
-      validateTermForDueDate(newErrors) ||
-      (ENV.PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED && validatePeerReviewDates(newErrors))
-    ) {
+    if (!arrayEquals(newBadDates, oldBadDates) || validateTermForDueDate(newErrors)) {
       setValidationErrors(newErrors)
     }
   }, [
@@ -283,7 +254,6 @@ export default forwardRef(function ItemAssignToCard(
     dateValidator,
     dateValidatorInputArgs,
     validateTermForDueDate,
-    validatePeerReviewDates,
     validationErrors,
   ])
 
@@ -327,12 +297,7 @@ export default forwardRef(function ItemAssignToCard(
         return
       }
 
-      const dateInputKeys = [
-        'due_at',
-        'peer_review_due_at',
-        'unlock_at',
-        'lock_at',
-      ]
+      const dateInputKeys = ['due_at', 'unlock_at', 'lock_at']
       let key
       if (Object.keys(validationErrors).length > 0) {
         key = dateInputKeys.find(k => validationErrors[k] !== undefined)
@@ -513,26 +478,6 @@ export default forwardRef(function ItemAssignToCard(
                   disabledWithGradingPeriod={isInClosedGradingPeriod}
                 />
               )}
-              <PeerReviewSelector
-                peerReviewsEnabled={peerReviewsEnabled}
-                assignmentDueDate={dueDate}
-                assignmentUntilDate={availableToDate}
-                setPeerReviewAvailableToDate={setPeerReviewAvailableToDate}
-                setPeerReviewAvailableFromDate={setPeerReviewAvailableFromDate}
-                peerReviewDueDate={peerReviewDueDate}
-                setPeerReviewDueDate={setPeerReviewDueDate}
-                handlePeerReviewDueDateChange={handlePeerReviewDueDateChange(
-                  timeInputRefs.current.peer_review_due_at?.value || '',
-                )}
-                validationErrors={validationErrors}
-                unparsedFieldKeys={unparsedFieldKeys}
-                blueprintDateLocks={blueprintDateLocks}
-                dateInputRefs={dateInputRefs.current}
-                timeInputRefs={timeInputRefs.current}
-                handleBlur={handleBlur}
-                clearButtonAltLabel={cardActionLabels.clearPeerReviewDueAt}
-                {...commonDateTimeInputProps}
-              />
               <AvailableFromDateTimeInput
                 {...{
                   availableFromDate,

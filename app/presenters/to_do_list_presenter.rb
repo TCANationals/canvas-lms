@@ -21,7 +21,7 @@ class ToDoListPresenter
   ASSIGNMENT_LIMIT = 100
   VISIBLE_LIMIT = 5
 
-  attr_reader :needs_grading, :needs_moderation, :needs_submitting, :needs_reviewing
+  attr_reader :needs_grading, :needs_submitting
 
   def initialize(view, user, contexts)
     @view = view
@@ -30,35 +30,14 @@ class ToDoListPresenter
 
     if user
       @needs_grading = assignments_needing(:grading)
-      # add peer review sub assignments that need grading
-      peer_review_sub_assignments_needing_grading = assignments_needing(:grading, is_peer_review_sub_assignment: true)
-      if peer_review_allocation_enabled_somewhere(peer_review_sub_assignments_needing_grading)
-        @needs_grading += peer_review_sub_assignments_needing_grading
-      end
       @needs_grading.sort_by! { |a| a.due_at || a.updated_at }
-      @needs_moderation = assignments_needing(:moderation)
       @needs_submitting = assignments_needing(:submitting, include_ungraded: true)
       @needs_submitting += ungraded_quizzes_needing_submitting
-
-      assessment_requests = user.submissions_needing_peer_review(contexts:, limit: ASSIGNMENT_LIMIT)
-      @needs_reviewing = assessment_requests.filter_map do |ar|
-        AssessmentRequestPresenter.new(view, ar, user) if ar.asset.assignment.published?
-      end
-
-      # Add PeerReviewSubAssignment items for dually-enrolled users (e.g., TAs
-      # with both teacher and student enrollments) so they see peer review
-      # submission items in the teacher-facing to-do list. The scope already
-      # filters to courses with peer_review_allocation_and_grading enabled.
-      peer_review_sub_assignment_presenters = user.peer_review_sub_assignments_needing_submitting(
-        contexts:, limit: ASSIGNMENT_LIMIT
-      ).map { |prsa| AssignmentPresenter.new(@view, prsa, @user, :submitting) }
-      @needs_submitting += peer_review_sub_assignment_presenters
       @needs_submitting.sort_by! { |a| a.due_at || a.updated_at }
 
       # we need a complete list of courses first because we only care about the courses
       # from the assignments involved. not just the contexts handed in.
-      deduped_courses = (@needs_grading.map(&:context) + @needs_moderation.map(&:context) +
-        @needs_submitting.map(&:context) + @needs_reviewing.map(&:context)).uniq
+      deduped_courses = (@needs_grading.map(&:context) + @needs_submitting.map(&:context)).uniq
       course_to_permissions = @user.precalculate_permissions_for_courses(deduped_courses, [:manage_grades])
 
       @needs_grading = @needs_grading.select do |assignment|
@@ -70,17 +49,8 @@ class ToDoListPresenter
       end
     else
       @needs_grading = []
-      @needs_moderation = []
       @needs_submitting = []
-      @needs_reviewing = []
     end
-  end
-
-  def peer_review_allocation_enabled_somewhere(assignment_presenter_array)
-    return false unless assignment_presenter_array&.any?
-
-    courses = assignment_presenter_array.map { |ap| ap.assignment.context }.uniq
-    courses.any? { |course| course.feature_enabled?(:peer_review_allocation_and_grading) }
   end
 
   def assignments_needing(type, opts = {})
@@ -102,9 +72,7 @@ class ToDoListPresenter
   def any_assignments?
     @user && (
       @needs_grading.present? ||
-      @needs_moderation.present? ||
-      @needs_submitting.present? ||
-      @needs_reviewing.present?
+      @needs_submitting.present?
     )
   end
 
@@ -126,7 +94,7 @@ class ToDoListPresenter
   end
 
   def hidden_count
-    @hidden_count ||= [needs_grading, needs_moderation, needs_submitting, needs_reviewing].sum do |items|
+    @hidden_count ||= [needs_grading, needs_submitting].sum do |items|
       hidden_count_for(items)
     end
   end
@@ -134,7 +102,7 @@ class ToDoListPresenter
   class AssignmentPresenter
     attr_reader :assignment
 
-    delegate :title, :submission_action_string, :points_possible, :due_at, :updated_at, :peer_reviews_due_at, :context, to: :assignment
+    delegate :title, :submission_action_string, :points_possible, :due_at, :updated_at, :context, to: :assignment
 
     def initialize(view, assignment, user, type)
       @view = view
@@ -142,10 +110,6 @@ class ToDoListPresenter
       @assignment = @assignment.overridden_for(user) if type == :submitting
       @user = user
       @type = type
-    end
-
-    def needs_moderation_icon_data
-      @view.icon_data(context: assignment.context, current_user: @user, recent_event: assignment)
     end
 
     def needs_submitting_icon_data
@@ -184,15 +148,9 @@ class ToDoListPresenter
       @view.speed_grader_course_gradebook_path(assignment.context_id, assignment_id: assignment.id)
     end
 
-    def moderate_path
-      @view.course_assignment_moderate_path(assignment.context_id, assignment)
-    end
-
     def assignment_path
       if assignment.is_a?(Quizzes::Quiz)
         @view.course_quiz_path(assignment.context_id, assignment.id)
-      elsif assignment.is_a?(PeerReviewSubAssignment)
-        @view.course_assignment_peer_reviews_path(assignment.context_id, assignment.parent_assignment_id)
       else
         @view.course_assignment_path(assignment.context_id, assignment.id)
       end
@@ -206,8 +164,6 @@ class ToDoListPresenter
       case @type
       when :grading
         I18n.t("Ignore until new submission")
-      when :moderation
-        I18n.t("Ignore until new mark")
       when :submitting
         I18n.t("Ignore this assignment")
       end
@@ -217,8 +173,6 @@ class ToDoListPresenter
       case @type
       when :grading
         I18n.t("Ignore %{item} until new submission", item: title)
-      when :moderation
-        I18n.t("Ignore %{item} until new mark", item: title)
       when :submitting
         I18n.t("Ignore %{item}", item: title)
       end
@@ -228,71 +182,11 @@ class ToDoListPresenter
       case @type
       when :grading
         I18n.t("This item will reappear when a new submission is made.")
-      when :moderation
-        I18n.t("This item will reappear when there are new grades to moderate.")
       end
     end
 
     def formatted_due_date
       @view.due_at(assignment, @user)
-    end
-
-    def formatted_peer_review_due_date
-      if assignment.peer_reviews_due_at
-        @view.datetime_string(assignment.peer_reviews_due_at)
-      else
-        I18n.t("No Due Date")
-      end
-    end
-
-    def peer_review_sub_assignment?
-      assignment.is_a?(PeerReviewSubAssignment)
-    end
-  end
-
-  class AssessmentRequestPresenter
-    delegate :context, :context_name, :short_context_name, to: :assignment_presenter
-    attr_reader :assignment
-
-    include ApplicationHelper
-    include AssignmentsHelper
-    include Rails.application.routes.url_helpers
-
-    def initialize(view, assessment_request, user)
-      @view = view
-      @assessment_request = assessment_request
-      @user = user
-      @assignment = assessment_request.asset.assignment
-    end
-
-    def published?
-      @assessment_request.asset.assignment.published?
-    end
-
-    def assignment_presenter
-      AssignmentPresenter.new(@view, @assignment, @user, :reviewing)
-    end
-
-    def submission_path
-      student_peer_review_url(@assignment.context, @assignment, @assessment_request)
-    end
-
-    def ignore_url
-      @view.todo_ignore_api_url("reviewing", @assessment_request)
-    end
-
-    def ignore_title
-      I18n.t("Ignore this assignment")
-    end
-
-    def ignore_sr_message
-      I18n.t("Ignore %{assignment}", assignment: @assignment.title)
-    end
-
-    def ignore_flash_message; end
-
-    def submission_author_name
-      @view.submission_author_name_for(@assessment_request, "#{I18n.t("user")}: ")
     end
   end
 end

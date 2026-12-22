@@ -36,33 +36,7 @@ module GraphQLNodeLoader
     when "CourseBySis"
       Loaders::SISIDLoader.for(Course, root_account: ctx[:domain_root_account]).load(id).then(check_read_permission)
     when "Assignment"
-      Loaders::IDLoader.for(AbstractAssignment).load(id).then(check_read_permission)
-    when "AbstractAssignment"
-      include_types = id[:include_types]
-      include_types = ["Assignment"] if include_types.blank?
-      actual_id = id[:id]
-
-      Loaders::IDLoader.for(AbstractAssignment).load(actual_id).then do |record|
-        next nil unless record
-        next nil unless include_types.include?(record.type)
-
-        if record.is_a?(PeerReviewSubAssignment)
-          Loaders::AssociationLoader.for(AbstractAssignment, :context).load(record).then do
-            next nil unless record.context.feature_enabled?(:peer_review_allocation_and_grading)
-
-            record
-          end
-        else
-          record
-        end
-      end.then(check_read_permission)
-    when "PeerReviewSubAssignment"
-      Loaders::IDLoader.for(PeerReviewSubAssignment).load(id).then do |peer_review_sub_assignment|
-        next nil unless peer_review_sub_assignment
-        next nil unless peer_review_sub_assignment.context.feature_enabled?(:peer_review_allocation_and_grading)
-
-        peer_review_sub_assignment
-      end.then(check_read_permission)
+      Loaders::IDLoader.for(Assignment).load(id).then(check_read_permission)
     when "AssignmentBySis"
       Loaders::SISIDLoader.for(Assignment, root_account: ctx[:domain_root_account]).load(id).then(check_read_permission)
     when "Section"
@@ -195,10 +169,6 @@ module GraphQLNodeLoader
     when "SubmissionByAssignmentAndUser"
       submission = Submission.active.preload(assignment: :context).find_by(assignment_id: id.fetch(:assignment_id),
                                                                            user_id: id.fetch(:user_id))
-      if Account.site_admin.feature_enabled?(:graphql_honor_anonymous_grading) &&
-         !submission&.can_read_submission_user_name?(ctx[:current_user], ctx[:session])
-        submission = nil
-      end
       check_read_permission.call(submission)
     when "SubmissionByAssignmentAndAnonymousId"
       submission = Submission.active.find_by(assignment_id: id.fetch(:assignment_id), anonymous_id: id.fetch(:anonymous_id))
@@ -263,12 +233,6 @@ module GraphQLNodeLoader
         next unless usage_rights.context.grants_right?(ctx[:current_user], :read)
 
         usage_rights
-      end
-    when "AllocationRule"
-      Loaders::IDLoader.for(AllocationRule).load(id).then do |record|
-        next if !record || record.deleted? || !record.course.grants_right?(ctx[:current_user], :read)
-
-        record
       end
     else
       raise UnsupportedTypeError, "don't know how to load #{type}"

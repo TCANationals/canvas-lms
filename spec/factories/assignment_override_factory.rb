@@ -66,7 +66,7 @@ module Factories
       group = group(group_opts)
     end
 
-    group.add_user(opts[:user], "accepted", opts[:moderator]) if opts[:user]
+    group.add_user(opts[:user]) if opts[:user]
     opts_with_default = opts.reverse_merge({
                                              due_at_overridden: opts.key?(:due_at),
                                              set_type: "Group",

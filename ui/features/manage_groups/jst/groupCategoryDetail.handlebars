@@ -1,16 +1,7 @@
 <div class="group-category-summary__detailLayout">
-  {{#if self_signup}}
+  {{#if group_limit}}
     <div class="group-category-summary__messages">
-      <div>
-        {{#t "self_signup_blurb"}}Self sign-up is enabled for these groups.{{/t}}
-        {{#ifEqual self_signup "restricted"}}
-          <span>{{#t "restricted_self_signup_blurb"}}All students in a group are required to be in the same section.{{/t}}</span>
-        {{/ifEqual}}
-        {{> ui/shared/groups/jst/_selfSignupHelp.handlebars}}
-      </div>
-      {{#if group_limit}}
-        <div>{{#t "group_limit_blurb"}}Groups are limited to <strong>{{group_limit}}</strong> members.{{/t}}</div>
-      {{/if}}
+      {{#t "group_limit_blurb"}}Groups are limited to <strong>{{group_limit}}</strong> members.{{/t}}
     </div>
   {{/if}}
 
@@ -86,7 +77,3 @@
     {{/t}}
   </div>
 {{/if}}
-
-{{#ifEqual role "student_organized"}}
-  <div class="alert student-organized-groups"><i class="icon-warning"></i> {{#t "self_organized_warning"}}These groups are self-organized by students.  Unlike other types of groups, students can belong to more than one of these groups at a time, so these groups cannot be used for graded assignments.{{/t}}</div>
-{{/ifEqual}}

@@ -46,9 +46,6 @@ import {
   mapRubricUnderscoredKeysToCamelCase,
   mapRubricAssociationUnderscoredKeysToCamelCase,
 } from '@canvas/rubrics/react/utils'
-import {PeerReviewWidget} from '@canvas/assignments/react/PeerReviewWidget'
-import {queryClient} from '@instructure/platform-query'
-import {QueryClientProvider} from '@tanstack/react-query'
 import sanitizeHtml from 'sanitize-html-with-tinymce'
 import {containsHtmlTags, formatMessage} from '@canvas/util/TextHelper'
 import type {Root} from 'react-dom/client'
@@ -194,11 +191,9 @@ $(() => {
     pbv.render()
 
     pbv.on('publish', () => {
-      $('#moderated_grading_button').show()
       $('#speed-grader-link-container').removeClass('hidden')
     })
     pbv.on('unpublish', () => {
-      $('#moderated_grading_button').hide()
       $('#speed-grader-link-container').addClass('hidden')
     })
   }
@@ -369,22 +364,6 @@ $(() => {
 })
 
 $(() => {
-  const peerReviewMountPoint = document.getElementById('peer-review-assignment-widget-mount-point')
-
-  if (peerReviewMountPoint) {
-    createOrUpdateRoot(
-      'peer-review-assignment-widget-mount-point',
-      <QueryClientProvider client={queryClient}>
-        <PeerReviewWidget
-          assignmentId={String(ENV.ASSIGNMENT_ID)}
-          courseId={String(ENV.COURSE_ID)}
-        />
-      </QueryClientProvider>,
-    )
-  }
-})
-
-$(() => {
   $('.upload_submissions_link').click(event => {
     event.preventDefault()
     $('#re_upload_submissions_form').slideToggle()
@@ -399,17 +378,6 @@ $(() => {
 
   // @ts-expect-error
   setupSubmitHandler(ENV.USER_ASSET_STRING)
-
-  $('#edit_assignment_form').bind(
-    'assignment_updated',
-    (_, data: {assignment?: {peer_reviews?: boolean}}) => {
-      if (data.assignment && data.assignment.peer_reviews) {
-        $('.assignment_peer_reviews_link').slideDown()
-      } else {
-        $('.assignment_peer_reviews_link').slideUp()
-      }
-    },
-  )
 })
 
 $(() => {

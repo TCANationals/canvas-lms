@@ -211,16 +211,6 @@ describe Gradebook::ApplyScoreToUngradedSubmissions do
       }
     end
 
-    it "ignores moderated assignments whose grades have not been published" do
-      assignment1.update!(moderated_grading: true, grader_count: 2, final_grader: teacher)
-
-      expect do
-        run
-      end.not_to change {
-        test_submission.updated_at
-      }
-    end
-
     it "ignores students who are not visible to the grader" do
       isolated_section = course.course_sections.create!
       isolated_ta = course.enroll_ta(

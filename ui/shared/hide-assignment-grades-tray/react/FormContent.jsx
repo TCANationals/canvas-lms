@@ -32,7 +32,6 @@ import SpecificSections from '@canvas/grading/react/SpecificSections'
 const I18n = createI18nScope('hide_assignment_grades_tray')
 
 export default function FormContent({
-  assignment: {anonymousGrading, gradesPublished},
   dismiss,
   onHideClick,
   hideBySections,
@@ -58,7 +57,6 @@ export default function FormContent({
       {hasSections && (
         <SpecificSections
           checked={hideBySections}
-          disabled={!gradesPublished || anonymousGrading}
           onCheck={event => {
             hideBySectionsChanged(event.target.checked)
           }}
@@ -80,7 +78,7 @@ export default function FormContent({
       <View as="div" margin="medium 0 0" padding="0 medium">
         <Flex justifyItems="end">
           <Flex.Item margin="0 small 0 0">
-            <Button onClick={dismiss} disabled={!gradesPublished}>
+            <Button onClick={dismiss}>
               {I18n.t('Close')}
             </Button>
           </Flex.Item>
@@ -88,7 +86,6 @@ export default function FormContent({
           <Flex.Item>
             <Button
               onClick={onHideClick}
-              disabled={!gradesPublished}
               color="primary"
               data-testid="hide-grades-button"
             >
@@ -102,10 +99,6 @@ export default function FormContent({
 }
 
 FormContent.propTypes = {
-  assignment: shape({
-    anonymousGrading: bool.isRequired,
-    gradesPublished: bool.isRequired,
-  }).isRequired,
   dismiss: func.isRequired,
   hideBySections: bool.isRequired,
   hideBySectionsChanged: func.isRequired,

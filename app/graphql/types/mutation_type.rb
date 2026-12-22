@@ -62,7 +62,6 @@ class Types::MutationType < Types::ApplicationObjectType
   field :create_module, mutation: Mutations::CreateModule
   field :create_submission_comment, mutation: Mutations::CreateSubmissionComment
   field :create_submission_draft, mutation: Mutations::CreateSubmissionDraft
-  field :delete_allocation_rule, mutation: Mutations::DeleteAllocationRule
   field :delete_comment_bank_item, mutation: Mutations::DeleteCommentBankItem
   field :delete_custom_grade_status, mutation: Mutations::DeleteCustomGradeStatus
   field :delete_internal_setting, mutation: Mutations::DeleteInternalSetting
@@ -72,7 +71,6 @@ class Types::MutationType < Types::ApplicationObjectType
   field :post_draft_submission_comment, mutation: Mutations::PostDraftSubmissionComment
   field :reject_enrollment_invitation, mutation: Mutations::RejectEnrollmentInvitation
   field :save_rubric_assessment, mutation: Mutations::SaveRubricAssessment
-  field :select_provisional_grade, mutation: Mutations::SelectProvisionalGrade
   field :set_module_item_completion, mutation: Mutations::SetModuleItemCompletion
   field :set_override_status, mutation: Mutations::SetOverrideStatus
   field :set_rubric_self_assessment, mutation: Mutations::SetRubricSelfAssessment
@@ -100,8 +98,6 @@ class Types::MutationType < Types::ApplicationObjectType
     IN ACTIVE DEVELOPMENT, USE AT YOUR OWN RISK: Submit homework on an assignment.
   MD
 
-  field :create_allocation_rule, mutation: Mutations::CreateAllocationRule
   field :reorder_module_items, mutation: Mutations::ReorderModuleItems
-  field :update_allocation_rule, mutation: Mutations::UpdateAllocationRule
   field :update_rubric_archived_state, mutation: Mutations::UpdateRubricArchivedState
 end

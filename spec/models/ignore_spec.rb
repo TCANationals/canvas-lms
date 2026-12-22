@@ -23,14 +23,8 @@ describe Ignore do
     course_with_student(active_all: true)
     assignment_model(course: @course)
     quiz_model(course: @course)
-    reviewer = @student
-    reviewee = student_in_course(course: @course).user
-    submission = @assignment.find_or_create_submission(reviewee)
-    assessor_submission = @assignment.find_or_create_submission(reviewer)
-    @ar = submission.assessment_requests.create!(assessor: reviewer, user: reviewee, assessor_asset: assessor_submission)
     @ignore_assign = Ignore.create!(asset: @assignment, user: @student, purpose: "submitting")
     @ignore_quiz = Ignore.create!(asset: @quiz, user: @student, purpose: "submitting")
-    @ignore_ar = Ignore.create!(asset: @ar, user: @student, purpose: "reviewing")
   end
 
   describe "#cleanup" do
@@ -54,12 +48,6 @@ describe Ignore do
       expect { ignore2.reload }.to raise_error ActiveRecord::RecordNotFound
     end
 
-    it "deletes ignores for deleted assessment requests" do
-      @ar.delete
-      Ignore.cleanup
-      expect { @ignore_ar.reload }.to raise_error ActiveRecord::RecordNotFound
-    end
-
     it "does not delete ignores for recently deleted (and recoverable) assets" do
       @assignment.destroy!
       @quiz.destroy!
@@ -73,7 +61,6 @@ describe Ignore do
       Ignore.cleanup
       expect { @ignore_assign.reload }.to raise_error ActiveRecord::RecordNotFound
       expect { @ignore_quiz.reload }.to raise_error ActiveRecord::RecordNotFound
-      expect { @ignore_ar.reload }.to raise_error ActiveRecord::RecordNotFound
     end
 
     it "does not delete ignores for users with recently deleted (and recoverable) enrollments" do
@@ -81,14 +68,12 @@ describe Ignore do
       Ignore.cleanup
       expect(@ignore_assign.reload).to eq @ignore_assign
       expect(@ignore_quiz.reload).to eq @ignore_quiz
-      expect(@ignore_ar.reload).to eq @ignore_ar
     end
 
     it "does not delete ignores for users with active assets and in progress enrollments" do
       Ignore.cleanup
       expect(@ignore_assign.reload).to eq @ignore_assign
       expect(@ignore_quiz.reload).to eq @ignore_quiz
-      expect(@ignore_ar.reload).to eq @ignore_ar
     end
   end
 end

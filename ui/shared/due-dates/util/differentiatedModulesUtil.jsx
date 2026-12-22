@@ -41,10 +41,6 @@ export const datesFromOverride = override => ({
   due_at: override ? override.due_at : null,
   lock_at: override ? override.lock_at : null,
   unlock_at: override ? override.unlock_at : null,
-  peer_review_available_from: override ? override.peer_review_available_from : null,
-  peer_review_due_at: override ? override.peer_review_due_at : null,
-  peer_review_available_to: override ? override.peer_review_available_to : null,
-  peer_review_override_id: override ? override.peer_review_override_id : null,
 })
 
 export const getAllOverridesFromCards = givenCards => {

@@ -55,10 +55,8 @@ const getItemDetailsFromPlannable = apiResponse => {
 const TYPE_MAPPING = {
   quiz: 'Quiz',
   assignment: 'Assignment',
-  peer_review_sub_assignment: 'Peer Review Sub Assignment',
   wiki_page: 'Page',
   planner_note: 'To Do',
-  assessment_request: 'Peer Review',
 }
 
 const getItemType = plannableType => {
@@ -269,13 +267,11 @@ function getAccountContext(apiResponse) {
 // is the item complete?
 // either marked as complete by the user, or because the work was completed.
 function isComplete(apiResponse) {
-  const {plannable, plannable_type, planner_override, submissions} = apiResponse
+  const {planner_override, submissions} = apiResponse
 
   let complete = false
   if (planner_override) {
     complete = planner_override.marked_complete
-  } else if (plannable_type === 'assessment_request') {
-    complete = plannable.workflow_state === 'completed'
   } else if (submissions) {
     complete = submissions.submitted && !submissions.redo_request
   }

@@ -104,40 +104,16 @@ describe "assignments" do
         expect(f("#content")).not_to contain_css(".save_and_publish")
       end
 
-      context "moderated grading assignments" do
-        before do
-          @assignment = @course.assignments.create({ name: "Test Moderated Assignment" })
-          @assignment.update_attribute(:moderated_grading, true)
-          @assignment.update_attribute(:grader_count, 1)
-          @assignment.update_attribute(:final_grader, @teacher)
-          @assignment.unpublish
-        end
-
-        it "shows the moderate button when the assignment is published", priority: "1" do
-          get "/courses/#{@course.id}/assignments/#{@assignment.id}"
-          f("#assignment_publish_button").click
-          wait_for_ajaximations
-          expect(f("#moderated_grading_button")).to be_displayed
-        end
-
-        it "removes the moderate button when the assignment is unpublished", priority: "1" do
-          @assignment.publish
-          get "/courses/#{@course.id}/assignments/#{@assignment.id}"
-          f("#assignment_publish_button").click
-          wait_for_ajaximations
-          expect(f("#moderated_grading_button")).not_to be_displayed
-        end
-      end
     end
 
     it "shows SpeedGrader link when published" do
-      @assignment = @course.assignments.create({ name: "Test Moderated Assignment" })
+      @assignment = @course.assignments.create({ name: "Test Assignment" })
       get "/courses/#{@course.id}/assignments/#{@assignment.id}"
       expect(f("#speed-grader-link-container")).to be_present
     end
 
     it "hides SpeedGrader link when unpublished" do
-      @assignment = @course.assignments.create({ name: "Test Moderated Assignment" })
+      @assignment = @course.assignments.create({ name: "Test Assignment" })
       @assignment.unpublish
       get "/courses/#{@course.id}/assignments/#{@assignment.id}"
       expect(f("#speed-grader-link-container").attribute("class")).to include("hidden")
@@ -327,13 +303,6 @@ describe "assignments" do
           grading_type: "points",
           submission_types: "online_text_entry,online_url,online_upload",
           workflow_state: "published",
-          peer_reviews: false,
-          automatic_peer_reviews: false,
-          anonymous_peer_reviews: false,
-          moderated_grading: false,
-          grader_count: 0,
-          grader_comments_visible_to_graders: true,
-          grader_names_visible_to_final_grader: true,
           allowed_attempts: nil,
           muted: true
         )
@@ -355,13 +324,6 @@ describe "assignments" do
         expect(assignment.grading_type).to eq "points"
         expect(assignment.submission_types).to eq "online_text_entry,online_url,online_upload"
         expect(assignment.workflow_state).to eq "published"
-        expect(assignment.peer_reviews).to be false
-        expect(assignment.automatic_peer_reviews).to be false
-        expect(assignment.anonymous_peer_reviews).to be false
-        expect(assignment.moderated_grading).to be false
-        expect(assignment.grader_count).to eq 0
-        expect(assignment.grader_comments_visible_to_graders).to be true
-        expect(assignment.grader_names_visible_to_final_grader).to be true
         expect(assignment.allowed_attempts).to be_nil
         expect(assignment.muted).to be true
       end
@@ -419,13 +381,6 @@ describe "assignments" do
           grading_type: "points",
           submission_types: "online_text_entry",
           workflow_state: "published",
-          peer_reviews: false,
-          automatic_peer_reviews: false,
-          anonymous_peer_reviews: false,
-          moderated_grading: false,
-          grader_count: 0,
-          grader_comments_visible_to_graders: true,
-          grader_names_visible_to_final_grader: true,
           allowed_attempts: nil,
           muted: true
         )
@@ -445,13 +400,6 @@ describe "assignments" do
         expect(assignment.grading_type).to eq "points"
         expect(assignment.submission_types).to eq "online_text_entry"
         expect(assignment.workflow_state).to eq "published"
-        expect(assignment.peer_reviews).to be false
-        expect(assignment.automatic_peer_reviews).to be false
-        expect(assignment.anonymous_peer_reviews).to be false
-        expect(assignment.moderated_grading).to be false
-        expect(assignment.grader_count).to eq 0
-        expect(assignment.grader_comments_visible_to_graders).to be true
-        expect(assignment.grader_names_visible_to_final_grader).to be true
         expect(assignment.allowed_attempts).to be_nil
         expect(assignment.muted).to be true
       end
@@ -483,20 +431,8 @@ describe "assignments" do
       expect(f("#edit_letter_grades_form")).to be_displayed
       close_visible_dialog
 
-      # check peer reviews option
-      form = f("#edit_assignment_form")
       assignment_points_possible = f("#assignment_points_possible")
       replace_content(assignment_points_possible, "5")
-      form.find_element(:css, "#assignment_peer_reviews").click
-      wait_for_ajaximations
-      form.find_element(:css, "#assignment_automatic_peer_reviews").click
-      wait_for_ajaximations
-      f("#assignment_peer_review_count").send_keys("2")
-      driver.execute_script "$('#assignment_peer_reviews_assign_at + .ui-datepicker-trigger').click()"
-      wait_for_ajaximations
-      datepicker = datepicker_next
-      datepicker.find_element(:css, ".ui-datepicker-ok").click
-      wait_for_ajaximations
       f("#assignment_name").send_keys(" edit")
 
       # save changes
@@ -670,29 +606,6 @@ describe "assignments" do
       expect(@assignment.due_at.strftime("%b %d")).to eq expected_date
     end
 
-    it "shows Due Date field as disabled with message in edit modal when assignment has peer review sub assignment and FF is enabled" do
-      @course.enable_feature!(:peer_review_allocation_and_grading)
-      assignment = @course.assignments.create!(
-        title: "Assignment with Graded Peer Reviews - Due Date Test",
-        due_at: 1.day.from_now,
-        peer_reviews: true,
-        peer_review_count: 2,
-        points_possible: 10,
-        submission_types: "online_text_entry"
-      )
-      peer_review_model(parent_assignment: assignment)
-
-      get "/courses/#{@course.id}/assignments"
-      wait_for_ajaximations
-      fj("#assign_#{assignment.id}_manage_link").click
-      wait_for_ajaximations
-      f("#assignment_#{assignment.id} .edit_assignment").click
-      wait_for_ajaximations
-
-      due_date_field = f("[data-testid='multiple-due-dates-message']")
-      expect(due_date_field).to have_value("Peer Review Due Date")
-      expect(due_date_field).to be_disabled
-    end
 
     it "preserves assignment submission type when editing an assignment" do
       @assignment = @course.assignments.create!(
@@ -741,24 +654,6 @@ describe "assignments" do
       end
     end
 
-    it "deselects peer reviews option when peer review box gets hidden" do
-      get "/courses/#{@course.id}/assignments/new"
-
-      f("#assignment_name").send_keys("Test Assignment")
-
-      # selects peer reviews option
-      f("#assignment_peer_reviews").click
-      expect(f("#assignment_peer_reviews")).to be_checked
-
-      # select external tool submission type which will hide the peer review box
-      click_option("#assignment_submission_type", "External Tool")
-      # select another submission type to display the peer review box
-      click_option("#assignment_submission_type", "Online")
-      f("#assignment_text_entry").click
-
-      # peer reviews option should be deselected
-      expect(f("#assignment_peer_reviews")).not_to be_checked
-    end
 
     context "when user and course are in different timezones" do
       before do
@@ -768,27 +663,6 @@ describe "assignments" do
         @course.save!
       end
 
-      it "does not shift peer reviews assign at date when editing an assignment" do
-        peer_reviews_assign_at = (Time.now.utc + 3.days).change(sec: 0)
-
-        get "/courses/#{@course.id}/assignments/new"
-        wait_for_ajaximations
-
-        f("#assignment_name").send_keys "assignment with peer reviews"
-        click_option("#assignment_submission_type", "Online")
-        f("#assignment_text_entry").click
-        f("#assignment_peer_reviews").click
-        f("#assignment_automatic_peer_reviews").click
-        f("#assignment_peer_reviews_assign_at").send_keys peer_reviews_assign_at.strftime("%Y-%m-%d %H:%M") # rubocop:disable Specs/NoStrftime
-        f(".save_and_publish").click
-        wait_for_ajaximations
-
-        assignment = @course.assignments.order(:id).last
-        get "/courses/#{@course.id}/assignments/#{assignment.id}/edit"
-        wait_for_ajaximations
-
-        expect(f("#assignment_peer_reviews_assign_at").attribute("value")).to eq format_time_for_view(peer_reviews_assign_at, "%b %-2d, %Y")
-      end
     end
 
     it "keeps erased field on more options click", priority: "2" do
@@ -1026,8 +900,6 @@ describe "assignments" do
             name: "assignment#{i}",
             group_category: gc,
             submission_types: "online_text_entry",
-            peer_reviews: "1",
-            automatic_peer_reviews: true
           )
         end
         submission = @assignment1.submit_homework(@student)
@@ -1066,13 +938,6 @@ describe "assignments" do
         expect(f("#assignment_group_category_id option[selected][value='blank']")).to be_displayed
       end
 
-      it "shows and hide the intra-group peer review toggle depending on group setting" do
-        get "/courses/#{@course.id}/assignments/#{@assignment2.id}/edit"
-
-        expect(f("#intra_group_peer_reviews")).to be_displayed
-        f("#has_group_category").click
-        expect(f("#intra_group_peer_reviews")).not_to be_displayed
-      end
     end
 
     context "student annotation" do
@@ -1539,64 +1404,6 @@ describe "assignments" do
     end
   end
 
-  context "moderated grading" do
-    before do
-      course_with_teacher_logged_in
-      @course.start_at = nil
-      @course.save!
-      @assignment = @course.assignments.create({ name: "Test Moderated Assignment" })
-      @assignment.update(
-        moderated_grading: true,
-        grader_count: 1,
-        final_grader: @teacher
-      )
-      @assignment.publish
-      @course.root_account.enable_feature!(:moderated_grading)
-    end
-
-    it "denies access for a regular student to the moderation page", priority: "1" do
-      course_with_student_logged_in({ course: @course })
-      get "/courses/#{@course.id}/assignments/#{@assignment.id}/moderate"
-      expect(f("#unauthorized_message")).to be_displayed
-    end
-
-    it "does not show the moderation page if it is not a moderated assignment", priority: "2" do
-      @assignment.update_attribute(:moderated_grading, false)
-      get "/courses/#{@course.id}/assignments/#{@assignment.id}/moderate"
-      expect(f("#content h1").text).to eql "Whoops... Looks like nothing is here!"
-    end
-
-    it "validates grader count must be greater than 0 and final grader must be selected" do
-      get "/courses/#{@course.id}/assignments/new"
-
-      f("#assignment_name").send_keys("Grader count must be greater than 0")
-      f("#assignment_moderated_grading").click
-      f("#grader_count").send_keys("\b")
-      f("#grader_count").send_keys("0")
-
-      submit_assignment_form
-
-      grader_count_error_msg = f("#grader_count_errors")
-      expect(grader_count_error_msg).to include_text("Must have at least one grader")
-
-      final_grader_error_msg = f("#final_grader_id_errors")
-      expect(final_grader_error_msg).to include_text("Must select a grader")
-    end
-
-    it "validates grader count must be less than MODERATED_GRADING_GRADER_LIMIT" do
-      get "/courses/#{@course.id}/assignments/new"
-
-      f("#assignment_name").send_keys("Grader count must be less than a maximum")
-      f("#assignment_moderated_grading").click
-      f("#grader_count").send_keys("\b")
-      f("#grader_count").send_keys("01234567890123456789012")
-
-      submit_assignment_form
-
-      grader_count_error_msg = f("#grader_count_errors")
-      expect(grader_count_error_msg).to include_text("Only a maximum of #{Course::MODERATED_GRADING_GRADER_LIMIT} graders can be assigned")
-    end
-  end
 
   context "adding new assignment groups from assignment creation page" do
     before do

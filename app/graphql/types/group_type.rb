@@ -47,7 +47,7 @@ module Types
     field :members_connection, GroupMembershipType.connection_type, null: true
     def members_connection
       if group.grants_right?(current_user, :read_roster)
-        members_scope
+        load_association(:group_memberships)
       end
     end
 
@@ -59,7 +59,7 @@ module Types
     end
     def member(user_id:)
       if group.grants_right?(current_user, :read_roster)
-        members_scope.then do |m|
+        load_association(:group_memberships).then do |m|
           Loaders::ForeignKeyLoader.for(m, :user_id).load(user_id)
                                    .then { |memberships| memberships&.first }
         end
@@ -73,25 +73,11 @@ module Types
       end
     end
 
-    def members_scope
-      load_association(:group_memberships).then do |group_memberships|
-        group_memberships.where(workflow_state: GroupMembershipsController::ALLOWED_MEMBERSHIP_FILTER)
-      end
-    end
-
-    field :activity_stream, ActivityStreamType, null: true
-    def activity_stream
-      context.scoped_set!(:context_type, "Group")
-      object
-    end
-
     field :group_category, GroupSetType, null: true
     def group_category
       Loaders::AssociationLoader.for(Group, :group_category).load(object).then do |group_category|
         group_category if group_category&.grants_any_right?(current_user, :read, :manage)
       end
     end
-
-    private :members_scope
   end
 end

@@ -43,6 +43,7 @@ describe "ProfileController", type: :request do
 
         json = call_setting(as_user: admin, for_user: user)
         expect(json["short_name"]).to eq("User")
+        expect(json["login_id"]).to eq(user.pseudonym.unique_id)
       end
     end
 
@@ -54,6 +55,17 @@ describe "ProfileController", type: :request do
 
         json = call_setting(as_user: @teacher, for_user: user)
         expect(json["short_name"]).to eq("User")
+      end
+
+      it "does not expose login or integration identifiers through profile access alone" do
+        RoleOverride.create!(context: Account.default, role: teacher_role, permission: "read_sis", enabled: false)
+        course_with_teacher(active_all: true)
+        teacher = @teacher
+        student = user_with_pseudonym(active_user: true)
+        student.pseudonym.update!(integration_id: "private-integration")
+        @course.enroll_student(student, enrollment_state: "active")
+        json = call_setting(as_user: teacher, for_user: student)
+        expect(json.keys).not_to include("login_id", "integration_id", "sis_user_id")
       end
 
       it "returns unauthorized profiles for other students" do
@@ -70,6 +82,7 @@ describe "ProfileController", type: :request do
 
         json = call_setting(as_user: user, for_user: user)
         expect(json["short_name"]).to eq("User")
+        expect(json["login_id"]).to eq(user.pseudonym.unique_id)
       end
 
       it "returns unauthorized when attempting to access another students profile" do

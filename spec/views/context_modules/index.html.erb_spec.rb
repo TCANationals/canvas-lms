@@ -151,101 +151,41 @@ describe "context_modules/index" do
     end
   end
 
-  context "assessments" do
-    before :once do
+  describe "turning off the module item rendering" do
+    subject do
+      render "context_modules/index"
+      Nokogiri("<document>" + response.body + "</document>")
+    end
+
+    before do
       course_factory
-      @assignment = assignment_model
-      @assignment.update_attribute(:peer_reviews, true)
-      @reviewer = student_in_course(course: @course, active_enrollment: true).user
-      @reviewee = student_in_course(course: @course, active_enrollment: true).user
-      @assignment.assign_peer_review(@reviewer, @reviewee)
-      @assessment = @assignment.submission_for_student(@reviewer).assigned_assessments.first
-
-      context_module = @course.context_modules.create!
-      context_module_two = @course.context_modules.create!
-
-      @module_item = context_module.add_item type: "assignment", id: @assignment.id
-      @module_item_two = context_module_two.add_item type: "assignment", id: @assignment.id
-      @module_item.publish! if @module_item.unpublished?
-      @module_item_two.publish! if @module_item_two.unpublished?
-    end
-
-    it "shows the list of assessment requests when assignments_2_student FF is ON" do
-      @course.enable_feature! :assignments_2_student
-
-      view_context(@course, @reviewer)
+      @course.context_modules.create!
+      view_context(@course, @user)
       assign(:modules, @course.context_modules.active)
-      assign(:is_student, true)
-      render "context_modules/index"
-      expect(response).not_to be_nil
-      page = Nokogiri("<document>" + response.body + "</document>")
-      expect(page.css("#module_student_view_peer_reviews_#{@module_item.content_id}_#{@module_item.context_module_id}").length).to eq 1
     end
 
-    it "shows the same assignment in two differenct context_modules" do
-      @course.enable_feature! :assignments_2_student
-
-      view_context(@course, @reviewer)
-      assign(:modules, @course.context_modules.active)
-      assign(:is_student, true)
-      render "context_modules/index"
-      expect(response).not_to be_nil
-
-      page = response.body
-
-      expect(page.include?("module_student_view_peer_reviews_#{@module_item.content_id}_#{@module_item.context_module_id}")).to be true
-      expect(page.include?("module_student_view_peer_reviews_#{@module_item_two.content_id}_#{@module_item_two.context_module_id}")).to be true
-    end
-
-    it "does not show the list of assessment requests when assignments_2_student FF is OFF" do
-      @course.disable_feature! :assignments_2_student
-
-      view_context(@course, @reviewer)
-      assign(:modules, @course.context_modules.active)
-      assign(:is_student, true)
-      render "context_modules/index"
-      expect(response).not_to be_nil
-      page = Nokogiri("<document>" + response.body + "</document>")
-      expect(page.css("#module_student_view_peer_reviews_#{@module_item.content_id}_#{@module_item.context_module_id}").length).to eq 0
-    end
-
-    describe "turning off the module item rendering" do
-      subject do
-        render "context_modules/index"
-        Nokogiri("<document>" + response.body + "</document>")
-      end
-
+    context "when modules_perf FF is on" do
       before do
-        course_factory
-        @course.context_modules.create!
-        view_context(@course, @user)
-        assign(:modules, @course.context_modules.active)
+        allow_any_instance_of(ContextModulesHelper)
+          .to receive(:module_performance_improvement_is_enabled?)
+          .and_return(true)
       end
 
-      context "when modules_perf FF is on" do
-        before do
-          allow_any_instance_of(ContextModulesHelper)
-            .to receive(:module_performance_improvement_is_enabled?)
-            .and_return(true)
-        end
+      it "should NOT render the module items" do
+        expect(subject.css(".context_module_items").length).to eq 0
+      end
+    end
 
-        it "should NOT render the module items" do
-          expect(subject.css(".context_module_items").length).to eq 0
-        end
+    context "when modules_perf FF is off" do
+      before do
+        allow_any_instance_of(ContextModulesHelper)
+          .to receive(:module_performance_improvement_is_enabled?)
+          .and_return(false)
       end
 
-      context "when modules_perf FF is off" do
-        before do
-          allow_any_instance_of(ContextModulesHelper)
-            .to receive(:module_performance_improvement_is_enabled?)
-            .and_return(false)
-        end
-
-        it "should render the module items" do
-          expect(subject.css(".context_module_items").length).to eq 1
-        end
+      it "should render the module items" do
+        expect(subject.css(".context_module_items").length).to eq 1
       end
     end
   end
-
 end

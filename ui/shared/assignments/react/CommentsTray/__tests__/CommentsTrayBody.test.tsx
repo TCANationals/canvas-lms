@@ -23,7 +23,6 @@ import {AlertManagerContext} from '@instructure/platform-alerts'
 import {ApolloClient, gql} from '@apollo/client'
 import {MockedProvider} from '@apollo/client/testing'
 import {createCache} from '@canvas/apollo-v3'
-import {COMPLETED_PEER_REVIEW_TEXT} from '@canvas/assignments/helpers/PeerReviewHelpers'
 import CommentContent from '../CommentContent'
 import CommentsTrayBody from '../CommentsTrayBody'
 import {CREATE_SUBMISSION_COMMENT} from '@canvas/assignments/graphql/student/Mutations'
@@ -38,7 +37,6 @@ async function mockSubmissionCommentQuery(overrides = {}, variableOverrides = {}
   const variables = {
     submissionAttempt: 0,
     submissionId: '1',
-    peerReview: false,
     ...variableOverrides,
   }
   const allOverrides = [
@@ -102,37 +100,6 @@ function mockContext(children, mocks = []) {
       <MockedProvider mocks={mocks}>{children}</MockedProvider>
     </AlertManagerContext.Provider>
   )
-}
-
-const getDefaultPropsWithReviewerSubmission = async (workflowState: string) => {
-  const props = await mockAssignmentAndSubmission()
-  const assetId = props.submission._id as string
-  const reviewerSubmission: {
-    id: string
-    _id: string
-    assignedAssessments: {
-      assetId: string
-      workflowState: string
-      assetSubmissionType: string | null
-    }[]
-  } = {
-    id: 'test-id',
-    _id: 'test-id',
-    assignedAssessments: [
-      {
-        assetId,
-        workflowState,
-        assetSubmissionType: 'online-text',
-      },
-      {
-        assetId: 'some other user id',
-        workflowState: 'assigned',
-        assetSubmissionType: 'online-text',
-      },
-    ],
-  }
-
-  return {...props, reviewerSubmission, isPeerReviewEnabled: false}
 }
 
 describe('CommentsTrayBody', () => {
@@ -256,7 +223,7 @@ describe('CommentsTrayBody', () => {
     await waitFor(() => expect(cursorMockWrapper).toHaveBeenCalled())
   })
 
-  it('renders CommentTextArea when the student can make changes to the submission', async () => {
+  it('renders CommentTextArea when the student can comment on the submission', async () => {
     const mocks = [await mockSubmissionCommentQuery()]
     const props = await mockAssignmentAndSubmission()
     const {getByLabelText} = render(
@@ -267,12 +234,12 @@ describe('CommentsTrayBody', () => {
     expect(await waitFor(() => getByLabelText('Comment'))).toBeInTheDocument()
   })
 
-  it('does not render CommentTextArea when the student cannot make changes to the submission', async () => {
+  it('does not render CommentTextArea when the student cannot comment on the submission', async () => {
     const mocks = [await mockSubmissionCommentQuery()]
     const props = await mockAssignmentAndSubmission()
     const {queryByLabelText} = render(
       // @ts-expect-error
-      <StudentViewContext.Provider value={{allowChangesToSubmission: false}}>
+      <StudentViewContext.Provider value={{allowSubmissionComments: false}}>
         <MockedProvider mocks={mocks}>
           <CommentsTrayBody {...props} />
         </MockedProvider>
@@ -381,9 +348,8 @@ describe('CommentsTrayBody', () => {
       },
     }
     const comments = await mockComments(overrides)
-    const props = await getDefaultPropsWithReviewerSubmission('completed')
+    const props = await mockAssignmentAndSubmission()
     props.submission.gradeHidden = true
-    props.isPeerReviewEnabled = false
     const commentProps = {...props, comments}
     const {getByTestId} = render(mockContext(<CommentContent {...commentProps} />))
 
@@ -399,9 +365,8 @@ describe('CommentsTrayBody', () => {
       },
     }
     const comments = await mockComments(overrides)
-    const props = await getDefaultPropsWithReviewerSubmission('completed')
+    const props = await mockAssignmentAndSubmission()
     props.submission.gradeHidden = true
-    props.isPeerReviewEnabled = false
     const commentProps = {...props, comments}
     const {getByTestId} = render(mockContext(<CommentContent {...commentProps} />))
 
@@ -531,242 +496,6 @@ describe('CommentsTrayBody', () => {
     expect(renderedAttachment).toContainElement(getByText('Test Display Name'))
     expect(renderedAttachment).toContainElement(container.querySelector("svg[name='IconPdf']"))
   })
-
-  describe('peer review mode enabled', () => {
-    it('displays an alert when the assignedAssessments for the user is completed for this submission', async () => {
-      const overrides = {
-        SubmissionCommentConnection: {
-          nodes: [
-            {_id: '3', updatedAt: '2019-03-01T14:32:37-07:00', htmlComment: 'first comment'},
-            {_id: '1', updatedAt: '2019-03-03T14:32:37-07:00', htmlComment: 'last comment'},
-            {_id: '2', updatedAt: '2019-03-02T14:32:37-07:00', htmlComment: 'middle comment'},
-          ],
-        },
-      }
-      const comments = await mockComments(overrides)
-      const props = await getDefaultPropsWithReviewerSubmission('completed')
-      props.submission.gradeHidden = true
-      props.isPeerReviewEnabled = true
-      const commentProps = {...props, comments}
-      const {queryByText} = render(mockContext(<CommentContent {...commentProps} />))
-
-      expect(queryByText('Your peer review is complete!')).toBeInTheDocument()
-    })
-
-    it('does not display an alert when peer review mode is disabled', async () => {
-      const overrides = {
-        SubmissionCommentConnection: {
-          nodes: [
-            {_id: '3', updatedAt: '2019-03-01T14:32:37-07:00', htmlComment: 'first comment'},
-            {_id: '1', updatedAt: '2019-03-03T14:32:37-07:00', htmlComment: 'last comment'},
-            {_id: '2', updatedAt: '2019-03-02T14:32:37-07:00', htmlComment: 'middle comment'},
-          ],
-        },
-      }
-      const comments = await mockComments(overrides)
-      const props = await getDefaultPropsWithReviewerSubmission('completed')
-      props.submission.gradeHidden = true
-      props.isPeerReviewEnabled = false
-      const commentProps = {...props, comments}
-      const {queryByText} = render(mockContext(<CommentContent {...commentProps} />))
-
-      expect(queryByText('Your peer review is complete!')).not.toBeInTheDocument()
-    })
-
-    it('does not display an alert when the assignedAssessments does not have a completed workflow for this user', async () => {
-      const props = await getDefaultPropsWithReviewerSubmission('assigned')
-      props.submission.gradeHidden = true
-      props.isPeerReviewEnabled = true
-      const commentProps = {...props, comments: []}
-      const {queryByText} = render(mockContext(<CommentContent {...commentProps} />))
-
-      expect(queryByText('Your peer review is complete!')).not.toBeInTheDocument()
-    })
-
-    it('renders a message with image if there are no comments', async () => {
-      const mocks = [await mockSubmissionCommentQuery({}, {peerReview: true})]
-      const props = await getDefaultPropsWithReviewerSubmission('assigned')
-      props.isPeerReviewEnabled = true
-      props.assignment.rubric = null
-      const {getByText, getByTestId} = render(
-        <MockedProvider mocks={mocks}>
-          <CommentsTrayBody {...props} />
-        </MockedProvider>,
-      )
-
-      await waitFor(() =>
-        expect(
-          getByText(
-            'Add a comment to complete your peer review. You will only see comments written by you.',
-          ),
-        ).toBeInTheDocument(),
-      )
-      expect(getByTestId('svg-placeholder-container')).toBeInTheDocument()
-    })
-
-    it('renders a message that only comments authored by the viewer are visible if there are no comments and a rubric attached', async () => {
-      const mocks = [await mockSubmissionCommentQuery({}, {peerReview: true})]
-      const props = await mockAssignmentAndSubmission()
-      props.isPeerReviewEnabled = true
-      props.assignment.rubric = {id: 123}
-      const {getByText, getByTestId} = render(
-        <MockedProvider mocks={mocks}>
-          <CommentsTrayBody {...props} />
-        </MockedProvider>,
-      )
-
-      await waitFor(() =>
-        expect(getByText('You will only see comments written by you.')).toBeInTheDocument(),
-      )
-      expect(getByTestId('svg-placeholder-container')).toBeInTheDocument()
-    })
-
-    it('does not display an alert when the assignment has rubrics', async () => {
-      const props = await getDefaultPropsWithReviewerSubmission('completed')
-      props.assignment.rubric = {}
-      props.submission.gradeHidden = true
-      props.isPeerReviewEnabled = true
-      const commentProps = {...props, comments: []}
-
-      const {queryByText} = render(mockContext(<CommentContent {...commentProps} />))
-
-      expect(queryByText('Your peer review is complete!')).not.toBeInTheDocument()
-    })
-
-    it('shows peer review prompt modal with next peer review if user has other assigned reviews', async () => {
-      const mocks = await Promise.all([
-        mockSubmissionCommentQuery({}, {peerReview: true}),
-        mockCreateSubmissionComment(),
-      ])
-      const props = await getDefaultPropsWithReviewerSubmission('completed')
-      props.isPeerReviewEnabled = true
-      const {findByPlaceholderText, getByText, findByText, queryByTestId} = render(
-        mockContext(<CommentsTrayBody {...props} />, mocks),
-      )
-      const textArea = await findByPlaceholderText('Submit a Comment')
-      fireEvent.change(textArea, {target: {value: 'lion'}})
-      fireEvent.click(getByText('Send Comment'))
-
-      expect(await findByText('You have 1 more Peer Review to complete.')).toBeTruthy()
-      expect(queryByTestId('peer-review-prompt-modal')).toBeInTheDocument()
-    })
-
-    it('shows peer review prompt modal with completed peer review text when no other assigned reviews remaining', async () => {
-      const mocks = await Promise.all([
-        mockSubmissionCommentQuery({}, {peerReview: true}),
-        mockCreateSubmissionComment(),
-      ])
-      const props = await getDefaultPropsWithReviewerSubmission('assigned')
-      props.isPeerReviewEnabled = true
-      props.reviewerSubmission.assignedAssessments[1].workflowState = 'completed'
-      const {findByPlaceholderText, getByText, findByText, queryByTestId} = render(
-        mockContext(<CommentsTrayBody {...props} />, mocks),
-      )
-      const textArea = await findByPlaceholderText('Submit a Comment')
-      fireEvent.change(textArea, {target: {value: 'lion'}})
-      fireEvent.click(getByText('Send Comment'))
-
-      expect(await findByText(COMPLETED_PEER_REVIEW_TEXT)).toBeTruthy()
-      expect(queryByTestId('peer-review-prompt-modal')).toBeInTheDocument()
-    })
-
-    it('shows peer review prompt modal with unavailable peer review text when only unavailable reviews remaining', async () => {
-      const mocks = await Promise.all([
-        mockSubmissionCommentQuery({}, {peerReview: true}),
-        mockCreateSubmissionComment(),
-      ])
-      const props = await getDefaultPropsWithReviewerSubmission('assigned')
-      props.isPeerReviewEnabled = true
-      props.reviewerSubmission.assignedAssessments[1].assetSubmissionType = null
-      const {findByPlaceholderText, getByText, findByText, queryByTestId} = render(
-        mockContext(<CommentsTrayBody {...props} />, mocks),
-      )
-      const textArea = await findByPlaceholderText('Submit a Comment')
-      fireEvent.change(textArea, {target: {value: 'lion'}})
-      fireEvent.click(getByText('Send Comment'))
-
-      expect(await findByText('You have 1 more Peer Review to complete.')).toBeTruthy()
-      expect(await findByText('The submission is not available just yet.')).toBeTruthy()
-      expect(await findByText('Please check back soon.')).toBeTruthy()
-      expect(queryByTestId('peer-review-prompt-modal')).toBeInTheDocument()
-    })
-
-    it('does not show peer review modal if user already completed all peer reviews and leaves a comment', async () => {
-      const mocks = await Promise.all([
-        mockSubmissionCommentQuery({}, {peerReview: true}),
-        mockCreateSubmissionComment(),
-      ])
-      const props = await getDefaultPropsWithReviewerSubmission('completed')
-      props.isPeerReviewEnabled = true
-      props.reviewerSubmission.assignedAssessments[1].workflowState = 'completed'
-      const {findByPlaceholderText, getByText, queryByTestId} = render(
-        mockContext(<CommentsTrayBody {...props} />, mocks),
-      )
-      const textArea = await findByPlaceholderText('Submit a Comment')
-      fireEvent.change(textArea, {target: {value: 'lion'}})
-      fireEvent.click(getByText('Send Comment'))
-
-      expect(queryByTestId('peer-review-prompt-modal')).not.toBeInTheDocument()
-    })
-
-    it('does not show peer review modal if assignment has a rubric', async () => {
-      const mocks = await Promise.all([
-        mockSubmissionCommentQuery({}, {peerReview: true}),
-        mockCreateSubmissionComment(),
-      ])
-      const props = await getDefaultPropsWithReviewerSubmission('completed')
-      props.isPeerReviewEnabled = true
-      props.assignment.rubric = {}
-      const {findByPlaceholderText, getByText, queryByTestId} = render(
-        mockContext(<CommentsTrayBody {...props} />, mocks),
-      )
-      const textArea = await findByPlaceholderText('Submit a Comment')
-      fireEvent.change(textArea, {target: {value: 'lion'}})
-      fireEvent.click(getByText('Send Comment'))
-
-      expect(queryByTestId('peer-review-prompt-modal')).not.toBeInTheDocument()
-    })
-
-    it('does not show peer review modal when usePeerReviewModal is false', async () => {
-      const mocks = await Promise.all([
-        mockSubmissionCommentQuery({}, {peerReview: true}),
-        mockCreateSubmissionComment(),
-      ])
-      const props = await getDefaultPropsWithReviewerSubmission('assigned')
-      props.isPeerReviewEnabled = true
-      props.usePeerReviewModal = false
-      props.reviewerSubmission.assignedAssessments[1].workflowState = 'completed'
-      const {findByPlaceholderText, getByText, findByText, queryByTestId} = render(
-        mockContext(<CommentsTrayBody {...props} />, mocks),
-      )
-      const textArea = await findByPlaceholderText('Submit a Comment')
-      fireEvent.change(textArea, {target: {value: 'lion'}})
-      fireEvent.click(getByText('Send Comment'))
-
-      expect(queryByTestId('peer-review-prompt-modal')).not.toBeInTheDocument()
-    })
-
-    it('calls the onSuccessfulPeerReview function to re-render page when a peer review comment is successful', async () => {
-      const mocks = await Promise.all([
-        mockSubmissionCommentQuery({}, {peerReview: true}),
-        mockCreateSubmissionComment(),
-      ])
-      const onSuccessfulPeerReviewMockFunction = vi.fn()
-      const props = {
-        ...(await getDefaultPropsWithReviewerSubmission('assigned')),
-        onSuccessfulPeerReview: onSuccessfulPeerReviewMockFunction,
-      }
-      props.isPeerReviewEnabled = true
-      const {findByPlaceholderText, getByText} = render(
-        mockContext(<CommentsTrayBody {...props} />, mocks),
-      )
-      const textArea = await findByPlaceholderText('Submit a Comment')
-      fireEvent.change(textArea, {target: {value: 'lion'}})
-      fireEvent.click(getByText('Send Comment'))
-      await waitFor(() => expect(onSuccessfulPeerReviewMockFunction).toHaveBeenCalled())
-      expect(props.reviewerSubmission.assignedAssessments[0].workflowState).toEqual('completed')
-    })
-  })
 })
 
 describe('Submission Draft and Comment Behavior', () => {
@@ -817,7 +546,7 @@ describe('Submission Draft and Comment Behavior', () => {
           node(id: "${submissionId}") {
             __typename
             ... on Submission {
-              commentsConnection(filter: { forAttempt: 1, peerReview: false }, last: 20) {
+              commentsConnection(filter: { forAttempt: 1 }, last: 20) {
                 nodes {
                   _id
                   comment

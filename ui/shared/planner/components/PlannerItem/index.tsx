@@ -34,7 +34,6 @@ import {
   IconQuizLine,
   IconDocumentLine,
   IconEditLine,
-  IconPeerReviewLine,
   IconWarningLine,
 } from '@instructure/ui-icons'
 import {arrayOf, bool, number, string, func, shape, object} from 'prop-types'
@@ -205,11 +204,7 @@ export class PlannerItem_raw extends Component {
 
       if (this.hasDueTime()) {
         // @ts-expect-error TS2339 (typescriptify)
-        if (this.props.associated_item === 'Peer Review') {
-          // @ts-expect-error TS2339 (typescriptify)
-          return I18n.t('Reminder: %{date}', {date: this.formatDate(this.props.date)})
-          // @ts-expect-error TS2339 (typescriptify)
-        } else if (this.props.dateStyle === 'todo') {
+        if (this.props.dateStyle === 'todo') {
           // @ts-expect-error TS2339 (typescriptify)
           return I18n.t('To Do: %{date}', {date: this.formatDate(this.props.date)})
         } else {
@@ -252,13 +247,6 @@ export class PlannerItem_raw extends Component {
             title,
             datetime,
           })
-          // @ts-expect-error TS2339 (typescriptify)
-        } else if (this.props.associated_item === 'Peer Review') {
-          return I18n.t('%{assignmentType} %{title}, reminder %{datetime}.', {
-            assignmentType,
-            title,
-            datetime,
-          })
         } else {
           return I18n.t('%{assignmentType} %{title}, due %{datetime}.', {
             assignmentType,
@@ -286,8 +274,6 @@ export class PlannerItem_raw extends Component {
         return <IconQuizLine />
       case 'Page':
         return <IconDocumentLine />
-      case 'Peer Review':
-        return <IconPeerReviewLine />
       default:
         return (
           <Avatar

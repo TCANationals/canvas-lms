@@ -30,60 +30,10 @@ describe GroupCategory do
   end
 
   context "protected_name_for_context?" do
-    it "is false for 'Student Groups' in accounts" do
-      is_protected = GroupCategory.protected_name_for_context?("Student Groups", account)
-      expect(is_protected).to be_falsey
-    end
-
-    it "is true for 'Student Groups' in courses" do
-      course = @course
-      expect(GroupCategory.protected_name_for_context?("Student Groups", course)).to be_truthy
-    end
-
     it "is true for 'Imported Groups' in both accounts and courses" do
       course = @course
       expect(GroupCategory.protected_name_for_context?("Imported Groups", account)).to be_truthy
       expect(GroupCategory.protected_name_for_context?("Imported Groups", course)).to be_truthy
-    end
-  end
-
-  context "student_organized_for" do
-    it "is nil in accounts" do
-      expect(GroupCategory.student_organized_for(account)).to be_nil
-    end
-
-    it "is a category belonging to the course with role 'student_organized' in courses" do
-      course = @course
-      category = GroupCategory.student_organized_for(course)
-      expect(category).not_to be_nil
-      expect(category.role).to eql("student_organized")
-      expect(category.context).to eql(course)
-    end
-
-    it "is the the same category every time for the same course" do
-      course = @course
-      category1 = GroupCategory.student_organized_for(course)
-      category2 = GroupCategory.student_organized_for(course)
-      expect(category1.id).to eql(category2.id)
-    end
-  end
-
-  context "communities_for" do
-    it "is nil in courses" do
-      expect(GroupCategory.communities_for(@course)).to be_nil
-    end
-
-    it "is a category belonging to the account with role 'communities'" do
-      category = GroupCategory.communities_for(account)
-      expect(category).not_to be_nil
-      expect(category.role).to eql("communities")
-      expect(category.context).to eql(account)
-    end
-
-    it "is the the same category every time for the same account" do
-      category1 = GroupCategory.communities_for(account)
-      category2 = GroupCategory.communities_for(account)
-      expect(category1.id).to eql(category2.id)
     end
   end
 
@@ -111,50 +61,12 @@ describe GroupCategory do
     end
   end
 
-  context "student_organized?" do
-    it "is true iff the role is 'student_organized', regardless of name" do
-      course = @course
-      expect(GroupCategory.student_organized_for(course)).to be_student_organized
-      expect(account.group_categories.create(name: "Student Groups")).not_to be_student_organized
-      expect(GroupCategory.imported_for(course)).not_to be_student_organized
-      expect(GroupCategory.imported_for(course)).not_to be_student_organized
-      expect(course.group_categories.create(name: "Random Category")).not_to be_student_organized
-      expect(GroupCategory.communities_for(account)).not_to be_student_organized
-    end
-  end
-
-  context "communities?" do
-    it "is true if the role is 'communities', regardless of name" do
-      course = @course
-      expect(GroupCategory.student_organized_for(course)).not_to be_communities
-      expect(account.group_categories.create(name: "Communities")).not_to be_communities
-      expect(GroupCategory.imported_for(course)).not_to be_communities
-      expect(GroupCategory.imported_for(course)).not_to be_communities
-      expect(course.group_categories.create(name: "Random Category")).not_to be_communities
-      expect(GroupCategory.communities_for(account)).to be_communities
-    end
-  end
-
-  context "allows_multiple_memberships?" do
-    it "is true iff the category is student organized or communities" do
-      course = @course
-      expect(GroupCategory.student_organized_for(course).allows_multiple_memberships?).to be_truthy
-      expect(account.group_categories.create(name: "Student Groups").allows_multiple_memberships?).to be_falsey
-      expect(GroupCategory.imported_for(course).allows_multiple_memberships?).to be_falsey
-      expect(GroupCategory.imported_for(course).allows_multiple_memberships?).to be_falsey
-      expect(course.group_categories.create(name: "Random Category").allows_multiple_memberships?).to be_falsey
-      expect(GroupCategory.communities_for(account).allows_multiple_memberships?).to be_truthy
-    end
-  end
-
   context "protected?" do
     it "is true iff the category has a role other than 'imported'" do
       course = @course
-      expect(GroupCategory.student_organized_for(course)).to be_protected
       expect(account.group_categories.create(name: "Student Groups")).not_to be_protected
       expect(GroupCategory.imported_for(course)).not_to be_protected
       expect(course.group_categories.create(name: "Random Category")).not_to be_protected
-      expect(GroupCategory.communities_for(account)).to be_protected
     end
   end
 
@@ -183,104 +95,6 @@ describe GroupCategory do
       course.reload
       expect(course.groups.active.count).to eq 0
       expect(course.groups.count).to eq 2
-    end
-  end
-
-  it "can pass through selfsignup info given (enabled, restricted)" do
-    @category = GroupCategory.new
-    @category.name = "foo"
-    @category.context = course_factory
-    @category.self_signup = "enabled"
-    expect(@category.self_signup?).to be_truthy
-    expect(@category.unrestricted_self_signup?).to be_truthy
-  end
-
-  it "defaults to no self signup" do
-    category = GroupCategory.new
-    expect(category.self_signup?).to be_falsey
-    expect(category.unrestricted_self_signup?).to be_falsey
-  end
-
-  it "default to no self signup end date" do
-    category = GroupCategory.new
-    expect(category.self_signup_end_at).to be_nil
-  end
-
-  it "clears student permissions cache after self signup update" do
-    expect_any_instance_of(GroupCategory).to receive(:clear_permissions_cache)
-    course_with_student(active_all: true)
-    group_category = GroupCategory.create!(name: "Test Self Signup", course: @course)
-    group_category.self_signup = "enabled"
-    group_category.save!
-  end
-
-  it "clears student permissions cache after self signup end date update" do
-    expect_any_instance_of(GroupCategory).to receive(:clear_permissions_cache)
-    course_with_student(active_all: true)
-    group_category = GroupCategory.create!(name: "Test Self Signup", course: @course, self_signup: "enabled")
-    group_category.self_signup_end_at = 1.day.from_now
-    group_category.save!
-  end
-
-  context "past_self_signup_end_at?" do
-    it "is true if self sign up is enabled and end date has passed" do
-      category = group_category(self_signup: "enabled", self_signup_end_at: 1.day.ago.utc)
-      category.context.account.enable_feature!(:self_signup_deadline)
-      expect(category.past_self_signup_end_at?).to be_truthy
-    end
-
-    it "is false if self sign up is enabled and end date has not yet passed" do
-      category = group_category(self_signup: "enabled", self_signup_end_at: 1.day.from_now.utc)
-      category.context.account.enable_feature!(:self_signup_deadline)
-      expect(category.past_self_signup_end_at?).to be_falsey
-    end
-
-    it "is false if self sign up is not enabled" do
-      category = group_category(self_signup: nil, self_signup_end_at: 1.day.ago.utc)
-      category.context.account.enable_feature!(:self_signup_deadline)
-      expect(category.past_self_signup_end_at?).to be_falsey
-    end
-
-    it "is false if self sign up is enabled but no end date is set" do
-      category = group_category(self_signup: "enabled", self_signup_end_at: nil)
-      category.context.account.enable_feature!(:self_signup_deadline)
-      expect(category.past_self_signup_end_at?).to be_falsey
-    end
-
-    it "is false if self sign up is enabled and self_signup_deadline FF is disabled" do
-      category = group_category(self_signup: "enabled", self_signup_end_at: 1.day.from_now.utc)
-      expect(category.past_self_signup_end_at?).to be_falsey
-    end
-  end
-
-  context "has_heterogenous_group?" do
-    it "is false for accounts" do
-      category = group_category(context: account)
-      category.groups.create(context: account)
-      expect(category).not_to have_heterogenous_group
-    end
-
-    it "is true if two students that don't share a section are in the same group" do
-      section1 = @course.course_sections.create
-      section2 = @course.course_sections.create
-      user1 = section1.enroll_user(user_model, "StudentEnrollment").user
-      user2 = section2.enroll_user(user_model, "StudentEnrollment").user
-      category = group_category
-      group = category.groups.create(context: @course)
-      group.add_user(user1)
-      group.add_user(user2)
-      expect(category).to have_heterogenous_group
-    end
-
-    it "is false if all students in each group have a section in common" do
-      section1 = @course.course_sections.create
-      user1 = section1.enroll_user(user_model, "StudentEnrollment").user
-      user2 = section1.enroll_user(user_model, "StudentEnrollment").user
-      category = group_category
-      group = category.groups.create(context: @course)
-      group.add_user(user1)
-      group.add_user(user2)
-      expect(category).not_to have_heterogenous_group
     end
   end
 
@@ -345,19 +159,6 @@ describe GroupCategory do
       grouped_memberships = memberships.group_by(&:group_id)
       expect(grouped_memberships[group1.id].size).to eq 1
       expect(grouped_memberships[group2.id].size).to eq 3
-    end
-
-    it "assigns leaders according to policy" do
-      category = @course.group_categories.create(name: "Group Category")
-      category.update_attribute(:auto_leader, "first")
-      (1..3).each { |n| category.groups.create(name: "Group #{n}", context: @course) }
-      create_users_in_course(@course, 6)
-
-      groups = category.groups.active
-      groups.each { |group| expect(group.reload.leader).to be_nil }
-      potential_members = @course.users_not_in_groups(groups)
-      category.distribute_members_among_groups(potential_members, groups)
-      groups.each { |group| expect(group.reload.leader).not_to be_nil }
     end
 
     it "updates cached due dates for affected assignments" do
@@ -564,18 +365,18 @@ describe GroupCategory do
   end
 
   describe "#clone_groups_and_memberships" do
-    it "does not duplicate wiki ids" do
+    it "gives a cloned team a new identity without copying its SIS ID" do
       category = @course.group_categories.create!(name: "Group Category")
       group = category.groups.create!(name: "Group 1", context: @course)
-      group.wiki # this creates a wiki for the group
-      expect(group.wiki_id).not_to be_nil
+      group.update!(sis_source_id: "team-source")
 
       new_category = @course.group_categories.create!(name: "New Group Category")
       category.clone_groups_and_memberships(new_category)
       new_category.reload
       new_group = new_category.groups.first
 
-      expect(new_group.wiki_id).to be_nil
+      expect(new_group.sis_source_id).to be_nil
+      expect(new_group.uuid).not_to eq group.uuid
     end
   end
 
@@ -706,16 +507,6 @@ describe GroupCategory do
       expect(groups.map(&:users).flatten).to eq [@student]
     end
 
-    it "auto-assigns leaders if necessary" do
-      student_in_course(course: @course)
-
-      group = @category.groups.create(name: "Group", context: @course)
-      @category.update_attribute(:auto_leader, "first")
-
-      @category.assign_unassigned_members(by_section: true)
-      expect(group.reload.users).to eq [@student]
-      expect(group.leader).to eq @student
-    end
   end
 
   it "sets root_account_id when created" do
@@ -801,19 +592,6 @@ describe GroupCategory do
       account_category = GroupCategory.new(name: "Account Category", context: account, non_collaborative: true)
       expect(account_category).not_to be_valid
       expect(account_category.errors[:base]).to include("Non-collaborative group categories can only be created for courses")
-    end
-
-    it "cannot be student organized or communities" do
-      student_organized = GroupCategory.new(name: "Student Organized", context: @course, non_collaborative: true, role: "student_organized")
-      expect(student_organized).not_to be_valid
-      expect(student_organized.errors[:base]).to include("Non-collaborative group categories cannot be student organized or communities")
-
-      communities = GroupCategory.new(name: "Communities", context: @course, non_collaborative: true, role: "communities")
-      expect(communities).not_to be_valid
-      expect(communities.errors[:base]).to include("Non-collaborative group categories cannot be student organized or communities")
-
-      normal = GroupCategory.new(name: "Normal", context: @course, non_collaborative: true)
-      expect(normal).to be_valid
     end
 
     context "permissions" do

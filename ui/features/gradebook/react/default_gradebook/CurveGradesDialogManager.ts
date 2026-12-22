@@ -31,7 +31,6 @@ const CurveGradesDialogManager = {
       Assignment,
       | 'grading_type'
       | 'points_possible'
-      | 'grades_published'
       | 'inClosedGradingPeriod'
     >,
     students: StudentMap,
@@ -48,15 +47,13 @@ const CurveGradesDialogManager = {
     const {
       grading_type: gradingType,
       points_possible: pointsPossible,
-      grades_published: gradesPublished,
     } = assignment
     return {
       isDisabled:
         !submissionsLoaded ||
         gradingType === 'pass_fail' ||
         pointsPossible == null ||
-        pointsPossible === 0 ||
-        !gradesPublished,
+        pointsPossible === 0,
 
       // eslint-disable-next-line @typescript-eslint/ban-ts-comment
       // @ts-ignore Legacy method callback not typed

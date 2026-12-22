@@ -379,53 +379,27 @@ describe Types::EnrollmentType do
     end
   end
 
-  describe "non-anonymous grading" do
-    let(:context) { { hide_the_user_for_anonymous_grading: false } }
+  describe "enrollment details" do
     let(:enrollment_type) { GraphQLTypeTester.new(enrollment, current_user: @student) }
 
     it "returns user id" do
-      expect(enrollment_type.resolve("userId", context)).to eql @student.id.to_s
+      expect(enrollment_type.resolve("userId")).to eql @student.id.to_s
     end
 
     it "returns user" do
-      expect(enrollment_type.resolve("user { _id }", context)).to eql @student.id.to_s
+      expect(enrollment_type.resolve("user { _id }")).to eql @student.id.to_s
     end
 
     it "returns grades" do
-      expect(enrollment_type.resolve("grades { state }", context)).to eql "active"
+      expect(enrollment_type.resolve("grades { state }")).to eql "active"
     end
 
     it "returns course sections" do
-      expect(enrollment_type.resolve("section { _id }", context)).to eql enrollment.course_section.id.to_s
+      expect(enrollment_type.resolve("section { _id }")).to eql enrollment.course_section.id.to_s
     end
 
     it "returns _id" do
-      expect(enrollment_type.resolve("_id", context)).to eql enrollment.id.to_s
-    end
-  end
-
-  describe "anonymous grading" do
-    let(:context) { { hide_the_user_for_anonymous_grading: true } }
-    let(:enrollment_type) { GraphQLTypeTester.new(enrollment, current_user: @student) }
-
-    it "returns nil for the user id" do
-      expect(enrollment_type.resolve("userId", context)).to be_nil
-    end
-
-    it "returns nil for the user" do
-      expect(enrollment_type.resolve("user { _id }", context)).to be_nil
-    end
-
-    it "returns nil for grades" do
-      expect(enrollment_type.resolve("grades { state }", context)).to be_nil
-    end
-
-    it "returns nil for course sections" do
-      expect(enrollment_type.resolve("section { _id }", context)).to be_nil
-    end
-
-    it "returns nil for _id" do
-      expect(enrollment_type.resolve("_id", context)).to be_nil
+      expect(enrollment_type.resolve("_id")).to eql enrollment.id.to_s
     end
   end
 end

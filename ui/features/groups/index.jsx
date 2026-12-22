@@ -22,8 +22,5 @@ import ready from '@instructure/ready'
 import React from 'react'
 
 ready(() => {
-  legacyRender(
-    <StudentView enableGroupCreation={true} enableEveryoneTab={true} />,
-    document.getElementById('content'),
-  )
+  legacyRender(<StudentView enableEveryoneTab={true} />, document.getElementById('content'))
 })

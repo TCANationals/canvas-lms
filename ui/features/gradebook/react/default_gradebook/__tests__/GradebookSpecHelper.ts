@@ -95,7 +95,6 @@ export const defaultGradebookEnv = {
 
 export const defaultGradebookProps: GradebookProps = {
   actionMenuNode: document.createElement('span'),
-  anonymousSpeedGraderAlertNode: document.createElement('span'),
   appliedFilters: [],
   applyScoreToUngradedModalNode: document.createElement('div'),
   assignmentMap: {},
@@ -212,7 +211,6 @@ export function setFixtureHtml($fixture) {
         <div id="post-assignment-grades-tray"></div>
         <div id="assignment-posting-policy-tray"></div>
         <div data-component="StatusesModal"></div>
-        <div data-component="AnonymousSpeedGraderAlert"></div>
         <div id="StudentTray__Container"></div>
         <div id="gradebook_grid"></div>
       </div>

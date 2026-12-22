@@ -140,25 +140,6 @@ RSpec.describe ApplicationController do
           end
         end
 
-        context "group_information" do
-          before do
-            course_with_user("TeacherEnrollment", user: @user, active_all: true)
-            @group_category = @course.group_categories.create!(name: "Group Category")
-            @group_1 = @course.groups.create!(group_category: @group_category, name: "group 1")
-            @group_2 = @course.groups.create!(group_category: @group_category, name: "group 2")
-            @group_10 = @course.groups.create!(group_category: @group_category, name: "group 10")
-            @group_zed = @course.groups.create!(group_category: @group_category, name: "group zed")
-          end
-
-          it "contains active group names sorted by name" do
-            @group_zed.workflow_state = "deleted"
-            @group_zed.save!
-            controller.instance_variable_set(:@context, @group_1)
-            group_names = controller.js_env[:group_information].pluck(:label)
-            expect(group_names).to eq ["group 1", "group 10", "group 2"]
-          end
-        end
-
         context "current_user_is_student" do
           before do
             course_with_user("TeacherEnrollment", user: @user, active_all: true)
@@ -210,32 +191,6 @@ RSpec.describe ApplicationController do
             controller.instance_variable_set(:@current_user, @admin)
             controller.instance_variable_set(:@context, @root_account_course)
             expect(controller.js_env[:current_user_is_admin]).to be_truthy
-          end
-        end
-
-        context "FEATURES[:peer_review_allocation_and_grading]" do
-          before do
-            course_with_user("TeacherEnrollment", user: @user, active_all: true)
-            allow(controller).to receive("api_v1_course_ping_url").and_return({})
-          end
-
-          it "is set to true when feature flag is enabled for the course" do
-            @course.enable_feature!(:peer_review_allocation_and_grading)
-            controller.instance_variable_set(:@context, @course)
-            expect(controller.js_env[:FEATURES][:peer_review_allocation_and_grading]).to be true
-          end
-
-          it "is set to false when feature flag is disabled for the course" do
-            @course.disable_feature!(:peer_review_allocation_and_grading)
-            controller.instance_variable_set(:@context, @course)
-            expect(controller.js_env[:FEATURES][:peer_review_allocation_and_grading]).to be false
-          end
-
-          it "is not set when context is not a Course" do
-            account = Account.default
-            account.enable_feature!(:peer_review_allocation_and_grading)
-            controller.instance_variable_set(:@context, account)
-            expect(controller.js_env[:FEATURES][:peer_review_allocation_and_grading]).to be_nil
           end
         end
 
@@ -2769,40 +2724,5 @@ RSpec.describe ApplicationController, "#cached_js_env_account_features" do
   it "does not include course-level feature flags" do
     flags = controller.cached_js_env_account_features
 
-  end
-end
-
-RSpec.describe ApplicationController, "#set_js_assignment_data peer_review inclusion logic" do
-  let(:course) { course_factory(active_all: true) }
-  let(:account) { Account.default }
-
-  it "evaluates to true when context is a Course and feature flag is enabled" do
-    course.enable_feature!(:peer_review_allocation_and_grading)
-    controller.instance_variable_set(:@context, course)
-
-    course_has_peer_reviews_enabled = controller.instance_variable_get(:@context).is_a?(Course) &&
-                                      controller.instance_variable_get(:@context).feature_enabled?(:peer_review_allocation_and_grading)
-
-    expect(course_has_peer_reviews_enabled).to be true
-  end
-
-  it "evaluates to false when context is a Course and feature flag is disabled" do
-    course.disable_feature!(:peer_review_allocation_and_grading)
-    controller.instance_variable_set(:@context, course)
-
-    course_has_peer_reviews_enabled = controller.instance_variable_get(:@context).is_a?(Course) &&
-                                      controller.instance_variable_get(:@context).feature_enabled?(:peer_review_allocation_and_grading)
-
-    expect(course_has_peer_reviews_enabled).to be false
-  end
-
-  it "evaluates to false when context is not a Course even if feature flag is enabled" do
-    account.enable_feature!(:peer_review_allocation_and_grading)
-    controller.instance_variable_set(:@context, account)
-
-    course_has_peer_reviews_enabled = controller.instance_variable_get(:@context).is_a?(Course) &&
-                                      controller.instance_variable_get(:@context).feature_enabled?(:peer_review_allocation_and_grading)
-
-    expect(course_has_peer_reviews_enabled).to be false
   end
 end

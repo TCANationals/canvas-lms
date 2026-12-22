@@ -153,9 +153,7 @@ GradingTypeSelector.prototype.toJSON = function () {
     preventNotGraded:
       this.preventNotGraded ||
       (((ref = this.lockedItems) != null ? ref.points : void 0) &&
-        !this.parentModel.isNotGraded()) ||
-      (ENV.PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED &&
-        this.parentModel.hasPeerReviewSubmissions?.()),
+        !this.parentModel.isNotGraded()),
     freezeGradingType:
       includes(this.parentModel.frozenAttributes(), 'grading_type') ||
       this.parentModel.inClosedGradingPeriod() ||

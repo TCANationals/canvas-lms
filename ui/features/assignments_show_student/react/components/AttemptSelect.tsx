@@ -52,7 +52,6 @@ interface Submission {
   feedbackForCurrentAttempt: boolean
   unreadCommentCount: number
   url?: string | null
-  assignedAssessments?: any[] | number | null
   proxySubmitter?: string | null
   score?: number | null
 }

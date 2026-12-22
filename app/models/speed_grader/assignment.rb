@@ -25,14 +25,15 @@ module SpeedGrader
     include Api::V1::SubmissionComment
     include Rails.application.routes.url_helpers
 
-    def initialize(assignment, current_user, avatars: false, grading_role: :grader)
+    def initialize(assignment, current_user, avatars: false)
       @assignment = assignment
       @avatars = avatars
       @current_user = current_user
-      @grading_role = grading_role
     end
 
     def json
+      return unless assignment.can_view_speed_grader?(current_user)
+
       Attachment.skip_thumbnails = true
       submission_json_fields = %i[
         id
@@ -53,16 +54,8 @@ module SpeedGrader
         redo_request
         cached_due_date
         sticker
+        user_id
       ]
-
-      submission_json_fields <<
-        (
-          if anonymous_students?(current_user:, assignment:)
-            :anonymous_id
-          else
-            :user_id
-          end
-        )
 
       submission_json_fields <<
         (
@@ -83,11 +76,8 @@ module SpeedGrader
         size
         submitter_id
         workflow_state
+        viewed_at
       ]
-
-      if !assignment.anonymize_students? || course.account_membership_allows(current_user)
-        attachment_json_fields << :viewed_at
-      end
 
       enrollment_json_fields = %i[course_section_id workflow_state user_id]
 
@@ -98,15 +88,9 @@ module SpeedGrader
         )
 
       res["context"]["concluded"] = assignment.context.concluded?
-      res["anonymize_students"] = assignment.anonymize_students?
-      res["anonymize_graders"] = !assignment.can_view_other_grader_identities?(current_user)
       res["post_manually"] = assignment.post_manually?
 
-      # include :provisional here someday if we need to distinguish
-      # between provisional and real comments (also in
-      # SubmissionComment#serialization_methods)
-      submission_comment_methods = []
-      submission_comment_methods << :avatar_path if display_avatars?
+      student_methods = display_avatars? ? [:avatar_path] : []
 
       res[:context][:rep_for_student] = {}
       includes = gradebook_includes(user: current_user, course:)
@@ -119,13 +103,11 @@ module SpeedGrader
           ignore_student_visibility: true
         ) { |rep, others| others.each { |s| res[:context][:rep_for_student][s.id] = rep.id } }
 
-      unless assignment.anonymize_students?
-        num_students = students.length
-        students = students.sort_by.with_index do |student, idx|
-          # Ensure that any test students are sorted last. sort_by is not stable,
-          # so return idx for real students to preserve their original order.
-          (student.preferences[:fake_student] == true) ? num_students + idx : idx
-        end
+      num_students = students.length
+      students = students.sort_by.with_index do |student, idx|
+        # Ensure that any test students are sorted last. sort_by is not stable,
+        # so return idx for real students to preserve their original order.
+        (student.preferences[:fake_student] == true) ? num_students + idx : idx
       end
 
       enrollments =
@@ -136,18 +118,6 @@ module SpeedGrader
           include: includes
         )
 
-      # include all the rubric assessments if a moderator
-      all_provisional_rubric_assessments =
-        if grading_role == :moderator
-          assignment.visible_rubric_assessments_for(current_user, provisional_moderator: true)
-        else
-          []
-        end
-
-      if provisional_grader_or_moderator?
-        ActiveRecord::Associations.preload(assignment, :moderated_grading_selections)
-      end
-
       includes = [
         { versions: :versionable },
         :quiz_submission,
@@ -157,50 +127,20 @@ module SpeedGrader
       includes << (assignment.grade_as_group? ? :all_submission_comments_for_groups : :all_submission_comments)
       # Never pair an older rubric with a newer, writable grading revision.
       submissions = assignment.submissions.where(user_id: students).preload(*includes).load
-      current_user_rubric_assessments =
-        assignment.visible_rubric_assessments_for(
-          current_user,
-          provisional_grader: provisional_grader_or_moderator?
-        ) || []
+      current_user_rubric_assessments = assignment.visible_rubric_assessments_for(current_user)
       rubric_assessments_by_user_id = current_user_rubric_assessments.group_by(&:user_id)
-
-      student_json_fields =
-        if anonymous_students?(current_user:, assignment:)
-          []
-        else
-          %i[name id sortable_name uuid]
-        end
 
       res[:context][:students] =
         students.map do |student|
           json =
             student.as_json(
               include_root: false,
-              methods: submission_comment_methods,
-              only: student_json_fields
+              methods: student_methods,
+              only: %i[name id sortable_name uuid]
             )
-          if anonymous_students?(current_user:, assignment:)
-            anonymous_ids =
-              student_ids_to_anonymous_ids(
-                current_user:,
-                assignment:,
-                course:,
-                submissions:
-              )
-            json[:anonymous_id] = anonymous_ids[student.id.to_s]
-            identity = assignment.anonymous_student_identities.fetch(student.id, {})
-            json[:anonymous_name] = identity[:name]
-            json[:anonymous_name_position] = identity[:position]
+          json[:rubric_assessments] = rubric_assessments_by_user_id.fetch(student.id, []).map do |assessment|
+            assessment.as_json(methods: [:assessor_name], include_root: false)
           end
-          if provisional_grader_or_moderator?
-            json[:needs_provisional_grade] =
-              assignment.can_be_moderated_grader?(current_user)
-          end
-          json[:rubric_assessments] =
-            rubric_assessments_to_json(
-              rubric_assessments: rubric_assessments_by_user_id.fetch(student.id, []),
-              submissions:
-            )
           json[:fake_student] = !!student.preferences[:fake_student]
           json
         end
@@ -213,18 +153,7 @@ module SpeedGrader
 
       res[:context][:enrollments] =
         enrollments.map do |enrollment|
-          enrollment_json = enrollment.as_json(include_root: false, only: enrollment_json_fields)
-          if anonymous_students?(current_user:, assignment:)
-            enrollment_json[:anonymous_id] =
-              student_ids_to_anonymous_ids(
-                current_user:,
-                assignment:,
-                course:,
-                submissions:
-              ).fetch(enrollment.user_id.to_s, nil)
-            enrollment_json.delete(:user_id)
-          end
-          enrollment_json
+          enrollment.as_json(include_root: false, only: enrollment_json_fields)
         end
       res[:context][:quiz] =
         assignment.quiz.as_json(include_root: false, only: [:anonymous_submissions])
@@ -244,13 +173,6 @@ module SpeedGrader
         submission_histories,
         preloads: attachment_includes
       )
-
-      preloaded_provisional_selections =
-        if grading_role == :moderator
-          assignment.moderated_grading_selections.index_by(&:student_id)
-        else
-          {}
-        end
 
       res[:too_many_quiz_submissions] = too_many = assignment.too_many_qs_versions?(submissions)
       qs_versions = assignment.quiz_submission_versions(submissions, too_many)
@@ -286,21 +208,14 @@ module SpeedGrader
             )
             .merge("from_enrollment_type" => enrollment_types_by_id[sub.user_id], "grading_revision" => sub.grading_revision)
 
-          if provisional_grader_or_moderator?
-            provisional_grade =
-              sub.provisional_grade(current_user, preloaded_grades: preloaded_provisional_grades)
-            json.merge! provisional_grade_to_json(provisional_grade)
-          end
-
           submission_comments = sub.visible_submission_comments_for(current_user)
           json[:submission_comments] =
-            anonymous_moderated_submission_comments_json(
+            visible_submission_comments_json(
               assignment:,
               course:,
               current_user:,
               avatars: display_avatars?,
-              submission_comments:,
-              submissions:
+              submission_comments:
             )
           json[:has_postable_comments] = sub.postable_comments?
           json[:proxy_submitter] = sub.proxy_submitter&.short_name
@@ -332,13 +247,6 @@ module SpeedGrader
                     version_json["submission"]["proxy_submitter"] =
                       version.proxy_submitter&.short_name
                     version_json["submission"]["proxy_submitter_id"] = version.proxy_submitter_id
-
-                    # Fill in the parent's anonymous ID if this version was serialized
-                    # without it
-                    if assignment.anonymize_students? &&
-                       version_json["submission"]["anonymous_id"].blank?
-                      version_json["submission"]["anonymous_id"] = sub.anonymous_id
-                    end
 
                     if version_json["submission"] &&
                        version_json["submission"]["versioned_attachments"]
@@ -383,37 +291,6 @@ module SpeedGrader
               end
           end
 
-          if provisional_grader_or_moderator?
-            pgs = preloaded_provisional_grades[sub.id] || []
-            selection = preloaded_provisional_selections[sub.user.id]
-            unless pgs.count == 0 || (pgs.count == 1 && pgs.first.scorer_id == current_user.id)
-              json["provisional_grades"] = []
-              pgs.each do |pg|
-                current_pg_json =
-                  provisional_grade_to_json(pg).tap do |pg_json|
-                    rubric_assessments =
-                      all_provisional_rubric_assessments.select do |assessment|
-                        assessment.artifact_id == pg.id
-                      end
-                    pg_json[:rubric_assessments] =
-                      rubric_assessments_to_json(
-                        rubric_assessments:,
-                        submissions:
-                      )
-                    pg_json[:selected] =
-                      !!(selection && selection.selected_provisional_grade_id == pg.id)
-
-                    pg_json[:readonly] = !pg.final && (pg.scorer_id != current_user.id)
-                  end
-                if pg.final
-                  json["final_provisional_grade"] = current_pg_json
-                else
-                  json["provisional_grades"] << current_pg_json
-                end
-              end
-            end
-          end
-
           json
         end
 
@@ -425,113 +302,20 @@ module SpeedGrader
       Attachment.skip_thumbnails = nil
     end
 
-    def anonymous_students?(current_user:, assignment:)
-      return @anonymous_students if defined? @anonymous_students
-
-      @anonymous_students = assignment.anonymize_students? || !assignment.context.grants_any_right?(current_user, :manage_grades, :view_all_grades)
-    end
-
-    def preloaded_provisional_grades
-      @preloaded_provisional_grades ||=
-        begin
-          provisional_grades = assignment.provisional_grades
-          unless anonymous_graders?(current_user:, assignment:)
-            provisional_grades = provisional_grades.preload(:scorer)
-          end
-
-          case grading_role
-          when :provisional_grader
-            provisional_grades =
-              if grader_comments_hidden?(current_user:, assignment:)
-                provisional_grades.not_final.where(scorer: current_user)
-              else
-                select_fields =
-                  ModeratedGrading::GRADE_ATTRIBUTES_ONLY.dup.push(:id, :submission_id)
-                provisional_grades.select(select_fields)
-              end
-          when :grader
-            provisional_grades = ModeratedGrading::ProvisionalGrade.none
-          end
-          provisional_grades.order(:id).to_a.group_by(&:submission_id)
-        end
-    end
-
     private
 
-    attr_reader :assignment, :avatars, :current_user, :grading_role
+    attr_reader :assignment, :avatars, :current_user
 
     def course
       assignment.context
-    end
-
-    def rubric_assessments_to_json(rubric_assessments:, submissions:)
-      rubric_assessments.map do |assessment|
-        json = assessment.as_json(methods: [:assessor_name], include_root: false)
-        assessor_id = json[:assessor_id]
-
-        if anonymous_graders?(current_user:, assignment:)
-          json.delete(:assessor_id)
-          json[:anonymous_assessor_id] = assignment.grader_ids_to_anonymous_ids[assessor_id.to_s]
-          json.delete(:assessor_name) unless assessor_id == current_user.id
-        end
-
-        if anonymous_students?(current_user:, assignment:)
-          json[:anonymous_user_id] =
-            student_ids_to_anonymous_ids(
-              current_user:,
-              assignment:,
-              course:,
-              submissions:
-            ).fetch(json.delete(:user_id).to_s)
-        end
-
-        if grader_comments_hidden_or_other_grader?(
-          assessor_id:,
-          submissions:
-        )
-          json["data"].each do |datum|
-            datum.delete(:comments)
-            datum.delete(:comments_html)
-          end
-        end
-
-        json
-      end
-    end
-
-    def provisional_grade_to_json(provisional_grade)
-      provisional_grade.grade_attributes.tap do |json|
-        if anonymous_graders?(current_user:, assignment:)
-          json[:anonymous_grader_id] =
-            assignment.grader_ids_to_anonymous_ids[json.delete(:scorer_id).to_s]
-        else
-          json[:scorer_name] = provisional_grade.scorer&.name
-        end
-      end
-    end
-
-    def provisional_grader_or_moderator?
-      grading_role == :provisional_grader || grading_role == :moderator
     end
 
     def display_avatars?
       avatars && !assignment.grade_as_group?
     end
 
-    def grader_comments_hidden_or_other_grader?(assessor_id:, submissions:)
-      grader_comments_hidden?(current_user:, assignment:) &&
-        other_grader?(
-          user_id: assessor_id,
-          current_user:,
-          course:,
-          assignment:,
-          submissions:
-        )
-    end
-
     def group_id_filter
       return nil unless course.filter_speed_grader_by_student_group?
-
       group_id =
         current_user.get_latest_preference_setting_by_key(:gradebook_settings, course.global_id, "filter_rows_by", "student_group_ids")
 

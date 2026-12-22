@@ -136,22 +136,6 @@ describe('Assignment', () => {
       })
     })
 
-    describe('peer review settings', () => {
-      it('includes peerReviews setting', () => {
-        const peerReviews = false
-        const assignment = new Assignment({name: 'foo'})
-        assignment.peerReviews(peerReviews)
-        expect(assignment.toView().peerReviews).toBe(peerReviews)
-      })
-
-      it('includes automaticPeerReviews setting', () => {
-        const autoPeerReviews = false
-        const assignment = new Assignment({name: 'foo'})
-        assignment.automaticPeerReviews(autoPeerReviews)
-        expect(assignment.toView().automaticPeerReviews).toBe(autoPeerReviews)
-      })
-    })
-
     describe('submission type flags', () => {
       it('indicates whether assignment accepts uploads', () => {
         const assignment = new Assignment({name: 'foo'})

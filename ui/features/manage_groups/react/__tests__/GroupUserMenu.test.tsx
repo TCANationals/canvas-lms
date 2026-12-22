@@ -23,10 +23,7 @@ import {GroupUserMenu} from '../GroupUserMenu'
 const defaultProps = {
   userId: 1,
   userName: 'Anakin Skywalker',
-  isLeader: false,
   onRemoveFromGroup: vi.fn(),
-  onRemoveAsLeader: vi.fn(),
-  onSetAsLeader: vi.fn(),
   onMoveTo: vi.fn(),
 }
 
@@ -40,7 +37,6 @@ describe('GroupUserMenu', () => {
     fireEvent.click(await findByTestId('groupUserMenu'))
 
     expect(await findByText('Remove Anakin Skywalker from group')).toBeInTheDocument()
-    expect(await findByText('Set Anakin Skywalker as leader')).toBeInTheDocument()
     expect(await findByText('Move Anakin Skywalker to a new group')).toBeInTheDocument()
   })
 
@@ -55,35 +51,12 @@ describe('GroupUserMenu', () => {
     expect(queryByText('Remove Anakin Skywalker from group')).not.toBeInTheDocument()
   })
 
-  it('renders the "Remove as Leader" option when the user is group leader', async () => {
-    const {findByTestId, findByText} = setup({...defaultProps, isLeader: true})
-    fireEvent.click(await findByTestId('groupUserMenu'))
-
-    expect(await findByText('Remove Anakin Skywalker as leader')).toBeInTheDocument()
-  })
-
   it('calls onRemoveFromGroup when "Remove" is clicked', async () => {
     const {findByTestId, findByText} = setup(defaultProps)
     fireEvent.click(await findByTestId('groupUserMenu'))
     fireEvent.click(await findByText('Remove Anakin Skywalker from group'))
 
     expect(defaultProps.onRemoveFromGroup).toHaveBeenCalledWith(defaultProps.userId)
-  })
-
-  it('calls onSetAsLeader when "Set as Leader" is clicked', async () => {
-    const {findByTestId, findByText} = setup(defaultProps)
-    fireEvent.click(await findByTestId('groupUserMenu'))
-    fireEvent.click(await findByText('Set Anakin Skywalker as leader'))
-
-    expect(defaultProps.onSetAsLeader).toHaveBeenCalledWith(defaultProps.userId)
-  })
-
-  it('calls onRemoveAsLeader when "Remove as Leader" is clicked', async () => {
-    const {findByTestId, findByText} = setup({...defaultProps, isLeader: true})
-    fireEvent.click(await findByTestId('groupUserMenu'))
-    fireEvent.click(await findByText('Remove Anakin Skywalker as leader'))
-
-    expect(defaultProps.onRemoveAsLeader).toHaveBeenCalledWith(defaultProps.userId)
   })
 
   it('calls onMoveTo when "Move To..." is clicked', async () => {

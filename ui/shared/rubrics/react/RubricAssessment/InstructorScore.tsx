@@ -30,15 +30,13 @@ const I18n = createI18nScope('rubrics-assessment')
 
 type InstructorScoreProps = {
   instructorPoints: number
-  isPeerReview: boolean
   isPreviewMode: boolean
 }
 export const InstructorScore = ({
   instructorPoints = 0,
-  isPeerReview,
   isPreviewMode,
 }: InstructorScoreProps) => {
-  const scoreLabel = isPeerReview ? I18n.t('Peer Review Score') : I18n.t('Instructor Score')
+  const scoreLabel = I18n.t('Instructor Score')
   const [isScoreLabelTruncated, setIsScoreLabelTruncated] = useState(false)
 
   return (

@@ -74,8 +74,6 @@ const defaultGradingPeriodProps = {
 }
 
 const StudentGroupCategoryProps = {
-  allows_multiple_memberships: false,
-  auto_leader: null,
   context_type: 'course',
   course_id: '1',
   created_at: '1970-01-01T00:00:00Z',
@@ -83,7 +81,6 @@ const StudentGroupCategoryProps = {
   is_member: false,
   protected: false,
   role: null,
-  self_signup: null,
   sis_group_category_id: null,
   non_collaborative: false,
 }

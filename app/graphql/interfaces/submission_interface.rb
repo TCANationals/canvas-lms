@@ -79,12 +79,6 @@ module Types
       it will return all rubric assessments for the current submission
       or submission history.
     MD
-    argument :include_provisional_assessments, Boolean, <<~MD, required: false, default_value: false
-      When true, provisional rubric assessments that the current user has permission to see will be returned.
-      The Moderator has permission to see all provisional rubric assessments.
-      Provisional Graders only have permission to view their own provisional rubric assessments.
-      Default behavior is to omit provisional assessments entirely.
-    MD
   end
 
   class SubmissionCommentsSortOrderType < Types::BaseEnum
@@ -104,7 +98,6 @@ end
 
 module Interfaces::SubmissionInterface
   include Interfaces::BaseInterface
-  include GraphQLHelpers::AnonymousGrading
 
   description "Types for submission or submission history"
 
@@ -163,7 +156,7 @@ module Interfaces::SubmissionInterface
 
   field :user, Types::UserType, null: true
   def user
-    unless_hiding_user_for_anonymous_grading { load_association(:user) }
+    load_association(:user)
   end
 
   field :attempt, Integer, null: false
@@ -184,68 +177,32 @@ module Interfaces::SubmissionInterface
       When false, only the current user's draft comments are included.
       Students never see draft comments from others regardless of this setting.
     MD
-    argument :include_provisional_comments, Boolean, <<~MD, required: false, default_value: false
-      When true, provisional comments that the current user has permission to see will be returned.
-      The Moderator has permission to see all provisional comments.
-      Provisional Graders can see each other's comments if "Graders can view each other's comments" is enabled.
-      Otherwise, Provisional Graders can only see their own comments.
-      Students cannot see provisional comments.
-    MD
   end
-  def comments_connection(filter:, sort_order:, include_draft_comments:, include_drafts_from_others:, include_provisional_comments:)
+  def comments_connection(filter:, sort_order:, include_draft_comments:, include_drafts_from_others:)
     filter = filter.to_h
-    filter => all_comments:, for_attempt:, peer_review:, status:
+    filter => all_comments:, for_attempt:, status:
     use_visible_comments = status&.include?("ALL") || (include_draft_comments && include_drafts_from_others)
-
-    # Preload provisional comments only when needed (not using visible_submission_comments_for
-    # which already includes provisional comments via all_submission_comments)
-    provisional_comments_promise = if include_provisional_comments && !use_visible_comments
-                                     Loaders::AssociationLoader
-                                       .for(Submission, :provisional_grades)
-                                       .load(submission)
-                                       .then do |provisional_grades|
-                                         if provisional_grades.present?
-                                           SubmissionComment
-                                             .where(provisional_grade_id: provisional_grades.map(&:id))
-                                             .preload(:author, :provisional_grade)
-                                             .then do |provisional_comments|
-                                               provisional_comments
-                                             end
-                                         else
-                                           Promise.resolve([])
-                                         end
-                                       end
-                                   else
-                                     Promise.resolve([])
-                                   end
 
     load_association(:assignment).then do
       load_association(:submission_comments).then do
-        provisional_comments_promise.then do |provisional_comments|
-          comments = if use_visible_comments
-                       submission.visible_submission_comments_for(current_user)
-                     elsif include_draft_comments
-                       submission.comments_including_drafts_for(current_user)
-                     else
-                       submission.comments_excluding_drafts_for(current_user)
-                     end
-          comments = comments.to_a
+        comments = if use_visible_comments
+                     submission.visible_submission_comments_for(current_user)
+                   elsif include_draft_comments
+                     submission.comments_including_drafts_for(current_user)
+                   else
+                     submission.comments_excluding_drafts_for(current_user)
+                   end
+        comments = comments.to_a
 
-          if include_provisional_comments && !use_visible_comments
-            comments.concat(submission.visible_provisional_comments(current_user, provisional_comments:))
-          end
+        comments = comments.select { |comment| comment.attempt.in?(attempt_filter(for_attempt)) } unless all_comments
+        comments = comments.sort_by { |comment| [comment.created_at.to_i, comment.id] } if sort_order.present?
+        comments.reverse! if sort_order.to_s.casecmp("desc").zero?
 
-          comments = comments.select { |comment| comment.attempt.in?(attempt_filter(for_attempt)) } unless all_comments
-          comments = comments.select { |comment| comment.author == current_user } if peer_review && !all_comments
-          comments = comments.sort_by { |comment| [comment.created_at.to_i, comment.id] } if sort_order.present?
-          comments.reverse! if sort_order.to_s.casecmp("desc").zero?
-
-          if use_visible_comments
-            # Permissions checks are already applied in visible_submission_comments_for
-            comments
-          else
-            comments.select { |comment| comment.grants_right?(current_user, :read) }
-          end
+        if use_visible_comments
+          # Permissions checks are already applied in visible_submission_comments_for
+          comments
+        else
+          comments.select { |comment| comment.grants_right?(current_user, :read) }
         end
       end
     end
@@ -448,84 +405,40 @@ module Interfaces::SubmissionInterface
   def rubric_assessments_connection(filter:)
     filter = filter.to_h
     target_attempt = filter[:for_all_attempts] ? nil : (filter[:for_attempt] || object.attempt)
-    include_provisional = filter.fetch(:include_provisional_assessments, false)
 
     Promise
       .all([load_association(:assignment), load_association(:rubric_assessments)])
-      .then do |assignment_and_assessments|
-        assignment = assignment_and_assessments[0]
+      .then do
+        assessments_needing_versions_loaded = if target_attempt.nil?
+                                                []
+                                              else
+                                                submission.rubric_assessments.reject { |ra| ra.artifact_attempt == target_attempt }
+                                              end
 
-        moderation_graders_promise = if assignment&.moderated_grading?
-                                       Loaders::AssignmentLoaders::OrderedModerationGradersWithSlotTakenLoader
-                                         .load(assignment.id)
-                                     else
-                                       Promise.resolve([])
-                                     end
+        versionable_loader_promise =
+          if assessments_needing_versions_loaded.empty?
+            Promise.resolve(nil)
+          else
+            Loaders::AssociationLoader
+              .for(RubricAssessment, :versions)
+              .load_many(assessments_needing_versions_loaded)
+          end
 
-        moderation_graders_promise.then do |moderation_graders|
-          assignment.instance_variable_set(:@ordered_moderation_graders_with_slot_taken, moderation_graders) if assignment&.moderated_grading?
-
-          assessments_needing_versions_loaded = if target_attempt.nil?
-                                                  []
-                                                else
-                                                  submission.rubric_assessments.reject { |ra| ra.artifact_attempt == target_attempt }
-                                                end
-
-          versionable_loader_promise =
-            if assessments_needing_versions_loaded.empty?
-              Promise.resolve(nil)
-            else
+        Promise
+          .all(
+            [
+              versionable_loader_promise,
               Loaders::AssociationLoader
-                .for(RubricAssessment, :versions)
-                .load_many(assessments_needing_versions_loaded)
-            end
-
-          provisional_loader_promise = if include_provisional
-                                         Loaders::AssociationLoader
-                                           .for(Submission, :provisional_grades)
-                                           .load(submission)
-                                           .then do |provisional_grades|
-                                             if provisional_grades.present?
-                                               RubricAssessment
-                                                 .where(
-                                                   artifact_type: "ModeratedGrading::ProvisionalGrade",
-                                                   artifact_id: provisional_grades.map(&:id)
-                                                 )
-                                                 .preload(:rubric_association, :assessor, :user)
-                                                 .then do |provisional_rubric_assessments|
-                                                   provisional_rubric_assessments
-                                                 end
-                                             else
-                                               Promise.resolve(nil)
-                                             end
-                                           end
-                                       else
-                                         Promise.resolve(nil)
-                                       end
-
-          Promise
-            .all(
-              [
-                versionable_loader_promise,
-                Loaders::AssociationLoader
-                  .for(Assignment, :rubric_association)
-                  .load(submission.assignment),
-                Loaders::AssociationLoader
-                  .for(RubricAssessment, :rubric_association)
-                  .load_many(submission.rubric_assessments),
-                provisional_loader_promise
-              ]
-            )
-            .then do |results|
-              provisional_assessments = results.last || []
-              submission.visible_rubric_assessments_for(
-                current_user,
-                attempt: target_attempt,
-                include_provisional:,
-                provisional_assessments:
-              )
-            end
-        end
+                .for(Assignment, :rubric_association)
+                .load(submission.assignment),
+              Loaders::AssociationLoader
+                .for(RubricAssessment, :rubric_association)
+                .load_many(submission.rubric_assessments)
+            ]
+          )
+          .then do
+            submission.visible_rubric_assessments_for(current_user, attempt: target_attempt)
+          end
       end
   end
 
@@ -538,11 +451,6 @@ module Interfaces::SubmissionInterface
   field :proxy_submitter, String, null: true
   def proxy_submitter
     object.proxy_submitter&.short_name
-  end
-
-  field :assigned_assessments, [Types::AssessmentRequestType], null: true
-  def assigned_assessments
-    load_association(:assigned_assessments)
   end
 
   field :assignment_id, ID, null: false
@@ -564,25 +472,14 @@ module Interfaces::SubmissionInterface
       # submissions table will have course_id: nil. Fall back to the assignment's
       # context_id, which is always the course for standard assignments.
       course_id = submission.course_id || assignment.context_id
-      if assignment.anonymize_students?
-        GraphQLHelpers::UrlHelpers.course_assignment_anonymous_submission_url(
-          course_id,
-          submission.assignment_id,
-          submission.anonymous_id,
-          host: context[:request].host_with_port,
-          preview: 1,
-          version: version_query_param(submission)
-        )
-      else
-        GraphQLHelpers::UrlHelpers.course_assignment_submission_url(
-          course_id,
-          submission.assignment_id,
-          submission.user_id,
-          host: context[:request].host_with_port,
-          preview: 1,
-          version: version_query_param(submission)
-        )
-      end
+      GraphQLHelpers::UrlHelpers.course_assignment_submission_url(
+        course_id,
+        submission.assignment_id,
+        submission.user_id,
+        host: context[:request].host_with_port,
+        preview: 1,
+        version: version_query_param(submission)
+      )
     end
   end
 
@@ -595,16 +492,6 @@ module Interfaces::SubmissionInterface
 
   field :word_count, Float, null: true
   delegate :word_count, to: :object
-
-  field :has_provisional_grade_by_current_user, Boolean, null: false, description: "Whether the current user has provided a provisional grade with a non-null score for this submission"
-  def has_provisional_grade_by_current_user
-    load_association(:assignment).then do |assignment|
-      return false unless assignment&.moderated_grading?
-      return false if assignment.grades_published_at.present?
-
-      Loaders::SubmissionLoaders::HasProvisionalGradeByCurrentUserLoader.for(current_user.id).load(submission.id)
-    end
-  end
 
   def version_query_param(submission)
     if submission.attempt.present? && submission.attempt > 0 && submission.submission_type != "online_quiz"

@@ -27,12 +27,7 @@ describe GradebooksHelper do
     stub_const("FakeAssignment",
                Struct.new(:grading_type,
                           :quiz,
-                          :points_possible,
-                          :anonymous_grading) do
-                 def anonymous_grading?
-                   anonymous_grading
-                 end
-               end)
+                          :points_possible))
 
     stub_const("FakeSubmission",
                Struct.new(:assignment,
@@ -79,47 +74,6 @@ describe GradebooksHelper do
       expect(helper.anonymous_survey?(assignment)).to be true
     end
   end
-
-  describe "#force_anonymous_grading?" do
-    it "returns false by default" do
-      expect(helper.force_anonymous_grading?(assignment_model)).to be false
-    end
-
-    it "returns true if anonymous quiz" do
-      anonymous_survey
-      expect(helper.force_anonymous_grading?(assignment)).to be true
-    end
-
-    it "returns true for an anonymously-graded assignment" do
-      assignment = assignment_model
-      allow(assignment).to receive(:anonymize_students?).and_return(true)
-      expect(helper.force_anonymous_grading?(assignment)).to be true
-    end
-
-    it "returns false for a non-anonymously-graded assignment" do
-      assignment = assignment_model
-      allow(assignment).to receive(:anonymize_students?).and_return(false)
-      expect(helper.force_anonymous_grading?(assignment)).to be false
-    end
-  end
-
-  describe "#force_anonymous_grading_reason" do
-    it "returns nothing if anonymous grading is not forced" do
-      expect(helper.force_anonymous_grading_reason(assignment_model)).to eq ""
-    end
-
-    it "returns anonymous survey reason" do
-      anonymous_survey
-      expect(helper.force_anonymous_grading_reason(assignment)).to match(/anonymous survey/)
-    end
-
-    it "returns anonymous grading" do
-      assignment = assignment_model
-      allow(assignment).to receive(:anonymize_students?).and_return(true)
-      expect(helper.force_anonymous_grading_reason(assignment)).to match(/anonymous grading/)
-    end
-  end
-
   describe "#student_score_display_for(submission, can_manage_grades)" do
     let(:score_display) { helper.student_score_display_for(submission) }
     let(:parsed_display) { Nokogiri::HTML5(score_display) }

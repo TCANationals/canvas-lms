@@ -36,7 +36,6 @@ describe('RubricAssessmentContainer Tests', () => {
           currentUserId="1"
           hidePoints={false}
           isFreeFormCriterionComments={false}
-          isPeerReview={false}
           isPreviewMode={false}
           ratingOrder="descending"
           rubricAssessmentData={[]}

@@ -111,9 +111,6 @@ export function cellMapForSubmission(
   assignment: Pick<
     Assignment,
     | 'published'
-    | 'anonymize_students'
-    | 'moderated_grading'
-    | 'grades_published'
     | 'visible_to_everyone'
     | 'assignment_visibility'
     | 'effectiveDueDates'
@@ -123,13 +120,8 @@ export function cellMapForSubmission(
   selectedGradingPeriodID: string,
   isAdmin: boolean,
 ): Cell {
-  if (
-    !assignment.published ||
-    assignment.anonymize_students
-  ) {
+  if (!assignment.published) {
     return {locked: true, hideGrade: true}
-  } else if (assignment.moderated_grading && !assignment.grades_published) {
-    return {locked: true, hideGrade: false}
   } else if (isHiddenFromStudent(assignment, student)) {
     return {locked: true, hideGrade: true}
   } else if (hasGradingPeriods) {

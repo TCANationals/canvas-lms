@@ -53,7 +53,6 @@ describe('GradebookSettingsModal Late Policies', () => {
     })
 
     props = {
-      anonymousAssignmentsPresent: false,
       courseFeatures: {finalGradeOverrideEnabled: false},
       courseId: '1',
       courseSettings: {allowFinalGradeOverride: false},

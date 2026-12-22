@@ -80,10 +80,6 @@ export const TEACHER_QUERY = gql`
       needsGradingCount
       onlyVisibleToOverrides
       suppressAssignment
-      peerReviews {
-        enabled
-        count
-      }
       lockInfo {
         isLocked
       }
@@ -102,7 +98,6 @@ export const TEACHER_QUERY = gql`
       submissionTypes
       allowedExtensions
       allowedAttempts
-      anonymizeStudents
       course {
         lid: _id
         modulesConnection(first: 0) {
@@ -167,82 +162,6 @@ export const TEACHER_EDIT_QUERY = gql`
       hasSubmittedSubmissions
       course {
         lid: _id
-      }
-    }
-  }
-`
-
-export const ASSIGNED_STUDENTS_QUERY = gql`
-  query GetAssignedStudents($assignmentId: ID!, $filter: AssignedStudentsFilter) {
-    assignment(id: $assignmentId) {
-      assignedStudents(filter: $filter) {
-        nodes {
-          _id
-          name
-          peerReviewStatus {
-            mustReviewCount
-            completedReviewsCount
-          }
-        }
-      }
-    }
-  }
-`
-
-export const ALLOCATION_RULES_QUERY = gql`
-  query GetAllocationRules($assignmentId: ID!, $after: String, $searchTerm: String) {
-    assignment(id: $assignmentId) {
-      peerReviews {
-        count
-      }
-      allocationRules {
-        rulesConnection(first: 20, after: $after, filter: { searchTerm: $searchTerm }) {
-          nodes {
-            _id
-            mustReview
-            reviewPermitted
-            appliesToAssessor
-            assessor {
-              _id
-              name
-              peerReviewStatus {
-                mustReviewCount
-                completedReviewsCount
-              }
-            }
-            assessee {
-              _id
-              name
-              peerReviewStatus {
-                mustReviewCount
-                completedReviewsCount
-              }
-            }
-          }
-          pageInfo {
-            hasNextPage
-            endCursor
-          }
-        }
-        count(filter: { searchTerm: $searchTerm })
-      }
-    }
-  }
-`
-
-export const PEER_REVIEW_CONFIGURATION_QUERY = gql`
-  query GetPeerReviewConfiguration($assignmentId: ID!) {
-    assignment(id: $assignmentId) {
-      hasGroupCategory
-      peerReviews {
-        acrossSections
-        anonymousReviews
-        count
-        submissionRequired
-        intraReviews
-      }
-      peerReviewSubAssignment {
-        pointsPossible
       }
     }
   }

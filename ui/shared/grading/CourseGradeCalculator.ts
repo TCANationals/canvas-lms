@@ -211,7 +211,6 @@ function calculateWithGradingPeriods(
   options: {
     weightGradingPeriods: boolean | null | undefined
     weightAssignmentGroups: boolean
-    ignoreUnpostedAnonymous: boolean
   },
 ): {
   assignmentGroups: AssignmentGroupGradeMap
@@ -254,7 +253,6 @@ function calculateWithGradingPeriods(
       groupGrades[assignmentGroup.id] = AssignmentGroupGradeCalculator.calculate(
         submissions,
         assignmentGroup,
-        options.ignoreUnpostedAnonymous,
       )
       periodBasedAssignmentGroupGrades.push(groupGrades[assignmentGroup.id])
     }
@@ -289,7 +287,6 @@ function calculateWithGradingPeriods(
       AssignmentGroupGradeCalculator.calculate(
         submissions,
         assignmentGroup,
-        options.ignoreUnpostedAnonymous,
       ),
   )
 
@@ -310,7 +307,6 @@ function calculateWithoutGradingPeriods(
   assignmentGroups: AssignmentGroupCriteriaMap,
   options: {
     weightAssignmentGroups: boolean
-    ignoreUnpostedAnonymous: boolean
   },
 ): {
   assignmentGroups: AssignmentGroupGradeMap
@@ -332,7 +328,6 @@ function calculateWithoutGradingPeriods(
       AssignmentGroupGradeCalculator.calculate(
         submissions,
         assignmentGroup,
-        options.ignoreUnpostedAnonymous,
       ),
   )
 
@@ -371,7 +366,6 @@ function calculateWithoutGradingPeriods(
 // * id: Canvas id
 // * points_possible: non-negative number
 // * submission_types: [array of strings]
-// * anonymize_students: boolean
 //
 // The weighting scheme is one of [`percent`, `points`]
 //
@@ -450,7 +444,6 @@ function calculate(
   submissions: SubmissionGradeCriteria[],
   assignmentGroups: AssignmentGroupCriteriaMap,
   weightingScheme: string | null,
-  ignoreUnpostedAnonymous: boolean,
   gradingPeriodSet?: CamelizedGradingPeriodSet | null,
   effectiveDueDates?: UserDueDateMap,
 ): {
@@ -471,7 +464,6 @@ function calculate(
   const options = {
     weightGradingPeriods: gradingPeriodSet && !!gradingPeriodSet.weighted,
     weightAssignmentGroups: weightingScheme === 'percent',
-    ignoreUnpostedAnonymous,
   }
 
   if (gradingPeriodSet && effectiveDueDates) {

@@ -46,9 +46,6 @@ class AssignmentPage
       fj("a:contains('Submission Details')")
     end
 
-    def moderate_button
-      f("#moderated_grading_button")
-    end
 
     def page_action_list
       f(".page-action-list")

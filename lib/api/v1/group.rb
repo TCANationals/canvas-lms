@@ -21,36 +21,29 @@
 module Api::V1::Group
   include Api::V1::Json
   include Api::V1::Context
-  include Api::V1::Tab
   include SectionRestrictionsHelper
 
   GROUP_MEMBER_LIMIT = 1000
 
   API_GROUP_JSON_OPTS = {
-    only: %w[id name description is_public join_level group_category_id max_membership created_at],
+    only: %w[id name description group_category_id max_membership created_at],
     methods: %w[members_count storage_quota_mb],
   }.freeze
 
   API_GROUP_MEMBERSHIP_JSON_OPTS = {
-    only: %w[id group_id user_id workflow_state moderator created_at].freeze
+    only: %w[id group_id user_id workflow_state created_at].freeze
   }.freeze
-
-  # permission keys need to be symbols
-  API_PERMISSIONS_TO_INCLUDE = %i[join].freeze
 
   def group_json(group, user, session, options = {})
     options.reverse_merge!(include_inactive_users: false)
     includes = options[:include] || []
-    permissions_to_include = API_PERMISSIONS_TO_INCLUDE if includes.include?("permissions")
 
-    hash = api_json(group, user, session, API_GROUP_JSON_OPTS, permissions_to_include)
+    hash = api_json(group, user, session, API_GROUP_JSON_OPTS)
     hash.merge!(context_data(group))
     hash["context_name"] = group.context.name
     image = group.avatar_attachment
     hash["avatar_url"] = image && thumbnail_image_url(image)
     hash["role"] = group.group_category.role if group.group_category
-    # hash['leader_id'] = group.leader_id
-    hash["leader"] = group.leader ? user_display_json(group.leader, group) : nil
 
     # Apply section restrictions to members_count if applicable
     if user_has_section_restrictions?(group.context, user)
@@ -92,16 +85,13 @@ module Api::V1::Group
     if includes.include?("favorites")
       hash["is_favorite"] = group.favorite_for_user?(user)
     end
-    hash["html_url"] = group_url(group) if includes.include? "html_url"
     hash["sis_group_id"] = group.sis_source_id if group.root_account.grants_any_right?(user, session, :read_sis, :manage_sis)
     hash["has_submission"] = group.submission?
     hash["concluded"] = group.context.concluded? || group.context.deleted?
-    hash["tabs"] = tabs_available_json(group, user, session, ["external"]) if includes.include?("tabs")
 
     if includes.include?("can_access")
       hash["can_access"] = group.grants_right?(@current_user, :read)
     end
-
 
     hash["non_collaborative"] = group.non_collaborative?
 

@@ -71,9 +71,6 @@ module Assignments
         # Section-limited teachers only see their sections.
         submissions = restrict_to_visible_sections(submissions)
 
-        # On moderated assignments, drop what other graders already resolved.
-        submissions = exclude_resolved_by_other_graders(submissions)
-
         # Count the buckets.
         needs_grading = submissions.where(Submission.needs_grading_conditions)
 
@@ -113,62 +110,9 @@ module Assignments
     end
 
     def restrict_to_visible_sections(submissions)
-      # Moderated path skips section filtering — matches NeedsGradingCountQueryOptimized.
-      return submissions if visibility_level == :sections_limited && @assignment.moderated_grading_enabled_and_no_grades_published?
       return submissions unless %i[sections sections_limited].include?(visibility_level)
 
       submissions.where(enrollments: { course_section_id: visible_section_ids })
-    end
-
-    def exclude_resolved_by_other_graders(submissions)
-      return submissions unless @assignment.moderated_grading_enabled_and_no_grades_published?
-
-      resolved = submission_ids_resolved_for_grader
-      return submissions if resolved.empty?
-
-      submissions.where.not(submissions: { id: resolved })
-    end
-
-    # Submission IDs already "resolved" for the calling grader on a moderated
-    # assignment before grades are published — i.e. submissions this grader has
-    # already provisionally scored, plus submissions that have hit the
-    # provisional-grade threshold from other graders. Mirrors the logic in
-    # NeedsGradingCountQueryOptimized#needs_moderated_grading_count.
-    def submission_ids_resolved_for_grader
-      assignment_id = @assignment.id
-
-      # Submissions this user has already provisionally graded with a non-nil score.
-      resolved = Submission
-                 .joins(:provisional_grades)
-                 .where(
-                   assignment_id:,
-                   moderated_grading_provisional_grades: { final: false, scorer_id: @user.id }
-                 )
-                 .where.not(moderated_grading_provisional_grades: { score: nil })
-                 .pluck(:id)
-                 .to_set
-
-      # Threshold is 2 if the student is in the assignment's moderation set, 1 otherwise.
-      moderation_student_ids = ModeratedGrading::Selection
-                               .where(assignment_id:)
-                               .pluck(:student_id)
-                               .to_set
-
-      Submission
-        .joins(:provisional_grades)
-        .where(assignment_id:)
-        .where(moderated_grading_provisional_grades: { final: false })
-        .where.not(moderated_grading_provisional_grades: { scorer_id: @user.id })
-        .group("submissions.id", "submissions.user_id")
-        .count
-        .each do |(sub_id, user_id), pg_count|
-          next if resolved.include?(sub_id)
-
-          threshold = moderation_student_ids.include?(user_id) ? 2 : 1
-          resolved << sub_id if pg_count >= threshold
-        end
-
-      resolved
     end
 
     def count_grading_items(submissions)

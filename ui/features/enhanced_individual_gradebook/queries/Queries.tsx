@@ -57,7 +57,6 @@ export const GRADEBOOK_QUERY = gql`
       submissionsConnection(
         filter: {
           states: [graded, pending_review, submitted, ungraded, unsubmitted]
-          includePeerReviewSubmissions: true
         }
       ) {
         nodes {
@@ -87,7 +86,6 @@ export const GRADEBOOK_QUERY = gql`
           position
           assignmentsConnection(filter: {gradingPeriodId: null}) {
             nodes {
-              anonymizeStudents
               assignmentGroupId
               gradingType
               id: _id
@@ -100,39 +98,12 @@ export const GRADEBOOK_QUERY = gql`
               groupCategoryId
               gradeGroupStudentsIndividually
               allowedAttempts
-              anonymousGrading
               courseId
-              gradesPublished
               htmlUrl
-              moderatedGrading: moderatedGradingEnabled
               postManually
               published
               hasSubmittedSubmissions
               inClosedGradingPeriod
-              peerReviewSubAssignment {
-                anonymizeStudents
-                assignmentGroupId
-                gradingType
-                id: _id
-                name
-                omitFromFinalGrade
-                pointsPossible
-                position
-                submissionTypes
-                dueAt
-                groupCategoryId
-                gradeGroupStudentsIndividually
-                allowedAttempts
-                anonymousGrading
-                courseId
-                gradesPublished
-                htmlUrl
-                moderatedGrading: moderatedGradingEnabled
-                postManually
-                published
-                hasSubmittedSubmissions
-                inClosedGradingPeriod
-              }
             }
           }
         }
@@ -178,7 +149,6 @@ export const GRADEBOOK_STUDENT_QUERY = gql`
         studentIds: [$userId]
         filter: {
           states: [graded, pending_review, submitted, ungraded, unsubmitted]
-          includePeerReviewSubmissions: true
         }
       ) {
         nodes {
@@ -282,7 +252,6 @@ export const GRADEBOOK_SUBMISSIONS_QUERY = gql`
         first: 100
         filter: {
           states: [graded, pending_review, submitted, ungraded, unsubmitted]
-          includePeerReviewSubmissions: true
         }
       ) {
         nodes {
@@ -353,7 +322,6 @@ export const GRADEBOOK_ASSIGNMENTS_QUERY = gql`
     course(id: $courseId) {
       assignmentsConnection(after: $cursor, first: 100, filter: {gradingPeriodId: null}) {
         nodes {
-          anonymizeStudents
           assignmentGroupId
           gradingType
           id: _id
@@ -366,39 +334,12 @@ export const GRADEBOOK_ASSIGNMENTS_QUERY = gql`
           groupCategoryId
           gradeGroupStudentsIndividually
           allowedAttempts
-          anonymousGrading
           courseId
-          gradesPublished
           htmlUrl
-          moderatedGrading: moderatedGradingEnabled
           postManually
           published
           hasSubmittedSubmissions
           inClosedGradingPeriod
-          peerReviewSubAssignment {
-            anonymizeStudents
-            assignmentGroupId
-            gradingType
-            id: _id
-            name
-            omitFromFinalGrade
-            pointsPossible
-            position
-            submissionTypes
-            dueAt
-            groupCategoryId
-            gradeGroupStudentsIndividually
-            allowedAttempts
-            anonymousGrading
-            courseId
-            gradesPublished
-            htmlUrl
-            moderatedGrading: moderatedGradingEnabled
-            postManually
-            published
-            hasSubmittedSubmissions
-            inClosedGradingPeriod
-          }
         }
         pageInfo {
           hasNextPage

@@ -237,13 +237,7 @@ class Speedgrader
       f("button", grading_details_container)
     end
 
-    def provisional_grade_radio_buttons
-      ff("label", grading_details_container)
-    end
 
-    def provisional_grade_radio_button_by_label(label)
-      fj(":contains('#{label}')", provisional_grade_radio_buttons)
-    end
 
     # returns a list of comment strings from right pane
     def comment_list
@@ -354,10 +348,6 @@ class Speedgrader
       wait_for(method: :visit, timeout:) { visibility_check.displayed? }
     end
 
-    def select_provisional_grade_by_label(label)
-      provisional_grade_radio_button_by_label(label).click
-      driver.action.send_keys(:space).perform
-    end
 
     def visit_section(section)
       students_dropdown_button.click

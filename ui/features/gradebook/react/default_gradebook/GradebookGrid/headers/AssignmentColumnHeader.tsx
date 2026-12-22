@@ -224,7 +224,6 @@ export default class AssignmentColumnHeader extends ColumnHeader<
 
   rubricAssessmentImportExportDisplayed = () =>
     this.props.assignment.hasRubric &&
-    !this.props.assignment.anonymizeStudents &&
     this.props.rubricAssessmentImportsExportsEnabled
 
   renderAssignmentLink() {

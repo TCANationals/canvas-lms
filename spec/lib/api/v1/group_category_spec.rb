@@ -29,12 +29,6 @@ describe "Api::V1::GroupCategory" do
   describe "#group_category_json" do
     let(:category) { GroupCategory.new(name: "mygroup", root_account: Account.new) }
 
-    it "includes the auto_leader value" do
-      category.auto_leader = "random"
-      json = CategoryHarness.new.group_category_json(category, nil, nil)
-      expect(json["auto_leader"]).to eq("random")
-    end
-
     describe "groups_count" do
       it "is absent without the includes" do
         json = CategoryHarness.new.group_category_json(category, nil, nil, {})
@@ -67,12 +61,6 @@ describe "Api::V1::GroupCategory" do
         allow(category).to receive_messages(protected?: true)
         json = CategoryHarness.new.group_category_json(category, nil, nil)
         expect(json["protected"]).to be(true)
-      end
-
-      it 'passes through "allows_multiple_memberships"' do
-        allow(category).to receive_messages(allows_multiple_memberships?: false)
-        json = CategoryHarness.new.group_category_json(category, nil, nil)
-        expect(json["allows_multiple_memberships"]).to be(false)
       end
 
       it 'checks the user against the category to set "is_member"' do

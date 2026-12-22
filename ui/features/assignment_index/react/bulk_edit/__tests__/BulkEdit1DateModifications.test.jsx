@@ -76,7 +76,6 @@ function restrictedAssignmentResponse() {
   data[1].all_dates[0].in_closed_grading_period = true
   data[2].can_edit = false
   data[2].all_dates[0].can_edit = false
-  data[2].moderated_grading = true
   data.push({
     id: 'assignment_4',
     name: 'Fourth Assignment',
@@ -225,7 +224,7 @@ describe('Assignment Bulk Edit Dates - Date Modifications', () => {
   })
 
   it('disables non-editable dates', async () => {
-    const {getByTitle, getAllByLabelText} = await renderBulkEditAndWait(
+    const {getByTitle, getAllByTitle, getAllByLabelText} = await renderBulkEditAndWait(
       {},
       restrictedAssignmentResponse(),
     )
@@ -236,8 +235,7 @@ describe('Assignment Bulk Edit Dates - Date Modifications', () => {
     const lockAtInputs = getAllByLabelText('Available Until')
     expect(lockAtInputs.map(i => i.disabled)).toEqual([false, true, true, true])
     expect(getByTitle('In closed grading period')).toBeInTheDocument()
-    expect(getByTitle('Only the moderator can edit this assignment')).toBeInTheDocument()
-    expect(getByTitle('You do not have permission to edit this assignment')).toBeInTheDocument()
+    expect(getAllByTitle('You do not have permission to edit this assignment')).toHaveLength(2)
   })
 
   it('deals with too many dates', async () => {

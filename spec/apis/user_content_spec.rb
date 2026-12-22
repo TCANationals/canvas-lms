@@ -41,31 +41,6 @@ describe UserContent, type: :request do
       @doc = Nokogiri::HTML5.fragment(json["description"])
     end
 
-    context "with verifiers and group context file links" do
-      before do
-        @group = @course.groups.create!(name: "course group")
-        @attachment1 = attachment_model(context: @group)
-        @group.add_user(@teacher)
-      end
-
-      double_testing_with_disable_adding_uuid_verifier_in_api_ff do
-        it "translates group file download links to directly-downloadable urls" do
-          @group.add_user(@teacher)
-          @page = @group.wiki_pages.create!(title: "group page", workflow_state: "active", saving_user: @teacher, body: "<img src=\"/groups/#{@group.id}/files/#{@attachment1.id}/download\" alt=\"important\">")
-          json = api_call(:get,
-                          "/api/v1/groups/#{@group.id}/pages/#{@page.url}",
-                          { controller: "wiki_pages_api",
-                            action: "show",
-                            format: "json",
-                            group_id: @group.id.to_s,
-                            url_or_id: @page.url })
-
-          @doc = Nokogiri::HTML5.fragment(json["body"])
-          expect(@doc.at_css("img")["src"]).to eq "http://www.example.com/groups/#{@group.id}/files/#{@attachment1.id}/download#{"?verifier=#{@attachment1.uuid}" unless disable_adding_uuid_verifier_in_api}"
-        end
-      end
-    end
-
     context "with verifiers and replacing files" do
       before do
         @attachment.destroy
@@ -252,46 +227,6 @@ describe UserContent, type: :request do
         ]
         expect(doc.css("a").pluck("data-api-returntype")).to eq(
           %w([Assignment] Assignment [Page] Page Page [Page] Page Page Folder File File [Quiz] Quiz [Module] Module)
-        )
-      end
-    end
-
-    context "group context" do
-      it "processes links to each type of object" do
-        group_with_user(active_all: true)
-        @wiki_page = @group.wiki_pages.build(title: "title")
-        @wiki_page.body = <<~HTML
-          <p>
-            <a href='/groups/#{@group.id}/wiki'>wiki index</a>
-            <a href='/groups/#{@group.id}/wiki/some-page'>wiki page</a>
-            <a href='/groups/#{@group.id}/pages'>wiki index</a>
-            <a href='/groups/#{@group.id}/pages/some-page'>wiki page</a>
-            <a href='/groups/#{@group.id}/files'>files index</a>
-            <a href='/groups/#{@group.id}/files/789/preview'>file</a>
-          </p>
-        HTML
-        @wiki_page.workflow_state = "active"
-        @wiki_page.saving_user = @group.users.first
-        @wiki_page.save!
-
-        json = api_call(:get,
-                        "/api/v1/groups/#{@group.id}/pages/#{@wiki_page.url}",
-                        { controller: "wiki_pages_api",
-                          action: "show",
-                          format: "json",
-                          group_id: @group.id.to_s,
-                          url_or_id: @wiki_page.url })
-        doc = Nokogiri::HTML5.fragment(json["body"])
-        expect(doc.css("a").pluck("data-api-endpoint")).to eq [
-          "http://www.example.com/api/v1/groups/#{@group.id}/pages",
-          "http://www.example.com/api/v1/groups/#{@group.id}/pages/some-page",
-          "http://www.example.com/api/v1/groups/#{@group.id}/pages",
-          "http://www.example.com/api/v1/groups/#{@group.id}/pages/some-page",
-          "http://www.example.com/api/v1/groups/#{@group.id}/folders/root",
-          "http://www.example.com/api/v1/groups/#{@group.id}/files/789"
-        ]
-        expect(doc.css("a").pluck("data-api-returntype")).to eq(
-          %w([Page] Page [Page] Page Folder File)
         )
       end
     end

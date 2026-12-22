@@ -24,8 +24,6 @@ module PlannerHelper
     "assignment" => "Assignment",
     "wiki_page" => "WikiPage",
     "planner_note" => "PlannerNote",
-    "assessment_request" => "AssessmentRequest",
-    "peer_review_sub_assignment" => "PeerReviewSubAssignment"
   }.freeze
 
   class << self

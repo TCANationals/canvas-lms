@@ -47,39 +47,6 @@ describe Api::V1::Submission do
   let(:context) { nil }
   let(:params) { { includes: [field] } }
   let(:submission) { assignment.submissions.create!(user:) }
-  let(:provisional_grade) { submission.provisional_grades.create!(scorer: teacher) }
-
-  describe "#provisional_grade_json" do
-    describe "speedgrader_url" do
-      it "links to SpeedGrader for a student's submission" do
-        expect(assignment).to receive(:can_view_student_names?).with(user).and_return true
-        json = fake_controller.provisional_grade_json(
-          course:,
-          assignment:,
-          submission:,
-          provisional_grade:,
-          current_user: user
-        )
-        path = "/courses/#{course.id}/gradebook/speed_grader"
-        query = { assignment_id: assignment.id, student_id: user.id }
-        expect(json.fetch("speedgrader_url")).to match_path(path).and_query(query)
-      end
-
-      it "links to SpeedGrader for a student's anonymous submission when grader cannot view student names" do
-        expect(assignment).to receive(:can_view_student_names?).with(user).and_return false
-        json = fake_controller.provisional_grade_json(
-          course:,
-          assignment:,
-          submission:,
-          provisional_grade:,
-          current_user: user
-        )
-        path = "/courses/#{course.id}/gradebook/speed_grader"
-        query = { assignment_id: assignment.id, anonymous_id: submission.anonymous_id }
-        expect(json.fetch("speedgrader_url")).to match_path(path).and_query(query)
-      end
-    end
-  end
 
   describe "#submission_json" do
     context "when file_association_access feature flag is enabled" do
@@ -111,42 +78,6 @@ describe Api::V1::Submission do
         json = fake_controller.submission_json(submission, assignment, teacher, session, context)
 
         expect(json["body"]).to include("location=#{submission.asset_string}")
-      end
-    end
-
-    describe "anonymous_id" do
-      let(:field) { "anonymous_id" }
-      let(:submission) { assignment.submissions.build(user:) }
-      let(:json) do
-        fake_controller.submission_json(submission, assignment, user, session, context, [field], params)
-      end
-
-      context "when not an account user" do
-        it "does not include anonymous_id by default" do
-          expect(json).not_to have_key "anonymous_id"
-        end
-
-        it "includes anonymous_id when passed anonymize_user_id: true" do
-          params[:anonymize_user_id] = true
-          expect(json["anonymous_id"]).to eq submission.anonymous_id
-        end
-
-        it "excludes user_id when passed anonymize_user_id: true" do
-          params[:anonymize_user_id] = true
-          expect(json).not_to have_key "user_id"
-        end
-      end
-
-      context "when an account user" do
-        let(:user) do
-          user = User.create!
-          Account.default.account_users.create!(user:)
-          user
-        end
-
-        it "does include anonymous_id" do
-          expect(json.fetch("anonymous_id")).to eql submission.anonymous_id
-        end
       end
     end
 
@@ -586,13 +517,7 @@ describe Api::V1::Submission do
   describe "#submission_zip" do
     let(:attachment) { fake_controller.submission_zip(assignment) }
 
-    it "locks the attachment if the assignment anonymizes students" do
-      allow(assignment).to receive(:anonymize_students?).and_return(true)
-      expect(attachment).to be_locked
-    end
-
-    it "does not lock the attachment if the assignment is not anonymous" do
-      allow(assignment).to receive(:anonymize_students?).and_return(false)
+    it "creates an unlocked archive" do
       expect(attachment).not_to be_locked
     end
 
@@ -604,7 +529,6 @@ describe Api::V1::Submission do
         uploaded_data: default_uploaded_data,
         workflow_state: "zipped",
         user_id: user.id,
-        locked: quiz.anonymize_students?
       )
       fake_controller.current_user = user
       expect(fake_controller.submission_zip(quiz)).to be_truthy

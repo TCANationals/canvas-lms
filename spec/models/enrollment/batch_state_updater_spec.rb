@@ -199,7 +199,6 @@ describe "Enrollment::BatchStateUpdater" do
       touch_graders_if_needed
       update_assignment_overrides_if_needed
       update_user_account_associations_if_necessary
-      delete_student_allocation_rules_if_needed
     ]
     expect(Enrollment._save_callbacks.collect(&:filter).grep(Symbol) - accounted_for_callbacks).to eq []
   end

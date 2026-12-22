@@ -21,35 +21,20 @@
 module Messages::AssignmentSubmitted
   class EmailPresenter < Presenter
     def subject
-      if anonymous?
-        I18n.t(
-          "Anonymous Submission: %{assignment_title}",
-          assignment_title: assignment.title
-        )
-      else
-        I18n.t(
-          "Submission: %{user_name}, %{assignment_title}",
-          assignment_title: assignment.title,
-          user_name: submission.user.name
-        )
-      end
+      I18n.t(
+        "Submission: %{user_name}, %{assignment_title}",
+        assignment_title: assignment.title,
+        user_name: submission.user.name
+      )
     end
 
     def body
-      if anonymous?
-        I18n.t(
-          "A student has just turned in a submission for %{assignment_title} in the course %{course_name}",
-          assignment_title: assignment.title,
-          course_name: course.name
-        )
-      else
-        I18n.t(
-          "%{user_name} has just turned in a submission for %{assignment_title} in the course %{course_name}",
-          assignment_title: assignment.title,
-          course_name: course.name,
-          user_name: submission.user.name
-        )
-      end
+      I18n.t(
+        "%{user_name} has just turned in a submission for %{assignment_title} in the course %{course_name}",
+        assignment_title: assignment.title,
+        course_name: course.name,
+        user_name: submission.user.name
+      )
     end
   end
 end

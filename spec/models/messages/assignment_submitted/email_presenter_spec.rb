@@ -36,65 +36,19 @@ describe Messages::AssignmentSubmitted::EmailPresenter do
     let(:message) { Message.new(context: submission, user: teacher) }
     let(:presenter) { Messages::AssignmentSubmitted::EmailPresenter.new(message) }
 
-    context "when the assignment is not anonymously graded" do
-      it "#body includes the name of the student" do
-        expect(presenter.body).to include("Adam Jones")
-      end
-
-      it "#link is a url for the submission" do
-        expect(presenter.link).to eql(
-          message.course_assignment_submission_url(course, assignment, submission.user_id)
-        )
-      end
-
-      it "#subject includes the name of the student" do
-        expect(presenter.subject).to include("Adam Jones")
-      end
+    it "#body includes the name of the student" do
+      expect(presenter.body).to include("Adam Jones")
     end
 
-    context "when the assignment is anonymously graded" do
-      before do
-        assignment.update!(anonymous_grading: true)
-      end
-
-      context "when grades have not been posted" do
-        it "#body excludes the name of the student" do
-          expect(presenter.body).not_to include("Adam Jones")
-        end
-
-        it "#link is a url to SpeedGrader" do
-          expect(presenter.link).to eq(
-            message.speed_grader_course_gradebook_url(course, assignment_id: assignment.id, anonymous_id: submission.anonymous_id)
-          )
-        end
-
-        it "#subject excludes the name of the student" do
-          expect(presenter.subject).not_to include("Adam Jones")
-        end
-      end
-
-      context "when grades have been posted" do
-        before do
-          submission
-          assignment.unmute!
-        end
-
-        it "#body includes the name of the student" do
-          expect(presenter.body).to include("Adam Jones")
-        end
-
-        it "#link is a url for the submission" do
-          expect(presenter.link).to eql(
-            message.course_assignment_submission_url(course, assignment, submission.user_id)
-          )
-        end
-
-        it "#subject includes the name of the student" do
-          expect(presenter.subject).to include("Adam Jones")
-        end
-      end
+    it "#link is a url for the submission" do
+      expect(presenter.link).to eql(
+        message.course_assignment_submission_url(course, assignment, submission.user_id)
+      )
     end
 
+    it "#subject includes the name of the student" do
+      expect(presenter.subject).to include("Adam Jones")
+    end
   end
 
   describe "HTML message" do
@@ -104,57 +58,16 @@ describe Messages::AssignmentSubmitted::EmailPresenter do
       Messages::AssignmentSubmitted::EmailPresenter.new(msg)
     end
 
-    context "when the assignment is not anonymously graded" do
-      it "#html_body includes the name of the student" do
-        expect(message.html_body).to include("Adam Jones")
-      end
-
-      it "#html_body includes a link for the submission" do
-        expect(message.html_body).to include(presenter.link)
-      end
-
-      it "#subject includes the name of the student" do
-        expect(message.subject).to include("Adam Jones")
-      end
+    it "#html_body includes the name of the student" do
+      expect(message.html_body).to include("Adam Jones")
     end
 
-    context "when the assignment is anonymously graded" do
-      before do
-        assignment.update!(anonymous_grading: true)
-      end
+    it "#html_body includes a link for the submission" do
+      expect(message.html_body).to include(presenter.link)
+    end
 
-      context "when grades have not been posted" do
-        it "#html_body excludes the name of the student" do
-          expect(message.html_body).not_to include("Adam Jones")
-        end
-
-        it "#html_body includes an html-escaped link to SpeedGrader" do
-          expect(message.html_body).to include(CGI.escapeHTML(presenter.link))
-        end
-
-        it "#subject excludes the name of the student" do
-          expect(message.subject).not_to include("Adam Jones")
-        end
-      end
-
-      context "when grades have been posted" do
-        before do
-          submission
-          assignment.unmute!
-        end
-
-        it "#html_body includes the name of the student" do
-          expect(message.html_body).to include("Adam Jones")
-        end
-
-        it "#html_body includes a link for the submission" do
-          expect(message.html_body).to include(presenter.link)
-        end
-
-        it "#subject includes the name of the student" do
-          expect(message.subject).to include("Adam Jones")
-        end
-      end
+    it "#subject includes the name of the student" do
+      expect(message.subject).to include("Adam Jones")
     end
   end
 
@@ -165,57 +78,16 @@ describe Messages::AssignmentSubmitted::EmailPresenter do
       Messages::AssignmentSubmitted::EmailPresenter.new(msg)
     end
 
-    context "when the assignment is not anonymously graded" do
-      it "#body includes the name of the student" do
-        expect(message.body).to include("Adam Jones")
-      end
-
-      it "#body includes a link for the submission" do
-        expect(message.body).to include(presenter.link)
-      end
-
-      it "#subject includes the name of the student" do
-        expect(message.subject).to include("Adam Jones")
-      end
+    it "#body includes the name of the student" do
+      expect(message.body).to include("Adam Jones")
     end
 
-    context "when the assignment is anonymously graded" do
-      before do
-        assignment.update!(anonymous_grading: true)
-      end
+    it "#body includes a link for the submission" do
+      expect(message.body).to include(presenter.link)
+    end
 
-      context "when grades have not been posted" do
-        it "#body excludes the name of the student" do
-          expect(message.body).not_to include("Adam Jones")
-        end
-
-        it "#body includes a link to SpeedGrader" do
-          expect(message.body).to include(presenter.link)
-        end
-
-        it "#subject excludes the name of the student" do
-          expect(message.subject).not_to include("Adam Jones")
-        end
-      end
-
-      context "when grades have been posted" do
-        before do
-          submission
-          assignment.unmute!
-        end
-
-        it "#body includes the name of the student" do
-          expect(message.body).to include("Adam Jones")
-        end
-
-        it "#body includes a link for the submission" do
-          expect(message.body).to include(presenter.link)
-        end
-
-        it "#subject includes the name of the student" do
-          expect(message.subject).to include("Adam Jones")
-        end
-      end
+    it "#subject includes the name of the student" do
+      expect(message.subject).to include("Adam Jones")
     end
   end
 end

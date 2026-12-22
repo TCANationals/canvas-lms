@@ -28,7 +28,6 @@ describe('Gradebook > Default Gradebook > Components > GradeInput', () => {
     ENV.GRADEBOOK_OPTIONS = {assignment_missing_shortcut: true}
 
     const assignment = {
-      anonymizeStudents: false,
       gradingType: 'percent',
       pointsPossible: 10,
     }
@@ -97,12 +96,6 @@ describe('Gradebook > Default Gradebook > Components > GradeInput', () => {
       const input = getByDisplayValue('Excused')
       expect(input).toBeDisabled()
     })
-  })
-
-  it('is blank when the assignment has anonymized students', () => {
-    props.assignment.anonymizeStudents = true
-    const {queryByDisplayValue} = renderComponent()
-    expect(queryByDisplayValue('')).toBeInTheDocument()
   })
 
   it('disables the input when disabled is true', () => {

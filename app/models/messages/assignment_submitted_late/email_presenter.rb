@@ -21,35 +21,20 @@
 module Messages::AssignmentSubmittedLate
   class EmailPresenter < Presenter
     def subject
-      if anonymous?
-        I18n.t(
-          "Late anonymous assignment: A student has submitted late for %{assignment_title}",
-          assignment_title: assignment.title
-        )
-      else
-        I18n.t(
-          "Late assignment: %{user_name} has submitted late for %{assignment_title}",
-          assignment_title: assignment.title,
-          user_name: submission.user.name
-        )
-      end
+      I18n.t(
+        "Late assignment: %{user_name} has submitted late for %{assignment_title}",
+        assignment_title: assignment.title,
+        user_name: submission.user.name
+      )
     end
 
     def body
-      if anonymous?
-        I18n.t(
-          "A student has just turned in a late submission for %{assignment_name} in the course %{course_name}",
-          assignment_name: assignment.title,
-          course_name: course.name
-        )
-      else
-        I18n.t(
-          "%{user_name} has just turned in a late submission for %{assignment_name} in the course %{course_name}",
-          assignment_name: assignment.title,
-          course_name: course.name,
-          user_name: submission.user.name
-        )
-      end
+      I18n.t(
+        "%{user_name} has just turned in a late submission for %{assignment_name} in the course %{course_name}",
+        assignment_name: assignment.title,
+        course_name: course.name,
+        user_name: submission.user.name
+      )
     end
   end
 end

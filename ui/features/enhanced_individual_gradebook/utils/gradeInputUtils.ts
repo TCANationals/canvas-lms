@@ -94,7 +94,6 @@ export function disableGrading(
 ): boolean {
   return (
     submitScoreStatus === ApiCallStatus.PENDING ||
-    isInPastGradingPeriodAndNotAdmin(assignment) ||
-    (assignment.moderatedGrading && !assignment.gradesPublished)
+    isInPastGradingPeriodAndNotAdmin(assignment)
   )
 }

@@ -73,7 +73,7 @@ module Loaders
         .submissions
         .where(assignment_id: assignment_ids_by_modules.keys)
         .joins(:assignment)
-        .merge(AbstractAssignment.published)
+        .merge(Assignment.published)
         .each_with_object(Hash.new { |h, k| h[k] = [] }) do |submission, grouped|
           assignment_ids_by_modules[submission.assignment_id].each do |module_id|
             grouped[module_id] << submission

@@ -161,7 +161,7 @@ describe "student k5 course dashboard" do
 
   context "subject groups tab functions for student" do
     before :once do
-      category = @subject_course.group_categories.create!(name: "category", self_signup: "enabled")
+      category = @subject_course.group_categories.create!(name: "category")
       @group1 = @subject_course.groups.create!(name: "Test Group1", group_category: category)
       @group2 = @subject_course.groups.create!(name: "Test Group2", group_category: category)
     end

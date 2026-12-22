@@ -41,15 +41,11 @@ describe "grades" do
                                            points_possible: 10,
                                            submission_types: "online_text_entry",
                                            assignment_group: @group,
-                                           peer_reviews: true,
-                                           anonymous_peer_reviews: true
                                          })
     rubric_model
     @rubric.criteria[0][:criterion_use_range] = true
     @rubric.save!
     @association = @rubric.associate_with(@first_assignment, @course, purpose: "grading")
-    @assignment.assign_peer_review(@student_2, @student_1)
-    @assignment.reload
 
     @submission = @first_assignment.submit_homework(@student_1, body: "student first submission")
     @first_assignment.grade_student(@student_1, grade: 10, grader: @teacher)
@@ -68,10 +64,6 @@ describe "grades" do
     @submission.reload
     @submission.score = 3
     @submission.add_comment(author: @teacher, comment: "submission comment")
-    @submission.add_comment({
-                              author: @student_2,
-                              comment: "Anonymous Peer Review"
-                            })
     @submission.save!
 
     # second student submission
@@ -248,13 +240,6 @@ describe "grades" do
 
       StudentGradesPage.visit_as_student(@course)
       expect(f("#content")).not_to contain_css("#grade_info_#{@first_assignment.id} .tooltip")
-    end
-
-    it "does not display name of anonymous reviewer", priority: "1" do
-      StudentGradesPage.visit_as_student(@course)
-
-      f(".toggle_comments_link").click
-      expect(StudentGradesPage.submission_comments.second).to include_text("Anonymous User")
     end
 
     it "shows rubric even if there are no comments", priority: "1" do

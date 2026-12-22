@@ -29,14 +29,10 @@ import {View} from '@instructure/ui-view'
 import {RubricAssessmentContainerWrapper} from '@canvas/rubrics/react/RubricAssessment'
 
 const convertSubmittedAssessment = (assessments: RubricAssessmentData[]): any => {
-  const {assessment_user_id, anonymous_id, assessment_type} = ENV.RUBRIC_ASSESSMENT ?? {}
+  const {assessment_user_id, assessment_type} = ENV.RUBRIC_ASSESSMENT ?? {}
 
   const data: {[key: string]: string | undefined | number} = {}
-  if (assessment_user_id) {
-    data['rubric_assessment[user_id]'] = assessment_user_id
-  } else {
-    data['rubric_assessment[anonymous_id]'] = anonymous_id
-  }
+  data['rubric_assessment[user_id]'] = assessment_user_id
 
   data['rubric_assessment[assessment_type]'] = assessment_type
 
@@ -91,9 +87,6 @@ export default ({
       ? mapRubricAssessmentDataUnderscoredKeysToCamelCase(selfAssessment.data)
       : undefined
 
-  const isPeerReview = studentAssessment?.assessment_type === 'peer_review'
-  const rubricAssessmentData = isPeerReview ? [] : mappedAssessmentData
-
   return (
     <Transition
       unmountOnExit={true}
@@ -108,12 +101,11 @@ export default ({
           currentUserId={currentUserId}
           hidePoints={rubricHidePoints}
           isPreviewMode={false}
-          isPeerReview={false}
           isFreeFormCriterionComments={mappedRubric?.freeFormCriterionComments ?? false}
           isStandaloneContainer={true}
           ratingOrder={mappedRubric?.ratingOrder ?? 'descending'}
           rubricTitle={rubric.title}
-          rubricAssessmentData={rubricAssessmentData}
+          rubricAssessmentData={mappedAssessmentData}
           rubricSavedComments={rubricSavedComments}
           selfAssessment={mappedSelfAssessment}
           selfAssessmentDate={selfAssessment?.updated_at}

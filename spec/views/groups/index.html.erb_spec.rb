@@ -46,7 +46,7 @@ describe "groups/index" do
     doc = Nokogiri::HTML5(response.body)
     expect(doc.at_css("#current_groups_table td:nth-child(2) span.group-course-name").text).to eq @course.name
     expect(doc.at_css("#current_groups_table td:nth-child(1)").text.strip).to eq @group.name
-    expect(doc.at_css("#current_groups_table td:nth-child(1) a").text.strip).not_to be_nil
+    expect(doc.at_css("#current_groups_table td:nth-child(1) a")).to be_nil
   end
 
   it "does not display a link for a concluded course" do

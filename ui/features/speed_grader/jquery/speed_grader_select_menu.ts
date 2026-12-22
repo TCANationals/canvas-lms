@@ -23,8 +23,6 @@ import SpeedgraderHelpers from './speed_grader_helpers'
 import htmlEscape from '@instructure/html-escape'
 
 export type SelectOptionDefinition = {
-  anonymizableId?: 'anonymous_id' | 'id'
-  anonymous_id?: string
   className?: {
     formatted?: string
     raw: string
@@ -50,9 +48,6 @@ function optionsToHtml(optionDefinitions: SelectOptionDefinition[]) {
         </optgroup>
       `
       } else {
-        if (definition.anonymizableId == null) {
-          throw Error('`anonymizableId` required in optionDefinition objects')
-        }
         const labels = [definition.name]
 
         if (definition.className && definition.className.formatted) {
@@ -61,7 +56,7 @@ function optionsToHtml(optionDefinitions: SelectOptionDefinition[]) {
 
         html = `
         <option
-          value="${htmlEscape(definition[definition.anonymizableId])}"
+          value="${htmlEscape(definition.id)}"
           class="${htmlEscape(definition.className?.raw)} ui-selectmenu-hasIcon"
         >
           ${htmlEscape(labels.join(' – '))}
@@ -81,11 +76,8 @@ export function buildStudentIdMap(optionDefinitions: SelectOptionDefinition[]) {
     if (optionDefinition.options) {
       // There should only ever be one, but just in case
       adjust += 1
-    } else if (optionDefinition.anonymizableId) {
-      const id = optionDefinition[optionDefinition.anonymizableId]
-      if (id) {
-        studentMap[id] = index - adjust
-      }
+    } else if (optionDefinition.id) {
+      studentMap[optionDefinition.id] = index - adjust
     }
   })
   return studentMap
@@ -299,15 +291,13 @@ export default class SpeedgraderSelectMenu {
     student,
     isCurrentStudent,
     newStudentInfo,
-    anonymizableId,
   }: {
     student: any
     isCurrentStudent: boolean
     newStudentInfo: string
-    anonymizableId: 'anonymous_id' | 'id'
   }) {
     if (!student) return
-    const optionIndex = this.student_id_map[student[anonymizableId]]
+    const optionIndex = this.student_id_map[student.id]
     let $query = this.$el.data('ui-selectmenu').list.find(`li:eq(${optionIndex})`)
     const className = SpeedgraderHelpers.classNameBasedOnStudent(student)
     const submissionStates = 'not_graded not_submitted graded resubmitted'
@@ -324,7 +314,7 @@ export default class SpeedgraderSelectMenu {
     const option = $(this.option_tag_array[optionIndex])
     option.text(newStudentInfo).removeClass(submissionStates).addClass(className.raw)
 
-    if (className.raw === 'graded' || className.raw === 'not_gradeable') {
+    if (className.raw === 'graded') {
       $queryIcon.text('').append("<i class='icon-check'></i>")
       if (isCurrentStudent) {
         $status.addClass('graded')

@@ -50,9 +50,7 @@ function formatHistoryItems(data) {
 
     if (assignments[item.links.assignment]) {
       assignment = {
-        anonymousGrading: assignments[item.links.assignment].anonymous_grading,
         gradingType: assignments[item.links.assignment].grading_type,
-        muted: assignments[item.links.assignment].muted,
         name: assignments[item.links.assignment].name,
       }
     } else {

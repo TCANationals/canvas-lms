@@ -318,7 +318,6 @@ function calculateGrades() {
       ENV.submissions,
       ENV.assignment_groups,
       ENV.group_weighting_scheme,
-      ENV.grade_calc_ignore_unposted_anonymous_enabled,
       getGradingPeriodSet(),
       scopeToUser(ENV.effective_due_dates, ENV.student_id),
     )
@@ -327,7 +326,6 @@ function calculateGrades() {
       ENV.submissions,
       ENV.assignment_groups,
       ENV.group_weighting_scheme,
-      ENV.grade_calc_ignore_unposted_anonymous_enabled,
     )
   }
 

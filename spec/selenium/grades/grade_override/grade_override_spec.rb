@@ -53,7 +53,6 @@ shared_examples "Final Grade Override" do |ff_enabled|
     @students = create_users_in_course(@course, 5, return_type: :record, name_prefix: "Purple")
     @course.enable_feature!(:final_grades_override)
 
-    # create moderated assignment with teacher4 as final grader
     @assignment = @course.assignments.create!(
       title: "override assignment",
       submission_types: "online_text_entry",

@@ -84,7 +84,6 @@ describe('GradebookGrid AssignmentColumnHeader', () => {
       },
       allStudents: [...students],
       assignment: {
-        anonymizeStudents: false,
         courseId: '1201',
         htmlUrl: 'http://localhost/assignments/2301',
         id: '2301',
@@ -279,24 +278,12 @@ describe('GradebookGrid AssignmentColumnHeader', () => {
       expect(getSecondaryDetailText()).toBe('Out of 0')
     })
 
-    test('displays an anonymous status when students are anonymized', () => {
-      props.assignment.anonymizeStudents = true
-      mountComponent()
-      expect(getSecondaryDetailText()).toBe('Anonymous')
-    })
-
     describe('when the assignment is not published', () => {
       beforeEach(() => {
         props.assignment.published = false
       })
 
       test('displays an unpublished status', () => {
-        mountComponent()
-        expect(getSecondaryDetailText()).toBe('Unpublished')
-      })
-
-      test('displays an unpublished status when students are anonymized', () => {
-        props.assignment.anonymizeStudents = true
         mountComponent()
         expect(getSecondaryDetailText()).toBe('Unpublished')
       })
@@ -323,11 +310,6 @@ describe('GradebookGrid AssignmentColumnHeader', () => {
         expect(getSecondaryDetailText()).toContain('Manual')
       })
 
-      test('prioritizes "Anonymous" text when the assignment is anonymized', () => {
-        props.assignment.anonymizeStudents = true
-        mountComponent()
-        expect(getSecondaryDetailText()).toBe('Anonymous')
-      })
     })
 
     test('does not display "Manual" text when the assignment is auto-posted', () => {
@@ -405,36 +387,4 @@ describe('GradebookGrid AssignmentColumnHeader', () => {
     })
   })
 
-  describe('Peer Review Sub Assignments', () => {
-    function getSpeedGraderLink() {
-      return [...document.querySelectorAll('a')].find(
-        link => link.textContent.trim() === 'SpeedGrader',
-      )
-    }
-
-    beforeEach(() => {
-      props.assignment.parentAssignmentId = '2300'
-      props.assignment.htmlUrl = 'http://localhost/assignments/2300'
-    })
-
-    test('SpeedGrader link does not include peer_review parameter for peer review sub assignments', () => {
-      mountAndOpenOptionsMenu()
-      const speedGraderLink = getSpeedGraderLink()
-      expect(speedGraderLink).toBeDefined()
-      expect(speedGraderLink.href).not.toMatch(/peer_review=true/)
-    })
-
-    test('SpeedGrader link uses sub-assignment ID for peer review sub assignments', () => {
-      mountAndOpenOptionsMenu()
-      const speedGraderLink = getSpeedGraderLink()
-      expect(speedGraderLink).toBeDefined()
-      expect(speedGraderLink.href).toMatch(/assignment_id=2301/)
-    })
-
-    test('assignment link points to parent assignment for peer review sub assignments', () => {
-      mountComponent()
-      const assignmentLink = getAssignmentLink()
-      expect(assignmentLink.href).toBe('http://localhost/assignments/2300')
-    })
-  })
 })

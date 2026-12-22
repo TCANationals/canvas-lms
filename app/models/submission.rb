@@ -72,10 +72,6 @@ class Submission < ApplicationRecord
     not_applicable: {
       status: false,
       message: I18n.t("This assignment is not applicable to this student")
-    }.freeze,
-    moderation_in_progress: {
-      status: false,
-      message: I18n.t("This assignment is currently being moderated")
     }.freeze
   }.freeze
 
@@ -152,7 +148,6 @@ class Submission < ApplicationRecord
   # policy deductions don't happen again if the submission object is
   # saved again.
   attr_writer :regraded
-  attr_writer :audit_grade_changes
 
   belongs_to :attachment # this refers to the screenshot of the submission if it is a url submission
   belongs_to :assignment, inverse_of: :submissions, class_name: "AbstractAssignment"
@@ -172,16 +167,13 @@ class Submission < ApplicationRecord
   has_many :all_submission_comments, -> { order(:created_at) }, class_name: "SubmissionComment", dependent: :destroy
   has_many :all_submission_comments_for_groups, -> { for_groups.order(:created_at) }, class_name: "SubmissionComment"
   has_many :group_memberships, through: :assignment
-  has_many :submission_comments, -> { order(:created_at).where(provisional_grade_id: nil) }
+  has_many :submission_comments, -> { order(:created_at) }
   has_many :visible_submission_comments,
-           -> { published.visible.for_final_grade.order(:created_at, :id) },
+           -> { published.visible.order(:created_at, :id) },
            class_name: "SubmissionComment"
-  has_many :hidden_submission_comments, -> { order(:created_at, :id).where(provisional_grade_id: nil, hidden: true) }, class_name: "SubmissionComment"
-  has_many :assessment_requests, as: :asset
-  has_many :assigned_assessments, class_name: "AssessmentRequest", as: :assessor_asset
+  has_many :hidden_submission_comments, -> { order(:created_at, :id).where(hidden: true) }, class_name: "SubmissionComment"
   has_many :rubric_assessments, as: :artifact
   has_many :attachment_associations, as: :context, inverse_of: :context
-  has_many :provisional_grades, class_name: "ModeratedGrading::ProvisionalGrade"
   has_one :rubric_assessment,
           lambda {
             joins(:rubric_association)
@@ -360,9 +352,6 @@ class Submission < ApplicationRecord
   end
   alias_method :needs_review?, :pending_review?
 
-  delegate :auditable?, to: :assignment, prefix: true
-  delegate :can_be_moderated_grader?, to: :assignment, prefix: true
-
   def self.anonymous_ids_for(assignment)
     anonymized.for_assignment(assignment).pluck(:anonymous_id)
   end
@@ -471,7 +460,6 @@ class Submission < ApplicationRecord
   after_save :update_participation
   after_save :delete_ignores
   after_save :reset_regraded
-  after_save :create_audit_event!
   after_save :handle_posted_at_changed, if: :saved_change_to_posted_at?
   after_save :delete_submission_drafts!, if: :saved_change_to_attempt?
   after_save :send_timing_data_if_needed
@@ -587,39 +575,11 @@ class Submission < ApplicationRecord
     end
     can :read and can :read_grade
 
-    given do |user|
-      peer_reviewer?(user) && if assignment&.context&.feature_enabled?(:peer_review_allocation_and_grading)
-                                !assignment.peer_review_submission_required || !!assignment.submitted?(user:)
-                              else
-                                !!assignment&.submitted?(user:)
-                              end
-    end
-    can :read and can :comment and can :make_group_comment
-  end
-
-  def peer_reviewer?(user)
-    assignment.published? &&
-      assignment.peer_reviews &&
-      assignment.context.participating_students.where(id: self.user).exists? &&
-      user &&
-      assessment_requests.map(&:assessor_id).include?(user.id)
-  end
-
-  # Cached version of peer_reviewer? to prevent N+1 queries when checking
-  # multiple times for the same user (e.g., when loading multiple file attachments)
-  def peer_reviewer_for?(user)
-    @_peer_reviewer_cache ||= {}
-    user_id = user&.id
-    return @_peer_reviewer_cache[user_id] if @_peer_reviewer_cache.key?(user_id)
-
-    @_peer_reviewer_cache[user_id] = peer_reviewer?(user)
   end
 
   def can_view_details?(user)
-    return false unless grants_right?(user, :read)
-    return true unless assignment.anonymize_students?
+    grants_right?(user, :read)
 
-    user == self.user || peer_reviewer?(user) || Account.site_admin.grants_right?(user, :update)
   end
 
   def user_can_read_grade?(user, session = nil)
@@ -639,13 +599,8 @@ class Submission < ApplicationRecord
   end
 
   def can_read_submission_user_name?(user, session)
-    if user_id != user.id && assignment.anonymize_students?
-      return false
-    end
+    user_id == user.id || assignment.user_can_read_grades?(user, session)
 
-    !assignment.anonymous_peer_reviews? ||
-      user_id == user.id ||
-      assignment.context.grants_right?(user, session, :view_all_grades)
   end
 
   def update_final_score
@@ -688,14 +643,6 @@ class Submission < ApplicationRecord
     extend HtmlTextHelper
 
     strip_tags((body || "").gsub(%r{<\s*br\s*/>}, "\n<br/>").gsub(%r{</p>}, "</p>\n"))
-  end
-
-  def audit_events
-    AuditEventService.new(self).call
-  end
-
-  def enriched_audit_events
-    AuditEventService.new(self).enrich(audit_events)
   end
 
   def attachment_ids_for_version(include_attachment_id: true)
@@ -1121,8 +1068,6 @@ class Submission < ApplicationRecord
   def can_grade_symbolic_status(user = nil)
     user ||= grader
 
-    return :moderation_in_progress unless assignment.grades_published? || grade_posting_in_progress || assignment.permits_moderation?(user)
-
     return :not_applicable if deleted?
     return :unpublished unless assignment.published?
     return :cant_manage_grades unless context.grants_right?(user, nil, :manage_grades)
@@ -1453,7 +1398,6 @@ class Submission < ApplicationRecord
 
   scope :include_user, -> { preload(:user) }
 
-  scope :include_assessment_requests, -> { preload(:assessment_requests, :assigned_assessments) }
   scope :include_versions, -> { preload(:versions) }
   scope :include_submission_comments, -> { preload(:submission_comments) }
   scope :speed_grader_includes, -> { preload(:versions, :submission_comments, :attachments, :rubric_assessment) }
@@ -1550,50 +1494,6 @@ class Submission < ApplicationRecord
     false
   end
 
-  def provisional_grade(scorer, final: false, preloaded_grades: nil, default_to_null_grade: true)
-    pg = if preloaded_grades
-           pgs = preloaded_grades[id] || []
-           if final
-             pgs.detect(&:final)
-           else
-             pgs.detect { |pg2| !pg2.final && pg2.scorer_id == scorer.id }
-           end
-         elsif final
-           provisional_grades.final.first
-         else
-           provisional_grades.not_final.where(scorer_id: scorer).first
-         end
-
-    if default_to_null_grade && pg.nil?
-      ModeratedGrading::NullProvisionalGrade.new(self, scorer.id, final)
-    else
-      pg
-    end
-  end
-
-  def find_or_create_provisional_grade!(scorer, attrs = {})
-    ModeratedGrading::ProvisionalGrade.unique_constraint_retry do
-      if attrs[:final] && !assignment.permits_moderation?(scorer)
-        raise Assignment::GradeError, "User not authorized to give final provisional grades"
-      end
-
-      pg = find_existing_provisional_grade(scorer, attrs[:final]) || provisional_grades.build
-      pg = update_provisional_grade(pg, scorer, attrs)
-      pg.save! if attrs[:force_save] || pg.new_record? || pg.changed?
-      pg
-    end
-  end
-
-  def find_existing_provisional_grade(scorer, final)
-    final ? provisional_grades.final.first : provisional_grades.not_final.find_by(scorer:)
-  end
-
-  def anonymous_identities
-    @anonymous_identities ||= assignment.anonymous_grader_identities_by_user_id.merge({
-                                                                                        user_id => { name: I18n.t("Student"), id: anonymous_id }
-                                                                                      })
-  end
-
   def add_comment(opts = {})
     opts = opts.symbolize_keys
     opts[:author] ||= opts[:commenter] || opts[:author] || opts[:user] || user unless opts[:skip_author]
@@ -1608,14 +1508,10 @@ class Submission < ApplicationRecord
         opts[:comment] = t("attached_files_comment", "Please see attached files.")
       end
     end
-    if opts[:provisional]
-      pg = find_or_create_provisional_grade!(opts[:author], final: opts[:final])
-      opts[:provisional_grade_id] = pg.id
-    end
 
     if new_record?
       save!
-    elsif comment_causes_posting?(author: opts[:author], draft: opts[:draft], provisional: opts[:provisional])
+    elsif comment_causes_posting?(author: opts[:author], draft: opts[:draft])
       opts[:hidden] = false
       update!(posted_at: Time.zone.now)
     else
@@ -1626,17 +1522,14 @@ class Submission < ApplicationRecord
                     media_comment_id
                     media_comment_type
                     group_comment_id
-                    assessment_request
                     attachments
                     anonymous
                     hidden
-                    provisional_grade_id
                     draft
                     attempt]
     if opts[:comment].present? || opts[:media_comment_id]
       comment = submission_comments.create!(opts.slice(*valid_keys))
     end
-    opts[:assessment_request].comment_added if opts[:assessment_request] && comment
 
     comment
   end
@@ -1662,25 +1555,8 @@ class Submission < ApplicationRecord
     @comment_limiting_session = session
   end
 
-  def apply_provisional_grade_filter!(provisional_grade)
-    @provisional_grade_filter = provisional_grade
-    self.grade = provisional_grade.grade
-    self.score = provisional_grade.score
-    self.graded_at = provisional_grade.graded_at
-    self.grade_matches_current_submission = provisional_grade.grade_matches_current_submission
-    readonly!
-  end
-
-  def provisional_grade_id
-    @provisional_grade_filter&.id
-  end
-
   def submission_comments(*args)
-    comments = if @provisional_grade_filter
-                 @provisional_grade_filter.submission_comments
-               else
-                 super
-               end
+    comments = super
     comments.preload(submission: :assignment)
 
     if @comment_limiting_user
@@ -1691,11 +1567,7 @@ class Submission < ApplicationRecord
   end
 
   def visible_submission_comments(*args)
-    comments = if @provisional_grade_filter
-                 @provisional_grade_filter.submission_comments.where(hidden: false)
-               else
-                 super
-               end
+    comments = super
 
     if @comment_limiting_user
       comments.select { |comment| comment.grants_right?(@comment_limiting_user, @comment_limiting_session, :read) }
@@ -1707,15 +1579,6 @@ class Submission < ApplicationRecord
   def visible_submission_comments_for(current_user)
     displayable_comments = if assignment.grade_as_group? && assignment.has_groups?
                              all_submission_comments_for_groups
-                           elsif assignment.moderated_grading? && assignment.grades_published?
-                             # When grades are published for a moderated assignment, provisional
-                             # comments made by the chosen grader are duplicated as non-provisional
-                             # comments. Ignore the provisional copies of that grader's comments.
-                             if association(:all_submission_comments).loaded?
-                               all_submission_comments.reject { |comment| comment.provisional_grade_id.present? && comment.author_id == grader_id }
-                             else
-                               all_submission_comments.where.not("author_id = ? AND provisional_grade_id IS NOT NULL", grader_id)
-                             end
                            else
                              all_submission_comments
                            end
@@ -1732,47 +1595,6 @@ class Submission < ApplicationRecord
       comment.author_id != user_id &&
         ((comment.attempt&.nonzero? ? comment.attempt : 1) == (self.attempt || 1))
     end
-  end
-
-  def assessment_request_count
-    @assessment_requests_count ||= assessment_requests.size
-  end
-
-  def assigned_assessment_count
-    @assigned_assessment_count ||= assigned_assessments.size
-  end
-
-  def assign_assessment(obj)
-    @assigned_assessment_count ||= 0
-    @assigned_assessment_count += 1
-    assigned_assessments << obj
-    touch
-  end
-  protected :assign_assessment
-
-  def assign_assessor(obj)
-    @assessment_request_count ||= 0
-    @assessment_request_count += 1
-    user = obj.try(:user)
-    assignment = AbstractAssignment.find(assignment_id)
-    association = assignment.active_rubric_association? ? assignment.rubric_association : nil
-    res = assessment_requests.where(assessor_asset_id: obj.id, assessor_asset_type: obj.class.to_s, assessor_id: user.id, rubric_association_id: association.try(:id))
-                             .first_or_initialize
-    res.user_id = user_id
-    res.workflow_state = "assigned" if res.new_record?
-
-    # To maintain backward compatibility with legacy peer reviews, we link the assessment
-    # request to the peer_review_sub_assignment regardless of the feature flag state
-    peer_review_sub = assignment.peer_review_sub_assignment
-    if res.new_record? &&
-       assignment.peer_reviews? &&
-       peer_review_sub.present?
-      res.peer_review_sub_assignment_id = peer_review_sub.id
-    end
-
-    res.send_reminder! # this method also saves the assessment_request
-    obj.assign_assessment(res) if obj.is_a?(Submission) && res.previously_new_record?
-    res
   end
 
   def students
@@ -1949,45 +1771,6 @@ class Submission < ApplicationRecord
       comments.select { |comment| comment.non_draft_or_authored_by(user) }
     else
       comments.authored_by(user.id)
-    end
-  end
-
-  def visible_provisional_comments(current_user, provisional_comments: nil)
-    return [] unless assignment.moderated_grading?
-
-    if provisional_comments.nil?
-      provisional_comments = SubmissionComment.where(provisional_grade_id: provisional_grades.pluck(:id))
-    end
-
-    grades_published = assignment.grades_published?
-    can_moderate = assignment.permits_moderation?(current_user)
-    comments_visible_to_graders = assignment.grader_comments_visible_to_graders?
-    current_grader_id = grader_id if grades_published
-
-    # If grades are published, filter out the selected grader's provisional comments
-    # since they've been duplicated as non-provisional comments
-    if grades_published && current_grader_id
-      provisional_comments = provisional_comments.reject { |comment| comment.author_id == current_grader_id }
-    end
-
-    if current_user.id == user_id
-      []
-    elsif !can_moderate && !comments_visible_to_graders
-      if grades_published
-        author_ids = provisional_comments.map(&:author_id).uniq
-        authors = User.where(id: author_ids).index_by(&:id)
-        moderator_ids = author_ids.select do |author_id|
-          assignment.permits_moderation?(authors[author_id])
-        end
-
-        provisional_comments.select do |comment|
-          comment.author_id == current_user.id || moderator_ids.include?(comment.author_id)
-        end
-      else
-        provisional_comments.select { |comment| comment.author_id == current_user.id }
-      end
-    else
-      provisional_comments
     end
   end
 
@@ -2204,44 +1987,16 @@ class Submission < ApplicationRecord
     !has_submission? && !graded?
   end
 
-  def visible_rubric_assessments_for(viewing_user, attempt: nil, include_provisional: false, provisional_assessments: nil)
+  def visible_rubric_assessments_for(viewing_user, attempt: nil)
     return [] unless assignment.active_rubric_association?
-
-    # When grades are published in moderated grading, only show the selected rubric assessment
-    if assignment.moderated_grading? && assignment.grades_published?
-      return unposted_rubric_assessments_for(viewing_user, attempt:) if !posted? && !grants_right?(viewing_user, :read_grade)
-
-      selected_assessment = rubric_assessments_for_attempt(attempt:).find do |a|
-        a.assessment_type == "grading" &&
-          a.rubric_association == assignment.rubric_association
-      end
-      return selected_assessment ? [selected_assessment] : []
-    end
 
     return unposted_rubric_assessments_for(viewing_user, attempt:) if !posted? && !grants_right?(viewing_user, :read_grade)
 
-    can_moderate = include_provisional && assignment.permits_moderation?(viewing_user)
     target_rubric_association = assignment.rubric_association
 
     filtered_assessments = rubric_assessments_for_attempt(attempt:).select do |a|
       a.grants_right?(viewing_user, :read) &&
         a.rubric_association == target_rubric_association
-    end
-
-    if include_provisional && provisional_assessments.present?
-      filtered_provisional = provisional_assessments.select do |assessment|
-        can_moderate || assessment.assessor_id == viewing_user.id
-      end
-
-      filtered_assessments.concat(filtered_provisional)
-    end
-
-    if assignment.anonymous_peer_reviews? && !grants_right?(viewing_user, :grade)
-      filtered_assessments.each do |a|
-        if a.assessment_type == "peer_review" && viewing_user&.id != a.assessor&.id
-          a.assessor = nil # hide peer reviewer's identity
-        end
-      end
     end
 
     filtered_assessments.sort_by do |a|
@@ -2571,59 +2326,13 @@ class Submission < ApplicationRecord
     self.anonymous_id = Anonymity.generate_id(existing_ids: Submission.anonymous_ids_for(assignment))
   end
 
-  def update_provisional_grade(pg, scorer, attrs = {})
-    # Adding a comment calls update_provisional_grade, but will not have the
-    # grade or score keys included.
-    if (attrs.key?(:grade) || attrs.key?(:score)) && pg.selection.present? && pg.scorer_id != assignment.final_grader_id
-      raise Assignment::GradeError.new(error_code: Assignment::GradeError::PROVISIONAL_GRADE_MODIFY_SELECTED)
-    end
-
-    pg.scorer = pg.current_user = scorer
-    pg.final = !!attrs[:final]
-    if attrs.key?(:score)
-      pg.score = attrs[:score]
-      pg.grade = attrs[:grade].presence
-    elsif attrs.key?(:grade)
-      pg.grade = attrs[:grade]
-    end
-    pg.source_provisional_grade = attrs[:source_provisional_grade] if attrs.key?(:source_provisional_grade)
-    pg.graded_anonymously = attrs[:graded_anonymously] unless attrs[:graded_anonymously].nil?
-    pg.force_save = !!attrs[:force_save]
-    pg
-  end
-
-  def create_audit_event!
-    return unless assignment&.auditable? && @audit_grade_changes
-
-    auditable_attributes = %w[score grade excused]
-    auditable_changes = saved_changes.slice(*auditable_attributes)
-    return if auditable_changes.empty?
-
-    event =
-      {
-        assignment:,
-        submission: self,
-        event_type: "submission_updated",
-        payload: auditable_changes
-      }
-
-    if !autograded?
-      event[:user] = grader
-    elsif quiz_submission_id
-      event[:quiz_id] = -grader_id
-    end
-
-    AnonymousOrModerationEvent.create!(event)
-  end
-
-  def comment_causes_posting?(author:, draft:, provisional:)
+  def comment_causes_posting?(author:, draft:)
     return false if posted? || assignment.post_manually?
-    return false if draft || provisional
+    return false if draft
     return false if author.blank?
 
     assignment.context.instructor_ids.include?(author.id) || assignment.context.account_membership_allows(author)
   end
-
   def handle_posted_at_changed
     previously_posted = posted_at_before_last_save.present?
 

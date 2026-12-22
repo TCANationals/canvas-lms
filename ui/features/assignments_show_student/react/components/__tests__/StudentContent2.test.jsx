@@ -67,38 +67,10 @@ describe('StudentContent Attempt Select', () => {
     expect(queryByTestId('attemptSelect')).not.toBeInTheDocument()
   })
 
-  it('does not render the attempt select if peerReviewModeEnabled is set to true', async () => {
+  it('renders the attempt select with available attempts', async () => {
     const props = await mockAssignmentAndSubmission({
       Submission: {...SubmissionMocks.submitted},
     })
-    props.assignment.env.peerReviewModeEnabled = true
-    props.assignment.env.peerReviewAvailable = true
-    props.allSubmissions = [props.submission]
-    props.reviewerSubmission = {
-      ...props.submission,
-      assignedAssessments: [
-        {
-          assetId: '1',
-          anonymousUser: null,
-          anonymousId: 'xaU9cd',
-          workflowState: 'assigned',
-          assetSubmissionType: 'online_text_entry',
-        },
-      ],
-    }
-    const {queryByTestId} = render(
-      <MockedQueryProvider>
-        <StudentContent {...props} />
-      </MockedQueryProvider>,
-    )
-    expect(queryByTestId('attemptSelect')).not.toBeInTheDocument()
-  })
-
-  it('renders the attempt select if peerReviewModeEnabled is set to false', async () => {
-    const props = await mockAssignmentAndSubmission({
-      Submission: {...SubmissionMocks.submitted},
-    })
-    props.assignment.env.peerReviewModeEnabled = false
     props.allSubmissions = [props.submission]
     const {queryByTestId} = render(
       <MockedQueryProvider>

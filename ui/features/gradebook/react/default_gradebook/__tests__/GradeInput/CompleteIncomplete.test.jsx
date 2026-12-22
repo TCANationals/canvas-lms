@@ -33,7 +33,6 @@ describe('Gradebook > Default Gradebook > Components > GradeInput', () => {
       GRADEBOOK_OPTIONS: {assignment_missing_shortcut: true},
     })
     const assignment = {
-      anonymizeStudents: false,
       gradingType: 'pass_fail',
       pointsPossible: 10,
     }
@@ -158,13 +157,6 @@ describe('Gradebook > Default Gradebook > Components > GradeInput', () => {
         // verifies if the input is read-only
         expect(gradeInput.isReadOnly).toBe(true)
       })
-    })
-
-    test('is blank the assignment has anonymized students', () => {
-      props.assignment.anonymizeStudents = true
-      renderComponent()
-      // checks if the value is blank
-      expect(gradeInput.value).toBe('')
     })
 
     test('disables the input when disabled is true', () => {

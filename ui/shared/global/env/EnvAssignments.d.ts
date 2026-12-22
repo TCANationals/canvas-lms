@@ -34,18 +34,10 @@ export type EnvAssignments = Partial<EnvAssignmentsA2StudentView> &
  */
 export interface EnvAssignmentsA2StudentView {
   a2_student_view: boolean
-  peer_review_mode_enabled: boolean
-  peer_display_name: string
   restrict_quantitative_data: boolean
   grading_scheme: any
   points_based: boolean
   scaling_factor: number
-
-  // Peer review data
-  peer_review_available: boolean
-  reviewee_id?: string | number
-  anonymous_asset_id?: string | number
-  REVIEWER_SUBMISSION_ID?: string | number
 
   belongs_to_unpublished_module: boolean
   ASSIGNMENT_ID: string | number
@@ -64,8 +56,6 @@ export interface EnvAssignmentsA2StudentView {
 }
 
 export interface EnvAssignmentsA2TeacherView {
-  PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED: boolean
-  HAS_PEER_REVIEW_SUB_ASSIGNMENT: boolean
   CAN_EDIT_ASSIGNMENTS: boolean
 }
 

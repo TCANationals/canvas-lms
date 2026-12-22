@@ -66,46 +66,7 @@ describe('AssignmentPostingPolicyTray #show()', () => {
     })
   })
 
-  it('disables the "Automatically" input for an anonymous assignment', async () => {
-    context.assignment.anonymousGrading = true
-    renderTray(context)
-    await waitFor(() => {
-      expect(getInput('Automatically')).toBeDisabled()
-    })
-  })
-
-  describe('when the assignment is moderated', () => {
-    beforeEach(() => {
-      context.assignment.moderatedGrading = true
-    })
-
-    it('disables the "Automatically" input when grades are not published', async () => {
-      context.assignment.gradesPublished = false
-      renderTray(context)
-      await waitFor(() => {
-        expect(getInput('Automatically')).toBeDisabled()
-      })
-    })
-
-    it('enables the "Automatically" input when grades are published', async () => {
-      context.assignment.gradesPublished = true
-      renderTray(context)
-      await waitFor(() => {
-        expect(getInput('Automatically')).toBeEnabled()
-      })
-    })
-
-    it('always disables the "Automatically" input when the assignment is anonymous', async () => {
-      context.assignment.anonymousGrading = true
-      context.assignment.gradesPublished = true
-      renderTray(context)
-      await waitFor(() => {
-        expect(getInput('Automatically')).toBeDisabled()
-      })
-    })
-  })
-
-  it('enables the "Automatically" input if the assignment is not anonymous or moderated', async () => {
+  it('enables the "Automatically" input', async () => {
     renderTray(context)
     await waitFor(() => {
       expect(getInput('Automatically')).toBeEnabled()

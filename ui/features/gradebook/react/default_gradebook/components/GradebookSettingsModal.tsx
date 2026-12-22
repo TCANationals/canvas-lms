@@ -66,7 +66,6 @@ export type GradebookSettingsModalProps = {
   allowViewUngradedAsZero?: boolean
   allowShowSeparateFirstLastNames?: boolean
   allowShowSuppressedAssignments?: boolean
-  anonymousAssignmentsPresent: boolean
   courseFeatures: {
     finalGradeOverrideEnabled: boolean
   }
@@ -334,7 +333,6 @@ const GradebookSettingsModal = (props: GradebookSettingsModalProps) => {
                 isSelected={selectedTab === 'tab-panel-post'}
               >
                 <GradePostingPolicyTabPanel
-                  anonymousAssignmentsPresent={props.anonymousAssignmentsPresent}
                   onChange={setCoursePostPolicy}
                   settings={coursePostPolicy}
                   gradebookIsEditable={props.gradebookIsEditable}

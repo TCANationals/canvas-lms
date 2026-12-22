@@ -82,8 +82,6 @@ export default function EnhancedIndividualGradebook() {
 
   const selectedAssignment = assignments?.find(assignment => assignment.id === selectedAssignmentId)
 
-  // Peer review submissions are returned as first-class submissions via the includePeerReviewSubmissions filter.
-  // They are stored in assignmentSubmissionsMap under their own assignment ID, so no extraction is needed.
   const submissionsMap = selectedAssignment ? assignmentSubmissionsMap[selectedAssignment.id] : {}
   const submissionsForSelectedAssignment = Object.values(submissionsMap ?? {})
 

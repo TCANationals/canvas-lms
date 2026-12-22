@@ -20,45 +20,6 @@
 
 module Loaders
   module SubmissionLoaders
-    class ProvisionalGradesLoader < GraphQL::Batch::Loader
-      def initialize(scorer)
-        super()
-        @scorer = scorer
-      end
-
-      def perform(submission_ids)
-        grades_by_submission_id = ModeratedGrading::ProvisionalGrade
-                                  .where(submission_id: submission_ids)
-                                  .scored_by(@scorer).group_by(&:submission_id)
-
-        submission_ids.each do |id|
-          fulfill(id, grades_by_submission_id.fetch(id, []))
-        end
-      end
-    end
-
-    class HasProvisionalGradeByCurrentUserLoader < GraphQL::Batch::Loader
-      def initialize(current_user_id)
-        super()
-        @current_user_id = current_user_id
-      end
-
-      def perform(submission_ids)
-        return if submission_ids.empty? || @current_user_id.nil?
-
-        provisional_grades = ModeratedGrading::ProvisionalGrade
-                             .where(submission_id: submission_ids, scorer_id: @current_user_id)
-                             .where.not(score: nil)
-                             .distinct
-                             .pluck(:submission_id)
-                             .to_set
-
-        submission_ids.each do |submission_id|
-          fulfill(submission_id, provisional_grades.include?(submission_id))
-        end
-      end
-    end
-
     class HasUnreadRubricAssessmentLoader < GraphQL::Batch::Loader
       def perform(submission_ids)
         return if submission_ids.empty?

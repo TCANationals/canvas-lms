@@ -28,19 +28,11 @@ module Messages::SubmissionCommentForTeacher
     def link
       return @link if defined?(@link)
 
-      @link = if anonymous?
-                message.speed_grader_course_gradebook_url(course.id, assignment_id: assignment.id, anonymous_id: submission.anonymous_id)
-              else
-                message.course_assignment_submission_url(course.id, assignment, submission.user_id)
-              end
+      @link = message.course_assignment_submission_url(course.id, assignment, submission.user_id)
     end
 
     def comment_text
       submission_comment.comment
-    end
-
-    def anonymous?
-      assignment.anonymize_students?
     end
 
     delegate :attachments, :media_comment?, to: :submission_comment
@@ -65,15 +57,5 @@ module Messages::SubmissionCommentForTeacher
       message.context
     end
 
-    def anonymous_author_id
-      if submission_comment.author == submission.user
-        submission.anonymous_id
-      else
-        return @author_submission&.anonymous_id if defined?(@author_submission)
-
-        @author_submission = Submission.find_by(assignment:, user: submission_comment.author)
-        @author_submission&.anonymous_id
-      end
-    end
   end
 end

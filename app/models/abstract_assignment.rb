@@ -36,27 +36,12 @@ class AbstractAssignment < ApplicationRecord
   include DuplicatingObjects
   include LockedFor
   include LinkedAttachmentHandler
-  include Assignments::GraderIdentities
 
   ALLOWED_GRADING_TYPES = %w[points percent letter_grade gpa_scale pass_fail not_graded].to_set.freeze
   POINTED_GRADING_TYPES = %w[points percent letter_grade gpa_scale].to_set.freeze
 
-  OFFLINE_SUBMISSION_TYPES = %i[on_paper none not_graded wiki_page peer_review].freeze
+  OFFLINE_SUBMISSION_TYPES = %i[on_paper none not_graded wiki_page].freeze
   SUBMITTABLE_TYPES = %w[online_quiz wiki_page].freeze
-  AUDITABLE_ATTRIBUTES = %w[
-    muted
-    due_at
-    points_possible
-    anonymous_grading
-    moderated_grading
-    final_grader_id
-    grader_count
-    omit_from_final_grade
-    hide_in_gradebook
-    grader_names_visible_to_final_grader
-    grader_comments_visible_to_graders
-    graders_anonymous_to_graders
-  ].freeze
   HORIZON_SUBMISSION_TYPES = %w[online_text_entry online_upload].freeze
   DEFAULT_POINTS_POSSIBLE = 0
 
@@ -70,8 +55,6 @@ class AbstractAssignment < ApplicationRecord
     :needs_update_cached_due_dates,
     :previous_id,
     :saved_by,
-    :skip_schedule_peer_reviews,
-    :unposted_anonymous_submissions,
     :updated_submissions, # for testing
     :user_submitted
   )
@@ -86,7 +69,6 @@ class AbstractAssignment < ApplicationRecord
 
   has_many :submissions, -> { active.preload(:grading_period) }, inverse_of: :assignment, foreign_key: :assignment_id
   has_many :all_submissions, class_name: "Submission", dependent: :delete_all, inverse_of: :assignment, foreign_key: :assignment_id
-  has_many :provisional_grades, through: :submissions
   belongs_to :annotatable_attachment, class_name: "Attachment"
   has_many :attachments, as: :context, inverse_of: :context, dependent: :destroy
   has_many :attachment_associations, as: :context, inverse_of: :context
@@ -97,13 +79,9 @@ class AbstractAssignment < ApplicationRecord
   has_one :rubric, -> { merge(RubricAssociation.active) }, through: :rubric_association
   has_one :teacher_enrollment, -> { preload(:user).where(enrollments: { workflow_state: "active", type: "TeacherEnrollment" }) }, class_name: "TeacherEnrollment", foreign_key: "course_id", primary_key: "context_id", inverse_of: false
   has_many :ignores, as: :asset
-  has_many :moderated_grading_selections, class_name: "ModeratedGrading::Selection", inverse_of: :assignment, foreign_key: :assignment_id
   belongs_to :context, polymorphic: [:course]
-  delegate :moderated_grading_max_grader_count, to: :course
   belongs_to :grading_standard
   belongs_to :group_category, inverse_of: :assignments
-  belongs_to :grader_section, class_name: "CourseSection", optional: true
-  belongs_to :final_grader, class_name: "User", optional: true
   has_many :active_groups, -> { merge(GroupCategory.active).merge(Group.active) }, through: :group_category, source: :groups
   has_many :group_memberships, through: :active_groups
   has_many :assigned_students, through: :submissions, source: :user
@@ -117,9 +95,6 @@ class AbstractAssignment < ApplicationRecord
   has_one :post_policy, dependent: :destroy, inverse_of: :assignment, foreign_key: :assignment_id
   has_one :scheduled_post, dependent: :destroy, inverse_of: :assignment, foreign_key: :assignment_id
 
-  has_many :moderation_graders, inverse_of: :assignment, foreign_key: :assignment_id
-  has_many :moderation_grader_users, through: :moderation_graders, source: :user
-
   has_many :auditor_grade_change_records,
            class_name: "Auditors::ActiveRecord::GradeChangeRecord",
            dependent: :destroy,
@@ -130,72 +105,36 @@ class AbstractAssignment < ApplicationRecord
   has_many :conditional_release_associations, class_name: "ConditionalRelease::AssignmentSetAssociation", dependent: :destroy, inverse_of: :assignment, foreign_key: :assignment_id
   has_one :master_content_tag, class_name: "MasterCourses::MasterContentTag", inverse_of: :assignment, foreign_key: :content_id
 
-  belongs_to :parent_assignment, class_name: "Assignment"
   has_one :estimated_duration, dependent: :destroy, inverse_of: :assignment
   has_many :comment_bank_items, dependent: :destroy, inverse_of: :assignment
 
   scope :assigned_to_student, ->(student_id) { joins(:submissions).where(submissions: { user_id: student_id }) }
-  scope :anonymous, -> { where(anonymous_grading: true) }
-  scope :moderated, -> { where(moderated_grading: true) }
-  scope :auditable, -> { anonymous.or(moderated) }
   scope :not_excluded_from_accessibility_scan, lambda {
     where.not(submission_types: "online_quiz")
   }
 
   scope :nondeleted, -> { where.not(workflow_state: "deleted") }
   scope :assignments_only, -> { where(type: "Assignment") }
-  scope :assignment_or_peer_review, -> { where(type: ["Assignment", "PeerReviewSubAssignment"]) }
 
   def self.assignment_scope_for_context(context)
-    if context.feature_enabled?(:peer_review_allocation_and_grading)
-      assignment_or_peer_review.where(context:)
-    else
-      assignments_only.where(context:)
-    end
-  end
-
-  def self.find_assignment_or_peer_review(assignment_id)
-    assignment = assignment_or_peer_review.find(assignment_id)
-    if assignment.is_a?(PeerReviewSubAssignment) &&
-       !assignment.context.feature_enabled?(:peer_review_allocation_and_grading)
-      raise ActiveRecord::RecordNotFound
-    end
-
-    assignment
+    assignments_only.where(context:)
   end
 
   validate :group_category_changes_ok?
-  validate :anonymous_grading_changes_ok?
-  validate :no_anonymous_group_assignments
   validate :due_date_ok?, unless: :active_assignment_overrides?
   validate :positive_points_possible?
   validate :reasonable_points_possible?
-  validate :moderation_setting_ok?
   validate :assignment_name_length_ok?, unless: :deleted?
   validate :annotatable_and_group_exclusivity_ok?
   validate :allowed_extensions_length_ok?
-  validates :grader_count, numericality: true
   validates :allowed_attempts, numericality: { greater_than: 0 }, unless: proc { |a| a.allowed_attempts == -1 }, allow_nil: true
   validates :sis_source_id, uniqueness: { scope: :root_account_id }, allow_nil: true
 
   before_validation :convert_horizon_assignment, if: -> { context.is_a?(Course) && context.horizon_course? }
 
-  with_options unless: :moderated_grading? do
-    validates :graders_anonymous_to_graders, absence: true
-    validates :grader_section, absence: true
-    validates :final_grader, absence: true
-  end
-
-  with_options if: -> { moderated_grading? } do
-    validates :grader_count, numericality: { greater_than: 0 }
-    validate :grader_section_ok?
-    validate :final_grader_ok?
-  end
-
   accepts_nested_attributes_for :estimated_duration, allow_destroy: true
   before_validation do |assignment|
     assignment.points_possible = nil unless assignment.graded?
-    clear_moderated_grading_attributes(assignment) unless assignment.moderated_grading?
     assignment.infer_grading_type
     true
   end
@@ -205,9 +144,6 @@ class AbstractAssignment < ApplicationRecord
   alias_attribute :sis_assignment_id, :sis_source_id
 
   def convert_horizon_assignment
-    self.peer_reviews = false
-    self.peer_review_count = 0
-    self.automatic_peer_reviews = false
     self.group_category_id = nil
     self.rubric_association = nil
     self.submission_types = "online_text_entry" unless (submission_types_array - HORIZON_SUBMISSION_TYPES).empty?
@@ -280,8 +216,8 @@ class AbstractAssignment < ApplicationRecord
   # Other has_ relations are not duplicated for various reasons.
   # These are:
   #
-  # attachments, submissions, provisional_grades
-  # ignores, moderated_grading_selections, teacher_enrollment
+  # attachments, submissions
+  # ignores, teacher_enrollment
   # TODO: Try to get more of that stuff duplicated
   def duplicate(opts = {})
     raise "This assignment can't be duplicated" unless can_duplicate?
@@ -301,18 +237,12 @@ class AbstractAssignment < ApplicationRecord
     result.all_submissions.clear
     result.attachments.clear
     result.ignores.clear
-    result.moderated_grading_selections.clear
-    result.grades_published_at = nil
     %i[integration_data
        integration_id
        migration_id
        sis_source_id].each do |attr|
       result.send(:"#{attr}=", nil)
     end
-    original_peer_review_sub = peer_review_sub_assignment
-    should_duplicate_peer_review_sub = original_peer_review_sub.present? && context.feature_enabled?(:peer_review_allocation_and_grading)
-    result.peer_review_count = should_duplicate_peer_review_sub ? peer_review_count : 0
-    result.peer_reviews_assigned = false
 
     # Default to the last position of all active assignments in the group.  Clients can still
     # override later.  Just helps to avoid duplicate positions.
@@ -326,26 +256,6 @@ class AbstractAssignment < ApplicationRecord
                                                copy_title: result.title,
                                                user: opts_with_default[:user]
                                              })
-    end
-
-    if should_duplicate_peer_review_sub
-      ActiveRecord::Base.transaction do
-        # we have to save result here because we have to set it as a parent_assignment
-        result.save!
-        new_peer_review_sub = PeerReview::PeerReviewCreatorService.call(
-          parent_assignment: result,
-          points_possible: original_peer_review_sub.points_possible,
-          grading_type: original_peer_review_sub.grading_type,
-          due_at: original_peer_review_sub.due_at,
-          unlock_at: original_peer_review_sub.unlock_at,
-          lock_at: original_peer_review_sub.lock_at,
-          # Skipping validation to preserve an exact copy of the original
-          # peer review sub assignment, including all its dates.
-          skip_date_validation: true
-        )
-        new_peer_review_sub.duplicate_of = original_peer_review_sub
-        new_peer_review_sub.save!
-      end
     end
 
     if active_rubric_association?
@@ -404,63 +314,17 @@ class AbstractAssignment < ApplicationRecord
                  I18n.t("The group category can't be changed because students have already submitted on this assignment")
     end
 
-    if anonymous_grading? && !anonymous_grading_changed?
-      errors.add :group_category_id, I18n.t("Anonymously graded assignments can't be group assignments")
-    end
   end
   private :group_category_changes_ok?
-
-  def anonymous_grading_changes_ok?
-    return false unless anonymous_grading_changed?
-
-    if group_category.present? && !group_category_id_changed?
-      errors.add :anonymous_grading, I18n.t("Group assignments can't be anonymously graded")
-    end
-  end
-  private :anonymous_grading_changes_ok?
-
-  def no_anonymous_group_assignments
-    return unless group_category_id_changed? && anonymous_grading_changed?
-
-    if group_category.present? && anonymous_grading?
-      errors.add :base, I18n.t("Can't enable anonymous grading and group assignments together")
-    end
-  end
-  private :no_anonymous_group_assignments
 
   def max_name_length
     Assignment.maximum_string_length
   end
 
-  def provisional_grades_exist?
-    return false unless moderated_grading? || moderated_grading_changed?
-
-    ModeratedGrading::ProvisionalGrade
-      .where(submission_id: submissions.having_submission.select(:id))
-      .where.not(score: nil).exists?
-  end
-
   def graded_submissions_exist?
     return false unless graded?
 
-    (graded_count > 0) || provisional_grades_exist?
-  end
-
-  def moderation_setting_ok?
-    if moderated_grading_changed? && graded_submissions_exist?
-      errors.add :moderated_grading, I18n.t("Moderated grading setting cannot be changed if graded submissions exist")
-    end
-    if (moderated_grading_changed? || new_record?) && moderated_grading?
-      unless graded?
-        errors.add :moderated_grading, I18n.t("Moderated grading setting cannot be enabled for ungraded assignments")
-      end
-      if has_group_category?
-        errors.add :moderated_grading, I18n.t("Moderated grading setting cannot be enabled for group assignments")
-      end
-      if peer_reviews
-        errors.add :moderated_grading, I18n.t("Moderated grading setting cannot be enabled for peer reviewed assignments")
-      end
-    end
+    graded_count.positive?
   end
 
   validates :context_id, :context_type, :workflow_state, presence: true
@@ -514,11 +378,9 @@ class AbstractAssignment < ApplicationRecord
   before_validation :set_root_account_id, on: :create
   before_create :set_muted
 
-    before_save :process_if_quiz,
+  before_save :process_if_quiz,
               :default_values,
-              :validate_assignment_overrides,
-              :mute_if_changed_to_anonymous,
-              :mute_if_changed_to_moderated
+              :validate_assignment_overrides
 
   after_save  :update_submissions_and_grades_if_details_changed,
               :update_grading_period_grades,
@@ -530,91 +392,13 @@ class AbstractAssignment < ApplicationRecord
               :delete_empty_abandoned_children,
               :update_cached_due_dates,
               :apply_late_policy,
-              :ensure_manual_posting_if_anonymous,
-              :ensure_manual_posting_if_moderated,
               :create_default_post_policy
 
   after_save  :mark_module_progressions_outdated, if: :update_cached_due_dates?
   after_save  :workflow_change_refresh_content_partication_counts, if: :saved_change_to_workflow_state?
   after_save  :submission_types_change_refresh_content_participation_counts, if: :saved_change_to_submission_types?
 
-  after_commit :schedule_do_auto_peer_review_job_if_automatic_peer_review
-
-  with_options if: -> { auditable? && @updating_user.present? } do
-    after_create :create_assignment_created_audit_event!
-    after_update :create_assignment_updated_audit_event!
-    after_save :create_grades_posted_audit_event!, if: :saved_change_to_grades_published_at
-  end
-
   has_a_broadcast_policy
-
-  def create_assignment_created_audit_event!
-    auditable_changes = AUDITABLE_ATTRIBUTES.each_with_object({}) do |attribute, map|
-      map[attribute] = attributes[attribute] unless attributes[attribute].nil?
-    end
-
-    create_audit_event!(event_type: :assignment_created, payload: auditable_changes)
-  end
-  private :create_assignment_created_audit_event!
-
-  def create_assignment_updated_audit_event!
-    auditable_changes = if became_auditable?
-                          AUDITABLE_ATTRIBUTES.each_with_object({}) do |attribute, map|
-                            next if attributes[attribute].nil?
-
-                            map[attribute] = if saved_changes.key?(attribute)
-                                               saved_changes[attribute]
-                                             else
-                                               [attributes[attribute], attributes[attribute]]
-                                             end
-                          end
-                        else
-                          saved_changes.slice(*AUDITABLE_ATTRIBUTES)
-                        end
-
-    return if auditable_changes.empty?
-
-    create_audit_event!(event_type: :assignment_updated, payload: auditable_changes)
-  end
-  private :create_assignment_updated_audit_event!
-
-  def create_audit_event!(event_type:, payload:)
-    AnonymousOrModerationEvent.create!(
-      assignment: self,
-      user: @updating_user,
-      event_type:,
-      payload:
-    )
-  end
-  private :create_audit_event!
-
-  # track events when an assignment is anonymous or moderated grading also track when save_changes includes
-  # anonymous_grading or moderated_grading grading see also: #became_auditable? for when an assignment's
-  # anonymous/moderated grading setting has gone from disabled to enabled
-  def auditable?
-    anonymous_grading? ||
-      moderated_grading? ||
-      saved_change_to_anonymous_grading? ||
-      saved_change_to_moderated_grading?
-  end
-
-  # saved_changes includes anonymous_grading or moderated grading changing from disabled to enabled
-  def became_auditable?
-    saved_change_to_anonymous_grading?(from: false, to: true) || saved_change_to_moderated_grading?(from: false, to: true)
-  end
-  private :became_auditable?
-
-  def create_grades_posted_audit_event!
-    return if @updating_user.nil?
-
-    AnonymousOrModerationEvent.create!(
-      assignment: self,
-      event_type: :grades_posted,
-      payload: saved_changes.slice(:grades_published_at),
-      user: @updating_user
-    )
-  end
-  private :create_grades_posted_audit_event!
 
   after_save :remove_assignment_updated_flag # this needs to be after has_a_broadcast_policy for the message to be sent
 
@@ -631,32 +415,6 @@ class AbstractAssignment < ApplicationRecord
     end
 
     AssignmentOverrideStudent.clean_up_for_assignment(self)
-  end
-
-  def schedule_do_auto_peer_review_job_if_automatic_peer_review
-    return unless needs_auto_peer_reviews_scheduled?
-
-    # When saving the assignment set the @next_auto_peer_review_date variable,
-    # use it as the run_at date for the next job. Otherwise, use the method
-    # of the same name to get the next automatic peer review date based on
-    # this assignment's configuration.
-    run_at = @next_auto_peer_review_date || next_auto_peer_review_date
-    return if run_at.blank?
-
-    run_at = 1.minute.from_now if run_at < 1.minute.from_now # delay immediate run in case associated objects are still being saved
-    delay(run_at:,
-          on_conflict: :overwrite,
-          singleton: Shard.birth.activate { "assignment:auto_peer_review:#{id}" })
-      .do_auto_peer_review
-  end
-
-  alias_method :skip_schedule_peer_reviews?, :skip_schedule_peer_reviews
-  def needs_auto_peer_reviews_scheduled?
-    !skip_schedule_peer_reviews? && peer_reviews? && automatic_peer_reviews? && !peer_reviews_assigned?
-  end
-
-  def do_auto_peer_review
-    assign_peer_reviews if needs_auto_peer_reviews_scheduled?
   end
 
   def touch_assignment_group
@@ -770,21 +528,6 @@ class AbstractAssignment < ApplicationRecord
     end
   end
 
-  def self.remove_user_as_final_grader(user_id, course_id)
-    strand_identifier = Course.find(course_id).root_account.global_id
-    delay_if_production(strand: "Assignment.remove_user_as_final_grader:#{strand_identifier}",
-                        priority: Delayed::LOW_PRIORITY)
-      .remove_user_as_final_grader_immediately(user_id, course_id)
-  end
-
-  def self.remove_user_as_final_grader_immediately(user_id, course_id)
-    Assignment.where(context_id: course_id, context_type: "Course", final_grader_id: user_id).find_each do |assignment|
-      # going this route instead of doing an update_all so that we create a new
-      # assignment version when this update happens
-      assignment.update!(final_grader_id: nil)
-    end
-  end
-
   def default_values
     raise "Assignments can only be assigned to Course records" if context_type && context_type != "Course"
 
@@ -802,34 +545,17 @@ class AbstractAssignment < ApplicationRecord
       self.allowed_attempts = nil
     end
 
-    peer_review_assign_changed = peer_reviews_due_at_changed?
-    due_at_changed_with_no_peer_review_assign_date = peer_reviews_due_at.nil? && due_at_changed? && due_at.present? && next_auto_peer_review_date(Time.zone.now)
-
-    if peer_review_assign_changed || due_at_changed_with_no_peer_review_assign_date
-      self.peer_reviews_assigned = false
-    end
-
     %i[
       all_day
       could_be_locked
       grade_group_students_individually
-      anonymous_peer_reviews
-      moderated_grading
       omit_from_final_grade
       hide_in_gradebook
       freeze_on_copy
       copied
       only_visible_to_overrides
-      peer_reviews_assigned
-      peer_reviews
-      automatic_peer_reviews
       muted
-      intra_group_peer_reviews
-      anonymous_grading
-      peer_review_across_sections
     ].each { |attr| self[attr] = false if self[attr].nil? }
-    self.peer_review_submission_required = true if peer_review_submission_required.nil?
-    self.graders_anonymous_to_graders = false unless grader_comments_visible_to_graders
   end
   protected :default_values
 
@@ -1019,7 +745,7 @@ class AbstractAssignment < ApplicationRecord
     comment_bank_items.destroy_all
 
     scheduled_post&.destroy
-
+    self
   end
 
   def workflow_change_refresh_content_partication_counts
@@ -1280,33 +1006,6 @@ class AbstractAssignment < ApplicationRecord
                                        ])
   end
 
-  def self.preload_unposted_anonymous_submissions(assignments)
-    # Don't do anything if there are no assignments OR unposted anonymous submissions are already preloaded
-    if assignments.is_a?(Array) &&
-       (assignments.empty? || assignments.all? { |a| !a.unposted_anonymous_submissions.nil? })
-      return
-    end
-
-    # Ignore test student enrollments so that adding a test student doesn't
-    # inadvertently flip a posted anonymous assignment back to unposted
-    assignment_ids_with_unposted_anonymous_submissions =
-      Assignment
-      .where(id: assignments, anonymous_grading: true)
-      .where(Submission.active.unposted.joins(user: :enrollments)
-            .where("submissions.user_id = users.id")
-            .where("submissions.assignment_id = assignments.id")
-            .where("enrollments.course_id = assignments.context_id")
-            .merge(Enrollment.of_student_type.where(workflow_state: "active"))
-            .arel.exists)
-      .pluck(:id).to_set
-
-    assignments.each do |assignment|
-      assignment.unposted_anonymous_submissions = assignment_ids_with_unposted_anonymous_submissions.include?(assignment.id)
-    end
-
-    nil
-  end
-
   def touch_on_unlock_if_necessary
     if unlock_at && Time.zone.now < unlock_at && 1.hour.from_now > unlock_at
       GuardRail.activate(:primary) do
@@ -1320,9 +1019,7 @@ class AbstractAssignment < ApplicationRecord
   end
 
   def touch_assignment_and_submittable
-    self.skip_schedule_peer_reviews = true
     touch
-    self.skip_schedule_peer_reviews = nil
     submittable_object&.touch
   end
 
@@ -1431,13 +1128,6 @@ class AbstractAssignment < ApplicationRecord
     end
   end
 
-  # Returns false for PeerReviewSubAssignment since it cannot have AssessmentRequests.
-  # Assignment overrides this with the real implementation that queries the database.
-  def peer_review_submissions?
-    false
-  end
-  attr_writer :peer_review_submissions
-
   set_policy do
     given { |user, session| context.grants_right?(user, session, :read) && published? }
     can :read and can :read_own_submission
@@ -1504,12 +1194,8 @@ class AbstractAssignment < ApplicationRecord
   end
 
   def user_can_update?(user, session = nil)
-    return false unless context.grants_right?(user, session, :manage_assignments_edit)
-    return true unless moderated_grading?
+    context.grants_right?(user, session, :manage_assignments_edit)
 
-    # a moderated assignment may only be edited by the assignment's moderator (assuming one has
-    # been specified) or by a user with the Select Final Grade permission.
-    final_grader_id.blank? || context.grants_right?(user, :select_final_grade)
   end
 
   def can_manage_rubrics?(user, session = nil)
@@ -1524,7 +1210,6 @@ class AbstractAssignment < ApplicationRecord
   end
 
   def filter_attributes_for_user(hash, user, session)
-    hash.delete("final_grader_id") if hash.key?("final_grader_id") && !user_can_read_grades?(user, session)
     if (lock_info = locked_for?(user, check_policies: true))
       hash.delete("description") unless include_description?(user, lock_info)
       hash["lock_info"] = lock_info
@@ -1625,7 +1310,6 @@ class AbstractAssignment < ApplicationRecord
 
     opts[:excused] = Canvas::Plugin.value_to_boolean(opts.delete(:excuse)) if opts.key? :excuse
     raise ::Assignment::GradeError, "Cannot simultaneously grade and excuse an assignment" if opts[:excused] && (opts[:grade] || opts[:score])
-    raise ::Assignment::GradeError, "Provisional grades require a grader" if opts[:provisional] && opts[:grader].nil?
 
     revision = opts.delete(:grading_revision)
     if revision
@@ -1643,28 +1327,24 @@ class AbstractAssignment < ApplicationRecord
     opts.delete(:id)
     group, students = group_students(original_student)
     async_grade_students = []
-    graded_submissions = []
     grade_group_students = !(grade_group_students_individually || opts[:excused])
     if group && grade_group_students && opts[:async_grade_group]
       students, async_grade_students = students.partition { |student| student == original_student }
     end
 
-    # grading a student results in a teacher occupying a grader slot for that assignment if it is moderated.
-    ensure_grader_can_adjudicate(grader: opts[:grader], provisional: opts[:provisional], occupy_slot: true) do
-      if grade_group_students
-        graded_submissions = grade_students_in_group(students, group, original_student, opts)
+    if grade_group_students
+      graded_submissions = grade_students_in_group(students, group, original_student, opts)
 
-        if group && async_grade_students.any?
-          delay(
-            priority: Delayed::HIGH_PRIORITY,
-            strand: "AsyncGradeGroup:#{global_id}:#{group.global_id}"
-          ).grade_students_in_group_by_ids(async_grade_students.pluck(:id), group, original_student, opts)
-        end
-      else
-        submission = find_or_create_submission(original_student, skip_grader_check: opts[:skip_grader_check])
-        submission.skip_grader_check = true if opts[:skip_grader_check]
-        graded_submissions = [save_grade_to_submission(submission, original_student, group, opts)]
+      if group && async_grade_students.any?
+        delay(
+          priority: Delayed::HIGH_PRIORITY,
+          strand: "AsyncGradeGroup:#{global_id}:#{group.global_id}"
+        ).grade_students_in_group_by_ids(async_grade_students.pluck(:id), group, original_student, opts)
       end
+    else
+      submission = find_or_create_submission(original_student, skip_grader_check: opts[:skip_grader_check])
+      submission.skip_grader_check = true if opts[:skip_grader_check]
+      graded_submissions = [save_grade_to_submission(submission, original_student, group, opts)]
     end
 
     graded_submissions.compact
@@ -1715,45 +1395,32 @@ class AbstractAssignment < ApplicationRecord
     grader = opts[:grader]
     grade, score = compute_grade_and_score(opts[:grade], opts[:score], prefer_points_over_scheme: opts[:prefer_points_over_scheme])
 
-    did_grade = false
     submission.attributes = opts.slice(:submission_type, :url, :body)
 
-    # A moderated assignment cannot be assigned a score directly, but may be
-    # (un)excused by a moderator or admin. Even though this isn't *really*
-    # a grading action, it needs to be captured for auditing purposes.
-    if !opts[:provisional] || permits_moderation?(grader)
-      submission.grader = grader
-      submission.excused = opts[:excused] && score.blank?
+    submission.grader = grader
+    submission.excused = opts[:excused] && score.blank?
+    submission.grader_id = opts[:grader_id] if opts.key?(:grader_id)
+    submission.grade = grade
+    submission.graded_anonymously = opts[:graded_anonymously] if opts.key?(:graded_anonymously)
+    submission.score = score
+
+    changed_attributes = submission.changed_attributes
+    # only mark excused changed if it was a changed attributes and did not go from nil -> false
+    excused_changed = changed_attributes.key?(:excused) && !(changed_attributes[:excused].nil? && opts[:excused] == false)
+    score_changed = changed_attributes.key?(:score)
+
+    # return submission if excused did not change and score did not change
+    if opts[:return_if_score_unchanged] && !excused_changed && !score_changed
+      submission.score_unchanged = true
+      return submission
     end
 
-    unless opts[:provisional]
-      submission.grader = grader
-      submission.grader_id = opts[:grader_id] if opts.key?(:grader_id)
-      submission.grade = grade
-      submission.graded_anonymously = opts[:graded_anonymously] if opts.key?(:graded_anonymously)
-      submission.score = score
-
-      changed_attributes = submission.changed_attributes
-      # only mark excused changed if it was a changed attributes and did not go from nil -> false
-      excused_changed = changed_attributes.key?(:excused) && !(changed_attributes[:excused].nil? && opts[:excused] == false)
-      score_changed = changed_attributes.key?(:score)
-
-      # return submission if excused did not change and score did not change
-      if opts[:return_if_score_unchanged] && !excused_changed && !score_changed
-        submission.score_unchanged = true
-        return submission
-      end
-
-      did_grade = true if score.present? || submission.excused?
-    end
-
-    if did_grade
+    if score.present? || submission.excused?
       submission.grade_matches_current_submission = true
       submission.regraded = true
       submission.graded_at = Time.zone.now
       submission.posted_at = submission.graded_at unless submission.posted_at.present? || post_manually?
     end
-    submission.audit_grade_changes = did_grade || submission.excused_changed?
 
     if score.nil? && !submission.attempt?
       submission.workflow_state = "unsubmitted"
@@ -1766,24 +1433,8 @@ class AbstractAssignment < ApplicationRecord
     end
     submission.group = group
     submission.grade_posting_in_progress = opts.fetch(:grade_posting_in_progress, false)
-    submission.grading_revision = SecureRandom.hex(16) unless opts[:provisional]
+    submission.grading_revision = SecureRandom.hex(16)
     previously_graded ? submission.with_versioning(explicit: true) { submission.save! } : submission.save!
-    submission.audit_grade_changes = false
-
-    if opts[:provisional]
-      if !(score.present? || submission.excused) && opts[:grade] != ""
-        raise ::Assignment::GradeError.new(error_code: ::Assignment::GradeError::PROVISIONAL_GRADE_INVALID_SCORE)
-      end
-
-      submission.find_or_create_provisional_grade!(
-        grader,
-        grade:,
-        score:,
-        force_save: true,
-        final: opts[:final],
-        graded_anonymously: opts[:graded_anonymously]
-      )
-    end
 
     submission
   end
@@ -1838,16 +1489,12 @@ class AbstractAssignment < ApplicationRecord
     submissions
   end
 
-  def find_asset_for_assessment(association, user_or_user_id, opts = {})
+  def find_asset_for_assessment(association, user_or_user_id)
     user = user_or_user_id.is_a?(User) ? user_or_user_id : context.users.where(id: user_or_user_id).first
     if association.purpose == "grading"
       if user
         sub = find_or_create_submission(user)
-        if opts[:provisional_grader]
-          [sub.find_or_create_provisional_grade!(opts[:provisional_grader], final: opts[:final]), user]
-        else
-          [sub, user]
-        end
+        [sub, user]
       else
         [nil, nil]
       end
@@ -1866,40 +1513,16 @@ class AbstractAssignment < ApplicationRecord
       submissions: []
     }
 
-    # Complete the assessment request before creating the comment because
-    # submission.add_comment calls comment_added which sets workflow_state
-    # in memory — the workflow gem's complete event is only available from
-    # the assigned state
-    should_call_peer_review_submission_service = false
-    if opts[:comment] && opts[:assessment_request] && !opts[:assessment_request].active_rubric_association?
-      # if there is no rubric the peer review is complete with just a comment
-      opts[:assessment_request].complete
-      should_call_peer_review_submission_service = opts[:assessment_request].peer_review_sub_assignment.present?
-    end
-
-    # commenting on a student submission results in a teacher occupying a
-    # grader slot for that assignment if it is moderated.
-    ensure_grader_can_adjudicate(grader: opts[:author], provisional: opts[:provisional], occupy_slot: true) do
-      if opts[:comment] && Canvas::Plugin.value_to_boolean(opts[:group_comment])
-        uuid = CanvasSlug.generate_securish_uuid
-        find_or_create_submissions(students) do |submission|
-          res[:comments] << save_comment_to_submission(submission, group, opts, uuid)
-          res[:submissions] << submission
-        end
-      else
-        submission = find_or_create_submission(original_student)
-        res[:comments] << save_comment_to_submission(submission, group, opts)
+    if opts[:comment] && Canvas::Plugin.value_to_boolean(opts[:group_comment])
+      uuid = CanvasSlug.generate_securish_uuid
+      find_or_create_submissions(students) do |submission|
+        res[:comments] << save_comment_to_submission(submission, group, opts, uuid)
         res[:submissions] << submission
       end
-    end
-
-    # Call after comments are persisted because the service uses comment
-    # timestamps to determine the PR sub assignment submission timestamp
-    if should_call_peer_review_submission_service
-      PeerReview::SubmissionCreatorService.new(
-        parent_assignment: self,
-        assessor: opts[:assessment_request].assessor
-      ).call
+    else
+      submission = find_or_create_submission(original_student)
+      res[:comments] << save_comment_to_submission(submission, group, opts)
+      res[:submissions] << submission
     end
 
     res
@@ -2078,10 +1701,6 @@ class AbstractAssignment < ApplicationRecord
     json
   end
 
-  def grades_published?
-    !moderated_grading? || grades_published_at.present?
-  end
-
   def sections_with_visibility(user)
     return context.active_course_sections unless differentiated_assignments_applies?
 
@@ -2231,20 +1850,12 @@ class AbstractAssignment < ApplicationRecord
   end
   private :visible_students_for_speed_grader
 
-  def visible_rubric_assessments_for(user, opts = {})
+  def visible_rubric_assessments_for(user)
     return [] unless user && active_rubric_association?
 
-    scope = rubric_association.rubric_assessments.preload(:assessor)
-
-    if opts[:provisional_grader]
-      scope = scope.for_provisional_grades.where(assessor_id: user.id)
-    elsif opts[:provisional_moderator]
-      scope = scope.for_provisional_grades
-    else
-      scope = scope.for_submissions
-      unless rubric_association.grants_any_right?(user, :manage, :view_rubric_assessments)
-        scope = scope.where(assessor_id: user.id)
-      end
+    scope = rubric_association.rubric_assessments.for_submissions.preload(:assessor)
+    unless rubric_association.grants_any_right?(user, :manage, :view_rubric_assessments)
+      scope = scope.where(assessor_id: user.id)
     end
     scope.to_a.sort_by { |a| [(a.assessment_type == "grading") ? CanvasSort::First : CanvasSort::Last, Canvas::ICU.collation_key(a.assessor_name)] }
   end
@@ -2342,160 +1953,6 @@ class AbstractAssignment < ApplicationRecord
 
   def has_groups?
     has_group_category? && Group.active.where(group_category_id:).exists?
-  end
-
-  def assign_peer_review(reviewer, reviewee)
-    reviewer_submission = find_or_create_submission(reviewer)
-    reviewee_submission = find_or_create_submission(reviewee)
-    reviewee_submission.assign_assessor(reviewer_submission)
-  end
-
-  def assign_peer_reviews
-    return [] unless peer_review_count && peer_review_count > 0
-
-    # there could be any conceivable configuration of peer reviews already
-    # assigned when this method is called, since teachers can assign individual
-    # reviews manually and change peer_review_count at any time. so we can't
-    # make many assumptions. that's where most of the complexity here comes
-    # from.
-    peer_review_params = current_submissions_and_assessors
-    res = []
-
-    # for each submission that needs to do more assessments...
-    # we sort the submissions randomly so that if there aren't enough
-    # submissions still needing reviews, it's random who gets the duplicate
-    # reviews.
-    peer_review_params[:submissions].sort_by { rand }.each do |submission|
-      existing = submission.assigned_assessments
-      needed = peer_review_count - existing.size
-      next if needed <= 0
-
-      # candidate_set is all submissions for the assignment that this
-      # submission isn't already assigned to review.
-      candidate_set = current_candidate_set(peer_review_params, submission, existing)
-      candidates = sorted_review_candidates(peer_review_params, submission, candidate_set)
-
-      # pick the number needed
-      assessees = candidates[0, needed]
-
-      # if there aren't enough candidates, we'll just not assign as many as
-      # peer_review_count would allow. this'll only happen if peer_review_count
-      # >= the number of submissions.
-      assessees.each do |to_assess|
-        # make the assignment
-        res << to_assess.assign_assessor(submission)
-        peer_review_params[:assessor_id_map][to_assess.id] << submission.id
-      end
-    end
-
-    # When all peer reviews have been assigned, indicate this on the assignment field.
-    @next_auto_peer_review_date = next_auto_peer_review_date(Time.zone.now) if automatic_peer_reviews?
-    unless @next_auto_peer_review_date
-      self.peer_reviews_assigned = true
-    end
-    save
-    res
-  end
-
-  def current_submissions_and_assessors
-    # we track existing assessment requests, and the ones we create here, so
-    # that we don't have to constantly re-query the db.
-    student_ids = students_with_visibility(context.students.not_fake_student).pluck(:id)
-
-    submissions = self.submissions.having_submission.include_assessment_requests
-    submissions = submissions.due_in_past if automatic_peer_reviews? && peer_reviews_assign_at.blank?
-    submissions = submissions.for_user(student_ids)
-
-    { student_ids:,
-      submissions:,
-      submission_ids: Set.new(submissions.pluck(:id)),
-      assessor_id_map: submissions.to_h { |s| [s.id, s.assessment_requests.map(&:assessor_asset_id)] } }
-  end
-
-  def sorted_review_candidates(peer_review_params, current_submission, candidate_set)
-    assessor_id_map = peer_review_params[:assessor_id_map]
-    candidates_for_review = peer_review_params[:submissions].select do |c|
-      candidate_set.include?(c.id)
-    end
-    candidates_for_review.sort_by do |c|
-      [
-        # prefer those who need reviews done
-        (assessor_id_map[c.id].count < peer_review_count) ? CanvasSort::First : CanvasSort::Last,
-        # then prefer those who are not reviewing this submission
-        assessor_id_map[current_submission.id].include?(c.id) ? CanvasSort::Last : CanvasSort::First,
-        # then prefer those who need the most reviews done (that way we don't run the risk of
-        # getting stuck with a submission needing more reviews than there are available reviewers left)
-        assessor_id_map[c.id].count,
-        # then prefer those who are assigned fewer reviews at this point --
-        # this helps avoid loops where everybody is reviewing those who are
-        # reviewing them, leaving the final assignee out in the cold.
-        c.assigned_assessments.size,
-        # random sort, all else being equal.
-        rand,
-      ]
-    end
-  end
-
-  def current_candidate_set(peer_review_params, current_submission, existing)
-    candidate_set = peer_review_params[:submission_ids] - existing.map(&:asset_id)
-    # don't assign to ourselves
-    candidate_set.delete(current_submission.id)
-
-    if group_category_id && !intra_group_peer_reviews
-      if current_submission.group_id
-        # don't assign to our group partners (assuming we have a group)
-        group_ids = peer_review_params[:submissions].select { |s| candidate_set.include?(s.id) && current_submission.group_id == s.group_id }.map(&:id)
-        candidate_set -= group_ids
-      end
-    end
-    candidate_set
-  end
-
-  def next_auto_peer_review_date(current_auto_peer_review_date = nil)
-    if current_auto_peer_review_date.present?
-      auto_peer_review_dates.detect do |date|
-        date > current_auto_peer_review_date
-      end
-    else
-      auto_peer_review_dates.first
-    end
-  end
-
-  def auto_peer_review_dates
-    # When a date is specified for assigning peer reviews, that is the ONLY
-    # date that should be used.
-    return [peer_reviews_assign_at] if peer_reviews_assign_at.present?
-
-    # When the `due_at` on the assignment applies to some assignees, it should
-    # be used as one of the dates for automatic peer review assignment.
-    dates = []
-    dates.push(due_at) unless due_at.blank? || only_visible_to_overrides?
-
-    # Each unique override date is likely a time at which peer reviews will
-    # need to be assigned.
-    override_dates = assignment_overrides
-                     .active
-                     .where(due_at_overridden: true)
-                     .where.not(due_at: nil)
-                     .distinct
-                     .pluck(:due_at)
-
-    # Return all of the unique dates from above in chronological order.
-    (dates + override_dates).sort.uniq
-  end
-
-  # TODO: on a future deploy, rename the column peer_reviews_due_at
-  # to peer_reviews_assign_at
-  def peer_reviews_assign_at
-    peer_reviews_due_at
-  end
-
-  def peer_reviews_assign_at=(val)
-    self.peer_reviews_due_at = val
-  end
-
-  def has_peer_reviews?
-    peer_reviews
   end
 
   scope :include_submitted_count, lambda {
@@ -2681,21 +2138,13 @@ class AbstractAssignment < ApplicationRecord
     return true if unsupported_grading_types.include?(grading_type)
 
     known_features = {
-      moderated: -> { moderated_grading? },
-      peer: -> { peer_reviews? },
       group: -> { has_group_category? },
       group_graded_group: -> { grade_as_group? },
       group_graded_ind: -> { has_group_category? && grade_group_students_individually? },
-      anonymous: -> { anonymous_grading? },
-      anonymized: -> { anonymize_students? },
       rubric: -> { active_rubric_association? },
     }
 
-    unsupported_features = if Account.site_admin.feature_enabled?(:moderated_grading_modernized_speedgrader)
-                             Setting.get("assignment_features_unsupported_in_sg2", "").strip.split(",").map(&:to_sym).intersection(known_features.keys)
-                           else
-                             Setting.get("assignment_features_unsupported_in_sg2", "moderated").strip.split(",").map(&:to_sym).intersection(known_features.keys)
-                           end
+    unsupported_features = Setting.get("assignment_features_unsupported_in_sg2", "").strip.split(",").map(&:to_sym).intersection(known_features.keys)
 
     unsupported_features.any? { |feature| known_features.fetch(feature).call }
   end
@@ -2733,8 +2182,6 @@ class AbstractAssignment < ApplicationRecord
       t "submission_types.a_media_recording", "a media recording"
     when "on_paper"
       t "submission_types.on_paper", "on paper"
-    when "peer_review"
-      t "submission_types.peer_review", "a peer review"
     else
       nil
     end
@@ -2838,7 +2285,6 @@ class AbstractAssignment < ApplicationRecord
                             allowed_extensions
                             group_category_id
                             notify_of_update
-                            peer_reviews
                             workflow_state].freeze
   def frozen?
     !!(freeze_on_copy && copied &&
@@ -2924,7 +2370,7 @@ class AbstractAssignment < ApplicationRecord
     quiz.clear_cache_key(:availability) if quiz?
 
     unless saved_by == :migration
-      saved_changes.slice(:due_at, :workflow_state, :only_visible_to_overrides, :anonymous_grading).inspect
+      saved_changes.slice(:due_at, :workflow_state, :only_visible_to_overrides).inspect
       SubmissionLifecycleManager.recompute(self, update_grades: true)
     end
   end
@@ -2934,9 +2380,7 @@ class AbstractAssignment < ApplicationRecord
       will_save_change_to_due_at? || saved_change_to_due_at? ||
       will_save_change_to_workflow_state? || saved_change_to_workflow_state? ||
       will_save_change_to_only_visible_to_overrides? ||
-      saved_change_to_only_visible_to_overrides? ||
-      will_save_change_to_moderated_grading? || saved_change_to_moderated_grading? ||
-      will_save_change_to_anonymous_grading? || saved_change_to_anonymous_grading?
+      saved_change_to_only_visible_to_overrides?
   end
 
   def multiple_distinct_due_dates?
@@ -3046,14 +2490,6 @@ class AbstractAssignment < ApplicationRecord
   def unpublish
     self.workflow_state = "unpublished"
     save
-  end
-
-  def unmute!
-    return unless muted?
-    return super unless !grades_published? && anonymous_grading?
-
-    errors.add :muted, I18n.t("Anonymous moderated assignments cannot be unmuted until grades are posted")
-    false
   end
 
   def excused_for?(user)
@@ -3177,88 +2613,8 @@ class AbstractAssignment < ApplicationRecord
     delay_if_production(**enqueuing_args).run_if_overrides_changed!(student_ids, updating_user)
   end
 
-  def permits_moderation?(user)
-    return false unless user
-
-    final_grader_id == user.id || context.account_membership_allows(user, :select_final_grade)
-  end
-
-  def available_moderators
-    moderators = course.moderators
-    return moderators if final_grader_id.blank?
-
-    # This captures scenarios where a user is selected as the final grader
-    # for an assignment, and then afterwards they are deactivated or concluded,
-    # or their 'Select Final Grade' permission is revoked. In these cases, we
-    # still want to keep that user as the moderator for the assignment (even
-    # though that user will not be included in the course.moderators list)
-    # because a workflow state (excluding a change to 'deleted') or permission
-    # change should have no bearing on their moderator status (this is a
-    # product decision).
-    moderators << final_grader if moderators.exclude?(final_grader)
-    moderators
-  end
-
-  def provisional_moderation_graders
-    if final_grader_id.present?
-      moderation_graders.with_slot_taken.where.not(user_id: final_grader_id)
-    else
-      moderation_graders.with_slot_taken
-    end
-  end
-
-  def ordered_moderation_graders_with_slot_taken
-    @ordered_moderation_graders_with_slot_taken ||= moderation_graders.with_slot_taken.order(:anonymous_id)
-  end
-
-  def moderation_grader_users_with_slot_taken
-    User.joins(
-      "INNER JOIN #{ModerationGrader.quoted_table_name} ON moderation_graders.user_id = users.id"
-    ).merge(moderation_graders.with_slot_taken)
-  end
-
-  def instructor_selectable_states_by_provisional_grade_id
-    @instructor_selectable_states_by_provisional_grade_id ||= instructor_selectable_states
-  end
-
-  def moderated_grader_limit_reached?
-    moderated_grading? && provisional_moderation_graders.count >= grader_count
-  end
-
-  def can_be_moderated_grader?(user)
-    return false unless context.grants_any_right?(user, :manage_grades, :view_all_grades)
-    return true unless moderated_grader_limit_reached?
-
-    # Final grader can always be a moderated grader, and existing moderated graders can re-grade
-    final_grader_id == user.id || provisional_moderation_graders.where(user:).exists?
-  end
-
   def can_view_speed_grader?(user)
     context.allows_speed_grader? && context.grants_any_right?(user, :manage_grades, :view_all_grades)
-  end
-
-  def can_view_audit_trail?(user)
-    auditable? && !muted? && grades_published? && context.grants_right?(user, :view_audit_trail)
-  end
-
-  def can_view_other_grader_identities?(user)
-    return false unless context.grants_any_right?(user, :manage_grades, :view_all_grades)
-    return true unless moderated_grading? && !grades_published?
-
-    return grader_names_visible_to_final_grader? if final_grader_id == user.id
-    return true if context.account_membership_allows(user, :select_final_grade)
-    return false unless grader_comments_visible_to_graders?
-
-    !graders_anonymous_to_graders?
-  end
-
-  def can_view_other_grader_comments?(user)
-    return false unless context.grants_any_right?(user, :manage_grades, :view_all_grades)
-    return true unless moderated_grading?
-
-    return true if final_grader_id == user.id || context.account_membership_allows(user, :select_final_grade)
-
-    grader_comments_visible_to_graders?
   end
 
   # This only checks whether this assignment allows score statistics to be shown.
@@ -3271,87 +2627,6 @@ class AbstractAssignment < ApplicationRecord
     # Instructor can see statistics at any time.
     count = score_statistic&.count || 0
     context.grants_right?(user, :read_as_admin) || (count >= 5 && !context.hide_distribution_graphs)
-  end
-
-  def grader_ids_to_anonymous_ids
-    @grader_ids_to_anonymous_ids ||= moderation_graders.to_h do |grader|
-      [grader.user_id.to_s, grader.anonymous_id]
-    end
-  end
-
-  # If you're going to be checking this for multiple assignments, you may want
-  # to call .preload_unposted_anonymous_submissions on the lot of them first
-  def anonymize_students?
-    return false unless anonymous_grading?
-
-    # Only anonymize students for moderated assignments if grades have not been published.
-    return !grades_published? if moderated_grading?
-
-    # Otherwise, only anonymize students if there's at least one active student with
-    # an unposted submission.
-    unposted_anonymous_submissions?
-  end
-  alias_method :anonymize_students, :anonymize_students?
-
-  def unposted_anonymous_submissions?
-    Assignment.preload_unposted_anonymous_submissions([self]) unless defined? @unposted_anonymous_submissions
-    @unposted_anonymous_submissions
-  end
-
-  def can_view_student_names?(user)
-    return false if anonymize_students?
-
-    context.grants_any_right?(user, :manage_grades, :view_all_grades)
-  end
-
-  def create_moderation_grader(user, occupy_slot:)
-    ensure_moderation_grader_slot_available(user) if occupy_slot
-
-    existing_anonymous_ids = moderation_graders.pluck(:anonymous_id)
-    new_anonymous_id = Anonymity.generate_id(existing_ids: existing_anonymous_ids)
-    moderation_graders.create!(user:, anonymous_id: new_anonymous_id, slot_taken: occupy_slot)
-  end
-
-  def user_is_moderation_grader?(user)
-    moderation_grader_users.where(id: user).exists?
-  end
-
-  # This is a helper method intended to ensure the number of provisional graders
-  # for a moderated assignment doesn't exceed the prescribed maximum. Currently,
-  # it is used for submitting grades, comments, and rubrics via SpeedGrader.
-  # If the assignment is not moderated or the item is not provisional, this
-  # method will simply execute the provided block without any additional checks.
-  def ensure_grader_can_adjudicate(grader:, provisional: false, occupy_slot:)
-    unless provisional && moderated_grading?
-      yield if block_given?
-      return
-    end
-
-    Assignment.transaction do
-      # If we can't add a new grader, this will raise an error and abort
-      # the transaction.
-      moderation_grader = moderation_graders.find_by(user: grader)
-      if moderation_grader.nil?
-        create_moderation_grader(grader, occupy_slot:)
-        filled_available_slot = occupy_slot
-      elsif moderation_grader.slot_taken != occupy_slot
-        if occupy_slot
-          ensure_moderation_grader_slot_available(grader)
-          filled_available_slot = true
-        end
-        moderation_grader.update!(slot_taken: occupy_slot)
-      end
-
-      yield if block_given?
-
-      # If we added a grader, attempt to handle a potential race condition:
-      # multiple new graders could have tried to add themselves simultaneously
-      # when there weren't enough slots open for all of them. If we ended up
-      # with too many provisional graders, throw an error to roll things back.
-      if filled_available_slot && provisional_moderation_graders.count > grader_count
-        raise ::Assignment::MaxGradersReachedError
-      end
-    end
   end
 
   def effective_post_policy
@@ -3462,8 +2737,6 @@ class AbstractAssignment < ApplicationRecord
   end
 
   def ensure_post_policy(post_manually:)
-    # Anonymous assignments can never be set to automatically posted
-    return if anonymous_grading? && !post_manually
 
     build_post_policy(course:) if post_policy.blank?
     post_policy.update!(post_manually:)
@@ -3476,24 +2749,8 @@ class AbstractAssignment < ApplicationRecord
     true
   end
 
-  def stickers_enabled?(current_user)
-    return false unless context.feature_enabled?(:submission_stickers) && a2_enabled?
-
-    [:moderator, :provisional_grader].exclude?(grading_role(current_user))
-  end
-
-  # NOTE: this method assumes the call site has made appropriate authorization checks
-  # beforehand to ensure the current_user has permission to grade the student
-  def grading_role(current_user)
-    if moderated_grading_enabled_and_no_grades_published?
-      permits_moderation?(current_user) ? :moderator : :provisional_grader
-    else
-      :grader
-    end
-  end
-
-  def moderated_grading_enabled_and_no_grades_published?
-    moderated_grading? && !grades_published?
+  def stickers_enabled?(_current_user)
+    context.feature_enabled?(:submission_stickers) && a2_enabled?
   end
 
   def active_rubric_association?
@@ -3501,15 +2758,11 @@ class AbstractAssignment < ApplicationRecord
   end
 
   def can_reassign?(grader)
-    (final_grader_id.nil? || final_grader_id == grader.id) && context.grants_right?(grader, :manage_grades)
+    context.grants_right?(grader, :manage_grades)
   end
 
   def accepts_submission_type?(submission_type)
-    if submission_type == "peer_review"
-      is_a?(PeerReviewSubAssignment)
-    else
-      submission_types_array.include?(submission_type)
-    end
+    submission_types_array.include?(submission_type)
   end
 
   def anonymous_student_identities
@@ -3550,32 +2803,6 @@ class AbstractAssignment < ApplicationRecord
 
   def set_muted
     self.muted = true
-  end
-
-  def ensure_moderation_grader_slot_available(user)
-    if moderated_grader_limit_reached? && user.id != final_grader_id
-      raise ::Assignment::MaxGradersReachedError
-    end
-  end
-
-  def mute_if_changed_to_anonymous
-    return unless anonymous_grading_changed?
-
-    self.muted = true if anonymous_grading?
-  end
-
-  def mute_if_changed_to_moderated
-    return unless moderated_grading_changed?
-
-    self.muted = true if moderated_grading?
-  end
-
-  def ensure_manual_posting_if_anonymous
-    ensure_post_policy(post_manually: true) if saved_change_to_anonymous_grading?(from: false, to: true)
-  end
-
-  def ensure_manual_posting_if_moderated
-    ensure_post_policy(post_manually: true) if saved_change_to_moderated_grading?(from: false, to: true)
   end
 
   def create_default_post_policy
@@ -3622,53 +2849,14 @@ class AbstractAssignment < ApplicationRecord
     errors.add(:group_category_id, "must be blank when annotatable_attachment_id is present")
   end
 
-  def grader_section_ok?
-    return false if grader_section.blank?
-
-    if grader_section.workflow_state != "active" || grader_section.course_id != course.id
-      errors.add(:grader_section, "must be active and in same course as assignment")
-    end
-  end
-
-  def final_grader_ok?
-    return false unless final_grader_id_changed?
-    return false if final_grader_id.blank?
-
-    if grader_section_id.present? && grader_section.instructor_enrollments.where(user_id: final_grader_id, workflow_state: "active").empty?
-      errors.add(:final_grader, "must be enrolled in selected section")
-    elsif course.participating_instructors.where(id: final_grader_id).empty?
-      errors.add(:final_grader, "must be an instructor in this course")
-    end
-  end
-
   def allowed_extensions_length_ok?
     if allowed_extensions.present? && allowed_extensions.to_yaml.length > Assignment.maximum_string_length
       errors.add(:allowed_extensions, I18n.t("Value too long, allowed length is %{length}", length: Assignment.maximum_string_length))
     end
   end
 
-  def clear_moderated_grading_attributes(assignment)
-    return if assignment.frozen?
-
-    assignment.final_grader_id = nil
-    assignment.grader_count = 0
-    assignment.grader_names_visible_to_final_grader = true
-    assignment.grader_comments_visible_to_graders = true
-    assignment.graders_anonymous_to_graders = false
-  end
-
   def set_root_account_id
     self.root_account_id = root_account&.id
-  end
-
-  def instructor_selectable_states
-    return {} unless moderated_grading?
-
-    states = %w[inactive completed deleted invited]
-    active_user_ids = course.instructors.where.not(enrollments: { workflow_state: states }).pluck(:id)
-    provisional_grades.to_h do |provisional_grade|
-      [provisional_grade.id, active_user_ids.include?(provisional_grade.scorer_id)]
-    end
   end
 
   def sanitize_user_name(user_name)

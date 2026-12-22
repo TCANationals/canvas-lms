@@ -23,8 +23,6 @@ const GRADEBOOK_ASSIGNMENT_FIELDS_FRAGMENT = gql`
     _id
     allowedAttempts
     allowedExtensions
-    anonymizeStudents
-    anonymousGrading
     assignmentGroupId
     assignmentVisibility
     courseId
@@ -32,7 +30,6 @@ const GRADEBOOK_ASSIGNMENT_FIELDS_FRAGMENT = gql`
     dueAt(applyOverrides: false)
     gradedSubmissionsExist
     gradeGroupStudentsIndividually
-    gradesPublished
     gradingStandardId
     gradingType
     groupCategoryId
@@ -41,7 +38,6 @@ const GRADEBOOK_ASSIGNMENT_FIELDS_FRAGMENT = gql`
     htmlUrl
     importantDates
     lockAt(applyOverrides: false)
-    moderatedGradingEnabled
     moduleItems {
       position
       module {
@@ -52,64 +48,6 @@ const GRADEBOOK_ASSIGNMENT_FIELDS_FRAGMENT = gql`
     name
     omitFromFinalGrade
     onlyVisibleToOverrides
-    peerReviews {
-      anonymousReviews
-      automaticReviews
-      enabled
-      intraReviews
-    }
-    pointsPossible
-    position
-    postManually
-    published
-    state
-    submissionTypes
-    unlockAt(applyOverrides: false)
-    updatedAt
-    visibleToEveryone
-  }
-`
-
-const GRADEBOOK_PEER_REVIEW_SUB_ASSIGNMENT_FIELDS_FRAGMENT = gql`
-  fragment GradebookPeerReviewSubAssignmentFields on PeerReviewSubAssignment {
-    _id
-    allowedAttempts
-    allowedExtensions
-    anonymizeStudents
-    anonymousGrading
-    assignmentGroupId
-    assignmentVisibility
-    courseId
-    createdAt
-    dueAt(applyOverrides: false)
-    gradedSubmissionsExist
-    gradeGroupStudentsIndividually
-    gradesPublished
-    gradingStandardId
-    gradingType
-    groupCategoryId
-    hasRubric
-    hasSubmittedSubmissions
-    htmlUrl
-    importantDates
-    lockAt(applyOverrides: false)
-    moderatedGradingEnabled
-    moduleItems {
-      position
-      module {
-        _id
-      }
-    }
-    muted
-    name
-    omitFromFinalGrade
-    onlyVisibleToOverrides
-    peerReviews {
-      anonymousReviews
-      automaticReviews
-      enabled
-      intraReviews
-    }
     pointsPossible
     position
     postManually
@@ -153,13 +91,9 @@ export const GET_ASSIGNMENTS_QUERY = gql`
         }
         nodes {
           ...GradebookAssignmentFields
-          peerReviewSubAssignment {
-            ...GradebookPeerReviewSubAssignmentFields
-          }
         }
       }
     }
   }
   ${GRADEBOOK_ASSIGNMENT_FIELDS_FRAGMENT}
-  ${GRADEBOOK_PEER_REVIEW_SUB_ASSIGNMENT_FIELDS_FRAGMENT}
 `

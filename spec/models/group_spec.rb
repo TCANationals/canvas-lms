@@ -30,30 +30,6 @@ describe Group do
     end
   end
 
-  it "has a wiki" do
-    expect(@group.wiki).not_to be_nil
-  end
-
-  it "is private by default" do
-    expect(@group.is_public).to be_falsey
-  end
-
-  it "allows a private group to be made public" do
-    @communities = GroupCategory.communities_for(Account.default)
-    group_model(group_category: @communities, is_public: false)
-    @group.is_public = true
-    @group.save!
-    expect(@group.reload.is_public).to be_truthy
-  end
-
-  it "does not allow a public group to be made private" do
-    @communities = GroupCategory.communities_for(Account.default)
-    group_model(group_category: @communities, is_public: true)
-    @group.is_public = false
-    expect(@group.save).to be_falsey
-    expect(@group.reload.is_public).to be_truthy
-  end
-
   it "delegates time_zone through to its context" do
     zone = ActiveSupport::TimeZone["America/Denver"]
     @course.time_zone = zone
@@ -62,48 +38,44 @@ describe Group do
 
   it "identifies a group as active correctly" do
     course_with_student(active_all: true)
-    group_model(group_category: @communities, is_public: true)
-    group.add_user(@student)
+    group_model(context: @course)
+    @group.add_user(@student)
     expect(@group.inactive?).to be false
   end
 
   it "identifies a destroyed course as not active" do
     course_with_student(active_all: true)
-    group_model(group_category: @communities, is_public: true)
-    group.add_user(@student)
-    @group.context = @course
+    group_model(context: @course)
+    @group.add_user(@student)
     @course.destroy!
     expect(@group.inactive?).to be true
   end
 
   it "identifies a concluded course as not active" do
     course_with_student(active_all: true)
-    group_model(group_category: @communities, is_public: true)
-    group.add_user(@student)
-    @group.context = @course
+    group_model(context: @course)
+    @group.add_user(@student)
     @course.complete!
     expect(@group.inactive?).to be true
   end
 
   it "identifies an account group as not active correctly" do
     @account = account_model
-    group_model(group_category: @communities, is_public: true, context: @account)
-    group.add_user(@student)
+    group_model(context: @account)
     @group.context.destroy
     expect(@group.inactive?).to be true
   end
 
   it "identifies an account group as active" do
     @account = account_model
-    group_model(group_category: @communities, is_public: true, context: @account)
-    group.add_user(@student)
+    group_model(context: @account)
     expect(@group.inactive?).to be false
   end
 
   it "sets the root_account_id for GroupMemberships when bulk adding users" do
     @account = account_model
-    group_model(group_category: @communities, is_public: true, context: @account)
-    @group.bulk_add_users_to_group([@user])
+    group_model(context: @account)
+    @group.bulk_add_users_to_group([user_model])
     @group.group_memberships.each do |gm|
       expect(gm.root_account_id).not_to be_nil
     end
@@ -156,14 +128,6 @@ describe Group do
       expect(group1.peer_groups).not_to include(group1)
       expect(group1.peer_groups).not_to include(group4)
     end
-
-    it "does not find peer groups for student organized groups" do
-      context = course_model
-      group_category = GroupCategory.student_organized_for(context)
-      group1 = Group.create!(name: "group1", group_category:, context:)
-      Group.create!(name: "group2", group_category:, context:)
-      expect(group1.peer_groups).to be_empty
-    end
   end
 
   context "add_user" do
@@ -201,48 +165,6 @@ describe Group do
       group1.reload
       expect(group1.users).not_to include(@user)
     end
-
-    it "adds a user at the right workflow_state by default" do
-      @communities = GroupCategory.communities_for(Account.default)
-      user_model
-      {
-        "invitation_only" => "invited",
-        "parent_context_request" => "requested",
-        "parent_context_auto_join" => "accepted"
-      }.each do |join_level, workflow_state|
-        group = group_model(join_level:, group_category: @communities)
-        group.add_user(@user)
-        expect(group.group_memberships.where(workflow_state:, user_id: @user).first).not_to be_nil
-      end
-    end
-
-    it "allows specifying a workflow_state" do
-      @communities = GroupCategory.communities_for(Account.default)
-      @group.group_category = @communities
-      @group.save!
-      user_model
-
-      %w[invited requested accepted].each do |workflow_state|
-        @group.add_user(@user, workflow_state)
-        expect(@group.group_memberships.where(workflow_state:, user_id: @user).first).not_to be_nil
-      end
-    end
-
-    it "allows specifying that the user should be a moderator" do
-      user_model
-      @membership = @group.add_user(@user, "accepted", true)
-      expect(@membership.moderator).to be true
-    end
-
-    it "changes the workflow_state of an already active user" do
-      @communities = GroupCategory.communities_for(Account.default)
-      @group.group_category = @communities
-      @group.save!
-      user_model
-      @group.add_user(@user, "accepted")
-      @membership = @group.add_user(@user, "requested")
-      expect(@membership.workflow_state).to eq "accepted"
-    end
   end
 
   it "grants manage permissions for associated objects to group managers" do
@@ -253,13 +175,9 @@ describe Group do
     expect(course.grants_right?(teacher, :manage_groups_add)).to be_truthy
     expect(course.grants_right?(teacher, :manage_groups_manage)).to be_truthy
     expect(course.grants_right?(teacher, :manage_groups_delete)).to be_truthy
-    expect(group.grants_right?(teacher, :manage_wiki_create)).to be_truthy
-    expect(group.grants_right?(teacher, :manage_wiki_update)).to be_truthy
-    expect(group.grants_right?(teacher, :manage_wiki_delete)).to be_truthy
     expect(group.grants_right?(teacher, :manage_files_add)).to be_truthy
     expect(group.grants_right?(teacher, :manage_files_edit)).to be_truthy
     expect(group.grants_right?(teacher, :manage_files_delete)).to be_truthy
-    expect(group.wiki.grants_right?(teacher, :update_page)).to be_truthy
     attachment = group.attachments.build
     expect(attachment.grants_right?(teacher, :create)).to be_truthy
   end
@@ -273,24 +191,16 @@ describe Group do
     expect(group.grants_right?(@student, :participate)).to be_falsey
   end
 
-  it "grants read_roster permissions to students that can freely join or request an invitation to the group" do
-    course_with_teacher(active_course: true)
-    student_in_course.accept!
-
-    # default join_level == 'invitation_only' and default category is not self-signup
-    group = @course.groups.create
+  it "limits file uploads and roster access to team members and staff" do
+    course_with_student(active_all: true)
+    group = @course.groups.create!
     expect(group.grants_right?(@student, :read_roster)).to be_falsey
+    expect(group.attachments.build.grants_right?(@student, :create)).to be_falsey
 
-    # join_level allows requesting group membership
-    group = @course.groups.create(join_level: "parent_context_request")
+    group.add_user(@student)
     expect(group.grants_right?(@student, :read_roster)).to be_truthy
-
-    # category is self-signup
-    category = @course.group_categories.build(name: "category name")
-    category.self_signup = "enabled"
-    category.save
-    group = @course.groups.create(group_category: category)
-    expect(group.grants_right?(@student, :read_roster)).to be_truthy
+    expect(group.attachments.build.grants_right?(@student, :create)).to be_truthy
+    expect(group.grants_any_right?(@student, :manage, :update, :create, :delete)).to be_falsey
   end
 
   describe "root account" do
@@ -306,89 +216,6 @@ describe Group do
       group.save!
       expect(group.account).to eq new_sub_acct
       expect(group.root_account).to eq new_root_acct
-    end
-  end
-
-  context "auto_accept?" do
-    it "is false unless join level is 'parent_context_auto_join'" do
-      course_with_student
-
-      group_category = GroupCategory.student_organized_for(@course)
-      group1 = @course.groups.create(group_category:, join_level: "parent_context_auto_join")
-      group2 = @course.groups.create(group_category:, join_level: "parent_context_request")
-      group3 = @course.groups.create(group_category:, join_level: "invitation_only")
-      expect([group1, group2, group3].map(&:auto_accept?)).to eq [true, false, false]
-    end
-
-    it "is false unless the group is student organized or a community" do
-      course_with_student
-      @account = @course.root_account
-
-      jl = "parent_context_auto_join"
-      group1 = @course.groups.create(group_category: @course.group_categories.create(name: "random category"), join_level: jl)
-      group2 = @course.groups.create(group_category: GroupCategory.student_organized_for(@course), join_level: jl)
-      group3 = @account.groups.create(group_category: GroupCategory.communities_for(@account), join_level: jl)
-      expect([group1, group2, group3].map(&:auto_accept?)).to eq [false, true, true]
-    end
-  end
-
-  context "allow_join_request?" do
-    it "is false unless join level is 'parent_context_auto_join' or 'parent_context_request'" do
-      course_with_student
-
-      group_category = GroupCategory.student_organized_for(@course)
-      group1 = @course.groups.create(group_category:, join_level: "parent_context_auto_join")
-      group2 = @course.groups.create(group_category:, join_level: "parent_context_request")
-      group3 = @course.groups.create(group_category:, join_level: "invitation_only")
-      expect([group1, group2, group3].map(&:allow_join_request?)).to eq [true, true, false]
-    end
-
-    it "is false unless the group is student organized or a community" do
-      course_with_student
-      @account = @course.root_account
-
-      jl = "parent_context_auto_join"
-      group1 = @course.groups.create(group_category: @course.group_categories.create(name: "random category"), join_level: jl)
-      group2 = @course.groups.create(group_category: GroupCategory.student_organized_for(@course), join_level: jl)
-      group3 = @account.groups.create(group_category: GroupCategory.communities_for(@account), join_level: jl)
-      expect([group1, group2, group3].map(&:allow_join_request?)).to eq [false, true, true]
-    end
-  end
-
-  context "allow_self_signup?" do
-    it "follows the group category self signup option" do
-      course_with_student
-
-      group_category = GroupCategory.student_organized_for(@course)
-      group_category.configure_self_signup(true, false)
-      group_category.save!
-      group1 = @course.groups.create(group_category:)
-      expect(group1.allow_self_signup?(@student)).to be_truthy
-
-      group_category.configure_self_signup(true, true)
-      group_category.save!
-      group2 = @course.groups.create(group_category:)
-      expect(group2.allow_self_signup?(@student)).to be_truthy
-
-      group_category.configure_self_signup(false, false)
-      group_category.save!
-      group3 = @course.groups.create(group_category:)
-      expect(group3.allow_self_signup?(@student)).to be_falsey
-    end
-
-    it "handles restricted course sections correctly" do
-      course_with_student
-      @other_section = @course.course_sections.create!(name: "Other Section")
-      @other_student = @course.enroll_student(user_model, { section: @other_section }).user
-
-      group_category = GroupCategory.student_organized_for(@course)
-      group_category.configure_self_signup(true, true)
-      group_category.save!
-      group1 = @course.groups.create(group_category:)
-      expect(group1.allow_self_signup?(@student)).to be_truthy
-      group1.add_user(@student)
-      group1.reload
-      expect(group1.allow_self_signup?(@other_student)).to be_falsey
     end
   end
 
@@ -428,79 +255,21 @@ describe Group do
   end
 
   context "has_member?" do
-    it "is true for accepted memberships, regardless of moderator flag" do
-      @user1 = user_model
-      @user2 = user_model
-      @user3 = user_model
-      @user4 = user_model
-      @user5 = user_model
-
-      @group.add_user(@user1, "accepted")
-      @group.add_user(@user2, "accepted")
-      @group.add_user(@user3, "invited")
-      @group.add_user(@user4, "requested")
-      @group.add_user(@user5, "rejected")
-      GroupMembership.where(group_id: @group, user_id: @user2).update_all(moderator: true)
-
-      expect(@group.has_member?(@user1)).to be_truthy
-      expect(@group.has_member?(@user2)).to be_truthy
-      expect(@group.has_member?(@user3)).to be_truthy # false when we turn auto_join off
-      expect(@group.has_member?(@user4)).to be_truthy # false when we turn auto_join off
-      expect(@group.has_member?(@user5)).to be_falsey
+    it "only recognizes active members" do
+      user = user_model
+      membership = @group.add_user(user)
+      expect(@group.has_member?(user)).to be_truthy
+      membership.destroy
+      expect(@group.reload.has_member?(user)).to be_falsey
     end
   end
 
-  context "has_moderator?" do
-    it "is true for accepted memberships, with moderator flag" do
-      @user1 = user_model
-      @user2 = user_model
-      @user3 = user_model
-      @user4 = user_model
-      @user5 = user_model
-
-      @group.add_user(@user1, "accepted")
-      @group.add_user(@user2, "accepted")
-      @group.add_user(@user3, "invited")
-      @group.add_user(@user4, "requested")
-      @group.add_user(@user5, "rejected")
-      GroupMembership.where(group_id: @group, user_id: [@user2, @user3, @user4, @user5]).update_all(moderator: true)
-
-      expect(@group.has_moderator?(@user1)).to be_falsey
-      expect(@group.has_moderator?(@user2)).to be_truthy
-      expect(@group.has_moderator?(@user3)).to be_truthy # false when we turn auto_join off
-      expect(@group.has_moderator?(@user4)).to be_truthy # false when we turn auto_join off
-      expect(@group.has_moderator?(@user5)).to be_falsey
-    end
-  end
-
-  context "invite_user" do
-    it "autoes accept invitations" do
-      course_with_student(active_all: true)
-
-      group_category = GroupCategory.student_organized_for(@course)
-
-      group = @course.groups.create!(group_category:)
-      gm = group.invite_user(@student)
-      expect(gm).to be_accepted
-    end
-  end
-
-  context "request_user" do
-    it "autoes accept invitations" do
-      course_with_student(active_all: true)
-
-      group_category = GroupCategory.student_organized_for(@course)
-
-      group = @course.groups.create!(group_category:, join_level: "parent_context_auto_join")
-      gm = group.request_user(@student)
-      expect(gm).to be_accepted
-    end
-  end
-
-  it "defaults group_category to student organized category on save" do
+  it "defaults to a regular category unless a category is specified" do
     course_with_teacher
-    group = @course.groups.create
-    expect(group.group_category).to eq GroupCategory.student_organized_for(@course)
+    group = @course.groups.create!
+    expect(group.group_category.context).to eq @course
+    expect(group.group_category.role).to be_nil
+    expect(@course.groups.create!.group_category).to eq group.group_category
 
     group_category = @course.group_categories.create(name: "random category")
     group = @course.groups.create(group_category:)
@@ -513,91 +282,6 @@ describe Group do
     group = Group.create(group_category: gc)
     hash = group.as_json
     expect(hash["group"]["group_category"]).to eq "Something"
-  end
-
-  context "has_common_section?" do
-    it "is false for accounts" do
-      account = Account.default
-      group = account.groups.create
-      expect(group).not_to have_common_section
-    end
-
-    it "is not true if two members don't share a section" do
-      course_with_teacher(active_all: true)
-      section1 = @course.course_sections.create
-      section2 = @course.course_sections.create
-      user1 = section1.enroll_user(user_model, "StudentEnrollment").user
-      user2 = section2.enroll_user(user_model, "StudentEnrollment").user
-      group = @course.groups.create
-      group.add_user(user1)
-      group.add_user(user2)
-      expect(group).not_to have_common_section
-    end
-
-    it "is true if all members group have a section in common" do
-      course_with_teacher(active_all: true)
-      section1 = @course.course_sections.create
-      user1 = section1.enroll_user(user_model, "StudentEnrollment").user
-      user2 = section1.enroll_user(user_model, "StudentEnrollment").user
-      group = @course.groups.create
-      group.add_user(user1)
-      group.add_user(user2)
-      expect(group).to have_common_section
-    end
-  end
-
-  context "has_common_section_with_user?" do
-    it "is false for accounts" do
-      account = Account.default
-      group = account.groups.create
-      expect(group).not_to have_common_section_with_user(user_model)
-    end
-
-    it "is not true if the new member does't share a section with an existing member" do
-      course_with_teacher(active_all: true)
-      section1 = @course.course_sections.create
-      section2 = @course.course_sections.create
-      user1 = section1.enroll_user(user_model, "StudentEnrollment").user
-      user2 = section2.enroll_user(user_model, "StudentEnrollment").user
-      group = @course.groups.create
-      group.add_user(user1)
-      expect(group).not_to have_common_section_with_user(user2)
-    end
-
-    it "is true if all members group have a section in common with the new user" do
-      course_with_teacher(active_all: true)
-      section1 = @course.course_sections.create
-      user1 = section1.enroll_user(user_model, "StudentEnrollment").user
-      user2 = section1.enroll_user(user_model, "StudentEnrollment").user
-      group = @course.groups.create
-      group.add_user(user1)
-      expect(group).to have_common_section_with_user(user2)
-    end
-
-    it "is true if one member is inactive" do
-      course_with_teacher(active_all: true)
-      section1 = @course.course_sections.create
-      user1 = section1.enroll_user(user_model, "StudentEnrollment").user
-      user2 = section1.enroll_user(user_model, "StudentEnrollment").user
-      group = @course.groups.create
-      group.add_user(user1)
-      e = Enrollment.where(user_id: user1.id, course_id: @course.id)
-      e.update(workflow_state: "inactive")
-      group.add_user(user2)
-      expect(group).to have_common_section_with_user(user2)
-    end
-
-    it "is true if one member is completed" do
-      course_with_teacher(active_all: true)
-      section1 = @course.course_sections.create
-      user1 = section1.enroll_user(user_model, "StudentEnrollment").user
-      user2 = section1.enroll_user(user_model, "StudentEnrollment").user
-      group = @course.groups.create
-      group.add_user(user1)
-      Enrollment.where(user_id: user1.id, course_id: @course.id).update(workflow_state: "completed")
-      group.add_user(user2)
-      expect(group).to have_common_section_with_user(user2)
-    end
   end
 
   describe ".ids_hidden_by_section_restriction" do
@@ -674,33 +358,6 @@ describe Group do
 
       hidden = Group.ids_hidden_by_section_restriction([group.id], viewer, @course)
       expect(hidden).not_to include(group.id)
-    end
-  end
-
-  context "tabs_available" do
-    before :once do
-      course_with_teacher(active_course: true)
-      @teacher = @user
-      @group = group(group_context: @course)
-      @group.users << @student = student_in_course(course: @course).user
-    end
-
-    it "lets members see everything" do
-      expect(@group.tabs_available(@student).pluck(:id)).to eql [
-        Group::TAB_HOME,
-        Group::TAB_PAGES,
-        Group::TAB_PEOPLE,
-        Group::TAB_FILES
-      ]
-    end
-
-    it "lets admins see everything" do
-      expect(@group.tabs_available(@teacher).pluck(:id)).to eql [
-        Group::TAB_HOME,
-        Group::TAB_PAGES,
-        Group::TAB_PEOPLE,
-        Group::TAB_FILES
-      ]
     end
   end
 
@@ -973,15 +630,6 @@ describe Group do
       expect(account_group.errors[:base]).to include("Non-collaborative groups must belong to a course")
     end
 
-    it "cannot have a leader" do
-      group_with_leader = Group.new(context: @course, group_category: @non_collaborative_category, name: "Group with Leader", leader: @student)
-      expect(group_with_leader).not_to be_valid
-      expect(group_with_leader.errors[:base]).to include("Non-collaborative groups cannot have a leader")
-
-      group_without_leader = Group.new(context: @course, group_category: @non_collaborative_category, name: "Group without Leader")
-      expect(group_without_leader).to be_valid
-    end
-
     it "must match the non_collaborative status of its category" do
       mismatched_group = Group.new(context: @course, name: "Mismatched Group", group_category: @collaborative_category, non_collaborative: true)
       expect(mismatched_group).not_to be_valid
@@ -1014,7 +662,6 @@ describe Group do
         expect(@group.check_policy(@teacher)).to include(
           :read,
           :read_roster,
-          :read_files,
           :manage,
           :allow_course_admin_actions,
           :manage_students,

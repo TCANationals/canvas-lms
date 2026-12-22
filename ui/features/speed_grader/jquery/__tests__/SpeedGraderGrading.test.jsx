@@ -23,10 +23,8 @@ describe('SpeedGrader Grading Functionality', () => {
   const requiredDOMFixtures = `
     <div id="hide-assignment-grades-tray"></div>
     <div id="post-assignment-grades-tray"></div>
-    <div id="speed_grader_assessment_audit_tray_mount_point"></div>
     <div id="speed_grader_settings_mount_point"></div>
     <div id="speed_grader_rubric_assessment_tray_wrapper"></div>
-    <div id="speed_grader_assessment_audit_button_mount_point"></div>
     <div id="speed_grader_submission_comments_download_mount_point"></div>
     <div id="speed_grader_hidden_submission_pill_mount_point"></div>
     <div id="grades-loading-spinner"></div>
@@ -52,7 +50,6 @@ describe('SpeedGrader Grading Functionality', () => {
       help_url: '',
       show_help_menu_item: false,
       RUBRIC_ASSESSMENT: {},
-      force_anonymous_grading: false,
     }
   })
 

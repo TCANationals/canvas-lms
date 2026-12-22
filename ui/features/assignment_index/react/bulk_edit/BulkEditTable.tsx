@@ -204,13 +204,11 @@ export default function BulkEditTable({
   }
 
   // @ts-expect-error
-  function renderNote(assignment, dateSet) {
+  function renderNote(dateSet) {
     if (!dateSet.can_edit) {
       let explanation
       if (dateSet.in_closed_grading_period) {
         explanation = I18n.t('In closed grading period')
-      } else if (assignment.moderated_grading) {
-        explanation = I18n.t('Only the moderator can edit this assignment')
       } else {
         explanation = I18n.t('You do not have permission to edit this assignment')
       }
@@ -238,7 +236,7 @@ export default function BulkEditTable({
           <Table.Cell>{renderDateInput(assignment.id, 'unlock_at', baseOverride)}</Table.Cell>
           <Table.Cell>{renderDateInput(assignment.id, 'lock_at', baseOverride)}</Table.Cell>
           <Table.Cell>{renderActions(assignment, baseOverride)}</Table.Cell>
-          <Table.Cell>{renderNote(assignment, baseOverride)}</Table.Cell>
+          <Table.Cell>{renderNote(baseOverride)}</Table.Cell>
         </Table.Row>
       )
     } else {

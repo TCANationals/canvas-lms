@@ -102,18 +102,14 @@ function getProps(column: Column, gradebook: Gradebook, options): AssignmentColu
     allStudents,
     assignment: {
       allowedAttempts: assignment.allowed_attempts,
-      anonymizeStudents: assignment.anonymize_students,
       courseId: assignment.course_id,
       // @ts-expect-error
       dueDate: assignment.due_at,
-      htmlUrl: assignment.parent_assignment
-        ? assignment.parent_assignment.html_url
-        : assignment.html_url,
+      htmlUrl: assignment.html_url,
       gradingType: assignment.grading_type,
       id: assignment.id,
       muted: assignment.muted,
       name: assignment.name,
-      parentAssignmentId: assignment.parent_assignment_id,
       pointsPossible: assignment.points_possible,
       postManually: assignment.post_manually,
       published: assignment.published,
@@ -178,10 +174,9 @@ function getProps(column: Column, gradebook: Gradebook, options): AssignmentColu
       },
     },
 
-
     sortBySetting: {
       direction: sortRowsBySetting.direction,
-      disabled: !gradeSortDataLoaded || assignment.anonymize_students,
+      disabled: !gradeSortDataLoaded,
       isSortColumn: sortRowsBySetting.columnId === columnId,
       onSortByGradeAscending: () => {
         gradebook.setSortRowsBySetting(columnId, 'grade', 'ascending')

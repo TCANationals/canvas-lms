@@ -23,7 +23,6 @@ import Assignment from '@canvas/assignments/backbone/models/Assignment'
 import AssignmentGroupSelector from '@canvas/assignments/backbone/views/AssignmentGroupSelector'
 import GradingTypeSelector from '@canvas/assignments/backbone/views/GradingTypeSelector'
 import GroupCategorySelector from '@canvas/groups/backbone/views/GroupCategorySelector'
-import PeerReviewsSelector from '@canvas/assignments/backbone/views/PeerReviewsSelector'
 import DueDateOverrideView from '@canvas/due-dates'
 import DueDateList from '@canvas/due-dates/backbone/models/DueDateList'
 import SectionCollection from '@canvas/sections/backbone/collections/SectionCollection'
@@ -164,14 +163,12 @@ const createEditView = (assignmentOpts = {}) => {
     groupCategories: window.ENV?.GROUP_CATEGORIES || [],
     inClosedGradingPeriod: assignment.inClosedGradingPeriod(),
   })
-  const peerReviewsSelector = new PeerReviewsSelector({parentModel: assignment})
 
   const app = new EditView({
     model: assignment,
     assignmentGroupSelector,
     gradingTypeSelector,
     groupCategorySelector,
-    peerReviewsSelector,
     views: {
       'js-assignment-overrides': new DueDateOverrideView({
         model: dueDateList,
@@ -190,7 +187,6 @@ describe('EditView student annotation submission', () => {
   beforeEach(() => {
     document.body.innerHTML = `
       <div id="fixtures">
-        <div data-component="ModeratedGradingFormFieldGroup"></div>
         <div id="editor_tabs"></div>
         <div id="annotated_document_chooser_container"></div>
         <div id="assignment_annotated_document_info" style="display: none;"></div>
@@ -198,23 +194,17 @@ describe('EditView student annotation submission', () => {
         <input type="hidden" id="annotatable_attachment_input" value="" />
         <div id="annotated_document_usage_rights_container"></div>
         <div id="assignment_graded_assignment_fields"></div>
-        <div id="assignment_peer_reviews_fields"></div>
         <div id="assignment_group_selector"></div>
         <div id="grading_type_selector"></div>
         <fieldset id="submission_type_fields"></fieldset>
         <div id="group_category_selector"></div>
-        <input type="checkbox" id="assignment_graders_anonymous_to_graders" />
-        <label for="assignment_graders_anonymous_to_graders" style="display: none;">Graders Anonymous to Graders</label>
       </div>
     `
 
     fakeENV.setup({
-      AVAILABLE_MODERATORS: [],
       current_user_roles: ['teacher'],
       HAS_GRADED_SUBMISSIONS: false,
       LOCALE: 'en',
-      MODERATED_GRADING_ENABLED: true,
-      MODERATED_GRADING_MAX_GRADER_COUNT: 2,
       VALID_DATE_RANGE: {},
       COURSE_ID: 1,
       PERMISSIONS: {

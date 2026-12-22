@@ -39,7 +39,6 @@ import {shouldRenderSelfAssessment} from '../helpers/RubricHelpers'
 import {totalAllowedAttempts, isSubmitted} from '../helpers/SubmissionHelpers'
 import {View} from '@instructure/ui-view'
 import UnpublishedModule from '../UnpublishedModule'
-import UnavailablePeerReview from '../UnavailablePeerReview'
 import VisualOnFocusMessage from './VisualOnFocusMessage'
 import {Flex} from '@instructure/ui-flex'
 import {arrayOf, func, bool} from 'prop-types'
@@ -179,9 +178,8 @@ function renderAttemptsAndAvailability(assignment) {
 }
 
 function renderContentBaseOnAvailability(
-  {assignment, submission, reviewerSubmission, rubricExpanded, toggleRubricExpanded},
+  {assignment, submission, rubricExpanded, toggleRubricExpanded},
   alertContext,
-  onSuccessfulPeerReview,
 ) {
   if (assignment.env.modulePrereq) {
     return <MissingPrereqs moduleUrl={assignment.env.moduleUrl} />
@@ -189,15 +187,12 @@ function renderContentBaseOnAvailability(
     return <DateLocked date={assignment.env.unlockDate} type="assignment" />
   } else if (assignment.env.belongsToUnpublishedModule) {
     return <UnpublishedModule />
-  } else if (assignment.env.peerReviewModeEnabled && !assignment.env.peerReviewAvailable) {
-    return <UnavailablePeerReview />
   } else if (submission == null) {
     // NOTE: handles case where user is not logged in, or the course hasn't started yet
     // EVAL-3711 Remove ICE Feature Flag
     return (
       <>
         {!window.ENV.FEATURES?.instui_nav &&
-          !assignment.env.peerReviewModeEnabled &&
           renderAttemptsAndAvailability(assignment)}
         <AssignmentToggleDetails description={assignment.description} />
         <Suspense
@@ -219,7 +214,6 @@ function renderContentBaseOnAvailability(
           <div style={{flexGrow: 1, maxWidth: '100%'}} data-testid="student-content-flex-container">
             {/* EVAL-3711 Remove ICE Feature Flag */}
             {!window.ENV.FEATURES?.instui_nav &&
-              !assignment.env.peerReviewModeEnabled &&
               renderAttemptsAndAvailability(assignment)}
             {assignment.submissionTypes.includes('student_annotation') && (
               <VisualOnFocusMessage
@@ -257,8 +251,6 @@ function renderContentBaseOnAvailability(
           <ContentTabs
             assignment={assignment}
             submission={submission}
-            reviewerSubmission={reviewerSubmission}
-            onSuccessfulPeerReview={onSuccessfulPeerReview}
           />
         ) : (
           <SubmissionlessFooter
@@ -277,22 +269,12 @@ function renderContentBaseOnAvailability(
 
 function StudentContent(props) {
   const alertContext = useContext(AlertManagerContext)
-  const [, setAssignedAssessments] = useState([])
 
   const urlParams = new URLSearchParams(window.location.search)
   const openFeedbackParam = urlParams.get('open_feedback') === 'true'
 
-  const initialCommentTrayState =
-    openFeedbackParam ||
-    !!props.submission?.unreadCommentCount ||
-    (!!props.assignment.env.peerReviewModeEnabled &&
-      props.assignment.env.peerReviewAvailable &&
-      !props.assignment.rubric)
+  const initialCommentTrayState = openFeedbackParam || !!props.submission?.unreadCommentCount
   const [commentTrayStatus, setCommentTrayStatus] = useState(initialCommentTrayState)
-
-  const onSuccessfulPeerReview = assignedAssessments => {
-    setAssignedAssessments(assignedAssessments)
-  }
 
   const openCommentTray = () => {
     setCommentTrayStatus(true)
@@ -309,20 +291,17 @@ function StudentContent(props) {
         assignment={props.assignment}
         scrollThreshold={150}
         submission={props.submission}
-        reviewerSubmission={props.reviewerSubmission}
       />
       <AttemptInformation
         assignment={props.assignment}
         submission={props.submission}
-        reviewerSubmission={props.reviewerSubmission}
         onChangeSubmission={props.onChangeSubmission}
         allSubmissions={props.allSubmissions}
         openCommentTray={openCommentTray}
         closeCommentTray={closeCommentTray}
         commentTrayStatus={commentTrayStatus}
-        onSuccessfulPeerReview={onSuccessfulPeerReview}
       />
-      {renderContentBaseOnAvailability(props, alertContext, onSuccessfulPeerReview)}
+      {renderContentBaseOnAvailability(props, alertContext)}
     </div>
   )
 }
@@ -330,15 +309,10 @@ function StudentContent(props) {
 StudentContent.propTypes = {
   assignment: Assignment.shape,
   submission: Submission.shape,
-  reviewerSubmission: Submission.shape,
   onChangeSubmission: func,
   allSubmissions: arrayOf(Submission.shape),
   rubricExpanded: bool,
   toggleRubricExpanded: func,
-}
-
-StudentContent.defaultProps = {
-  reviewerSubmission: null,
 }
 
 export default StudentContent

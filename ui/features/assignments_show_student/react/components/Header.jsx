@@ -18,7 +18,6 @@
 
 import {Assignment} from '@canvas/assignments/graphql/student/Assignment'
 import AssignmentDetails from './AssignmentDetails'
-import PeerReviewsCounter from './PeerReviewsCounter'
 import {Flex} from '@instructure/ui-flex'
 import GradeDisplay from './GradeDisplay'
 import {Heading} from '@instructure/ui-heading'
@@ -30,7 +29,6 @@ import StudentViewContext from '@canvas/assignments/react/StudentViewContext'
 import SubmissionStatusPill from '@canvas/assignments/react/SubmissionStatusPill'
 import {Submission} from '@canvas/assignments/graphql/student/Submission'
 import {Tooltip} from '@instructure/ui-tooltip'
-import PeerReviewNavigationLink from './PeerReviewNavigationLink'
 
 const I18n = createI18nScope('assignments_2_student_header')
 
@@ -38,19 +36,7 @@ class Header extends React.Component {
   static propTypes = {
     assignment: Assignment.shape,
     submission: Submission.shape,
-    reviewerSubmission: Submission.shape,
-    peerReviewLinkData: Submission.shape,
   }
-
-  static defaultProps = {
-    reviewerSubmission: null,
-  }
-
-  isPeerReviewModeEnabled = () => {
-    return this.props.assignment.env.peerReviewModeEnabled
-  }
-
-  state = {}
 
   isSubmissionLate = () => {
     if (!this.props.submission || this.props.submission.gradingStatus !== 'graded') {
@@ -60,19 +46,6 @@ class Header extends React.Component {
       this.props.submission.latePolicyStatus === 'late' ||
       this.props.submission.submissionStatus === 'late'
     )
-  }
-
-  currentAssessmentIndex = assignedAssessments => {
-    const userId = this.props.assignment.env.revieweeId
-    const anonymousId = this.props.assignment.env.anonymousAssetId
-    const value =
-      assignedAssessments?.findIndex(assessment => {
-        return (
-          (userId && userId === assessment.anonymizedUser._id) ||
-          (anonymousId && assessment.anonymousId === anonymousId)
-        )
-      }) || 0
-    return value + 1
   }
 
   renderLatestGrade = () => (
@@ -122,65 +95,6 @@ class Header extends React.Component {
   )
 
   render() {
-    const isPeerReviewGradingAndAllocationEnabled = window.ENV.peer_review_allocation_and_grading
-    let topRightComponent
-    if (this.isPeerReviewModeEnabled()) {
-      topRightComponent = (
-        <Flex wrap="wrap">
-          {this.props.peerReviewLinkData ? (
-            !isPeerReviewGradingAndAllocationEnabled && (
-              <Flex.Item>
-                <PeerReviewNavigationLink
-                  assignedAssessments={this.props.peerReviewLinkData?.assignedAssessments}
-                  currentAssessmentIndex={this.currentAssessmentIndex(
-                    this.props.peerReviewLinkData?.assignedAssessments,
-                  )}
-                />
-              </Flex.Item>
-            )
-          ) : (
-            <>
-              {/* EVAL-3711 Remove ICE Feature Flag */}
-              {!window.ENV.FEATURES?.instui_nav && (
-                <Flex.Item margin="0 small 0 0">
-                  <PeerReviewsCounter
-                    current={this.currentAssessmentIndex(
-                      this.props.reviewerSubmission?.assignedAssessments,
-                    )}
-                    total={this.props.reviewerSubmission?.assignedAssessments?.length || 0}
-                  />
-                </Flex.Item>
-              )}
-              {!isPeerReviewGradingAndAllocationEnabled && (
-                <Flex.Item>
-                  <PeerReviewNavigationLink
-                    assignedAssessments={this.props.reviewerSubmission?.assignedAssessments}
-                    currentAssessmentIndex={this.currentAssessmentIndex(
-                      this.props.reviewerSubmission?.assignedAssessments,
-                    )}
-                  />
-                </Flex.Item>
-              )}
-            </>
-          )}
-        </Flex>
-      )
-    } else {
-      topRightComponent = (
-        <Flex wrap="wrap" alignItems="center">
-          <Flex.Item padding="0 small 0 0">{this.renderLatestGrade()}</Flex.Item>
-          {this.props.submission?.assignedAssessments?.length > 0 &&
-            !isPeerReviewGradingAndAllocationEnabled && (
-              <Flex.Item>
-                <PeerReviewNavigationLink
-                  assignedAssessments={this.props.submission.assignedAssessments}
-                  currentAssessmentIndex={0}
-                />
-              </Flex.Item>
-            )}
-        </Flex>
-      )
-    }
     return (
       <div data-testid="assignment-student-header" id="assignments-2-student-header">
         <Heading level="h1">
@@ -201,7 +115,6 @@ class Header extends React.Component {
               submission={this.props.submission}
             />
           </Flex.Item>
-          {this.props.peerReviewLinkData && <Flex.Item>{topRightComponent}</Flex.Item>}
           {this.props.submission && (
             <Flex.Item>
               <Flex as="div" alignItems="center">
@@ -214,7 +127,7 @@ class Header extends React.Component {
                     />
                   </Flex.Item>
                 )}
-                <Flex.Item>{topRightComponent}</Flex.Item>
+                <Flex.Item>{this.renderLatestGrade()}</Flex.Item>
               </Flex>
             </Flex.Item>
           )}

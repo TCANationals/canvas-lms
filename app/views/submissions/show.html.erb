@@ -19,25 +19,14 @@
   presenter = Submission::ShowPresenter.new(
     submission: @submission,
     current_user: @current_user,
-    assessment_request: @assessment_request,
     current_host: request.host
   )
 
   submission_comments = @submission.visible_submission_comments_for(@current_user)
 
-  if presenter.anonymize_submission_owner?
-    submission_owner_param = {anonymous_id: @submission.anonymous_id}
-    rubric_assessment_user_param = {anonymous_id: @submission.anonymous_id}
-  else
-    submission_owner_param = {user_id: @submission.user_id}
-    rubric_assessment_user_param = {assessment_user_id: @submission.user_id}
-  end
-
-  assessment_type = if !presenter.currently_peer_reviewing? && can_do(@submission, @current_user, :grade)
-    "grading"
-  else
-    "peer_review"
-  end
+  submission_owner_param = {user_id: @submission.user_id}
+  rubric_assessment_user_param = {assessment_user_id: @submission.user_id}
+  assessment_type = can_do(@submission, @current_user, :grade) ? "grading" : "self_assessment"
 
   js_env_hash = {
     GRADING_TYPE: @assignment.grading_type,
@@ -65,8 +54,11 @@
     :CUSTOM_GRADE_STATUSES => @assignment.course.custom_grade_statuses.as_json(include_root: false)
   }
 
+  if js_env_hash[:CURRENT_USER_CAN_GRADE_SUBMISSION]
+    js_env_hash[:SUBMISSION][:submission]["grading_revision"] = @submission.grading_revision.to_s
+  end
   js_env(js_env_hash)
-  provide :page_title, join_title(@assignment.title, submission_author_name_for(@assessment_request))
+  provide :page_title, join_title(@assignment.title, context_user_name(@context, @submission.user))
   provide_blank :right_side
 %>
 
@@ -84,7 +76,7 @@
   <div class="submission-details-header submission_details">
     <div class="submission-details-header__heading-and-grades">
       <h1 class="submission-details-header__heading submission_header">
-        <%= @assessment_request ? t('peer_review', "Peer Review") : t('submission_details', "Submission Details") %>
+        <%= t('submission_details', "Submission Details") %>
       </h1>
       <div class="submission-details-header__grade-summary">
         <% if @submission.user_can_read_grade?(@current_user, session) %>
@@ -98,8 +90,7 @@
         <% end %>
         <% if @assignment.active_rubric_association? && (
              @submission.user_can_read_grade?(@current_user, session) ||
-             @assignment.rubric_association.user_can_assess_for?(assessor: @current_user, assessee: @submission.user) ||
-             @assignment.rubric_association.user_did_assess_for?(assessor: @current_user, assessee: @submission.user) ||
+             @assignment.rubric_association.user_can_assess_for?(assessor: @current_user, assessee: @submission.user, assessment_type:) ||
              can_do(@assignment.rubric, @current_user, :read)
            )
         %>
@@ -122,7 +113,7 @@
         <div class="submission-details-header__info">
         <div>
           <span class="submission-details-header__time <%='late' if @submission.late? %> <%= 'hidden' unless @submission.submitted_at %>">
-            <%= submission_author_name_for @assessment_request %> <%= t('submitted_at', 'submitted %{submit_date}', :submit_date => datetime_string(@submission.submitted_at)) %>
+            <%= context_user_name(@context, @submission.user) %> <%= t('submitted_at', 'submitted %{submit_date}', :submit_date => datetime_string(@submission.submitted_at)) %>
           </span>
           <% if @submission.proxy_submitter %>
             <br/>
@@ -164,21 +155,10 @@
         <% end %>
       </div>
     </div>
-    <% if @assessment_request %>
-      <div class="assessment_request_completed_message" style="<%= hidden unless @assessment_request.completed? %>">
-        <%= t('peer_review_steps_complete', 'You have finished the required steps for this peer review.') %>
-      </div>
-      <% hide_assessment_instructions = @assessment_request.completed? || @assessment_request.active_rubric_association? %>
-      <div class="assessment_request_incomplete_message" style="<%= hidden if hide_assessment_instructions %>">
-        <%= mt('peer_review_not_done', "**This peer review is not finished yet.**  For it to be considered finished, you need to leave at least one comment.") %>
-      </div>
-    <div>
-    </div>
-    <% end %>
   </div>
 
+  <% @visible_rubric_assessments ||= [] %>
   <% if @assignment.active_rubric_association? %>
-    <% @visible_rubric_assessments ||= [] %>
   <div id="rubric_holder" style="position: absolute; <%= direction('right') %>: 0px; padding: 5px; background-color: #fff; border: 1px solid #aaa; border-<%= direction('right') %>-width: 0; display: none;">
     <a
       class="hide_rubric_link"
@@ -188,7 +168,7 @@
       aria-label="<%= t('hide_rubric_button', 'Hide Rubric') %>"
       tabindex='0'
     ><i class="icon-x standalone-icon"></i></a>
-    <div id="rubric_assessments_list" style="text-align: <%= direction('right') %>; margin-bottom: 5px; <%= hidden if @assessment_request || @visible_rubric_assessments.empty? %>">
+    <div id="rubric_assessments_list" style="text-align: <%= direction('right') %>; margin-bottom: 5px; <%= hidden if @visible_rubric_assessments.empty? %>">
       <%= before_label('show_assessment_by', 'Show Assessment By') %>
       <select id="rubric_assessments_select">
         <% @visible_rubric_assessments.each do |assessment| %>
@@ -201,7 +181,7 @@
           </option>
         <% end %>
         <% if can_do(@context, @current_user, :manage_grades) && @submission.user != @current_user %>
-        <% unless @visible_rubric_assessments.map{|a| a.assessor_id}.include?(@current_user.id) %>
+        <% unless @visible_rubric_assessments.any? { |assessment| assessment.assessment_type == "grading" } %>
           <option value="new" id="new_rubric_assessment_option"><%= t('options.new_assessment', '[New Assessment]') %></option>
         <% end %>
         <% end %>
@@ -212,14 +192,13 @@
         partial: 'shared/rubric',
         object: @assignment.rubric,
         locals: {
-          anonymize_student: presenter.anonymize_submission_owner?,
-          assessing: @submission.grants_right?(@current_user, :grade) || presenter.currently_peer_reviewing?,
+          assessing: @assignment.rubric_association.user_can_assess_for?(assessor: @current_user, assessee: @submission.user, assessment_type:),
           rubric_association: @assignment.rubric_association
         }}) %>
     <% end %>
     <%= render :partial => "shared/rubric_criterion_dialog" %>
     <div class="button-container">
-      <% if @assignment.rubric_association.user_can_assess_for?(assessor: @current_user, assessee: @submission.user) %>
+      <% if @assignment.rubric_association.user_can_assess_for?(assessor: @current_user, assessee: @submission.user, assessment_type:) %>
         <button type="button" class="save_rubric_button btn btn-small"><%= t('buttons.save_comment', 'Save Comment') %></button>
       <% end %>
     </div>
@@ -244,8 +223,6 @@
             <% unless @submission.user_can_read_grade?(@current_user, session) %>
               <% if @submission.hide_grade_from_student? %>
                 <i><%= t('only_see_your_own_comments_muted', "You may not see all comments right now because the assignment is currently being graded") %></i>
-              <% elsif @submission.peer_reviewer?(@current_user)%>
-                  <i><%= t('only_see_your_own_comments_peer', "As a peer reviewing student, you will only see comments written by you.") %></i>
               <% end %>
               <br/><br/>
             <% end %>
@@ -366,4 +343,12 @@
       </div>
     </div>
   </div>
-<% js_env({ rubricAssessments: @visible_rubric_assessments.as_json(:include => :assessor, :permissions => {:user => @current_user, :session => session}) }) %>
+<% js_env({ rubricAssessments: @visible_rubric_assessments.map do |assessment|
+     options = { permissions: { user: @current_user, session: } }
+     if can_do(assessment, @current_user, :read_assessor)
+       options[:include] = :assessor
+     else
+       options[:except] = [:assessor_id]
+     end
+     assessment.as_json(options)
+   end }) %>

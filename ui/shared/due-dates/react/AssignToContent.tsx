@@ -62,7 +62,6 @@ const convertCardsToOverrides = (
     hasModuleOverrides,
     deletedModuleAssignees,
     unassignedOverrides,
-    {keepFlattenedFormat: true},
   )
 
   const overrides = payload.assignment_overrides
@@ -74,10 +73,6 @@ const convertCardsToOverrides = (
       due_at: payload.due_at,
       unlock_at: payload.unlock_at,
       lock_at: payload.lock_at,
-      peer_review_available_from: payload.peer_review?.unlock_at,
-      peer_review_due_at: payload.peer_review?.due_at,
-      peer_review_available_to: payload.peer_review?.lock_at,
-      peer_review_default_dates: true,
       unassign_item: false,
     })
   }
@@ -196,10 +191,6 @@ const convertOverridesToCards = (
         original_due_at: override.due_at,
         unlock_at: override.unlock_at,
         lock_at: override.lock_at,
-        peer_review_available_from: override.peer_review_available_from,
-        peer_review_due_at: override.peer_review_due_at,
-        peer_review_available_to: override.peer_review_available_to,
-        peer_review_override_id: override.peer_review_override_id,
         selectedAssigneeIds: defaultOptions,
         defaultOptions,
         initialAssigneeOptions,

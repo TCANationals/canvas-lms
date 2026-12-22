@@ -30,7 +30,6 @@ import {addCorrelationIdToUrl} from './utils/urlHelpers'
 
 type Props = {
   actionMenuNode: HTMLSpanElement
-  anonymousSpeedGraderAlertNode: HTMLSpanElement
   applyScoreToUngradedModalNode: HTMLElement
   currentUserId: string
   enhancedActionMenuNode: HTMLSpanElement

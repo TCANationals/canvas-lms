@@ -731,39 +731,6 @@ describe "SpeedGrader" do
       end
     end
 
-    context "with moderated assignment and submission" do
-      before(:once) do
-        @final_grader = course_with_user("TeacherEnrollment", course: @course, active_enrollment: true).user
-        @course.account.enable_feature!(:moderated_grading)
-        @moderated_assignment = @course.assignments.create!(
-          due_at: 2.years.from_now,
-          final_grader: @final_grader,
-          grader_count: 2,
-          moderated_grading: true,
-          points_possible: 10,
-          submission_types: :online_text_entry,
-          title: "Moderated Assignment"
-        )
-
-        @moderated_assignment.submit_homework(
-          @students.first, submission_type: "online_text_entry", body: "hello!"
-        )
-      end
-
-      it "does not display reassign button for non-moderator" do
-        user_session(@teacher)
-        Speedgrader.visit(@course.id, @moderated_assignment.id)
-
-        expect(Speedgrader.right_pane).not_to contain_jqcss("#reassign_assignment:visible")
-      end
-
-      it "displays reassign button for moderator" do
-        user_session(@final_grader)
-        Speedgrader.visit(@course.id, @moderated_assignment.id)
-
-        expect(Speedgrader.right_pane).to contain_jqcss("#reassign_assignment:visible")
-      end
-    end
 
     context "with quiz and submission" do
       before(:once) do

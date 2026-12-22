@@ -81,24 +81,12 @@ export function shouldRenderSelfAssessment({assignment, submission, allowChanges
   }
 
   return (
-    !assignment.env.peerReviewModeEnabled &&
     ENV.enhanced_rubrics_enabled &&
     assignment.rubric &&
     assignment.rubricSelfAssessmentEnabled &&
     allowChangesToSubmission &&
     !assignment.lockInfo.isLocked &&
     submission.gradingStatus !== 'excused'
-  )
-}
-
-export function isRubricComplete(assessment) {
-  return (
-    assessment?.data.every(criterion => {
-      const points = criterion.points
-      const hasPoints = points?.value !== undefined
-      const hasComments = !!criterion.comments?.length
-      return (hasPoints || hasComments) && points?.valid
-    }) || false
   )
 }
 

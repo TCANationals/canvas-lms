@@ -43,21 +43,14 @@
 #           "type": "integer"
 #         },
 #         "workflow_state": {
-#           "description": "The current state of the membership. Current possible values are 'accepted', 'invited', and 'requested'",
+#           "description": "The state of the active membership.",
 #           "example": "accepted",
 #           "type": "string",
 #           "allowableValues": {
 #             "values": [
-#               "accepted",
-#               "invited",
-#               "requested"
+#               "accepted"
 #             ]
 #           }
-#         },
-#         "moderator": {
-#           "description": "Whether or not the user is a moderator of the group (the must also be an active member of the group to moderate)",
-#           "example": true,
-#           "type": "boolean"
 #         },
 #         "just_created": {
 #           "description": "optional: whether or not the record was just created on a create call (POST), i.e. was the user just added to the group, or was the user already a member",
@@ -68,11 +61,9 @@
 #     }
 #
 class GroupMembershipsController < ApplicationController
-  before_action :find_group, only: %i[index show create update destroy destroy_bulk]
+  before_action :find_group, only: %i[index show create destroy destroy_bulk]
 
   include Api::V1::Group
-
-  ALLOWED_MEMBERSHIP_FILTER = %w[accepted invited requested].freeze
 
   # @API List group memberships
   #
@@ -80,13 +71,8 @@ class GroupMembershipsController < ApplicationController
   #
   # A paginated list of the members of a group.
   #
-  # @argument filter_states[] [String, "accepted"|"invited"|"requested"]
-  #   Only list memberships with the given workflow_states. By default it will
-  #   return all memberships.
-  #
   # @example_request
   #     curl https://<canvas>/api/v1/groups/<group_id>/memberships \
-  #          -F 'filter_states[]=invited&filter_states[]=requested' \
   #          -H 'Authorization: Bearer <token>'
   #
   # @returns [GroupMembership]
@@ -94,11 +80,6 @@ class GroupMembershipsController < ApplicationController
     if authorized_action(@group, @current_user, :read_roster)
       memberships_route = polymorphic_url([:api_v1, @group, :memberships])
       scope = @group.group_memberships.preload(group: :root_account)
-
-      only_states = ALLOWED_MEMBERSHIP_FILTER
-      only_states &= params[:filter_states] if params[:filter_states]
-      scope = scope.where(workflow_state: only_states)
-      scope = scope.preload(group: :root_account)
 
       @memberships = Api.paginate(scope, self, memberships_route)
       render json: @memberships.map { |gm| group_membership_json(gm, @current_user, session) }
@@ -130,9 +111,7 @@ class GroupMembershipsController < ApplicationController
   #
   # @subtopic Group Memberships
   #
-  # Join, or request to join, a group, depending on the join_level of the
-  # group. If the membership or join request already exists, then it is simply
-  # returned.
+  # Staff can assign a user to a group. Existing memberships are returned.
   #
   # For differentiation tags, you can bulk add users using one of two methods:
   #
@@ -154,7 +133,7 @@ class GroupMembershipsController < ApplicationController
   #
   # @example_request (Individual membership creation)
   #     curl https://<canvas>/api/v1/groups/<group_id>/memberships \
-  #          -F 'user_id=self' \
+  #          -F 'user_id=123' \
   #          -H 'Authorization: Bearer <token>'
   #
   # @example_request (Bulk addition using members array)
@@ -237,52 +216,11 @@ class GroupMembershipsController < ApplicationController
     end
   end
 
-  UPDATABLE_MEMBERSHIP_ATTRIBUTES = %w[workflow_state moderator].freeze
-
-  # @API Update a membership
+  # @API Remove a group member
   #
   # @subtopic Group Memberships
   #
-  # Accept a membership request, or add/remove moderator rights.
-  #
-  # @argument workflow_state [String, "accepted"]
-  #   Currently, the only allowed value is "accepted"
-  #
-  # @argument moderator
-  #
-  # @example_request
-  #     curl https://<canvas>/api/v1/groups/<group_id>/memberships/<membership_id> \
-  #          -F 'moderator=true'
-  #          -H 'Authorization: Bearer <token>'
-  # @example_request
-  #     curl https://<canvas>/api/v1/groups/<group_id>/users/<user_id> \
-  #          -F 'moderator=true'
-  #          -H 'Authorization: Bearer <token>'
-  #
-  # @returns GroupMembership
-  def update
-    find_membership
-    if authorized_action(@membership, @current_user, :update)
-      attrs = params.permit(*UPDATABLE_MEMBERSHIP_ATTRIBUTES)
-      attrs.delete(:workflow_state) unless attrs[:workflow_state] == "accepted"
-
-      SubmissionLifecycleManager.with_executing_user(@current_user) do
-        if @membership.update(attrs)
-          render json: group_membership_json(@membership, @current_user, session)
-        else
-          render json: @membership.errors, status: :bad_request
-        end
-      end
-    end
-  end
-
-  # @API Leave a group
-  #
-  # @subtopic Group Memberships
-  #
-  # Leave a group if you are allowed to leave (some groups, such as sets of
-  # course groups created by teachers, cannot be left). You may also use 'self'
-  # in place of a membership_id.
+  # Staff can remove a user by membership ID or user ID.
   #
   # @example_request
   #     curl https://<canvas>/api/v1/groups/<group_id>/memberships/<membership_id> \

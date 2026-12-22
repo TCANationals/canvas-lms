@@ -28,10 +28,10 @@ const I18n = createI18nScope('hide_assignment_grades_tray')
 export const EVERYONE = 'everyone'
 export const GRADED = 'graded'
 
-export default function PostTypes({anonymousGrading, defaultValue, disabled, postTypeChanged}) {
+export default function PostTypes({defaultValue, disabled, postTypeChanged}) {
   return (
     <RadioInputGroup
-      defaultValue={anonymousGrading ? EVERYONE : defaultValue}
+      defaultValue={defaultValue}
       description={
         <ScreenReaderContent>
           {I18n.t('Select whether to post for all submissions, or only graded ones.')}
@@ -54,7 +54,6 @@ export default function PostTypes({anonymousGrading, defaultValue, disabled, pos
         value={EVERYONE}
       />
       <RadioInput
-        disabled={anonymousGrading}
         label={
           <>
             <Text>{I18n.t('Graded')}</Text>
@@ -73,7 +72,6 @@ export default function PostTypes({anonymousGrading, defaultValue, disabled, pos
 }
 
 PostTypes.propTypes = {
-  anonymousGrading: bool.isRequired,
   defaultValue: oneOf([EVERYONE, GRADED]).isRequired,
   disabled: bool.isRequired,
   postTypeChanged: func.isRequired,

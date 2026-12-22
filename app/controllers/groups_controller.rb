@@ -20,17 +20,8 @@
 
 # @API Groups
 #
-# Groups serve as the data for a few different ideas in Canvas.  The first is
-# that they can be a community in the canvas network.  The second is that they
-# can be organized by students in a course, for study or communication (but not
-# grading).  The third is that they can be organized by teachers or account
-# administrators for the purpose of projects, assignments, and grading.  This
-# last kind of group is always part of a group category, which adds the
-# restriction that a user may only be a member of one group per category.
-#
-# All of these types of groups function similarly, and can be the parent
-# context for many other types of functionality and interaction, such as
-# collections, wikis, and shared files.
+# Teachers and account administrators assign users to teams for assignments
+# and grading. A user can belong to one team per group category.
 #
 # @model Group
 #     {
@@ -50,28 +41,6 @@
 #         "description": {
 #           "description": "A description of the group. This is plain text.",
 #           "type": "string"
-#         },
-#         "is_public": {
-#           "description": "Whether or not the group is public.  Currently only community groups can be made public.  Also, once a group has been set to public, it cannot be changed back to private.",
-#           "example": false,
-#           "type": "boolean"
-#         },
-#         "followed_by_user": {
-#           "description": "Whether or not the current user is following this group.",
-#           "example": false,
-#           "type": "boolean"
-#         },
-#         "join_level": {
-#           "description": "How people are allowed to join the group.  For all groups except for community groups, the user must share the group's parent course or account.  For student organized or community groups, where a user can be a member of as many or few as they want, the applicable levels are 'parent_context_auto_join', 'parent_context_request', and 'invitation_only'.  For class groups, where students are divided up and should only be part of one group of the category, this value will always be 'invitation_only', and is not relevant. * If 'parent_context_auto_join', anyone can join and will be automatically accepted. * If 'parent_context_request', anyone  can request to join, which must be approved by a group moderator. * If 'invitation_only', only those how have received an invitation my join the group, by accepting that invitation.",
-#           "example": "invitation_only",
-#           "type": "string",
-#           "allowableValues": {
-#             "values": [
-#               "parent_context_auto_join",
-#               "parent_context_request",
-#               "invitation_only"
-#             ]
-#           }
 #         },
 #         "members_count": {
 #           "description": "The number of members currently in the group",
@@ -98,12 +67,10 @@
 #           "type": "integer"
 #         },
 #         "role": {
-#           "description": "Certain types of groups have special role designations. Currently, these include: 'communities', 'student_organized', and 'imported'. Regular course/account groups have a role of null.",
+#           "description": "Imported groups have the imported role. Regular groups have a null role.",
 #           "type": "string",
 #           "allowableValues": {
 #             "values": [
-#               "communities",
-#               "student_organized",
 #               "imported"
 #             ]
 #           }
@@ -123,13 +90,6 @@
 #           "example": 50,
 #           "type": "integer"
 #         },
-#         "permissions": {
-#           "description": "optional: the permissions the user has for the group. returned only for a single group and include[]=permissions",
-#           "example": {"join": true},
-#           "type": "object",
-#           "key": { "type": "string" },
-#           "value": { "type": "boolean" }
-#         },
 #         "users": {
 #           "description": "optional: A list of users that are members in the group. Returned only if include[]=users. WARNING: this collection's size is capped (if there are an extremely large number of users in the group (thousands) not all of them will be returned). If you need to capture all the users in a group with certainty or experiencing slow response consider using the paginated /api/v1/groups/<group_id>/users endpoint.",
 #           "type": "array",
@@ -144,7 +104,6 @@
 #
 class GroupsController < ApplicationController
   before_action :get_context
-  skip_before_action :require_user, only: %i[preview_html]
   before_action :check_limited_access_for_students, only: %i[create_file]
 
   include Api::V1::Attachment
@@ -152,19 +111,15 @@ class GroupsController < ApplicationController
   include Api::V1::GroupCategory
   include Context
   include K5Mode
-  include GroupPermissionHelper
   include SectionRestrictionsHelper
 
   SETTABLE_GROUP_ATTRIBUTES = %w[
     name
     description
-    join_level
-    is_public
     group_category
     avatar_attachment
     storage_quota_mb
     max_membership
-    leader
   ].freeze
 
   include TextHelper
@@ -187,13 +142,7 @@ class GroupsController < ApplicationController
 
     page = (params[:page] || 1).to_i
     per_page = Api.per_page_for(self, default: 15, max: 100)
-    groups = if category && !category.student_organized?
-               category.groups.active
-             else
-               []
-             end
-
-    users = @context.users_not_in_groups(groups, order: User.sortable_name_order_by_clause("users"))
+    users = @context.users_not_in_groups(category.groups.active, order: User.sortable_name_order_by_clause("users"))
 
     # Apply section restrictions using helper for check and section IDs
     if user_has_section_restrictions?(@context, @current_user)
@@ -212,7 +161,6 @@ class GroupsController < ApplicationController
         total_entries: users.total_entries,
         users: users.map { |u| u.group_member_json(@context) }
       }
-      json[:pagination_html] = render_to_string(partial: "user_pagination", locals: { users: }) unless params[:no_html]
       render json:
     end
   end
@@ -223,10 +171,6 @@ class GroupsController < ApplicationController
   #
   # @argument context_type [String, "Account"|"Course"]
   #  Only include groups that are in this type of context.
-  #
-  # @argument include[] [String, "tabs"]
-  #   - "tabs": Include the list of tabs configured for each group.  See the
-  #     {api:TabsController#index List available tabs API} for more information.
   #
   # @example_request
   #     curl https://<canvas>/api/v1/users/self/groups?context_type=Account \
@@ -239,7 +183,6 @@ class GroupsController < ApplicationController
     page_has_instui_topnav
     includes = { include: params[:include] }
     groups_scope = @current_user.current_groups
-    page_has_instui_topnav
 
     respond_to do |format|
       format.html do
@@ -273,10 +216,6 @@ class GroupsController < ApplicationController
   #
   # @argument only_own_groups [Boolean]
   #  Will only include groups that the user belongs to if this is set
-  #
-  # @argument include[] [String, "tabs"]
-  #   - "tabs": Include the list of tabs configured for each group.  See the
-  #     {api:TabsController#index List available tabs API} for more information.
   #
   # @argument collaboration_state [String]
   #   Filter groups by their collaboration state:
@@ -319,11 +258,7 @@ class GroupsController < ApplicationController
                                   .eager_load(:group_category).preload(:root_account)
 
     if params[:section_restricted] && @context.is_a?(Course) && @context.user_is_student?(@current_user) && @context.membership_for_user(@current_user)&.limit_privileges_to_course_section
-      candidate_ids = all_groups
-                      .where(group_categories: { self_signup: [nil, "restricted"] })
-                      .pluck(:id)
-
-      hidden_ids = Group.ids_hidden_by_section_restriction(candidate_ids, @current_user, @context)
+      hidden_ids = Group.ids_hidden_by_section_restriction(all_groups.pluck(:id), @current_user, @context)
       @groups = all_groups = all_groups.where.not(id: hidden_ids)
     end
 
@@ -339,12 +274,10 @@ class GroupsController < ApplicationController
         user_crumb = t("#crumbs.users", "Users")
         set_active_tab "users"
         @group_user_type = "user"
-        @allow_self_signup = false
       else
         user_crumb = t("#crumbs.people", "People")
         set_active_tab "people"
         @group_user_type = "student"
-        @allow_self_signup = true
         if @context.grants_right? @current_user, session, :read_as_admin
           set_student_context_cards_js_env
         end
@@ -356,7 +289,7 @@ class GroupsController < ApplicationController
 
     respond_to do |format|
       format.html do
-        @categories = @context.combined_group_and_differentiation_tag_categories.active.order(Arel.sql("role <> 'student_organized'"), GroupCategory.best_unicode_collation_key("name")).preload(:root_account)
+        @categories = @context.combined_group_and_differentiation_tag_categories.active.order(GroupCategory.best_unicode_collation_key("name")).preload(:root_account)
         case collaboration_state
         when "collaborative"
           @categories = @categories.where(non_collaborative: false)
@@ -366,21 +299,6 @@ class GroupsController < ApplicationController
           # IF FAIL, EXCLUDE NON-COLLABORATIVE
           unless @context.grants_any_right?(@current_user, *RoleOverride::GRANULAR_MANAGE_TAGS_PERMISSIONS)
             @categories = @categories.where(non_collaborative: false)
-          end
-        end
-
-        @user_groups = @current_user.group_memberships_for(@context) if @current_user
-        if @user_groups
-          case collaboration_state
-          when "collaborative"
-            @user_groups = @user_groups.where(non_collaborative: false)
-          when "non_collaborative"
-            @user_groups = @user_groups.where(non_collaborative: true)
-          when "all"
-            # IF FAIL, EXCLUDE NON-COLLABORATIVE
-            unless @context.grants_any_right?(@current_user, *RoleOverride::GRANULAR_MANAGE_TAGS_PERMISSIONS)
-              @user_groups = @user_groups.where(non_collaborative: false)
-            end
           end
         end
 
@@ -402,7 +320,6 @@ class GroupsController < ApplicationController
           js_env({
                    group_categories: categories_json,
                    group_user_type: @group_user_type,
-                   allow_self_signup: @allow_self_signup,
                    context_class_name: @context.class.name,
                    permissions: js_permissions
                  })
@@ -410,8 +327,7 @@ class GroupsController < ApplicationController
           if @context.is_a?(Course)
             # get number of sections with students in them so we can enforce a min group size for random assignment on sections
             js_env({
-                     student_section_count: @context.enrollments.active_or_pending.where(type: "StudentEnrollment").distinct.count(:course_section_id),
-                     self_signup_deadline_enabled: @context.account.feature_enabled?(:self_signup_deadline)
+                     student_section_count: @context.enrollments.active_or_pending.where(type: "StudentEnrollment").distinct.count(:course_section_id)
                    })
           end
 
@@ -423,10 +339,7 @@ class GroupsController < ApplicationController
         else
           return render_unauthorized_action if @context.is_a?(Account)
 
-          @groups = @user_groups = @groups & (@user_groups || [])
-          @available_groups = (all_groups - @user_groups).select do |group|
-            group.grants_right?(@current_user, :join)
-          end
+          @groups = @groups.merge(@current_user.current_groups.shard(@current_user))
           render :context_groups
         end
       end
@@ -510,96 +423,23 @@ class GroupsController < ApplicationController
   #     curl https://<canvas>/api/v1/groups/<group_id> \
   #          -H 'Authorization: Bearer <token>'
   #
-  # @argument include[] [String, "permissions", "tabs"]
-  #   - "permissions": Include permissions the current user has
-  #     for the group.
-  #   - "tabs": Include the list of tabs configured for each group.  See the
-  #     {api:TabsController#index List available tabs API} for more information.
-  #
   # @returns Group
   def show
-    find_group
-    respond_to do |format|
-      format.html do
-        head :unauthorized and return if @group.non_collaborative?
+    @group = api_find(Group.active, params[:group_id])
+    return unless authorized_action(@group, @current_user, :read)
 
-        if @group&.context
-          add_crumb @group.context.short_name, named_context_url(@group.context, :context_url)
-          add_crumb @group.short_name, named_context_url(@group, :context_url)
-        elsif @group
-          add_crumb @group.short_name, named_context_url(@group, :context_url)
-        end
-        @context = @group
-        page_has_instui_topnav
-        assign_localizer
-        if @group.deleted? && @group.context
-          flash[:notice] = t("notices.already_deleted", "That group has been deleted")
-          redirect_to named_context_url(@group.context, :context_url)
-          return
-        elsif @group.context.concluded? && !@group.context.grants_right?(@current_user, session, :read_roster)
-          flash[:error] = t("Cannot access group in concluded course")
-          redirect_to dashboard_url
-          return
-        end
-        @stream_items = @current_user.try(:cached_recent_stream_items, { contexts: @context }) || []
-        if params[:join] && @group.grants_right?(@current_user, :join)
-          if @group.full?
-            flash[:error] = t("errors.group_full", "The group is full.")
-            redirect_to course_groups_url(@group.context)
-            return
-          end
-          @group.request_user(@current_user)
-          if @group.grants_right?(@current_user, session, :read)
-            flash[:notice] = t("notices.welcome", "Welcome to the group %{group_name}!", group_name: @group.name)
-            redirect_to named_context_url(@group.context, :context_groups_url)
-          else
-            render :membership_pending
-          end
-          return
-        end
-        if params[:leave] && @group.grants_right?(@current_user, :leave)
-          membership = @group.membership_for_user(@current_user)
-          if membership
-            membership.destroy
-            flash[:notice] = t("notices.goodbye", "You have removed yourself from the group %{group_name}.", group_name: @group.name)
-            redirect_to named_context_url(@group.context, :context_groups_url)
-            return
-          end
-        end
-        if authorized_action(@group, @current_user, :read)
-          set_badge_counts_for(@group, @current_user)
-          @home_page = @group.wiki.front_page
-        end
-      end
-      format.json do
-        if authorized_action(@group, @current_user, :read)
-          render json: group_json(@group, @current_user, session, include: Array(params[:include]))
-        end
-      end
-    end
-  end
-
-  def new
-    if authorized_action(@context, @current_user, :manage_groups_add)
-      @group = @context.groups.build
-    end
+    render json: group_json(@group, @current_user, session, include: Array(params[:include]))
   end
 
   # @API Create a group
   #
-  # Creates a new group. Groups created using the "/api/v1/groups/"
-  # endpoint will be community groups.
+  # Creates a team in a group category.
   #
   # @argument name [String]
   #  The name of the group
   #
   # @argument description [String]
   #  A description of the group
-  #
-  # @argument is_public [Boolean]
-  #   whether the group is public (applies only to community groups)
-  #
-  # @argument join_level [String, "parent_context_auto_join"|"parent_context_request"|"invitation_only"]
   #
   # @argument storage_quota_mb [Integer]
   #   The allowed file storage for the group, in megabytes. This parameter is
@@ -609,69 +449,28 @@ class GroupsController < ApplicationController
   #   The sis ID of the group. Must have manage_sis permission to set.
   #
   # @example_request
-  #     curl https://<canvas>/api/v1/groups \
+  #     curl https://<canvas>/api/v1/group_categories/<group_category_id>/groups \
   #          -F 'name=Math Teachers' \
-  #          -F 'description=A place to gather resources for our classes.' \
-  #          -F 'is_public=true' \
-  #          -F 'join_level=parent_context_auto_join' \
   #          -H 'Authorization: Bearer <token>'
   #
   # @returns Group
   def create
-    attrs = api_request? ? params : params.require(:group)
-    attrs = attrs.permit(:name, :description, :join_level, :is_public, :storage_quota_mb, :max_membership)
-
+    group_params = api_request? ? params : params.require(:group)
+    attrs = group_params.permit(:name, :description, :storage_quota_mb, :max_membership)
     if api_request?
-      if params[:group_category_id]
-        group_category = api_find(GroupCategory.active, params[:group_category_id])
-        return render json: {}, status: :bad_request unless group_category
-
-        @context = group_category.context
-        attrs[:group_category] = group_category
-
-        non_collaborative = group_category.non_collaborative?
-
-        unless check_group_authorization(
-          context: @context,
-          current_user: @current_user,
-          action_category: :add,
-          non_collaborative:
-        )
-          return render json: { message: "Not authorized to create groups in this category" }, status: :unauthorized
-        end
-      else
-        @context = @domain_root_account
-        attrs[:group_category] = GroupCategory.communities_for(@context)
-      end
-    elsif params[:group]
-      group_category_id = params[:group].delete(:group_category_id)
-      if group_category_id
-        group_category = @context.active_combined_group_and_differentiation_tag_categories.where(id: group_category_id).first
-        return render json: {}, status: :bad_request unless group_category
-
-        attrs[:group_category] = group_category
-
-        non_collaborative = group_category.non_collaborative?
-        unless check_group_context_rights(
-          context: @context,
-          current_user: @current_user,
-          action_category: :add,
-          non_collaborative:
-        )
-          if non_collaborative
-            return render json: { message: "Not authorized to create groups in this category" }, status: :unauthorized
-          else
-            # If collaborative and not authorized, fall back to not setting the category
-            attrs[:group_category] = nil
-          end
-        end
-      else
-        attrs[:group_category] = nil
-      end
+      group_category = api_find(GroupCategory.active, params.require(:group_category_id))
+      @context = group_category.context
+    elsif group_params[:group_category_id]
+      group_category = @context.active_combined_group_and_differentiation_tag_categories.find_by(id: group_params[:group_category_id])
+      return render json: {}, status: :bad_request unless group_category
     end
 
     attrs.delete :storage_quota_mb unless @context.grants_right?(@current_user, session, :manage_storage_quotas)
-    @group = @context.groups.temp_record(attrs.slice(*SETTABLE_GROUP_ATTRIBUTES))
+    @group = @context.groups.temp_record(attrs)
+    if group_category
+      @group.group_category = group_category
+      @group.non_collaborative = group_category.non_collaborative?
+    end
 
     if authorized_action(@group, @current_user, :create)
       @group.set_default_account
@@ -684,16 +483,11 @@ class GroupsController < ApplicationController
       end
       respond_to do |format|
         if @group.save
-          SubmissionLifecycleManager.with_executing_user(@current_user) do
-            @group.add_user(@current_user, "accepted", true) if @group.should_add_creator?(@current_user)
-          end
-
-          @group.invitees = params[:invitees]
           flash[:notice] = t("notices.create_success", "Group was successfully created.")
-          format.html { redirect_to group_url(@group) }
-          format.json { render json: group_json(@group, @current_user, session, { include: %w[users group_category permissions] }) }
+          format.html { redirect_to named_context_url(@group.context, :context_groups_url) }
+          format.json { render json: group_json(@group, @current_user, session, { include: %w[users group_category] }) }
         else
-          format.html { render :new }
+          format.html { redirect_to named_context_url(@context, :context_groups_url), alert: @group.errors.full_messages.to_sentence }
           format.json { render json: @group.errors, status: :bad_request }
         end
       end
@@ -714,12 +508,6 @@ class GroupsController < ApplicationController
   # @argument description [String]
   #  A description of the group
   #
-  # @argument is_public [Boolean]
-  #   Whether the group is public (applies only to community groups). Currently
-  #   you cannot set a group back to private once it has been made public.
-  #
-  # @argument join_level [String, "parent_context_auto_join"|"parent_context_request"|"invitation_only"]
-  #
   # @argument avatar_id [Integer]
   #   The id of the attachment previously uploaded to the group that you would
   #   like to use as the avatar image for this group.
@@ -730,8 +518,7 @@ class GroupsController < ApplicationController
   #
   # @argument members[] [String]
   #   An array of user ids for users you would like in the group.
-  #   Users not in the group will be sent invitations. Existing group
-  #   members who aren't in the list will be removed from the group.
+  #   Users omitted from the list are removed from the group.
   #
   # @argument sis_group_id [String]
   #   The sis ID of the group. Must have manage_sis permission to set.
@@ -743,7 +530,6 @@ class GroupsController < ApplicationController
   #     curl https://<canvas>/api/v1/groups/<group_id> \
   #          -X PUT \
   #          -F 'name=Algebra Teachers' \
-  #          -F 'join_level=parent_context_request' \
   #          -H 'Authorization: Bearer <token>'
   #
   # @returns Group
@@ -752,14 +538,10 @@ class GroupsController < ApplicationController
     group_params = api_request? ? params : params.require(:group)
     attrs = group_params.permit(:name,
                                 :description,
-                                :join_level,
-                                :is_public,
                                 :avatar_id,
                                 :storage_quota_mb,
                                 :max_membership,
-                                leader: strong_anything,
                                 members: strong_anything)
-    attrs[:leader] = nil if group_params.key?(:leader) && group_params[:leader].blank?
 
     if !api_request? && params[:group][:group_category_id]
       group_category_id = params[:group].delete :group_category_id
@@ -772,13 +554,6 @@ class GroupsController < ApplicationController
     attrs.delete :storage_quota_mb unless @group.context.grants_right? @current_user, session, :manage_storage_quotas
 
     attrs[:avatar_attachment] = @group.active_images.where(id: attrs[:avatar_id]).first if attrs[:avatar_id]
-
-    if attrs[:leader]
-      membership = @group.group_memberships.where(user_id: attrs[:leader][:id]).first
-      return render json: {}, status: :bad_request unless membership
-
-      attrs[:leader] = membership.user
-    end
 
     if authorized_action(@group, @current_user, :update)
       if (sis_id = params.delete :sis_group_id)
@@ -813,10 +588,10 @@ class GroupsController < ApplicationController
         if @group.errors.none?
           @group.users.touch_all
           flash[:notice] = t("notices.update_success", "Group was successfully updated.")
-          format.html { redirect_to clean_return_to(params[:return_to]) || group_url(@group) }
-          format.json { render json: group_json(@group, @current_user, session, { include: %w[users group_category permissions] }) }
+          format.html { redirect_to clean_return_to(params[:return_to]) || named_context_url(@group.context, :context_groups_url) }
+          format.json { render json: group_json(@group, @current_user, session, { include: %w[users group_category] }) }
         else
-          format.html { render :edit }
+          format.html { redirect_to named_context_url(@group.context, :context_groups_url), alert: @group.errors.full_messages.to_sentence }
           format.json { render json: @group.errors, status: :bad_request }
         end
       end
@@ -847,58 +622,6 @@ class GroupsController < ApplicationController
           format.html { redirect_to(dashboard_url) }
           format.json { render json: @group.errors, status: :bad_request }
         end
-      end
-    end
-  end
-
-  # @API Invite others to a group
-  #
-  # @subtopic Group Memberships
-  #
-  # Sends an invitation to all supplied email addresses which will allow the
-  # receivers to join the group.
-  #
-  # @argument invitees[] [Required, String]
-  #   An array of email addresses to be sent invitations.
-  #
-  # @example_request
-  #     curl https://<canvas>/api/v1/groups/<group_id>/invite \
-  #          -F 'invitees[]=leonard@example.com' \
-  #          -F 'invitees[]=sheldon@example.com' \
-  #          -H 'Authorization: Bearer <token>'
-  def invite
-    find_group
-    if authorized_action(@group, @current_user, :manage)
-      root_account = @group.context.try(:root_account) || @domain_root_account
-      ul = UserList.new(params[:invitees],
-                        root_account:,
-                        search_method: :preferred,
-                        current_user: @current_user)
-      @memberships = []
-      ul.users.each { |u| @memberships << @group.invite_user(u) }
-      render json: @memberships.map { |gm| group_membership_json(gm, @current_user, session) }
-    end
-  end
-
-  def accept_invitation
-    find_group
-    if @group.non_collaborative?
-      return render json: { message: "Not authorized to manage differentiation tag." }, status: :unauthorized
-    end
-
-    @membership = @group.group_memberships.where(uuid: params[:uuid]).first if @group
-    @membership.accept! if @membership.try(:invited?)
-    if @membership.try(:active?)
-      flash[:notice] = t("notices.welcome", "Welcome to the group %{group_name}!", group_name: @group.name)
-      respond_to do |format|
-        format.html { redirect_to(group_url(@group)) }
-        format.json { render json: group_membership_json(@membership, @current_user, session) }
-      end
-    else
-      flash[:notice] = t("notices.invalid_invitation", "", group_name: @group.name)
-      respond_to do |format|
-        format.html { redirect_to(dashboard_url) }
-        format.json { render json: "Unable to find associated group invitation", status: :bad_request }
       end
     end
   end
@@ -1019,63 +742,6 @@ class GroupsController < ApplicationController
         opts[:folder] = @context.submissions_folder
       end
       api_attachment_preflight(@context, request, opts)
-    end
-  end
-
-  include Api::V1::PreviewHtml
-
-  # @API Preview processed html
-  #
-  # Preview html content processed for this group
-  #
-  # @argument html [String]
-  #   The html content to process
-  #
-  # @example_request
-  #     curl https://<canvas>/api/v1/groups/<group_id>/preview_html \
-  #          -F 'html=<p><badhtml></badhtml>processed html</p>' \
-  #          -H 'Authorization: Bearer <token>'
-  #
-  # @example_response
-  #   {
-  #     "html": "<p>processed html</p>"
-  #   }
-  def preview_html
-    get_context
-    if @context && authorized_action(@context, @current_user, :read)
-      render_preview_html
-    end
-  end
-
-  include Api::V1::StreamItem
-
-  # @API Group activity stream
-  # Returns the current user's group-specific activity stream, paginated.
-  #
-  # For full documentation, see the API documentation for the user activity
-  # stream, in the user api.
-  def activity_stream
-    get_context
-    if @context.non_collaborative?
-      return render json: { message: "Not authorized to manage differentiation tag." }, status: :unauthorized unless @context.context.grants_any_right?(@current_user, *RoleOverride::GRANULAR_MANAGE_TAGS_PERMISSIONS)
-    end
-    if authorized_action(@context, @current_user, :read)
-      api_render_stream(contexts: [@context], paginate_url: :api_v1_group_activity_stream_url)
-    end
-  end
-
-  # @API Group activity stream summary
-  # Returns a summary of the current user's group-specific activity stream.
-  #
-  # For full documentation, see the API documentation for the user activity
-  # stream summary, in the user api.
-  def activity_stream_summary
-    get_context
-    if @context.non_collaborative?
-      return render json: { message: "Not authorized to manage differentiation tag." }, status: :unauthorized unless @context.context.grants_any_right?(@current_user, *RoleOverride::GRANULAR_MANAGE_TAGS_PERMISSIONS)
-    end
-    if authorized_action(@context, @current_user, :read)
-      api_render_stream_summary(contexts: [@context])
     end
   end
 

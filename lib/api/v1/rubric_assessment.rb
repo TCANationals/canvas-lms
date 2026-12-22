@@ -42,6 +42,7 @@ module Api::V1::RubricAssessment
   def rubric_assessment_json(rubric_assessment, user, session, opts = {})
     json_attributes = API_ALLOWED_RUBRIC_ASSESSMENT_OUTPUT_FIELDS
     hash = api_json(rubric_assessment, user, session, json_attributes)
+    hash.delete("assessor_id") unless rubric_assessment.grants_right?(user, session, :read_assessor)
     hash["data"] = rubric_assessment.data if opts[:style] == "full"
     if opts[:style] == "full" && rubric_assessment.active_rubric_association?
       hash["rubric_association"] = rubric_assessment.rubric_association.as_json["rubric_association"]

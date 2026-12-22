@@ -73,7 +73,7 @@ describe('SubmissionManager', () => {
     expect(getByTestId('attempt-tab')).toBeInTheDocument()
   })
 
-  it('does not render a submit button when peer review mode is OFF', async () => {
+  it('does not render a submit button without an active draft', async () => {
     const props = await mockAssignmentAndSubmission()
     const {queryByText} = render(
       <MockedProvider>

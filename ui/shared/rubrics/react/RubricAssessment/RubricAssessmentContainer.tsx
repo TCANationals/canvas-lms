@@ -44,7 +44,6 @@ export type RubricAssessmentContainerProps = {
   currentUserId: string
   hidePoints: boolean
   isPreviewMode: boolean
-  isPeerReview: boolean
   isSelfAssessment?: boolean
   isFreeFormCriterionComments: boolean
   isStandaloneContainer?: boolean
@@ -68,7 +67,6 @@ export const RubricAssessmentContainer = ({
   currentUserId,
   hidePoints,
   isPreviewMode,
-  isPeerReview,
   isSelfAssessment = false,
   isFreeFormCriterionComments,
   pointsPossible,
@@ -165,16 +163,6 @@ export const RubricAssessmentContainer = ({
     return errors
   }
 
-  const validateOnSubmit = (rubricAssessmentDraftData: RubricAssessmentData[]) => {
-    if (isPeerReview) {
-      if (preSubmitValidation().length === 0) {
-        onSubmit?.(rubricAssessmentDraftData)
-      }
-    } else {
-      onSubmit?.(rubricAssessmentDraftData)
-    }
-  }
-
   useEffect(() => {
     if (!triggerValidationAndFocus || triggerValidationAndFocus === lastProcessedTriggerRef.current)
       return
@@ -226,7 +214,6 @@ export const RubricAssessmentContainer = ({
           rubricTitle={rubricTitle}
           rubricSavedComments={rubricSavedComments}
           isPreviewMode={isPreviewMode}
-          isPeerReview={isPeerReview}
           isFreeFormCriterionComments={isFreeFormCriterionComments}
           selfAssessment={selfAssessmentData}
           submissionUser={submissionUser}
@@ -242,7 +229,6 @@ export const RubricAssessmentContainer = ({
         criteria={criteria}
         hidePoints={hidePoints}
         isPreviewMode={isPreviewMode}
-        isPeerReview={isPeerReview}
         isSelfAssessment={isSelfAssessment}
         ratingOrder={ratingOrder}
         rubricSavedComments={rubricSavedComments}
@@ -257,7 +243,7 @@ export const RubricAssessmentContainer = ({
     )
   }
 
-  const rubricHeader = isPeerReview ? I18n.t('Peer Review') : I18n.t('Rubric')
+  const rubricHeader = I18n.t('Rubric')
 
   const handleViewModeChange = (newViewMode: ViewMode) => {
     setViewModeSelect(newViewMode)
@@ -333,7 +319,6 @@ export const RubricAssessmentContainer = ({
             instructorPoints={instructorPoints}
             isFreeFormCriterionComments={isFreeFormCriterionComments}
             isPreviewMode={isPreviewMode}
-            isPeerReview={isPeerReview}
             pointsPossible={pointsPossible}
             isSelfAssessment={isSelfAssessment}
             isStandaloneContainer={isStandaloneContainer}
@@ -363,7 +348,7 @@ export const RubricAssessmentContainer = ({
                 rubricAssessment: rubricAssessmentDraftData,
               })}
               onDismiss={onDismiss}
-              onSubmit={onSubmit ? () => validateOnSubmit(rubricAssessmentDraftData) : undefined}
+              onSubmit={onSubmit ? () => onSubmit(rubricAssessmentDraftData) : undefined}
               onSubmitButtonRef={(el: HTMLButtonElement | null) => {
                 submitButtonRef.current = el
               }}

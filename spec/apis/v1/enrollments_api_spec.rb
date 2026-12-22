@@ -811,7 +811,7 @@ describe EnrollmentsApiController, type: :request do
     before :once do
       course_with_student(active_all: true, user: user_with_pseudonym)
       @group = @course.groups.create!(name: "My Group")
-      @group.add_user(@student, "accepted", true)
+      @group.add_user(@student)
       @teacher = User.create(name: "Señor Chang")
       @teacher.pseudonyms.create(unique_id: "chang@example.com")
       @course.enroll_teacher(@teacher)
@@ -1560,10 +1560,9 @@ describe EnrollmentsApiController, type: :request do
 
           course_factory(active_all: true, user: @user)
           group2 = @course.groups.create!(name: "My Group")
-          group2.add_user(@student, "accepted", true)
+          group2.add_user(@student)
 
           @course = original_course
-
           @path = "/api/v1/courses/#{@course.id}/enrollments"
           @params = { controller: "enrollments_api", action: "index", course_id: @course.id.to_param, format: "json", include: ["group_ids"] }
           enrollments_json = api_call(:get, @path, @params)

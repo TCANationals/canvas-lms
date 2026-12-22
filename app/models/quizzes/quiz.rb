@@ -1218,10 +1218,6 @@ class Quizzes::Quiz < ApplicationRecord
                        .arel.exists)
   }
 
-  def peer_reviews_due_at
-    nil
-  end
-
   def submission_action_string
     t :submission_action_take_quiz, "Take %{title}", title:
   end
@@ -1439,10 +1435,6 @@ class Quizzes::Quiz < ApplicationRecord
     filters
   end
 
-  def anonymize_students?
-    assignment.present? && assignment.anonymize_students?
-  end
-
   def self.class_names
     %w[Quiz Quizzes::Quiz]
   end
@@ -1483,7 +1475,4 @@ class Quizzes::Quiz < ApplicationRecord
     context_students
   end
 
-  # This alias exists to handle cases where a method that expects an
-  # Assignment is instead passed a quiz (e.g., Submission#submission_zip).
-  alias_attribute :anonymous_grading?, :anonymous_submissions
 end

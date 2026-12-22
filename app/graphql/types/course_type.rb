@@ -217,7 +217,7 @@ module Types
       scope = course.active_course_sections
 
       if filter[:assignment_id]
-        assignment = AbstractAssignment.assignment_scope_for_context(course).active.find(filter[:assignment_id])
+        assignment = course.assignments.active.find(filter[:assignment_id])
         scope = scope.where(id: assignment.sections_for_assigned_students) if assignment.only_visible_to_overrides?
       end
 
@@ -412,11 +412,7 @@ module Types
 
         filter ||= {}
 
-        all_assignment_ids = if filter[:include_peer_review_submissions] && course.feature_enabled?(:peer_review_allocation_and_grading)
-                               AbstractAssignment.assignment_or_peer_review.published.where(context: course).pluck(:id)
-                             else
-                               course.assignments.published.reorder(nil).pluck(:id)
-                             end
+        all_assignment_ids = course.assignments.published.reorder(nil).select(:id)
 
         submissions = Submission.active.joins(:assignment).where(
           user_id: allowed_user_ids,
@@ -622,24 +618,6 @@ module Types
     def activity_stream
       context.scoped_set!(:context_type, "Course")
       object
-    end
-
-    field :available_moderators, UserType.connection_type, null: true
-    def available_moderators
-      preload_course_permissions.then do
-        next unless course.grants_any_right?(current_user, *RoleOverride::GRANULAR_MANAGE_ASSIGNMENT_PERMISSIONS)
-
-        course.moderators
-      end
-    end
-
-    field :available_moderators_count, Integer, null: true
-    def available_moderators_count
-      preload_course_permissions.then do
-        next unless course.grants_any_right?(current_user, *RoleOverride::GRANULAR_MANAGE_ASSIGNMENT_PERMISSIONS)
-
-        course.moderators.size
-      end
     end
 
     field :settings, CourseSettingsType, "Settings for the course", null: true

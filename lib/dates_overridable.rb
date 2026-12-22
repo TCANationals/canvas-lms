@@ -450,16 +450,6 @@ module DatesOverridable
       )
     end
 
-    if is_a?(Assignment)
-      peer_review_overrides = peer_review_overrides_for_dates
-      if peer_review_overrides
-        result.each do |override|
-          dates = peer_review_dates_for_override(override, peer_review_overrides)
-          override[:peer_review_dates] = dates if dates
-        end
-      end
-    end
-
     result.sort_by do |date|
       due_at = date[:due_at]
       [due_at.present? ? CanvasSort::First : CanvasSort::Last, due_at.presence || CanvasSort::First]
@@ -470,46 +460,25 @@ module DatesOverridable
     without_overrides.due_date_hash.merge(base: true)
   end
 
-  def peer_review_dates_for_override(override, peer_review_overrides)
-    return nil unless peer_review_overrides
-
-    peer_review_sub = peer_review_overrides[:peer_review_sub]
-    overrides_by_parent = peer_review_overrides[:overrides]
-
-    peer_review_override = overrides_by_parent[override[:id]] unless override[:base] || override[:id].nil?
-    source = peer_review_override || peer_review_sub
-
-    {
-      due_at: source.due_at,
-      unlock_at: source.unlock_at,
-      lock_at: source.lock_at
-    }
-  end
-
-  def override_aware_due_date_hash(user, user_is_admin: false, assignment_object: self)
+  def override_aware_due_date_hash(user, user_is_admin: false)
     hash = {}
-    if user_is_admin && !AssignmentOverride.common_dates_only?(assignment_object) && assignment_object.has_too_many_overrides
+    if user_is_admin && !AssignmentOverride.common_dates_only?(self) && has_too_many_overrides
       hash[:has_many_overrides] = true
-    elsif assignment_object.multiple_due_dates_apply_to?(user)
-      hash[:vdd_tooltip] = OverrideTooltipPresenter.new(assignment_object, user).as_json
+    elsif multiple_due_dates_apply_to?(user)
+      hash[:vdd_tooltip] = OverrideTooltipPresenter.new(self, user).as_json
     else
-      overridden = assignment_object.overridden_for(user)
-      first_due_date = assignment_object.all_due_dates[0]
+      overridden = overridden_for(user)
+      first_due_date = all_due_dates[0]
 
       if overridden.due_at || (user_is_admin && first_due_date && first_due_date[:due_at])
         hash[:due_date] = overridden.due_at || first_due_date&.dig(:due_at)
 
-        # Include unlock_at and lock_at only for assignments with peer reviews or peer review sub assignments
-        if assignment_object.is_a?(PeerReviewSubAssignment) || (assignment_object.is_a?(Assignment) && assignment_object.peer_reviews?)
-          hash[:unlock_at] = overridden.unlock_at || first_due_date&.dig(:unlock_at)
-          hash[:lock_at] = overridden.lock_at || first_due_date&.dig(:lock_at)
-        end
       end
     end
     hash
   end
 
-  def context_module_tag_info(user, context, has_submission:, user_is_admin: false, peer_review_has_submission: false, peer_review_is_excused: false)
+  def context_module_tag_info(user, context, has_submission:, user_is_admin: false)
     return {} unless user
 
     association(:context).target ||= context
@@ -518,7 +487,7 @@ module DatesOverridable
       batch_object: self,
       batched_keys: :availability
     ) do
-      override_aware_due_date_hash(user, user_is_admin:, assignment_object: self)
+      override_aware_due_date_hash(user, user_is_admin:)
     end
     tag_info[:points_possible] = points_possible unless try(:quiz_type) == "survey"
 
@@ -535,37 +504,6 @@ module DatesOverridable
       end
 
       tag_info[:due_date] = tag_info[:due_date].utc.iso8601
-    end
-
-    if is_a?(Assignment) && peer_reviews? && context.feature_enabled?(:peer_review_allocation_and_grading)
-      peer_review_sub = peer_review_sub_assignment
-      if peer_review_sub
-        peer_review_info = {
-          id: peer_review_sub.id,
-          points_possible: peer_review_sub.points_possible,
-          peer_review_count: peer_review_sub.peer_review_count,
-          parent_assignment_html_url: "/courses/#{context_id}/assignments/#{id}"
-        }
-
-        peer_review_info.merge!(
-          override_aware_due_date_hash(user, user_is_admin:, assignment_object: peer_review_sub)
-        )
-
-        if user && peer_review_info[:due_date]
-          if peer_review_info[:due_date] < Time.zone.now &&
-             peer_review_sub.expects_submission? &&
-             !peer_review_has_submission &&
-             !peer_review_is_excused
-            peer_review_info[:past_due] = true
-          end
-
-          peer_review_info[:due_date] = peer_review_info[:due_date].utc.iso8601
-          peer_review_info[:unlock_at] = peer_review_info[:unlock_at]&.utc&.iso8601
-          peer_review_info[:lock_at] = peer_review_info[:lock_at]&.utc&.iso8601
-        end
-
-        tag_info[:peer_review] = peer_review_info
-      end
     end
 
     tag_info

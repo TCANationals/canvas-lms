@@ -31,10 +31,8 @@ describe "assignments/_submission_sidebar" do
     course.enroll_student(student)
     course.enroll_teacher(teacher)
     view_context(course, student)
-    assign(:assigned_assessments, [])
     assign(:assignment, assignment)
   end
-
   context "when submission was proxy" do
     it "renders the proxy submitter's name" do
       submission.update!(proxy_submitter: teacher)

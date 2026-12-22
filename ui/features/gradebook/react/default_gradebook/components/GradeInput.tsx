@@ -117,20 +117,8 @@ function assignmentLabel(assignment: CamelizedAssignment, formatType: GradeEntry
 }
 
 function stateFromProps(props: Props) {
-  let normalizedGrade
-
-  if (props.enterGradesAs === 'passFail') {
-    normalizedGrade = props.assignment.anonymizeStudents ? null : props.submission.enteredGrade
-  } else {
-    const propsCopy = {...props}
-
-    if (props.assignment.anonymizeStudents) {
-      const submission = {...props.submission, enteredScore: null}
-      propsCopy.submission = submission
-    }
-
-    normalizedGrade = normalizeSubmissionGrade(propsCopy)
-  }
+  const normalizedGrade =
+    props.enterGradesAs === 'passFail' ? props.submission.enteredGrade : normalizeSubmissionGrade(props)
 
   return {
     formattedGrade: normalizedGrade,
@@ -278,7 +266,6 @@ export default class GradeInput extends Component<Props, State> {
             </Text>
           )}
           <CompleteIncompleteGradeInput
-            anonymizeStudents={this.props.assignment.anonymizeStudents}
             gradeInfo={currentGradeInfo}
             isBusy={isBusy}
             isDisabled={isDisabled}

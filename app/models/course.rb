@@ -267,7 +267,6 @@ class Course < ApplicationRecord
 
   has_many :accessibility_resource_scans, dependent: :destroy
   has_many :accessibility_issues, dependent: :destroy
-  has_many :allocation_rules, dependent: :destroy
 
   has_one :accessibility_course_statistic, dependent: :destroy
 
@@ -394,10 +393,6 @@ class Course < ApplicationRecord
                         }
 
   has_a_broadcast_policy
-
-  # A hard limit on the number of graders (excluding the moderator) a moderated
-  # assignment can have.
-  MODERATED_GRADING_GRADER_LIMIT = 10
 
   # Maximum number of resources that can be scanned for accessibility issues
   MAX_ACCESSIBILITY_SCAN_RESOURCES = 1000
@@ -2550,7 +2545,6 @@ class Course < ApplicationRecord
        syllabus_body
        syllabus_course_summary
        default_wiki_editing_roles
-       allow_student_organized_groups
        default_view
        show_total_grade_as_points
        allow_final_grade_override
@@ -3875,22 +3869,6 @@ class Course < ApplicationRecord
     filter_speed_grader_by_student_group
   end
 
-  def moderators
-    participating_instructors.distinct.select { |user| grants_right?(user, :select_final_grade) }
-  end
-
-  def moderated_grading_max_grader_count
-    count = participating_instructors.distinct.count
-    # A moderated assignment must have at least 1 (non-moderator) grader.
-    return 1 if count < 2
-    # grader count cannot exceed the hard limit
-    return MODERATED_GRADING_GRADER_LIMIT if count > MODERATED_GRADING_GRADER_LIMIT + 1
-
-    # for any given assignment: 1 assigned moderator + N max graders = all participating instructors
-    # so N max graders = all participating instructors - 1 assigned moderator
-    count - 1
-  end
-
   def post_manually?
     default_post_policy.present? && default_post_policy.post_manually?
   end
@@ -3906,7 +3884,6 @@ class Course < ApplicationRecord
                                    .where(post_manually:)
 
     assignments.active
-               .where(anonymous_grading: false, moderated_grading: false)
                .where.not(matching_post_policies_scope.arel.exists)
                .preload(:post_policy)
                .each do |assignment|

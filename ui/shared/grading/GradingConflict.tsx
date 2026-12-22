@@ -17,6 +17,23 @@ export function isGradingConflict(status: number, data: unknown) {
   )
 }
 
+export function rubricDraft(
+  data: Record<string, unknown>,
+  criteria: ReadonlyArray<{id: string; description?: string}> = [],
+) {
+  return Object.keys(data)
+    .filter(key => key.startsWith('rubric_assessment[criterion_') && key.endsWith('[points]'))
+    .map(key => {
+      const prefix = key.slice(0, -'[points]'.length)
+      const id = prefix.slice('rubric_assessment[criterion_'.length, -1)
+      const label = criteria.find(criterion => criterion.id === id)?.description ?? id
+      return [label, data[key], data[`${prefix}[description]`], data[`${prefix}[comments]`]]
+        .filter(value => value != null && value !== '')
+        .join(' — ')
+    })
+    .join('\n')
+}
+
 // Keep the original editor and a copyable snapshot in this tab. Never put judge comments or
 // scores in persistent browser storage, the URL, or a request replayed against a new revision.
 export function showGradingConflict(draft: string, url = window.location.href) {

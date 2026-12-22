@@ -30,7 +30,7 @@ module Factories
     }
   end
 
-  VALID_GROUP_ATTRIBUTES = %i[name context max_membership group_category join_level description is_public avatar_attachment].freeze
+  VALID_GROUP_ATTRIBUTES = %i[name context max_membership group_category description avatar_attachment].freeze
 
   def group(opts = {})
     context = opts[:group_context] || opts[:context] || Account.default
@@ -40,8 +40,7 @@ module Factories
   def group_with_user(opts = {})
     group(opts)
     u = opts[:user] || user_factory(opts)
-    workflow_state = opts[:active_all] ? "accepted" : nil
-    @group.add_user(u, workflow_state, opts[:moderator])
+    @group.add_user(u)
   end
 
   def group_with_user_logged_in(opts = {})

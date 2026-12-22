@@ -65,21 +65,6 @@ type SubmissionDraft = {
   meetsUrlCriteria?: boolean
 }
 
-type User = {
-  _id?: string
-  name?: string
-  avatarUrl?: string
-}
-
-type AssessmentRequest = {
-  anonymousId?: string
-  anonymousUser?: boolean
-  workflowState?: string
-  assetId?: string
-  assetSubmissionType?: string
-  user?: User
-}
-
 export type Submission = {
   _id: string
   id: string
@@ -108,7 +93,6 @@ export type Submission = {
   feedbackForCurrentAttempt: boolean
   unreadCommentCount: number
   url?: string
-  assignedAssessments?: AssessmentRequest[]
 }
 
 type SubmissionsConnection = {

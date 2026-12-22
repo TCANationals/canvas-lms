@@ -132,7 +132,6 @@ export type SubmissionTrayProps = {
   createSubmissionComment: (comment: string) => void
   deleteSubmissionComment: (commentId: string) => void
   setProcessing: (processing: boolean) => void
-  onAnonymousSpeedGraderClick: (speedGraderUrl: string) => void
   submissionComments: SerializedComment[]
   proxySubmissionsAllowed: boolean
   reloadSubmission: (student: any, submission: any, proxyDetails: any) => void
@@ -199,11 +198,6 @@ export default class SubmissionTray extends React.Component<
   // @ts-expect-error
   renderSubmissionComments(_props) {
     // TODO: Remove _props? It is not used.
-    const {anonymizeStudents, moderatedGrading, muted} = this.props.assignment
-    if (anonymizeStudents || (moderatedGrading && muted)) {
-      return
-    }
-
     if (this.props.submissionCommentsLoaded) {
       return (
         <div>
@@ -238,7 +232,6 @@ export default class SubmissionTray extends React.Component<
       variant: 'link'
       target?: string
       rel?: string
-      onClick?: (event: React.MouseEvent) => void
     } = {
       disabled: speedGraderProps.requireStudentGroup,
       href: speedGraderProps.speedGraderUrl,
@@ -246,13 +239,6 @@ export default class SubmissionTray extends React.Component<
       target: '_blank',
       rel: 'noopener',
     }
-    if (speedGraderProps.anonymizeStudents) {
-      buttonProps.onClick = e => {
-        e.preventDefault()
-        this.props.onAnonymousSpeedGraderClick(speedGraderProps.speedGraderUrl)
-      }
-    }
-
     return (
       <View as="div">
         {speedGraderProps.requireStudentGroup && (
@@ -347,9 +333,7 @@ export default class SubmissionTray extends React.Component<
     const {name, avatarUrl} = this.props.student
     const assignmentParam = `assignment_id=${this.props.submission.assignmentId}`
     const studentParam = `student_id=${this.props.student.id}`
-    const speedGraderUrlParams = this.props.assignment.anonymizeStudents
-      ? assignmentParam
-      : `${assignmentParam}&${studentParam}`
+    const speedGraderUrlParams = `${assignmentParam}&${studentParam}`
     const speedGraderUrl = encodeURI(
       `/courses/${this.props.courseId}/gradebook/speed_grader?${speedGraderUrlParams}`,
     )
@@ -376,7 +360,6 @@ export default class SubmissionTray extends React.Component<
     let speedGraderProps = {}
     if (this.props.speedGraderEnabled) {
       speedGraderProps = {
-        anonymizeStudents: this.props.assignment.anonymizeStudents,
         requireStudentGroup: this.props.requireStudentGroupForSpeedGrader,
         speedGraderUrl,
       }
@@ -549,7 +532,6 @@ export default class SubmissionTray extends React.Component<
                       data-testid="SubmissionTray__RadioInputGroup"
                     >
                       <SubmissionTrayRadioInputGroup
-                        assignment={this.props.assignment}
                         colors={this.props.colors}
                         customGradeStatuses={this.props.customGradeStatuses}
                         customGradeStatusesEnabled={this.props.customGradeStatusesEnabled}

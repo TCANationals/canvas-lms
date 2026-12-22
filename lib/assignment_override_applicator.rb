@@ -25,7 +25,7 @@ module AssignmentOverrideApplicator
   # pass skip_clone if you don't really care about the override attributes, and
   # it's okay to get back the passed in object - that you promise not to modify -
   # if there are no overrides
-  # valid learning objects are Assignment, PeerReviewSubAssignment, Quizzes::Quiz, and WikiPage
+  # valid learning objects are Assignment, Quizzes::Quiz, and WikiPage
   def self.assignment_overridden_for(learning_object, user, skip_clone: false)
     return learning_object if learning_object.overridden_for?(user)
 

@@ -111,17 +111,4 @@ describe('Assignment', () => {
       expect(assignment.unlockAt()).toBe(date)
     })
   })
-
-  describe('moderated grading', () => {
-    it('handles moderated grading settings', () => {
-      const assignment = new Assignment()
-      expect(assignment.moderatedGrading()).toBe(false)
-
-      const unmoderatedAssignment = new Assignment({moderated_grading: false})
-      expect(unmoderatedAssignment.moderatedGrading()).toBe(false)
-
-      const moderatedAssignment = new Assignment({moderated_grading: true})
-      expect(moderatedAssignment.moderatedGrading()).toBe(true)
-    })
-  })
 })

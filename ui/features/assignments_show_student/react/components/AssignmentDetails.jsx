@@ -91,10 +91,7 @@ export default function AssignmentDetails({assignment, submission}) {
             )}
           </Flex.Item>
         </div>
-        {(assignment.dueAt ||
-          assignment.lockAt ||
-          assignment.unlockAt ||
-          assignment.env.peerReviewModeEnabled) && (
+        {(assignment.dueAt || assignment.lockAt || assignment.unlockAt) && (
           <Flex.Item
             margin={window.ENV.FEATURES?.instui_nav ? 'small 0 0 0' : '0'}
             themeOverride={{lineHeight: 1}}
@@ -106,27 +103,20 @@ export default function AssignmentDetails({assignment, submission}) {
                 weight={window.ENV.FEATURES?.instui_nav ? null : 'bold'}
                 data-testid="assignment-sub-header"
               >
-                {assignment.env.peerReviewModeEnabled &&
-                  `${I18n.t('Peer:')} ${assignment.env.peerDisplayName}`}
                 {assignment.dueAt && (
-                  <>
-                    {renderPipe(assignment.env.peerReviewModeEnabled)}
-                    <FriendlyDatetime
-                      data-testid="due-date"
-                      prefix={I18n.t('Due:')}
-                      format={I18n.t('#date.formats.full_with_weekday')}
-                      dateTime={assignment.dueAt}
-                    />
-                  </>
+                  <FriendlyDatetime
+                    data-testid="due-date"
+                    prefix={I18n.t('Due:')}
+                    format={I18n.t('#date.formats.full_with_weekday')}
+                    dateTime={assignment.dueAt}
+                  />
                 )}
               </Text>
-              {window.ENV.FEATURES?.instui_nav &&
-                !assignment.env.peerReviewModeEnabled &&
-                renderAvailability(assignment)}
+              {window.ENV.FEATURES?.instui_nav && renderAvailability(assignment)}
             </div>
           </Flex.Item>
         )}
-        {window.ENV.FEATURES?.instui_nav && !assignment.env.peerReviewModeEnabled && (
+        {window.ENV.FEATURES?.instui_nav && (
           <Flex margin="small 0 0 0">
             <Flex.Item>
               <SubmissionStatusPill

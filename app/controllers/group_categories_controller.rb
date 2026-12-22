@@ -20,9 +20,7 @@
 
 # @API Group Categories
 #
-# Group Categories allow grouping of groups together in canvas. There are a few
-# different built-in group categories used, or custom ones can be created. The
-# built in group categories are:  "communities", "student_organized", and "imported".
+# Group categories organize teams for assignments and grading.
 #
 # @model GroupCategory
 #     {
@@ -40,29 +38,9 @@
 #           "type": "string"
 #         },
 #         "role": {
-#           "description": "Certain types of group categories have special role designations. Currently, these include: 'communities', 'student_organized', and 'imported'. Regular course/account group categories have a role of null.",
-#           "example": "communities",
+#           "description": "Imported categories have the imported role. Regular categories have a null role.",
+#           "example": "imported",
 #           "type": "string"
-#         },
-#         "self_signup": {
-#           "description": "If the group category allows users to join a group themselves, thought they may only be a member of one group per group category at a time. Values include 'restricted', 'enabled', and null 'enabled' allows students to assign themselves to a group 'restricted' restricts them to only joining a group in their section null disallows students from joining groups",
-#           "type": "string",
-#           "allowableValues": {
-#             "values": [
-#               "restricted",
-#               "enabled"
-#             ]
-#           }
-#         },
-#         "auto_leader": {
-#           "description": "Gives instructors the ability to automatically have group leaders assigned.  Values include 'random', 'first', and null; 'random' picks a student from the group at random as the leader, 'first' sets the first student to be assigned to the group as the leader",
-#           "type": "string",
-#           "allowableValues": {
-#             "values": [
-#               "first",
-#               "random"
-#             ]
-#           }
 #         },
 #         "context_type": {
 #           "description": "The course or account that the category group belongs to. The pattern here is that whatever the context_type is, there will be an _id field named after that type. So if instead context_type was 'Course', the course_id field would be replaced by an course_id field.",
@@ -74,7 +52,7 @@
 #           "type": "integer"
 #         },
 #         "group_limit": {
-#           "description": "If self-signup is enabled, group_limit can be set to cap the number of users in each group. If null, there is no limit.",
+#           "description": "Maximum number of users in each group. A null value means no limit.",
 #           "type": "integer"
 #         },
 #         "sis_group_category_id": {
@@ -102,7 +80,6 @@ class GroupCategoriesController < ApplicationController
   include Api::V1::Progress
   include GroupPermissionHelper
 
-  SETTABLE_GROUP_ATTRIBUTES = %w[name description join_level is_public group_category avatar_attachment].freeze
   MAX_BULK_ACTIONS = 50
 
   include TextHelper
@@ -222,22 +199,8 @@ class GroupCategoriesController < ApplicationController
   #  If set to true, groups in this category will be only be visible to users with the
   #  Differentiation Tag - Manage permission.
   #
-  # @argument self_signup [String, "enabled"|"restricted"]
-  #   Allow students to sign up for a group themselves (Course Only).
-  #   valid values are:
-  #   "enabled":: allows students to self sign up for any group in course
-  #   "restricted":: allows students to self sign up only for groups in the
-  #                  same section null disallows self sign up
-  #
-  # @argument auto_leader [String, "first"|"random"]
-  #   Assigns group leaders automatically when generating and allocating students to groups
-  #   Valid values are:
-  #   "first":: the first student to be allocated to a group is the leader
-  #   "random":: a random student from all members is chosen as the leader
-  #
   # @argument group_limit [Integer]
-  #   Limit the maximum number of users in each group (Course Only). Requires
-  #   self signup.
+  #   Limit the maximum number of users in each group (Course Only).
   #
   # @argument sis_group_category_id [String]
   #   The unique SIS identifier.
@@ -247,7 +210,7 @@ class GroupCategoriesController < ApplicationController
   #
   # @argument split_group_count (Deprecated)
   #   Create this number of groups, and evenly distribute students
-  #   among them. not allowed with "enable_self_signup". because
+  #   among them. Because
   #   the group assignment happens synchronously, it's recommended
   #   that you instead use the assign_unassigned_members endpoint.
   #   (Course Only)
@@ -259,7 +222,8 @@ class GroupCategoriesController < ApplicationController
   #
   # @returns GroupCategory
   def create
-    non_collaborative_group_category = determine_non_collaborative_status_from_params(params)
+    category_params = api_request? ? params : (params[:category] || {})
+    non_collaborative_group_category = value_to_boolean(category_params[:non_collaborative])
     if check_group_authorization(
       context: @context,
       current_user: @current_user,
@@ -536,8 +500,7 @@ class GroupCategoriesController < ApplicationController
       non_collaborative: @group_category.non_collaborative?
     )
 
-      # let teachers import into student created groups
-      if @group_category.protected? && !@group_category.student_organized?
+      if @group_category.protected?
         return render(json: { "status" => "unauthorized" }, status: :unauthorized)
       end
 
@@ -558,22 +521,8 @@ class GroupCategoriesController < ApplicationController
   # @argument name [String]
   #   Name of the group category
   #
-  # @argument self_signup [String, "enabled"|"restricted"]
-  #   Allow students to sign up for a group themselves (Course Only).
-  #   Valid values are:
-  #   "enabled":: allows students to self sign up for any group in course
-  #   "restricted":: allows students to self sign up only for groups in the
-  #                  same section null disallows self sign up
-  #
-  # @argument auto_leader [String, "first"|"random"]
-  #   Assigns group leaders automatically when generating and allocating students to groups
-  #   Valid values are:
-  #   "first":: the first student to be allocated to a group is the leader
-  #   "random":: a random student from all members is chosen as the leader
-  #
   # @argument group_limit [Integer]
-  #   Limit the maximum number of users in each group (Course Only). Requires
-  #   self signup.
+  #   Limit the maximum number of users in each group (Course Only).
   #
   # @argument sis_group_category_id [String]
   #   The unique SIS identifier.
@@ -583,7 +532,7 @@ class GroupCategoriesController < ApplicationController
   #
   # @argument split_group_count (Deprecated)
   #   Create this number of groups, and evenly distribute students
-  #   among them. not allowed with "enable_self_signup". because
+  #   among them. Because
   #   the group assignment happens synchronously, it's recommended
   #   that you instead use the assign_unassigned_members endpoint.
   #   (Course Only)
@@ -634,8 +583,7 @@ class GroupCategoriesController < ApplicationController
   end
 
   # @API Delete a Group Category
-  # Deletes a group category and all groups under it. Protected group
-  # categories can not be deleted, i.e. "communities" and "student_organized".
+  # Deletes a group category and all groups under it.
   #
   # @example_request
   #     curl https://<canvas>/api/v1/group_categories/<group_category_id> \
@@ -1034,11 +982,6 @@ class GroupCategoriesController < ApplicationController
       non_collaborative: @group_category.non_collaborative?
     )
 
-    # option disabled for student organized groups or section-restricted
-    # self-signup groups. (but self-signup is ignored for non-Course groups)
-    return render(json: {}, status: :bad_request) if @group_category.student_organized?
-    return render(json: {}, status: :bad_request) if @context.is_a?(Course) && @group_category.restricted_self_signup?
-
     by_section = value_to_boolean(params[:group_by_section])
 
     if value_to_boolean(params[:sync])
@@ -1159,11 +1102,5 @@ class GroupCategoriesController < ApplicationController
                                    request2.media_type)
       file_obj
     end
-  end
-
-  def determine_non_collaborative_status_from_params(request_parameters)
-    has_non_collab_category = request_parameters.dig(:category, :non_collaborative)
-    accepted_values = ["1", "true", true]
-    accepted_values.include?(has_non_collab_category)
   end
 end

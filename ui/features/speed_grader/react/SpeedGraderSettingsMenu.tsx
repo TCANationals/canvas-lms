@@ -40,35 +40,24 @@ const menuTrigger = (
 )
 
 interface SpeedGraderSettingsMenuProps {
-  assignmentID: string
-  courseID: string
   helpURL: string
   menuContentRef?: (ref: HTMLElement | null) => void
   onMenuShow?: () => void
   openOptionsModal: () => void
   openKeyboardShortcutsModal: () => void
   showHelpMenuItem: boolean
-  showModerationMenuItem: boolean
   showKeyboardShortcutsMenuItem: boolean
 }
 
 export default function SpeedGraderSettingsMenu({
-  assignmentID,
-  courseID,
   helpURL,
   menuContentRef = undefined,
   onMenuShow = () => {},
   openOptionsModal,
   openKeyboardShortcutsModal,
   showHelpMenuItem,
-  showModerationMenuItem,
   showKeyboardShortcutsMenuItem,
 }: SpeedGraderSettingsMenuProps) {
-  function handleModerationPageSelect() {
-    const url = `/courses/${courseID}/assignments/${assignmentID}/moderate`
-    window.open(url, '_blank')
-  }
-
   function handleHelpSelect() {
     SpeedGraderSettingsMenu.setURL(helpURL)
   }
@@ -89,16 +78,6 @@ export default function SpeedGraderSettingsMenu({
       <Menu.Item name="options" onSelect={openOptionsModal} value="options">
         <Text>{I18n.t('Options')}</Text>
       </Menu.Item>
-
-      {showModerationMenuItem && (
-        <Menu.Item
-          name="moderationPage"
-          onSelect={handleModerationPageSelect}
-          value="moderationPage"
-        >
-          <Text>{I18n.t('Moderation Page')}</Text>
-        </Menu.Item>
-      )}
 
       {showKeyboardShortcutsMenuItem && (
         <Menu.Item

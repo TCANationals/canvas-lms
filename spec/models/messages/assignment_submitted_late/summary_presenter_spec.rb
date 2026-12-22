@@ -36,32 +36,10 @@ describe Messages::AssignmentSubmittedLate::SummaryPresenter do
     let(:message) { Message.new(context: submission, user: teacher) }
     let(:presenter) { Messages::AssignmentSubmittedLate::SummaryPresenter.new(message) }
 
-    it "#link is a url for the submission when the assignment is not anonymously graded" do
+    it "#link is a url for the submission" do
       expect(presenter.link).to eql(
         message.course_assignment_submission_url(course, assignment, submission.user_id)
       )
-    end
-
-    context "when the assignment is anonymously graded" do
-      before do
-        assignment.update!(anonymous_grading: true)
-      end
-
-      context "when grades have not been posted" do
-        it "#link is a url to SpeedGrader" do
-          expect(presenter.link).to eq(
-            message.speed_grader_course_gradebook_url(course, assignment_id: assignment.id, anonymous_id: submission.anonymous_id)
-          )
-        end
-      end
-
-      it "#link is a url for the submission when grades have been posted" do
-        submission
-        assignment.unmute!
-        expect(presenter.link).to eql(
-          message.course_assignment_submission_url(course, assignment, submission.user_id)
-        )
-      end
     end
   end
 
@@ -72,29 +50,10 @@ describe Messages::AssignmentSubmittedLate::SummaryPresenter do
       Messages::AssignmentSubmittedLate::SummaryPresenter.new(msg)
     end
 
-    it "#url is a url for the submission when the assignment is not anonymously graded" do
+    it "#url is a url for the submission" do
       expect(message.url).to eql(
         message.course_assignment_submission_url(course, assignment, submission.user_id)
       )
-    end
-
-    context "when the assignment is anonymously graded" do
-      context "when grades have not been posted" do
-        it "#url is a url to SpeedGrader" do
-          assignment.update!(anonymous_grading: true)
-          expect(message.url).to eq(
-            message.speed_grader_course_gradebook_url(course, assignment_id: assignment.id, anonymous_id: submission.anonymous_id)
-          )
-        end
-      end
-
-      it "#url is a url for the submission when grades have been posted" do
-        submission
-        assignment.unmute!
-        expect(message.url).to eql(
-          message.course_assignment_submission_url(course, assignment, submission.user_id)
-        )
-      end
     end
   end
 end

@@ -30,21 +30,13 @@ class Mutations::SetAssignmentPostPolicy < Mutations::BaseMutation
 
   def resolve(input:)
     begin
-      assignment = AbstractAssignment.find_assignment_or_peer_review(input[:assignment_id])
+      assignment = Assignment.find(input[:assignment_id])
       course = assignment.context
     rescue ActiveRecord::RecordNotFound
       raise GraphQL::ExecutionError, "An assignment with that id does not exist"
     end
 
     verify_authorized_action!(course, :manage_grades)
-
-    if input[:post_manually] == false
-      raise GraphQL::ExecutionError, I18n.t("Anonymous assignments must be manually posted") if assignment.anonymous_grading?
-
-      if assignment.moderated_grading? && !assignment.grades_published?
-        raise GraphQL::ExecutionError, I18n.t("Moderated assignments must be manually posted until grades are released")
-      end
-    end
 
     assignment.ensure_post_policy(post_manually: input[:post_manually])
 

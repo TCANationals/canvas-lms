@@ -319,14 +319,6 @@
   path: '/api/v1/courses/:course_id/assignments/:assignment_id/accessibility/queue_scan'
 - verb: POST
   path: '/api/v1/courses/:course_id/assignments/:assignment_id/accessibility/scan'
-- verb: POST
-  path: '/api/v1/courses/:course_id/assignments/:assignment_id/allocate'
-- verb: GET
-  path: '/api/v1/courses/:course_id/assignments/:assignment_id/anonymous_provisional_grades/status'
-- verb: GET
-  path: '/api/v1/courses/:course_id/assignments/:assignment_id/anonymous_submissions/:anonymous_id'
-- verb: PUT
-  path: '/api/v1/courses/:course_id/assignments/:assignment_id/anonymous_submissions/:anonymous_id'
 - verb: GET
   path: '/api/v1/courses/:course_id/assignments/:assignment_id/date_details'
 - verb: PUT
@@ -340,10 +332,6 @@
 - verb: GET
   path: '/api/v1/courses/:course_id/assignments/:assignment_id/gradeable_students'
 - verb: GET
-  path: '/api/v1/courses/:course_id/assignments/:assignment_id/moderated_students'
-- verb: POST
-  path: '/api/v1/courses/:course_id/assignments/:assignment_id/moderated_students'
-- verb: GET
   path: '/api/v1/courses/:course_id/assignments/:assignment_id/overrides'
 - verb: POST
   path: '/api/v1/courses/:course_id/assignments/:assignment_id/overrides'
@@ -353,28 +341,12 @@
   path: '/api/v1/courses/:course_id/assignments/:assignment_id/overrides/:id'
 - verb: PUT
   path: '/api/v1/courses/:course_id/assignments/:assignment_id/overrides/:id'
-- verb: GET
-  path: '/api/v1/courses/:course_id/assignments/:assignment_id/peer_reviews'
-- verb: PUT
-  path: '/api/v1/courses/:course_id/assignments/:assignment_id/provisional_grades/:provisional_grade_id/select'
-- verb: PUT
-  path: '/api/v1/courses/:course_id/assignments/:assignment_id/provisional_grades/bulk_select'
-- verb: POST
-  path: '/api/v1/courses/:course_id/assignments/:assignment_id/provisional_grades/publish'
-- verb: GET
-  path: '/api/v1/courses/:course_id/assignments/:assignment_id/provisional_grades/status'
 - verb: GET
   path: '/api/v1/courses/:course_id/assignments/:assignment_id/submission_summary'
 - verb: GET
   path: '/api/v1/courses/:course_id/assignments/:assignment_id/submissions'
 - verb: POST
   path: '/api/v1/courses/:course_id/assignments/:assignment_id/submissions'
-- verb: DELETE
-  path: '/api/v1/courses/:course_id/assignments/:assignment_id/submissions/:submission_id/peer_reviews'
-- verb: GET
-  path: '/api/v1/courses/:course_id/assignments/:assignment_id/submissions/:submission_id/peer_reviews'
-- verb: POST
-  path: '/api/v1/courses/:course_id/assignments/:assignment_id/submissions/:submission_id/peer_reviews'
 - verb: GET
   path: '/api/v1/courses/:course_id/assignments/:assignment_id/submissions/:user_id'
 - verb: PUT
@@ -1063,18 +1035,12 @@
   path: '/api/v1/group_categories/:group_category_id/import'
 - verb: GET
   path: '/api/v1/group_categories/:group_category_id/users'
-- verb: POST
-  path: '/api/v1/groups'
 - verb: DELETE
   path: '/api/v1/groups/:group_id'
 - verb: GET
   path: '/api/v1/groups/:group_id'
 - verb: PUT
   path: '/api/v1/groups/:group_id'
-- verb: GET
-  path: '/api/v1/groups/:group_id/activity_stream'
-- verb: GET
-  path: '/api/v1/groups/:group_id/activity_stream/summary'
 - verb: GET
   path: '/api/v1/groups/:group_id/assignments/:assignment_id/override'
 - verb: GET
@@ -1132,12 +1098,6 @@
 - verb: GET
   path: '/api/v1/groups/:group_id/folders_and_files'
 - verb: GET
-  path: '/api/v1/groups/:group_id/front_page'
-- verb: PUT
-  path: '/api/v1/groups/:group_id/front_page'
-- verb: POST
-  path: '/api/v1/groups/:group_id/invite'
-- verb: GET
   path: '/api/v1/groups/:group_id/media_attachments'
 - verb: GET
   path: '/api/v1/groups/:group_id/media_objects'
@@ -1149,32 +1109,8 @@
   path: '/api/v1/groups/:group_id/memberships/:membership_id'
 - verb: GET
   path: '/api/v1/groups/:group_id/memberships/:membership_id'
-- verb: PUT
-  path: '/api/v1/groups/:group_id/memberships/:membership_id'
-- verb: GET
-  path: '/api/v1/groups/:group_id/page_title_availability'
-- verb: GET
-  path: '/api/v1/groups/:group_id/pages'
-- verb: POST
-  path: '/api/v1/groups/:group_id/pages'
-- verb: DELETE
-  path: '/api/v1/groups/:group_id/pages/:url_or_id'
-- verb: GET
-  path: '/api/v1/groups/:group_id/pages/:url_or_id'
-- verb: PUT
-  path: '/api/v1/groups/:group_id/pages/:url_or_id'
-- verb: GET
-  path: '/api/v1/groups/:group_id/pages/:url_or_id/revisions'
-- verb: GET
-  path: '/api/v1/groups/:group_id/pages/:url_or_id/revisions/:revision_id'
-- verb: POST
-  path: '/api/v1/groups/:group_id/pages/:url_or_id/revisions/:revision_id'
-- verb: GET
-  path: '/api/v1/groups/:group_id/pages/:url_or_id/revisions/latest'
 - verb: GET
   path: '/api/v1/groups/:group_id/permissions'
-- verb: POST
-  path: '/api/v1/groups/:group_id/preview_html'
 - verb: GET
   path: '/api/v1/groups/:group_id/tabs'
 - verb: DELETE
@@ -1188,8 +1124,6 @@
 - verb: DELETE
   path: '/api/v1/groups/:group_id/users/:user_id'
 - verb: GET
-  path: '/api/v1/groups/:group_id/users/:user_id'
-- verb: PUT
   path: '/api/v1/groups/:group_id/users/:user_id'
 - verb: GET
   path: '/api/v1/horizon_accounts'
@@ -1374,23 +1308,11 @@
 - verb: GET
   path: '/api/v1/sections/:id/users'
 - verb: GET
-  path: '/api/v1/sections/:section_id/assignments/:assignment_id/anonymous_submissions/:anonymous_id'
-- verb: PUT
-  path: '/api/v1/sections/:section_id/assignments/:assignment_id/anonymous_submissions/:anonymous_id'
-- verb: GET
-  path: '/api/v1/sections/:section_id/assignments/:assignment_id/peer_reviews'
-- verb: GET
   path: '/api/v1/sections/:section_id/assignments/:assignment_id/submission_summary'
 - verb: GET
   path: '/api/v1/sections/:section_id/assignments/:assignment_id/submissions'
 - verb: POST
   path: '/api/v1/sections/:section_id/assignments/:assignment_id/submissions'
-- verb: DELETE
-  path: '/api/v1/sections/:section_id/assignments/:assignment_id/submissions/:submission_id/peer_reviews'
-- verb: GET
-  path: '/api/v1/sections/:section_id/assignments/:assignment_id/submissions/:submission_id/peer_reviews'
-- verb: POST
-  path: '/api/v1/sections/:section_id/assignments/:assignment_id/submissions/:submission_id/peer_reviews'
 - verb: GET
   path: '/api/v1/sections/:section_id/assignments/:assignment_id/submissions/:user_id'
 - verb: PUT
@@ -1609,20 +1531,10 @@
   path: '/api/v1/users/:user_id/tabs'
 - verb: GET
   path: '/api/v1/users/:user_id/temporary_enrollment_status'
-- verb: POST
-  path: '/api/v1/users/:user_id/tokens'
-- verb: DELETE
-  path: '/api/v1/users/:user_id/tokens/:id'
-- verb: GET
-  path: '/api/v1/users/:user_id/tokens/:id'
-- verb: PUT
-  path: '/api/v1/users/:user_id/tokens/:id'
 - verb: DELETE
   path: '/api/v1/users/:user_id/usage_rights'
 - verb: PUT
   path: '/api/v1/users/:user_id/usage_rights'
-- verb: GET
-  path: '/api/v1/users/:user_id/user_generated_tokens'
 - verb: GET
   path: '/api/v1/users/activity_stream'
 - verb: DELETE

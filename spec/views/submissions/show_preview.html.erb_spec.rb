@@ -69,7 +69,7 @@ describe "submissions/show_preview" do
       submission = assignment.submit_homework(@user, attachments: [@attachment])
       assign(:assignment, assignment)
       assign(:submission, submission)
-      render template: "submissions/show_preview", locals: { anonymize_students: assignment.anonymize_students? }
+      render template: "submissions/show_preview"
       expect(response.body.include?("submission_id=#{submission.id}")).to be true
     end
 
@@ -79,7 +79,7 @@ describe "submissions/show_preview" do
       submission = assignment.submit_homework(@user, attachments: [@attachment, another_attachment])
       assign(:assignment, assignment)
       assign(:submission, submission)
-      render template: "submissions/show_preview", locals: { anonymize_students: assignment.anonymize_students? }
+      render template: "submissions/show_preview"
       expect(Nokogiri::HTML5.fragment(response.body).css("[data-document_preview_url]").size).to eq(2)
     end
 
@@ -96,7 +96,7 @@ describe "submissions/show_preview" do
       )
       assign(:assignment, assignment)
       assign(:submission, submission)
-      render template: "submissions/show_preview", locals: { anonymize_students: assignment.anonymize_students? }
+      render template: "submissions/show_preview"
       element = Nokogiri::HTML5.fragment(response.body).at_css("iframe.ef-file-preview-frame")
 
       aggregate_failures do

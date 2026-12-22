@@ -290,49 +290,6 @@
 </div>
 </div>
 
-<h2><%= before_label(:access_tokens, "Access Tokens") %></h2>
-<div style="margin-<%= direction('left') %>: 20px;">
-  <% tokens = AccessToken.visible_tokens(@user.access_tokens) %>
-  <% if tokens.empty? %>
-    <div id="no_approved_integrations"><%= t("You have no access tokens.") %></div>
-  <% end %>
-  <div id="access_tokens_holder" style="<%= hidden if tokens.empty? %>">
-    <table id="access_tokens" class="summary" style="margin-top: 10px;">
-      <thead>
-        <tr>
-          <th scope="col"><%= t('headers.application_abbrev', "App") %></th>
-          <th scope="col"><%= t('headers.state', "Status") %></th>
-          <th scope="col"><%= t('headers.purpose', "Purpose") %></th>
-          <th scope="col"><%= t('headers.dates', "Dates") %></th>
-          <th scope="col"><%= t('headers.action', "Details") %></th>
-          <th scope="col"><%= t('headers.remove', "Remove") %></th>
-        </tr>
-      </thead>
-      <tbody>
-        <%= render :partial => "access_token", :collection => tokens %>
-        <%= render :partial => "access_token" %>
-      </tbody>
-    </table>
-  </div>
-  <% allow_token_creation = @current_user.access_tokens.temp_record.grants_right?(logged_in_user, AccessToken.account_session_for_permissions(@domain_root_account), :create) %>
-  <% prohibit_info_text = t("Your Canvas administrators have chosen to limit your ability to generate your own access token. Please reach out to your Canvas administrators to have them generate an access token on your behalf.") %>
-  <div style="margin-top: 10px;">
-    <a href="#" class="btn btn-primary add_access_token_link" <%= "disabled" unless allow_token_creation %> >
-      <i class="icon-plus" aria-hidden="true"></i> <%= t('buttons.new_access_token', "New Access Token") %>
-    </a>
-    <% unless allow_token_creation %>
-      <a class="icon-info"
-          tabindex="0"
-          data-tooltip='{"tooltipClass":"popover popover-padded", "position":"right"}'
-          title="<%= prohibit_info_text %>">
-          <span class="screenreader-only"><%= t "Why can't I create an access token?" %></span>
-      </a>
-    <% end %>
-  </div>
-  <div id='access_token_details_mount_point'></div>
-  <div id='new_access_token_mount_point'></div>
-</div>
-
 <h2 aria-hidden=true><%= t('Feature Options') %></h2>
 <div class="feature-flag-wrapper">
   <!-- this is populated by FeatureFlagAdminView -->

@@ -35,26 +35,6 @@ class Mutations::AssignmentBase::AssignmentOverrideCreateOrUpdate < GraphQL::Sch
   argument :title, String, required: false
 end
 
-class Mutations::AssignmentBase::AssignmentModeratedGradingUpdate < GraphQL::Schema::InputObject
-  argument :enabled, Boolean, required: false
-  argument :final_grader_id, ID, required: false
-  argument :grader_comments_visible_to_graders, Boolean, required: false
-  argument :grader_count, Int, required: false
-  argument :grader_names_visible_to_final_grader, Boolean, required: false
-  argument :graders_anonymous_to_graders, Boolean, required: false
-end
-
-class Mutations::AssignmentBase::AssignmentPeerReviewsUpdate < GraphQL::Schema::InputObject
-  argument :across_sections, Boolean, required: false
-  argument :anonymous_reviews, Boolean, required: false
-  argument :automatic_reviews, Boolean, required: false
-  argument :count, Int, required: false
-  argument :due_at, Types::DateTimeType, required: false
-  argument :enabled, Boolean, required: false
-  argument :intra_reviews, Boolean, required: false
-  argument :submission_required, Boolean, required: false
-end
-
 class Mutations::AssignmentBase::AssignmentInputBase < GraphQL::Schema::InputObject
   argument :ab_guid, [String], required: false
   argument :assignment_group_id, ID, required: false
@@ -64,10 +44,8 @@ class Mutations::AssignmentBase::AssignmentInputBase < GraphQL::Schema::InputObj
   argument :grading_type, Types::AssignmentType::AssignmentGradingType, required: false
   argument :group_category_id, ID, required: false
   argument :important_dates, Boolean, required: false
-  argument :intra_reviews, Boolean, required: false
   argument :lock_at, Types::DateTimeType, required: false
   argument :only_visible_to_overrides, Boolean, required: false
-  argument :peer_reviews, Mutations::AssignmentBase::AssignmentPeerReviewsUpdate, required: false
   argument :points_possible, Float, required: false
   argument :suppress_assignment, Boolean, required: false
   argument :unlock_at, Types::DateTimeType, required: false
@@ -133,10 +111,6 @@ class Mutations::AssignmentBase::Mutation < Mutations::BaseMutation
   # input arguments
   argument :allowed_attempts, Int, required: false
   argument :allowed_extensions, [String], required: false
-  argument :anonymous_grading,
-           Boolean,
-           "requires anonymous_marking course feature to be set to true",
-           required: false
   argument :assignment_group_id, ID, required: false
   argument :assignment_overrides, [Mutations::AssignmentBase::AssignmentOverrideCreateOrUpdate], required: false
   argument :description, String, required: false
@@ -147,11 +121,9 @@ class Mutations::AssignmentBase::Mutation < Mutations::BaseMutation
   argument :group_category_id, ID, required: false
   argument :group_set_id, ID, required: false
   argument :lock_at, Types::DateTimeType, required: false
-  argument :moderated_grading, Mutations::AssignmentBase::AssignmentModeratedGradingUpdate, required: false
   argument :module_ids, [ID], required: false
   argument :omit_from_final_grade, Boolean, required: false
   argument :only_visible_to_overrides, Boolean, required: false
-  argument :peer_reviews, Mutations::AssignmentBase::AssignmentPeerReviewsUpdate, required: false
   argument :points_possible, Float, required: false
   argument :position, Int, required: false
   argument :state, Types::AssignmentType::AssignmentStateType, required: false
@@ -164,8 +136,6 @@ class Mutations::AssignmentBase::Mutation < Mutations::BaseMutation
 
   def prepare_input_params!(input_hash, api_proxy)
     prepare_overrides!(input_hash, api_proxy)
-    prepare_moderated_grading!(input_hash)
-    prepare_peer_reviews!(input_hash)
     prepare_dates!(input_hash)
 
     # prepare other ids
@@ -201,45 +171,10 @@ class Mutations::AssignmentBase::Mutation < Mutations::BaseMutation
     end
   end
 
-  def prepare_moderated_grading!(input_hash)
-    if input_hash.key? :moderated_grading
-      moderated_grading = input_hash.delete(:moderated_grading)
-      input_hash[:moderated_grading] = moderated_grading[:enabled] if moderated_grading.key? :enabled
-      input_hash.merge!(moderated_grading.slice(:grader_count,
-                                                :grader_comments_visible_to_graders,
-                                                :grader_names_visible_to_final_grader,
-                                                :graders_anonymous_to_graders))
-      if moderated_grading.key? :final_grader_id
-        input_hash[:final_grader_id] = GraphQLHelpers.parse_relay_or_legacy_id(moderated_grading[:final_grader_id], "User")
-      end
-    end
-  end
-
-  def prepare_peer_reviews!(input_hash)
-    if input_hash.key?(:peer_reviews) && input_hash[:peer_reviews].present?
-      peer_reviews = input_hash.delete(:peer_reviews)
-      input_hash[:peer_reviews] = peer_reviews[:enabled] if peer_reviews.key?(:enabled) && peer_reviews[:enabled].present?
-      input_hash[:peer_review_count] = peer_reviews[:count] if peer_reviews.key?(:count) && peer_reviews[:count].present?
-      input_hash[:anonymous_peer_reviews] = peer_reviews[:anonymous_reviews] if peer_reviews.key?(:anonymous_reviews) && peer_reviews[:anonymous_reviews].present?
-      input_hash[:automatic_peer_reviews] = peer_reviews[:automatic_reviews] if peer_reviews.key?(:automatic_reviews) && peer_reviews[:automatic_reviews].present?
-
-      # checking peer_reviews[:intra_reviews].present? does not apply since it's a bool, fails in the false case.
-      # peer_reviews.key?(:intra_reviews) should be sufficient.
-      input_hash[:intra_group_peer_reviews] = peer_reviews[:intra_reviews] if peer_reviews.key?(:intra_reviews)
-      input_hash[:peer_review_submission_required] = peer_reviews[:submission_required] if peer_reviews.key?(:submission_required)
-      input_hash[:peer_review_across_sections] = peer_reviews[:across_sections] if peer_reviews.key?(:across_sections)
-
-      # this should be peer_reviews_due_at, but its not permitted in the backend and peer_reviews_assign_at
-      # is transformed into peer_reviews_due_at. that's probably a bug, but just to keep this update resilient
-      # well get it working and if the bug needs to be addressed, we can later.
-      input_hash[:peer_reviews_assign_at] = peer_reviews[:due_at]
-    end
-  end
-
   def prepare_dates!(input)
     # graphql gives us back proper date objects but `update_assignment`
     # wants strings
-    %i[due_at lock_at unlock_at peer_reviews_assign_at].each do |date_field|
+    %i[due_at lock_at unlock_at].each do |date_field|
       if input[date_field]
         input[date_field] = input[date_field].iso8601
       end

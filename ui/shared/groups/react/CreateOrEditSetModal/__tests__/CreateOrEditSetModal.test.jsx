@@ -51,7 +51,7 @@ describe.skip('CreateOrEditSetModal', () => {
       }),
     )
     const {getByText, getAllByText, getByPlaceholderText} = render(
-      <CreateOrEditSetModal allowSelfSignup={true} contextId={contextId} />,
+      <CreateOrEditSetModal context="account" contextId={contextId} />,
     )
     fireEvent.input(getByPlaceholderText('Enter Group Set Name'), {
       target: {value: 'name'},
@@ -77,7 +77,7 @@ describe.skip('CreateOrEditSetModal', () => {
     })
 
     it('renders components with column direction', () => {
-      const {getByTestId} = render(<CreateOrEditSetModal allowSelfSignup={true} contextId="1" />)
+      const {getByTestId} = render(<CreateOrEditSetModal context="course" contextId="1" />)
 
       const groupSetName = getByTestId('group-name-controls')
       const groupSetNameStyle = getComputedStyle(groupSetName)
@@ -86,10 +86,6 @@ describe.skip('CreateOrEditSetModal', () => {
       const groupStructure = getByTestId('group-structure-controls')
       const groupStructuretyle = getComputedStyle(groupStructure)
       expect(groupStructuretyle.flexDirection).toBe('column')
-
-      const groupSelfSignUp = getByTestId('group-self-sign-up-controls')
-      const groupSelfSignUpStyle = getComputedStyle(groupSelfSignUp)
-      expect(groupSelfSignUpStyle.flexDirection).toBe('column')
     })
   })
 
@@ -107,7 +103,7 @@ describe.skip('CreateOrEditSetModal', () => {
     })
 
     it('renders components with row direction', () => {
-      const {getByTestId} = render(<CreateOrEditSetModal allowSelfSignup={true} contextId="1" />)
+      const {getByTestId} = render(<CreateOrEditSetModal context="course" contextId="1" />)
 
       const groupSetName = getByTestId('group-name-controls')
       const groupSetNameStyle = getComputedStyle(groupSetName)
@@ -116,20 +112,16 @@ describe.skip('CreateOrEditSetModal', () => {
       const groupStructure = getByTestId('group-structure-controls')
       const groupStructuretyle = getComputedStyle(groupStructure)
       expect(groupStructuretyle.flexDirection).toBe('row')
-
-      const groupSelfSignUp = getByTestId('group-self-sign-up-controls')
-      const groupSelfSignUpStyle = getComputedStyle(groupSelfSignUp)
-      expect(groupSelfSignUpStyle.flexDirection).toBe('row')
     })
   })
 
-  it('should call the group_categories api when self signup on', async () => {
+  it('creates a group set without assigning students when creating groups later', async () => {
     const contextId = '1'
     let groupCategoriesCalled = false
     let assignUnassignedCalled = false
 
     server.use(
-      http.post(`/api/v1/accounts/${contextId}/group_categories`, () => {
+      http.post(`/api/v1/courses/${contextId}/group_categories`, () => {
         groupCategoriesCalled = true
         return HttpResponse.json({id: 1}, {status: 200})
       }),
@@ -139,13 +131,12 @@ describe.skip('CreateOrEditSetModal', () => {
       }),
     )
 
-    const {getByText, getByPlaceholderText, getByTestId} = render(
-      <CreateOrEditSetModal allowSelfSignup={true} contextId={contextId} />,
+    const {getByText, getByPlaceholderText} = render(
+      <CreateOrEditSetModal context="course" contextId={contextId} />,
     )
     fireEvent.input(getByPlaceholderText('Enter Group Set Name'), {
       target: {value: 'name'},
     })
-    getByTestId('checkbox-allow-self-signup').click()
     fireEvent.click(getByText('Save'))
 
     await waitFor(() => {
@@ -154,13 +145,13 @@ describe.skip('CreateOrEditSetModal', () => {
     expect(assignUnassignedCalled).toBe(false)
   })
 
-  it('should call the group_categories and assign_unassigned_members api when self signup off', async () => {
+  it('assigns students when splitting the course into groups', async () => {
     const contextId = '1'
     let groupCategoriesCalled = false
     let assignUnassignedCalled = false
 
     server.use(
-      http.post(`/api/v1/accounts/${contextId}/group_categories`, () => {
+      http.post(`/api/v1/courses/${contextId}/group_categories`, () => {
         groupCategoriesCalled = true
         return HttpResponse.json({id: 1}, {status: 200})
       }),
@@ -171,7 +162,7 @@ describe.skip('CreateOrEditSetModal', () => {
     )
 
     const {getByText, getByPlaceholderText, getByTestId} = render(
-      <CreateOrEditSetModal allowSelfSignup={true} contextId={contextId} />,
+      <CreateOrEditSetModal context="course" contextId={contextId} />,
     )
     fireEvent.input(getByPlaceholderText('Enter Group Set Name'), {
       target: {value: 'name'},

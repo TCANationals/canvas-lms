@@ -230,7 +230,7 @@ class RubricsController < ApplicationController
       track_metrics
       json_res = {}
       json_res[:rubric] = @rubric.as_json(methods: :criteria, include_root: false, permissions: { user: @current_user, session: }) if @rubric
-      json_res[:rubric_association] = @association.as_json(include_root: false, include: [:assessment_requests], permissions: { user: @current_user, session: }) if @association
+      json_res[:rubric_association] = @association.as_json(include_root: false, permissions: { user: @current_user, session: }) if @association
       json_res[:rubric_association][:skip_updating_points_possible] = skip_points_update if json_res && json_res[:rubric_association]
       render json: json_res
     end

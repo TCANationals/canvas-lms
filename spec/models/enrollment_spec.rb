@@ -247,38 +247,6 @@ describe Enrollment do
         @enrollment.destroy
         expect(override_student).to be_deleted
       end
-
-      context "when the user is a final grader" do
-        before(:once) do
-          @teacher = User.create!
-          @another_teacher = User.create!
-          @course.enroll_teacher(@teacher, enrollment_state: "active", allow_multiple_enrollments: true)
-          @course.enroll_teacher(@another_teacher, enrollment_state: "active", allow_multiple_enrollments: true)
-          2.times { @course.assignments.create!(moderated_grading: true, final_grader: @teacher, grader_count: 2) }
-          @course.assignments.create!(moderated_grading: true, final_grader: @another_teacher, grader_count: 2)
-        end
-
-        it "removes the user as final grader from all course assignments" do
-          expect { @course.enrollments.find_by!(user: @teacher).destroy }.to change {
-            @course.assignments.order(:created_at).pluck(:final_grader_id)
-          }.from([nil, @teacher.id, @teacher.id, @another_teacher.id]).to([nil, nil, nil, @another_teacher.id])
-        end
-
-        it "does not remove the user as final grader from assignments if the user has other active enrollments of the same type" do
-          section_one = @course.course_sections.create!
-          @course.enroll_teacher(@teacher, active_all: true, allow_multiple_enrollments: true, section: section_one)
-          expect { @course.enrollments.find_by!(user: @teacher).destroy }.not_to change {
-            @course.assignments.order(:created_at).pluck(:final_grader_id)
-          }.from([nil, @teacher.id, @teacher.id, @another_teacher.id])
-        end
-
-        it "does not remove the user as final grader from assignments if the user has other active instructor enrollments" do
-          @course.enroll_ta(@teacher, active_all: true, allow_multiple_enrollments: true)
-          expect { @course.enrollments.find_by!(user: @teacher).destroy }.not_to change {
-            @course.assignments.order(:created_at).pluck(:final_grader_id)
-          }.from([nil, @teacher.id, @teacher.id, @another_teacher.id])
-        end
-      end
     end
 
     it "updates user_account_associations" do
@@ -2334,7 +2302,6 @@ describe Enrollment do
       # he should be removed from the group
       expect(group.users.size).to eq 1
       expect(group.users).not_to include(user2)
-      expect(group).to have_common_section
     end
 
     it "ungroups the user when the enrollment is rejected" do
@@ -2348,7 +2315,7 @@ describe Enrollment do
       expect(gm.reload).to be_deleted
     end
 
-    it "ungroups the user when a changed enrollment causes conflict" do
+    it "keeps team membership when the student changes sections" do
       # set up course with two users in one section
       user1 = user_model
       user2 = user_model
@@ -2356,44 +2323,7 @@ describe Enrollment do
       section1.enroll_user(user1, "StudentEnrollment")
       section1.enroll_user(user2, "StudentEnrollment")
 
-      # set up a group category in that course with restricted self sign-up and
-      # put both users in one of its groups
       category = group_category
-      category.configure_self_signup(true, true)
-      category.save
-      group = category.groups.create(context: @course)
-      group.add_user(user1)
-      group.add_user(user2)
-      expect(category).not_to have_heterogenous_group
-
-      # move a user to a new section
-      section2 = @course.course_sections.create
-      enrollment = user2.enrollments.first
-      enrollment.course_section = section2
-      enrollment.save
-      group.reload
-      category.reload
-
-      # he should be removed from the group, keeping the group and the category
-      # happily satisfying the self sign-up restriction.
-      expect(group.users.size).to eq 1
-      expect(group.users).not_to include(user2)
-      expect(group).to have_common_section
-      expect(category).not_to have_heterogenous_group
-    end
-
-    it "does not ungroup the user when a the group doesn't care" do
-      # set up course with two users in one section
-      user1 = user_model
-      user2 = user_model
-      section1 = @course.course_sections.create
-      section1.enroll_user(user1, "StudentEnrollment")
-      section1.enroll_user(user2, "StudentEnrollment")
-
-      # set up a group category in that course *without* restrictions on self
-      # sign-up and put both users in one of its groups
-      category = group_category
-      category.configure_self_signup(true, false)
       category.save
       group = category.groups.create(context: @course)
       group.add_user(user1)
@@ -2412,7 +2342,7 @@ describe Enrollment do
       expect(group.users).to include(user2)
     end
 
-    it "ungroups the user from all groups, restricted and unrestricted when completely unenrolling from the course" do
+    it "removes the student from all teams when leaving the course" do
       user1 = user_model name: "Andy"
       user2 = user_model name: "Bruce"
 
@@ -2421,22 +2351,16 @@ describe Enrollment do
       @course.enroll_user(user1, "StudentEnrollment", section: section1, enrollment_state: "active", allow_multiple_enrollments: true)
       @course.enroll_user(user2, "StudentEnrollment", section: section1, enrollment_state: "active", allow_multiple_enrollments: true)
 
-      # created category for restricted groups
       res_category = group_category name: "restricted"
-      res_category.configure_self_signup(true, true)
       res_category.save
 
-      # created category for unrestricted groups
       unrestricted_category = group_category name: "unrestricted"
-      unrestricted_category.configure_self_signup(true, false)
       unrestricted_category.save
 
-      # Group 1 - restricted group
       group1 = res_category.groups.create(name: "Group1", context: @course)
       group1.add_user(user1)
       group1.add_user(user2)
 
-      # Group 2 - unrestricted group
       group2 = unrestricted_category.groups.create(name: "Group2 (Unrestricted)", context: @course)
       group2.add_user(user1)
       group2.add_user(user2)
@@ -2449,62 +2373,23 @@ describe Enrollment do
       expect(group2.users.size).to eq 1
       expect(group1.users).not_to include(user2)
       expect(group2.users).not_to include(user2)
-      expect(group1).to have_common_section
     end
 
-    it "ungroups the user from the restricted group when deleting enrollment to one section but user is still enrolled in another section" do
+    it "keeps team membership when the student is still enrolled in another section" do
       user1 = user_model name: "Andy"
       user2 = user_model name: "Bruce"
 
       section1 = @course.course_sections.create name: "Section 1"
       section2 = @course.course_sections.create name: "Section 2"
 
-      # we should have more than one student enrolled in section to exercise common_to_section check.
       @course.enroll_user(user1, "StudentEnrollment", section: section1, enrollment_state: "active", allow_multiple_enrollments: true)
       @course.enroll_user(user2, "StudentEnrollment", section: section1, enrollment_state: "active", allow_multiple_enrollments: true)
       # enroll user2 in a second section
       @course.enroll_user(user2, "StudentEnrollment", section: section2, enrollment_state: "active", allow_multiple_enrollments: true)
 
-      # set up a group category for restricted groups
-      # and put both users in one of its groups
-      category = group_category name: "restricted category"
-      category.configure_self_signup(true, true)
-      category.save
-
-      # restricted group
-      group = category.groups.create(name: "restricted group", context: @course)
-      group.add_user(user1)
-      group.add_user(user2)
-
-      # remove user2 from the section (effectively unenrolled from a section of the course)
-      user2.enrollments.where(course_section_id: section1.id).first.destroy
-      group.reload
-
-      # user2 should be removed from the group
-      expect(group.users.size).to eq 1
-      expect(group.users).not_to include(user2)
-      expect(group).to have_common_section
-    end
-
-    it "does not ungroup the user from unrestricted group when deleting enrollment to one section but user is still enrolled in another section" do
-      user1 = user_model name: "Andy"
-      user2 = user_model name: "Bruce"
-
-      section1 = @course.course_sections.create name: "Section 1"
-      section2 = @course.course_sections.create name: "Section 2"
-
-      # we should have more than one student enrolled in section to exercise common_to_section check.
-      @course.enroll_user(user1, "StudentEnrollment", section: section1, enrollment_state: "active", allow_multiple_enrollments: true)
-      @course.enroll_user(user2, "StudentEnrollment", section: section1, enrollment_state: "active", allow_multiple_enrollments: true)
-      # enroll user2 in a second section
-      @course.enroll_user(user2, "StudentEnrollment", section: section2, enrollment_state: "active", allow_multiple_enrollments: true)
-
-      # set up a group category for unrestricted groups
       unrestricted_category = group_category name: "unrestricted category"
-      unrestricted_category.configure_self_signup(true, false)
       unrestricted_category.save
 
-      # unrestricted group
       group = unrestricted_category.groups.create(name: "unrestricted group", context: @course)
       group.add_user(user1)
       group.add_user(user2)
@@ -2516,36 +2401,6 @@ describe Enrollment do
       # user2 should not be removed from group 2
       expect(group.users.size).to eq 2
       expect(group.users).to include(user2)
-      expect(group).not_to have_common_section
-    end
-
-    it "does not ungroup the user from restricted group when there's not another user in the group and user is still enrolled in another section" do
-      user1 = user_model name: "Andy"
-
-      section1 = @course.course_sections.create name: "Section 1"
-      section2 = @course.course_sections.create name: "Section 2"
-
-      # enroll user in two sections
-      @course.enroll_user(user1, "StudentEnrollment", section: section1, enrollment_state: "active", allow_multiple_enrollments: true)
-      @course.enroll_user(user1, "StudentEnrollment", section: section2, enrollment_state: "active", allow_multiple_enrollments: true)
-
-      # set up a group category for restricted groups
-      restricted_category = group_category name: "restricted category"
-      restricted_category.configure_self_signup(true, true)
-      restricted_category.save
-
-      # restricted group
-      group = restricted_category.groups.create(name: "restricted group", context: @course)
-      group.add_user(user1)
-
-      # remove user from the section (effectively unenrolled from a section of the course)
-      user1.enrollments.where(course_section_id: section1.id).first.destroy
-      group.reload
-
-      # he should not be removed from the group
-      expect(group.users.size).to eq 1
-      expect(group.users).to include(user1)
-      expect(group).to have_common_section
     end
 
     it "ungroups the user even when there's not another user in the group if the enrollment is deleted" do
@@ -2554,10 +2409,7 @@ describe Enrollment do
       section1 = @course.course_sections.create
       section1.enroll_user(user1, "StudentEnrollment")
 
-      # set up a group category in that course with restricted self sign-up and
-      # put the user in one of its groups
       category = group_category
-      category.configure_self_signup(true, false)
       category.save
       group = category.groups.create(context: @course)
       group.add_user(user1)
@@ -2577,10 +2429,7 @@ describe Enrollment do
       section1 = @course.course_sections.create
       section1.enroll_user(user1, "StudentEnrollment")
 
-      # set up a group category in that course with restricted self sign-up and
-      # put the user in one of its groups
       category = group_category
-      category.configure_self_signup(true, false)
       category.save
       group = category.groups.create(context: @course)
       group.add_user(user1)
@@ -3694,102 +3543,6 @@ describe Enrollment do
       it "deleted" do
         @course.update_attribute(:workflow_state, "deleted")
         expect(Enrollment.all_student).not_to include(@enrollment)
-      end
-    end
-  end
-
-  describe "#delete_student_allocation_rules" do
-    context "when the student enrollment is concluded" do
-      before :once do
-        @enrollment1 = course_with_student(active_all: 1)
-        @course = @enrollment1.course
-        @student1 = @enrollment1.user
-        enrollment2 = course_with_student(active_all: 1, course: @course)
-        @student2 = enrollment2.user
-        @assignment = assignment_model(course: @course)
-      end
-
-      it "deletes allocation rules in the course associated to the concluded user" do
-        assessor_rule = AllocationRule.create!(
-          assessor_id: @student1.id,
-          assessee_id: @student2.id,
-          assignment: @assignment,
-          course: @course
-        )
-
-        assessee_rule = AllocationRule.create!(
-          assessor_id: @student2.id,
-          assessee_id: @student1.id,
-          assignment: @assignment,
-          course: @course
-        )
-
-        expect { @enrollment1.conclude }
-          .to change { AllocationRule.where(id: [assessor_rule.id, assessee_rule.id]).pluck(:workflow_state).uniq }
-          .from(["active"]).to(["deleted"])
-      end
-
-      it "doesn't delete allocation rules associated to the concluded user from another course" do
-        other_course = course_factory(active_all: true)
-        other_course.enroll_student(@student1, enrollment_state: "active")
-        other_course.enroll_student(@student2, enrollment_state: "active")
-        other_assignment = assignment_model(course: other_course)
-        other_course_rule = AllocationRule.create!(
-          assessor_id: @student1.id,
-          assessee_id: @student2.id,
-          assignment: other_assignment,
-          course: other_course
-        )
-
-        @enrollment1.conclude
-        expect(other_course_rule.reload.workflow_state).to eq "active"
-      end
-    end
-
-    context "when the student enrollment is deactivated" do
-      before :once do
-        @enrollment1 = course_with_student(active_all: 1)
-        @course = @enrollment1.course
-        @student1 = @enrollment1.user
-        enrollment2 = course_with_student(active_all: 1, course: @course)
-        @student2 = enrollment2.user
-        @assignment = assignment_model(course: @course)
-      end
-
-      it "deletes allocation rules in the course associated to the deactivate user" do
-        assessor_rule = AllocationRule.create!(
-          assessor_id: @student1.id,
-          assessee_id: @student2.id,
-          assignment: @assignment,
-          course: @course
-        )
-
-        assessee_rule = AllocationRule.create!(
-          assessor_id: @student2.id,
-          assessee_id: @student1.id,
-          assignment: @assignment,
-          course: @course
-        )
-
-        expect { @enrollment1.deactivate }
-          .to change { AllocationRule.where(id: [assessor_rule.id, assessee_rule.id]).pluck(:workflow_state).uniq }
-          .from(["active"]).to(["deleted"])
-      end
-
-      it "doesn't delete allocation rules associated to the deactivate user from another course" do
-        other_course = course_factory(active_all: true)
-        other_course.enroll_student(@student1, enrollment_state: "active")
-        other_course.enroll_student(@student2, enrollment_state: "active")
-        other_assignment = assignment_model(course: other_course, peer_reviews: true)
-        other_course_rule = AllocationRule.create!(
-          assessor_id: @student1.id,
-          assessee_id: @student2.id,
-          assignment: other_assignment,
-          course: other_course
-        )
-
-        @enrollment1.deactivate
-        expect(other_course_rule.reload.workflow_state).to eq "active"
       end
     end
   end

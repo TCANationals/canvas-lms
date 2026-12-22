@@ -168,7 +168,6 @@ const TRANSLATION_THUNKS: Record<string, TranslationThunk> = {
   page: () => I18n.t('Page'),
   event: () => I18n.t('Event'),
   toDo: () => I18n.t('To Do'),
-  peerReview: () => I18n.t('Peer Review'),
   item: () => I18n.t('Item'),
 
   reorderWidgetName: (opts: Record<string, unknown> = {}) =>

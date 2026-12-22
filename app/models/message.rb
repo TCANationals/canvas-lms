@@ -27,7 +27,6 @@ class Message < ApplicationRecord
   include TextHelper
   include HtmlTextHelper
   include Workflow
-  include Messages::PeerReviewsHelper
 
   include CanvasPartman::Concerns::Partitioned
 

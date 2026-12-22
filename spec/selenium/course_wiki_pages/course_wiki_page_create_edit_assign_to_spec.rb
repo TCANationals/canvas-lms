@@ -89,15 +89,6 @@ describe "wiki pages edit page assign to" do
       expect(assign_to_in_tray("Remove #{@course.course_sections.first.name}")[0]).to be_displayed
     end
 
-    it "does not show Manage Assign To for group pages" do
-      group = @course.groups.create!(name: "Group 1")
-      page = group.wiki_pages.create!(title: "group-page")
-      visit_group_wiki_edit_page(group.id, page.title)
-      wait_for_ajaximations
-      expect(element_exists?(editing_roles_input_selector)).to be_truthy
-      expect(element_exists?(assign_to_card_selector)).to be_falsey
-    end
-
     it "does not show the mastery paths checkbox but adds assignment to mastery paths if selected in the tray" do
       @course.conditional_release = true
       @course.save!

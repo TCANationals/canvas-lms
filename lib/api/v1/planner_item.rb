@@ -26,7 +26,6 @@ module Api::V1::PlannerItem
   include Api::V1::WikiPage
   include Api::V1::PlannerOverride
   include Api::V1::PlannerNote
-  include Api::V1::AssessmentRequest
   include PlannerApiHelper
   include AssignmentsHelper
 
@@ -41,7 +40,6 @@ module Api::V1::PlannerItem
                             updated_at].freeze
   GRADABLE_FIELDS = %i[assignment_id points_possible due_at].freeze
   PLANNER_NOTE_FIELDS = [:user_id].freeze
-  ASSESSMENT_REQUEST_FIELDS = [:workflow_state].freeze
 
   def planner_item_json(item, user, session, opts = {})
     planner_override = item.planner_override_for(user)
@@ -72,18 +70,6 @@ module Api::V1::PlannerItem
         hash[:plannable] = plannable_json(item.attributes)
         hash[:html_url] = named_context_url(item.context, :context_wiki_page_url, item.url)
         hash[:planner_override] ||= planner_override_json(item.planner_override_for(user), user, session)
-      elsif item.is_a?(PeerReviewSubAssignment)
-        hash[:plannable_type] = PlannerHelper::PLANNABLE_TYPES.key(item.class_name)
-        hash[:plannable_date] = item[:cached_due_date] || item.due_at
-        hash[:plannable] = plannable_json(item.attributes, extra_fields: GRADABLE_FIELDS)
-        hash[:html_url] = context_url(item.context, :context_assignment_peer_reviews_url, item.parent_assignment_id)
-      elsif item.is_a?(AssessmentRequest)
-        hash[:plannable_type] = PlannerHelper::PLANNABLE_TYPES.key(item.class_name)
-        hash[:plannable_date] = item.asset.assignment.peer_reviews_due_at || item.assessor_asset.cached_due_date
-        title_date = { title: item.asset&.assignment&.title, todo_date: hash[:plannable_date] }
-        hash[:plannable] = plannable_json(title_date.merge(item.attributes), extra_fields: ASSESSMENT_REQUEST_FIELDS)
-        submission = item.asset
-        hash[:html_url] = student_peer_review_url(submission.context, submission.assignment, item, user)
       else
         hash[:plannable_date] = item[:cached_due_date] || item[:user_due_date] || item.due_at
         hash[:plannable] = plannable_json(item.attributes, extra_fields: GRADABLE_FIELDS)
@@ -112,12 +98,10 @@ module Api::V1::PlannerItem
     end
 
     ActiveRecord::Associations.preload(preload_items, :planner_overrides, ::PlannerOverride.where(user:))
-    assessment_requests, plannable_items = preload_items.partition { |i| i.is_a?(::AssessmentRequest) }
-    ActiveRecord::Associations.preload(assessment_requests, [:assessor_asset, asset: { assignment: :context }]) if assessment_requests.any?
-    notes, context_items = plannable_items.partition { |i| i.is_a?(::PlannerNote) }
+    notes, context_items = preload_items.partition { |i| i.is_a?(::PlannerNote) }
     ActiveRecord::Associations.preload(notes, user: { pseudonym: :account }) if notes.any?
     ActiveRecord::Associations.preload(context_items, { context: :root_account }) if context_items.any?
-    ss = submission_statuses(context_items.select { |i| i.is_a?(::Assignment) || i.is_a?(::PeerReviewSubAssignment) }, user, opts:)
+    ss = submission_statuses(context_items.select { |i| i.is_a?(::Assignment) }, user, opts:)
 
     items = items.reject do |item|
       item.try(:context).is_a?(Course) &&
@@ -138,7 +122,7 @@ module Api::V1::PlannerItem
 
   def submission_statuses_for(user, item, opts = {})
     submission_status = { submissions: false }
-    return submission_status unless item.is_a?(Assignment) || item.is_a?(PeerReviewSubAssignment)
+    return submission_status unless item.is_a?(Assignment)
 
     ss = opts[:submission_statuses] || submission_statuses(item, user)
     submission_status[:submissions] = ss[item.id]&.except(:new_activity)
@@ -191,13 +175,8 @@ module Api::V1::PlannerItem
       ss = opts[:submission_statuses] || submission_statuses(assign, user)
       return true if ss.dig(assign.id, :new_activity)
     end
-    if item.is_a?(PeerReviewSubAssignment)
-      ss = opts[:submission_statuses] || submission_statuses(item, user)
-      return true if ss.dig(item.id, :new_activity)
-    end
     false
   end
-
   private
 
   def assignment_feedback_url(assignment, user, submission_info)

@@ -52,7 +52,7 @@
       categorize_stream_items(@stream_items)
     end
 %>
-<% %w(Assignment AssessmentRequest).each do |category| %>
+<% %w(Assignment).each do |category| %>
   <% items = categorized_items[category] %>
   <% category_class = category.underscore %>
   <% if items.present? %>
@@ -62,7 +62,6 @@
           <div class=image-block-image>
             <i class="<%= {
               'grading' => 'icon-check-plus',
-              'assessment_request' => 'icon-peer-review'
             }[category_class] || "icon-#{category_class}" %>"></i>
           </div>
           <div class=image-block-content>

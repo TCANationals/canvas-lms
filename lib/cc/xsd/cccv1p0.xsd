@@ -73,7 +73,6 @@
         <xs:element name="filter_speed_grader_by_student_group" type="xs:boolean" minOccurs="0"/>
         <xs:element name="allow_student_forum_attachments" type="xs:boolean" minOccurs="0"/>
         <xs:element name="default_wiki_editing_roles" type="xs:string" minOccurs="0"/>
-        <xs:element name="allow_student_organized_groups" type="xs:boolean" minOccurs="0"/>
         <xs:element name="show_all_discussion_entries" type="xs:boolean" minOccurs="0"/>
         <xs:element name="open_enrollment" type="xs:boolean" minOccurs="0"/>
         <xs:element name="allow_wiki_comments" type="xs:boolean" minOccurs="0"/>
@@ -166,7 +165,6 @@
       <xs:element name="due_at" type="optional_dateTime" minOccurs="0"/>
       <xs:element name="lock_at" type="optional_dateTime" minOccurs="0"/>
       <xs:element name="unlock_at" type="optional_dateTime" minOccurs="0"/>
-      <xs:element name="peer_reviews_due_at" type="optional_dateTime" minOccurs="0"/>
       <xs:element name="all_day_date" type="xs:date" minOccurs="0"/>
       <xs:element name="assignment_group_identifierref" type="xs:string" minOccurs="0"/>
       <xs:element name="grading_standard_identifierref" type="xs:string" minOccurs="0"/>
@@ -187,18 +185,6 @@
       <xs:element name="all_day" type="xs:boolean" minOccurs="0"/>
       <xs:element name="submission_types" type="xs:string" minOccurs="0"/>
       <xs:element name="position" type="optional_integer" minOccurs="0"/>
-      <xs:element name="peer_review_count" type="optional_integer" minOccurs="0"/>
-      <xs:element name="peer_reviews_assigned" type="xs:boolean" minOccurs="0"/>
-      <xs:element name="peer_reviews" type="xs:boolean" minOccurs="0"/>
-      <xs:element name="intra_group_peer_reviews" type="xs:boolean" minOccurs="0"/>
-      <xs:element name="automatic_peer_reviews" type="xs:boolean" minOccurs="0"/>
-      <xs:element name="anonymous_peer_reviews" type="xs:boolean" minOccurs="0"/>
-      <xs:element name="moderated_grading" type="xs:boolean" minOccurs="0"/>
-      <xs:element name="grader_count" type="optional_integer" minOccurs="0"/>
-      <xs:element name="grader_comments_visible_to_graders" type="xs:boolean" minOccurs="0"/>
-      <xs:element name="anonymous_grading" type="xs:boolean" minOccurs="0"/>
-      <xs:element name="graders_anonymous_to_graders" type="xs:boolean" minOccurs="0"/>
-      <xs:element name="grader_names_visible_to_final_grader" type="xs:boolean" minOccurs="0"/>
       <xs:element name="anonymous_instructor_annotations" type="xs:boolean" minOccurs="0"/>
       <xs:element name="has_group_category" type="xs:boolean" minOccurs="0"/>
       <xs:element name="group_category" type="xs:string" minOccurs="0"/>

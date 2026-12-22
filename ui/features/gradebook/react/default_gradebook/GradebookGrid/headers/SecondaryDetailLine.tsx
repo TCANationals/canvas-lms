@@ -24,7 +24,6 @@ const I18n = createI18nScope('gradebook')
 
 type SecondaryDetailLineProps = {
   assignment: {
-    anonymizeStudents: boolean
     pointsPossible?: number | null
     published: boolean
     postManually?: boolean
@@ -32,14 +31,13 @@ type SecondaryDetailLineProps = {
 }
 
 function SecondaryDetailLine(props: SecondaryDetailLineProps) {
-  const anonymous = props.assignment.anonymizeStudents
   const unpublished = !props.assignment.published
 
-  if (anonymous || unpublished) {
+  if (unpublished) {
     return (
       <span className="Gradebook__ColumnHeaderDetailLine Gradebook__ColumnHeaderDetail--secondary">
         <Text color="danger" size="x-small" transform="uppercase" weight="bold">
-          {unpublished ? I18n.t('Unpublished') : I18n.t('Anonymous')}
+          {I18n.t('Unpublished')}
         </Text>
         {unpublished && props.assignment.postManually && (
           <span>

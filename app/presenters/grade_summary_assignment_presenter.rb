@@ -89,26 +89,7 @@ class GradeSummaryAssignmentPresenter
   end
 
   def is_assignment?
-    assignment.instance_of?(Assignment) || assignment.is_a?(PeerReviewSubAssignment)
-  end
-
-  def assignment_for_submission_link
-    if assignment.is_a?(PeerReviewSubAssignment)
-      assignment.parent_assignment
-    else
-      assignment
-    end
-  end
-
-  def should_link_to_peer_reviews_page?
-    assignment.context.feature_enabled?(:peer_review_allocation_and_grading) && assignment.is_a?(PeerReviewSubAssignment) && @summary.student_is_user?
-  end
-
-  def peer_reviews_url
-    return nil unless should_link_to_peer_reviews_page?
-
-    parent = assignment.parent_assignment
-    "/courses/#{parent.context_id}/assignments/#{parent.id}/peer_reviews"
+    assignment.instance_of?(Assignment)
   end
 
   def has_no_group_weight?

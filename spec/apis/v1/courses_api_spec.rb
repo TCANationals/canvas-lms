@@ -4947,7 +4947,6 @@ describe CoursesController, type: :request do
                                "filter_speed_grader_by_student_group" => false,
                                "grading_standard_enabled" => false,
                                "grading_standard_id" => nil,
-                               "allow_student_organized_groups" => true,
                                "hide_distribution_graphs" => false,
                                "hide_sections_on_course_users_page" => false,
                                "hide_final_grades" => false,
@@ -4984,7 +4983,6 @@ describe CoursesController, type: :request do
                           },
                           {
                             allow_final_grade_override: true,
-                            allow_student_organized_groups: false,
                             course_color: "#AABBCC",
                             friendly_name: "drama",
                             filter_speed_grader_by_student_group: true,
@@ -5010,7 +5008,6 @@ describe CoursesController, type: :request do
                                "filter_speed_grader_by_student_group" => true,
                                "grading_standard_enabled" => false,
                                "grading_standard_id" => nil,
-                               "allow_student_organized_groups" => false,
                                "hide_distribution_graphs" => true,
                                "hide_sections_on_course_users_page" => true,
                                "hide_final_grades" => true,
@@ -5028,7 +5025,6 @@ describe CoursesController, type: :request do
                              })
           @course.reload
           expect(@course.allow_final_grade_override?).to be true
-          expect(@course.allow_student_organized_groups).to be false
           expect(@course.course_color).to eq "#AABBCC"
           expect(@course.friendly_name).to eq "drama"
           expect(@course.hide_distribution_graphs).to be true
@@ -5095,7 +5091,6 @@ describe CoursesController, type: :request do
                                "filter_speed_grader_by_student_group" => false,
                                "grading_standard_enabled" => false,
                                "grading_standard_id" => nil,
-                               "allow_student_organized_groups" => true,
                                "hide_distribution_graphs" => false,
                                "hide_sections_on_course_users_page" => false,
                                "hide_final_grades" => false,
@@ -5117,10 +5112,10 @@ describe CoursesController, type: :request do
           api_call(:put,
                    "/api/v1/courses/#{@course.id}/settings",
                    { controller: "courses", action: "update_settings", course_id: @course.to_param, format: "json" },
-                   { allow_student_organized_groups: false },
+                   { hide_final_grades: true },
                    {},
                    expected_status: 403)
-          expect(@course.reload.allow_student_organized_groups).to be true
+          expect(@course.reload.hide_final_grades).to be false
         end
       end
 

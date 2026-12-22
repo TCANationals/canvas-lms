@@ -125,7 +125,6 @@ describe('ModernView', () => {
     criteria: mockCriteria,
     hidePoints: false,
     isPreviewMode: false,
-    isPeerReview: false,
     isSelfAssessment: false,
     isFreeFormCriterionComments: false,
     ratingOrder: 'descending',

@@ -75,7 +75,7 @@ it('renders the placeholder when not given a value', () => {
 
 // Skipped: InstUI Select component v7 API changes broke edit mode functionality.
 // See comment at top of SelectableText.jsx - fix when work resumes on A2.
-it.skip('has 3 options', () => {
+it.skip('has assignment and group options', () => {
   const {container} = render(
     <AssignmentType
       mode="edit"
@@ -86,7 +86,7 @@ it.skip('has 3 options', () => {
   )
   const input = container.querySelector('input')
   input.click()
-  expect(document.querySelectorAll('li[role="option"]')).toHaveLength(3)
+  expect(document.querySelectorAll('li[role="option"]')).toHaveLength(2)
 })
 
 // Skipped: InstUI Select component v7 API changes broke edit mode functionality.
@@ -122,7 +122,7 @@ it.skip('calls onChange when the selection changes', () => {
         mode="view"
         onChange={onchange}
         onChangeMode={onchangemode}
-        selectedAssignmentType="peer-review"
+        selectedAssignmentType="group"
       />
       <span id="click-me" tabIndex="-1">
         just here to get focus
@@ -130,5 +130,5 @@ it.skip('calls onChange when the selection changes', () => {
     </div>,
     {container},
   )
-  expect(onchange).toHaveBeenCalledWith('peer-review')
+  expect(onchange).toHaveBeenCalledWith('group')
 })

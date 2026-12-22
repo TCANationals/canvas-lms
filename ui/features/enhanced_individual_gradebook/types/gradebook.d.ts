@@ -68,7 +68,6 @@ export type HandleCheckboxChange = (key: keyof CustomOptions, value: boolean) =>
 export type GradebookOptions = {
   activeGradingPeriods?: GradingPeriod[]
   assignmentEnhancementsEnabled?: boolean
-  anonymizeStudents?: boolean
   sortOrder: GradebookSortOrder
   selectedSection?: string
   selectedGradingPeriodId?: string
@@ -83,7 +82,6 @@ export type GradebookOptions = {
   customColumnDatumUrl?: string | null
   customColumnUrl?: string | null
   customColumnsUrl?: string | null
-  gradeCalcIgnoreUnpostedAnonymousEnabled?: boolean | null
   gradesAreWeighted?: boolean | null
   gradingPeriodSet?: GradingPeriodSet | null
   gradingSchemes?: DeprecatedGradingScheme[] | null
@@ -119,8 +117,6 @@ export type SortableAssignment = AssignmentConnection & {
   sortableName: string
   sortableDueDate: number
   gradingPeriodId?: string | null
-  isPeerReviewSubAssignment?: boolean
-  parentAssignmentId?: string
 }
 
 export type AssignmentSortContext = {

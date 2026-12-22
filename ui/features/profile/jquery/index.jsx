@@ -16,22 +16,16 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import React from 'react'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import $ from 'jquery'
-import {render} from '@canvas/react'
 import Pseudonym from '@canvas/pseudonyms/backbone/models/Pseudonym'
 import '@canvas/jquery/jquery.ajaxJSON'
-import {datetimeString} from '@canvas/datetime/date-functions'
-import {renderDatetimeField} from '@canvas/datetime/jquery/DatetimeField'
 import '@canvas/jquery/jquery.instructure_forms' /* formSubmit, formErrors, errorBox */
 import '@canvas/jquery/jquery.instructure_misc_plugins' /* confirmDelete, showIf */
 import '@canvas/loading-image'
 import '@canvas/util/templateData'
 import 'jqueryui/sortable'
 import '@canvas/rails-flash-notifications'
-import AccessTokenDetails from '../react/AccessTokenDetails'
-import NewAccessToken from '../react/NewAccessToken'
 
 const I18n = createI18nScope('profile')
 
@@ -40,17 +34,6 @@ const $edit_settings_link = $('.edit_settings_link')
 const $profile_table = $('.profile_table'),
   $update_profile_form = $('#update_profile_form'),
   $default_email_id = $('#default_email_id')
-
-const localizeWorkflowState = function (state) {
-  switch (state) {
-    case 'active':
-      return I18n.t('active')
-    case 'pending':
-      return I18n.t('pending')
-    default:
-      return state
-  }
-}
 
 $edit_settings_link.click(function () {
   $(this).hide()
@@ -163,115 +146,6 @@ $('.delete_pseudonym_link').click(function (event) {
       url: $(this).attr('href'),
       message: I18n.t('confirms.delete_login', 'Are you sure you want to delete this login?'),
     })
-})
-renderDatetimeField($('.datetime_field'))
-$('.expires_field').bind('change keyup', function () {
-  $(this).closest('td').find('.hint').showIf(!$(this).val())
-})
-$('.delete_key_link').click(function (event) {
-  event.preventDefault()
-  const $key_row = $(this).closest('.access_token')
-  let $focus_row = $key_row.prevAll(':not(.blank)').first()
-  if ($focus_row.length === 0) {
-    $focus_row = $key_row.nextAll(':not(.blank)').first()
-  }
-  const $to_focus =
-    $focus_row.length > 0 ? $('.delete_key_link', $focus_row) : $('.add_access_token_link')
-  $key_row.confirmDelete({
-    url: $(this).attr('rel'),
-    message: I18n.t(
-      'confirms.delete_access_key',
-      'Are you sure you want to delete this access key?',
-    ),
-    success() {
-      $(this).remove()
-      if (!$('.access_token:visible').length) {
-        $('#no_approved_integrations,#access_tokens_holder').toggle()
-      }
-      $to_focus.focus()
-    },
-  })
-})
-$('.access_token .activate_token_link').click(function () {
-  const $button = $(this)
-  const url = $button.attr('rel')
-  $button.text(I18n.t('buttons.activating_token', 'activating...')).prop('disabled', true)
-  $.ajaxJSON(
-    url,
-    'POST',
-    {},
-    data => {
-      $button.parentElement.replaceChildren(localizeWorkflowState(data.workflow_state))
-    },
-    () => {
-      $button
-        .text(I18n.t('errors.activating_token_failed', 'Activating Token Failed'))
-        .prop('disabled', false)
-    },
-  )
-})
-$('.show_token_link').click(function (event) {
-  event.preventDefault()
-
-  const url = $(this).attr('rel')
-  const tokenElement = $(this).parents('.access_token')
-  const token = tokenElement.data('token')
-  const userCanUpdateTokens = ENV.PERMISSIONS.can_update_tokens ?? false
-  const mountPoint = document.getElementById('access_token_details_mount_point')
-
-  const root = render(
-    <AccessTokenDetails
-      url={url}
-      loadedToken={token}
-      userCanUpdateTokens={userCanUpdateTokens}
-      onTokenLoad={loadedToken => {
-        const data = {
-          ...loadedToken,
-          created: datetimeString(loadedToken.created_at) || '--',
-          expires: datetimeString(loadedToken.expires_at) || I18n.t('token_never_expires', 'never'),
-          used: datetimeString(loadedToken.last_used_at) || '--',
-          visible_token: loadedToken.visible_token || 'protected',
-          workflow_state: localizeWorkflowState(loadedToken.workflow_state),
-        }
-        tokenElement.data('token', data)
-      }}
-      onClose={() => root.unmount()}
-    />,
-    mountPoint,
-  )
-})
-
-$('.add_access_token_link').click(function (event) {
-  event.preventDefault()
-
-  const mountPoint = document.getElementById('new_access_token_mount_point')
-
-  const root = render(
-    <NewAccessToken
-      onSubmit={data => {
-        root.unmount()
-
-        $('#no_approved_integrations').hide()
-        $('#access_tokens_holder').show()
-
-        const $token = $('.access_token.blank:first').clone(true).removeClass('blank')
-        data.created = datetimeString(data.created_at) || '--'
-        data.expires = datetimeString(data.expires_at) || I18n.t('token_never_expires', 'never')
-        data.used = '--'
-        data.workflow_state = localizeWorkflowState(data.workflow_state)
-
-        $token.fillTemplateData({
-          data,
-          hrefValues: ['id'],
-        })
-        $token.data('token', data)
-        $('#access_tokens > tbody').append($token.show())
-        $token.find('.show_token_link').click()
-      }}
-      onClose={() => root.unmount()}
-    />,
-    mountPoint,
-  )
 })
 $('#disable_mfa_link').click(function (event) {
   const $disable_mfa_link = $(this)

@@ -19,16 +19,8 @@
 #
 
 require_relative "../views_helper"
-require_relative "../../selenium/helpers/groups_common"
 
 describe "gradebooks/speed_grader" do
-  include GroupsCommon
-
-  let(:locals) do
-    {
-      anonymize_students: false
-    }
-  end
 
   before(:once) do
     course_with_student(active_all: true)
@@ -37,7 +29,7 @@ describe "gradebooks/speed_grader" do
 
     @group_category = @course.group_categories.create!(name: "Test Group Set")
     @group = @course.groups.create!(name: "a group", group_category: @group_category)
-    add_user_to_group(@user, @group, is_leader: true)
+    @group.add_user(@user)
     @assignment = @course.assignments.create!(assignment_valid_attributes.merge(
                                                 group_category: @group_category,
                                                 grade_group_students_individually: true
@@ -54,33 +46,33 @@ describe "gradebooks/speed_grader" do
 
   it "renders without error" do
     expect do
-      render template: "gradebooks/speed_grader", locals:
+      render template: "gradebooks/speed_grader"
     end.not_to raise_error
   end
 
   it "includes a mount pount for submission comments" do
-    render(template: "gradebooks/speed_grader", locals:)
+    render(template: "gradebooks/speed_grader")
     expect(rendered).to include '<div id="speed_grader_submission_comments_download_mount_point"></div>'
   end
 
   it "includes a mount pount for comment textarea" do
     assign(:can_comment_on_submission, true)
-    render(template: "gradebooks/speed_grader", locals:)
+    render(template: "gradebooks/speed_grader")
     expect(rendered).to include '<div id="speed_grader_comment_textarea_mount_point"></div>'
   end
 
   it "includes a mount pount for SpeedGrader settings" do
-    render(template: "gradebooks/speed_grader", locals:)
+    render(template: "gradebooks/speed_grader")
     expect(rendered).to include '<span id="speed_grader_settings_mount_point"></span>'
   end
 
   it "includes a mount point for hide assignment grades tray" do
-    render(template: "gradebooks/speed_grader", locals:)
+    render(template: "gradebooks/speed_grader")
     expect(rendered).to include '<div id="hide-assignment-grades-tray"></div>'
   end
 
   it "includes a mount point for post assignment grades tray" do
-    render(template: "gradebooks/speed_grader", locals:)
+    render(template: "gradebooks/speed_grader")
     expect(rendered).to include '<div id="post-assignment-grades-tray"></div>'
   end
 
@@ -88,7 +80,7 @@ describe "gradebooks/speed_grader" do
     it "includes the mount point when assignment enhancements and stickers flags are enabled" do
       @course.enable_feature!(:assignments_2_student)
       @course.enable_feature!(:submission_stickers)
-      render(template: "gradebooks/speed_grader", locals:)
+      render(template: "gradebooks/speed_grader")
       expect(rendered).to include '<div id="submission_sticker_mount_point"></div>'
     end
 
@@ -97,44 +89,44 @@ describe "gradebooks/speed_grader" do
       @course.enable_feature!(:submission_stickers)
       @assignment.update!(submission_types: "wiki_page")
       @course.wiki_pages.create!(title: "Page 1", assignment: @assignment)
-      render(template: "gradebooks/speed_grader", locals:)
+      render(template: "gradebooks/speed_grader")
       expect(rendered).not_to include '<div id="submission_sticker_mount_point"></div>'
     end
 
     it "does not include the mount point when assignment enhancements is disabled" do
       @course.disable_feature!(:assignments_2_student)
       @course.enable_feature!(:submission_stickers)
-      render(template: "gradebooks/speed_grader", locals:)
+      render(template: "gradebooks/speed_grader")
       expect(rendered).not_to include '<div id="submission_sticker_mount_point"></div>'
     end
 
     it "does not include the mount point when submission stickers is disabled" do
       @course.enable_feature!(:assignments_2_student)
       @course.disable_feature!(:submission_stickers)
-      render(template: "gradebooks/speed_grader", locals:)
+      render(template: "gradebooks/speed_grader")
       expect(rendered).not_to include '<div id="submission_sticker_mount_point"></div>'
     end
   end
 
   it "includes a mount point for editing submission status" do
-    render(template: "gradebooks/speed_grader", locals:)
+    render(template: "gradebooks/speed_grader")
     expect(rendered).to include '<div id="speed_grader_edit_status_mount_point"></div>'
     expect(rendered).to include '<div id="speed_grader_edit_status_secondary_mount_point"></div>'
   end
 
   it "includes a link back to the gradebook (gradebook by default)" do
-    render(template: "gradebooks/speed_grader", locals:)
+    render(template: "gradebooks/speed_grader")
     expect(rendered).to include "a href=\"http://test.host/courses/#{@course.id}/gradebook\""
   end
 
   it "includes the comment auto-save message" do
-    render(template: "gradebooks/speed_grader", locals:)
+    render(template: "gradebooks/speed_grader")
 
     expect(rendered).to include "Your comment was auto-saved as a draft."
   end
 
   it "includes the link to publish" do
-    render(template: "gradebooks/speed_grader", locals:)
+    render(template: "gradebooks/speed_grader")
 
     expect(rendered).to match(/button.+?class=.+?submit_comment_button/)
   end
@@ -142,14 +134,14 @@ describe "gradebooks/speed_grader" do
   describe "submission comments form" do
     it "is rendered when @can_comment_on_submission is true" do
       assign(:can_comment_on_submission, true)
-      render(template: "gradebooks/speed_grader", locals:)
+      render(template: "gradebooks/speed_grader")
 
       expect(rendered).to match(/form id="add_a_comment"/)
     end
 
     it "is not rendered when @can_comment_on_submission is false" do
       assign(:can_comment_on_submission, false)
-      render(template: "gradebooks/speed_grader", locals:)
+      render(template: "gradebooks/speed_grader")
 
       expect(rendered).not_to match(/form id="add_a_comment"/)
     end
@@ -159,7 +151,7 @@ describe "gradebooks/speed_grader" do
     it "is rendered when @can_comment_on_submission and @can_reassign_submissions are true" do
       assign(:can_comment_on_submission, true)
       assign(:can_reassign_submissions, true)
-      render(template: "gradebooks/speed_grader", locals:)
+      render(template: "gradebooks/speed_grader")
       expect(rendered).to include "<div id=\"reassign_assignment_wrapper\""
     end
   end
@@ -170,7 +162,7 @@ describe "gradebooks/speed_grader" do
     end
 
     it "shows radio buttons if individually graded" do
-      render(template: "gradebooks/speed_grader", locals:)
+      render(template: "gradebooks/speed_grader")
       html = Nokogiri::HTML5.fragment(response.body)
       expect(html.css('input[type="radio"][name="submission[group_comment]"]').size).to be 2
       expect(html.css("#submission_group_comment").size).to be 1
@@ -179,7 +171,7 @@ describe "gradebooks/speed_grader" do
     it "renders hidden checkbox if group graded" do
       @assignment.grade_group_students_individually = false
       @assignment.save!
-      render(template: "gradebooks/speed_grader", locals:)
+      render(template: "gradebooks/speed_grader")
       html = Nokogiri::HTML5.fragment(response.body)
       expect(html.css('input[type="radio"][name="submission[group_comment]"]').size).to be 0
       checkbox = html.css("#submission_group_comment")
@@ -190,7 +182,7 @@ describe "gradebooks/speed_grader" do
 
   context "grading box" do
     let(:html) do
-      render(template: "gradebooks/speed_grader", locals:)
+      render(template: "gradebooks/speed_grader")
       Nokogiri::HTML5.fragment(response.body)
     end
 
@@ -217,7 +209,7 @@ describe "gradebooks/speed_grader" do
 
   context "hide student names checkbox" do
     let(:html) do
-      render(template: "gradebooks/speed_grader", locals:)
+      render(template: "gradebooks/speed_grader")
       Nokogiri::HTML5.fragment(response.body)
     end
 
@@ -226,13 +218,7 @@ describe "gradebooks/speed_grader" do
       assign(:assignment, @assignment)
     end
 
-    it "is not rendered when anonymous grading is enabled" do
-      @assignment.update!(anonymous_grading: true)
-      expect(html.at_css("#hide_student_names")).not_to be_present
-    end
-
-    it "is rendered when anonymous grading is not enabled" do
-      @assignment.update!(anonymous_grading: false)
+    it "allows judges to hide student names" do
       expect(html.at_css("#hide_student_names")).to be_present
     end
   end

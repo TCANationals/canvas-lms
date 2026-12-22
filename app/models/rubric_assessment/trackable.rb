@@ -30,16 +30,11 @@ class RubricAssessment
       version = rubric.context.feature_enabled?(:enhanced_rubrics) ? :enhanced : :old
 
       if new_record?
-        if assessment_type == "peer_review"
-          InstStatsd::Statsd.distributed_increment("grading.rubric.peer_review_assessed_#{version}")
-        else
-          InstStatsd::Statsd.distributed_increment("grading.rubric.teacher_assessed_#{version}")
-        end
+        InstStatsd::Statsd.distributed_increment("grading.rubric.teacher_assessed_#{version}")
       end
 
       InstStatsd::Statsd.distributed_increment("grading.rubric.teacher_leaves_feedback_#{version}") if should_track_feedback?
     end
-
     def should_track_feedback?
       return true if new_record? && data_has_a_comment?
       return true if !new_record? && will_save_change_to_attribute?(:data) && data_has_a_comment?

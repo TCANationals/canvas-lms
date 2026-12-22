@@ -101,7 +101,6 @@ describe SubmissionLifecycleManager do
         .and_return(@instance)
       SubmissionLifecycleManager.recompute(@assignment)
     end
-
   end
 
   describe ".recompute_course" do
@@ -213,7 +212,6 @@ describe SubmissionLifecycleManager do
         .and_return(@instance)
       SubmissionLifecycleManager.recompute_course(@course, run_immediately: true)
     end
-
   end
 
   describe ".recompute_users_for_course" do
@@ -694,13 +692,6 @@ describe SubmissionLifecycleManager do
       end
     end
 
-    describe "moderated grading" do
-      it "creates moderated selections for students" do
-        expect(cacher).to receive(:create_moderation_selections_for_assignment).once.and_return(nil)
-        cacher.recompute
-      end
-    end
-
     describe "anonymous_id" do
       context "given no existing submission" do
         before do
@@ -1002,150 +993,6 @@ describe SubmissionLifecycleManager do
     it "adds course_id" do
       cacher.recompute
       expect(submission.course_id).to eq @course.id
-    end
-  end
-
-  describe "AnonymousOrModerationEvent logging" do
-    let(:course) { Course.create! }
-    let(:teacher) { User.create! }
-    let(:student) { User.create! }
-
-    let(:original_due_at) { Time.zone.now }
-    let(:due_at) { 1.day.from_now }
-
-    # Remove seconds, following the lead of EffectiveDueDates
-    let(:original_due_at_formatted) { original_due_at.change(usec: 0).iso8601 }
-    let(:due_at_formatted) { due_at.change(usec: 0).iso8601 }
-
-    let(:event_type) { "submission_updated" }
-
-    before do
-      course.enroll_teacher(teacher, active_all: true)
-      course.enroll_student(student, active_all: true)
-    end
-
-    context "when an executing user is supplied" do
-      context "when the due date changes on an auditable assignment" do
-        let!(:assignment) do
-          course.assignments.create!(
-            title: "zzz",
-            anonymous_grading: true,
-            due_at: original_due_at
-          )
-        end
-        let(:last_event) { AnonymousOrModerationEvent.where(assignment:, event_type:).last }
-
-        before do
-          Assignment.suspend_due_date_caching do
-            assignment.update!(due_at:)
-          end
-        end
-
-        it "creates an AnonymousOrModerationEvent for each updated submission" do
-          expect do
-            SubmissionLifecycleManager.recompute(assignment, executing_user: teacher)
-          end.to change {
-            AnonymousOrModerationEvent.where(assignment:, event_type:).count
-          }.by(1)
-        end
-
-        it "includes the old due date in the payload" do
-          SubmissionLifecycleManager.recompute(assignment, executing_user: teacher)
-          expect(last_event.payload["due_at"].first).to eq original_due_at_formatted
-        end
-
-        it "includes the new due date in the payload" do
-          SubmissionLifecycleManager.recompute(assignment, executing_user: teacher)
-          expect(last_event.payload["due_at"].second).to eq due_at_formatted
-        end
-      end
-
-      context "when a due date is added to an auditable assignment" do
-        let!(:assignment) { course.assignments.create!(title: "zzz", anonymous_grading: true) }
-        let(:last_event) { AnonymousOrModerationEvent.where(assignment:, event_type:).last }
-
-        before do
-          Assignment.suspend_due_date_caching do
-            assignment.update!(due_at:)
-          end
-        end
-
-        it "creates an AnonymousOrModerationEvent for each updated submission" do
-          expect do
-            SubmissionLifecycleManager.recompute(assignment, executing_user: teacher)
-          end.to change {
-            AnonymousOrModerationEvent.where(assignment:, event_type:).count
-          }.by(1)
-        end
-
-        it "includes nil as the old due date in the payload" do
-          SubmissionLifecycleManager.recompute(assignment, executing_user: teacher)
-          expect(last_event.payload["due_at"].first).to be_nil
-        end
-
-        it "includes the new due date in the payload" do
-          SubmissionLifecycleManager.recompute(assignment, executing_user: teacher)
-          expect(last_event.payload["due_at"].second).to eq due_at_formatted
-        end
-      end
-
-      context "when a due date is removed from an auditable assignment" do
-        let!(:assignment) { course.assignments.create!(title: "z!", anonymous_grading: true, due_at: original_due_at) }
-        let(:last_event) { AnonymousOrModerationEvent.where(assignment:, event_type:).last }
-
-        before do
-          Assignment.suspend_due_date_caching do
-            assignment.update!(due_at: nil)
-          end
-        end
-
-        it "creates an AnonymousOrModerationEvent for each updated submission" do
-          expect do
-            SubmissionLifecycleManager.recompute(assignment, executing_user: teacher)
-          end.to change {
-            AnonymousOrModerationEvent.where(assignment:, event_type:).count
-          }.by(1)
-        end
-
-        it "includes the old due date in the payload" do
-          SubmissionLifecycleManager.recompute(assignment, executing_user: teacher)
-          expect(last_event.payload["due_at"].first).to eq original_due_at_formatted
-        end
-
-        it "includes nil as the new due date in the payload" do
-          SubmissionLifecycleManager.recompute(assignment, executing_user: teacher)
-          expect(last_event.payload["due_at"].second).to be_nil
-        end
-      end
-
-      it "does not create AnonymousOrModerationEvents for non-auditable assignments" do
-        assignment = nil
-        Assignment.suspend_due_date_caching do
-          assignment = course.assignments.create!(
-            title: "zzz",
-            due_at:
-          )
-        end
-
-        expect do
-          SubmissionLifecycleManager.recompute(assignment, executing_user: teacher)
-        end.not_to change {
-          AnonymousOrModerationEvent.where(assignment:, event_type: "submission_updated").count
-        }
-      end
-    end
-
-    it "does not create AnonymousOrModerationEvents when no executing user is supplied" do
-      assignment = nil
-      Assignment.suspend_due_date_caching do
-        assignment = course.assignments.create!(title: "zzz", anonymous_grading: true)
-      end
-
-      expect do
-        SubmissionLifecycleManager.recompute(assignment)
-      end.not_to change {
-        AnonymousOrModerationEvent.where(assignment:, event_type: "submission_updated").count
-      }
     end
   end
 

@@ -48,7 +48,6 @@ describe Types::SubmissionType do
     expect(submission_type.resolve("gradedAnonymously")).to be true
     expect(submission_type_for_student.resolve("gradedAnonymously")).to be_nil
     expect(submission_type_for_student.resolve("submissionCommentDownloadUrl")).to be_nil
-    expect(submission_type_for_student.resolve("auditEventsConnection { nodes { __typename } }")).to be_nil
   end
 
   it "requires read permission" do
@@ -473,13 +472,6 @@ describe Types::SubmissionType do
       ).to eq [@comment1.id.to_s, @comment2.id.to_s]
     end
 
-    it "will only show comments written by the reviewer if peerReview is true" do
-      comment3 = @submission.add_comment(author: @student, comment: "test3", attempt: 2)
-      expect(
-        submission_type_for_student.resolve("commentsConnection(filter: {peerReview: true}) { nodes { _id }}")
-      ).to eq [comment3.id.to_s]
-    end
-
     it "will combine comments for attempt nil, 0, and 1" do
       @comment0 = @submission.add_comment(author: @teacher, comment: "test1", attempt: 0)
       @commentNil = @submission.add_comment(author: @teacher, comment: "test1", attempt: nil)
@@ -503,49 +495,6 @@ describe Types::SubmissionType do
       expect(
         submission_type.resolve("commentsConnection { nodes { _id }}", current_user: other_course_student)
       ).to be_nil
-    end
-
-    context "grants_rights check" do
-      before(:once) do
-        @assignment.update_attribute(:peer_reviews, true)
-        @student2 = User.create!
-        @student3 = User.create!
-        @course.enroll_user(@student2, "StudentEnrollment", enrollment_state: "active")
-        @course.enroll_user(@student3, "StudentEnrollment", enrollment_state: "active")
-        @peer_review_submission = @assignment.submit_homework(@student, body: "Attempt 1", submitted_at: 2.hours.ago)
-        @assignment.submit_homework(@student2, body: "test", submitted_at: 1.hour.ago)
-        @assignment.submit_homework(@student3, body: "test", submitted_at: 1.hour.ago)
-        @assignment.assign_peer_review(@student2, @student)
-        @assignment.assign_peer_review(@student3, @student)
-        @peer_review_submission.add_comment(author: @student3, comment: "this comment shouldnt be seen")
-      end
-
-      let(:resolver) { GraphQLTypeTester.new(@peer_review_submission, current_user: @student2) }
-
-      it "returns no comments when student2 has no comments" do
-        expect(
-          resolver.resolve("commentsConnection(filter: {allComments: true}) { nodes { _id }}", current_user: @student2)
-        ).to eq []
-      end
-
-      it "only returns comments for student2" do
-        student_2_comment = @peer_review_submission.add_comment(author: @student2, comment: "this is a student comment")
-        expect(
-          resolver.resolve("commentsConnection(filter: {allComments: true}) { nodes { _id }}", current_user: @student2)
-        ).to eq [student_2_comment.id.to_s]
-      end
-
-      it "returns only reviewer's own comments with status ALL and peerReview true" do
-        student_2_comment = @peer_review_submission.add_comment(author: @student2, comment: "student2 peer review")
-        student_3_comment = @peer_review_submission.add_comment(author: @student3, comment: "student3 peer review")
-
-        result = GraphQLTypeTester.new(@peer_review_submission, current_user: @student2).resolve(
-          "commentsConnection(filter: { status: [ALL], peerReview: true }) { nodes { _id } }"
-        )
-
-        expect(result).to eq [student_2_comment.id.to_s]
-        expect(result).not_to include(student_3_comment.id.to_s)
-      end
     end
 
     context "draft comments" do
@@ -710,64 +659,6 @@ describe Types::SubmissionType do
 
         expect(result).to include(attempt_1_comment.id.to_s)
         expect(result).to include(attempt_2_comment.id.to_s)
-      end
-
-      context "with provisional comments" do
-        before(:once) do
-          @final_grader = @teacher
-          @provisional_grader1 = teacher_in_course(course: @course, active_all: true).user
-          @provisional_grader2 = teacher_in_course(course: @course, active_all: true).user
-
-          @moderated_assignment = @course.assignments.create!(
-            name: "moderated assignment",
-            moderated_grading: true,
-            grader_count: 3,
-            final_grader: @final_grader
-          )
-          @moderated_submission = @moderated_assignment.submit_homework(@filter_student, body: "student work")
-
-          @moderated_assignment.grade_student(@filter_student, grade: 8, grader: @final_grader, provisional: true)
-          @moderated_assignment.grade_student(@filter_student, grade: 9, grader: @provisional_grader1, provisional: true)
-          @moderated_assignment.grade_student(@filter_student, grade: 7, grader: @provisional_grader2, provisional: true)
-
-          @final_grader_comment = @moderated_submission.add_comment(
-            author: @final_grader,
-            comment: "final grader provisional comment",
-            provisional: true
-          )
-          @provisional_comment1 = @moderated_submission.add_comment(
-            author: @provisional_grader1,
-            comment: "provisional grader 1 comment",
-            provisional: true
-          )
-          @provisional_comment2 = @moderated_submission.add_comment(
-            author: @provisional_grader2,
-            comment: "provisional grader 2 comment",
-            provisional: true
-          )
-        end
-
-        it "returns provisional comments regardless of includeProvisionalComments parameter when status is ALL" do
-          result_with_false = GraphQLTypeTester.new(@moderated_submission, current_user: @provisional_grader1).resolve(
-            "commentsConnection(filter: { status: [ALL] }, includeProvisionalComments: false) { nodes { _id } }"
-          )
-          result_with_true = GraphQLTypeTester.new(@moderated_submission, current_user: @provisional_grader1).resolve(
-            "commentsConnection(filter: { status: [ALL] }, includeProvisionalComments: true) { nodes { _id } }"
-          )
-
-          visible_comments = @moderated_submission.visible_submission_comments_for(@provisional_grader1)
-          expect(result_with_false).to match_array(visible_comments.map { |c| c.id.to_s })
-          expect(result_with_true).to match_array(visible_comments.map { |c| c.id.to_s })
-          expect(result_with_false).to include(@provisional_comment1.id.to_s)
-        end
-
-        it "returns no provisional comments to students when grades are unpublished" do
-          result = GraphQLTypeTester.new(@moderated_submission, current_user: @filter_student).resolve(
-            "commentsConnection(filter: { status: [ALL] }) { nodes { _id } }"
-          )
-
-          expect(result).to eq([])
-        end
       end
     end
   end
@@ -1019,18 +910,6 @@ describe Types::SubmissionType do
           ).to all(include("http://test.host/courses/#{@course.id}/assignments/#{legacy_assignment.id}/submissions/#{legacy_student.id}"))
         end
       end
-
-      context "anonymous submission" do
-        let(:legacy_assignment) { @course.assignments.create!(name: "legacy anon", submission_types: "online_text_entry", points_possible: 10, anonymous_grading: true) }
-        let(:legacy_homework_opts) { { body: "An attempt" } }
-
-        it "returns preview URLs for all submission histories" do
-          expect(legacy_submission.versions.map { |v| v.model.course_id }).to all(be_nil)
-          expect(
-            legacy_resolver.resolve("submissionHistoriesConnection { nodes { previewUrl }}")
-          ).to all(include("http://test.host/courses/#{@course.id}/assignments/#{legacy_assignment.id}/anonymous_submissions/#{legacy_submission.anonymous_id}"))
-        end
-      end
     end
   end
 
@@ -1171,159 +1050,6 @@ describe Types::SubmissionType do
         submission_type.resolve("rubricAssessmentsConnection(filter: {forAllAttempts: true}) { nodes { _id } }")
       ).to eq [@rubric_assessment.id.to_s]
     end
-
-    describe "with provisional assessments" do
-      before(:once) do
-        @final_grader = @teacher
-        @moderated_assignment = @course.assignments.create!(
-          due_at: 2.years.from_now,
-          final_grader: @final_grader,
-          grader_count: 2,
-          moderated_grading: true,
-          points_possible: 10,
-          submission_types: :online_text_entry,
-          title: "Moderated Assignment"
-        )
-        rubric_for_course
-        rubric_association_model(
-          context: @course,
-          rubric: @rubric,
-          association_object: @moderated_assignment,
-          purpose: "grading"
-        )
-        @submission = @moderated_assignment.submit_homework(@student, body: "foo", submitted_at: 2.hours.ago)
-
-        moderator_provisional_grade = @submission.find_or_create_provisional_grade!(@final_grader)
-        @moderator_provisional_assessment = @rubric_association.assess({
-                                                                         user: @student,
-                                                                         assessor: @final_grader,
-                                                                         artifact: moderator_provisional_grade,
-                                                                         assessment: { assessment_type: "grading", criterion_crit1: { points: 5 } }
-                                                                       })
-
-        @provisional_grader = user_factory(active_all: true)
-        @course.enroll_ta(@provisional_grader, enrollment_state: "active")
-
-        provisional_grade = @submission.find_or_create_provisional_grade!(@provisional_grader)
-        @provisional_assessment = @rubric_association.assess({
-                                                               user: @student,
-                                                               assessor: @provisional_grader,
-                                                               artifact: provisional_grade,
-                                                               assessment: { assessment_type: "grading", criterion_crit1: { points: 5 } }
-                                                             })
-      end
-
-      it "excludes provisional assessments by default" do
-        submission_type = GraphQLTypeTester.new(@submission, current_user: @provisional_grader)
-        expect(
-          submission_type.resolve("rubricAssessmentsConnection { nodes { _id } }")
-        ).to eq []
-      end
-
-      it "includes provisional assessments when include_provisional_assessments is true" do
-        submission_type = GraphQLTypeTester.new(@submission, current_user: @provisional_grader)
-        expect(
-          submission_type.resolve("rubricAssessmentsConnection(filter: {includeProvisionalAssessments: true}) { nodes { _id } }")
-        ).to contain_exactly(@provisional_assessment.id.to_s)
-      end
-
-      it "allows moderators to see all provisional assessments" do
-        submission_type = GraphQLTypeTester.new(@submission, current_user: @final_grader)
-        expect(
-          submission_type.resolve("rubricAssessmentsConnection(filter: {includeProvisionalAssessments: true}) { nodes { _id } }")
-        ).to contain_exactly(@moderator_provisional_assessment.id.to_s, @provisional_assessment.id.to_s)
-      end
-
-      it "allows provisional graders to see only their own provisional assessments" do
-        other_grader = user_factory(active_all: true)
-        @course.enroll_ta(other_grader, enrollment_state: "active")
-
-        other_provisional_grade = @submission.find_or_create_provisional_grade!(other_grader)
-        other_assessment = @rubric_association.assess({
-                                                        user: @student,
-                                                        assessor: other_grader,
-                                                        artifact: other_provisional_grade,
-                                                        assessment: { assessment_type: "grading", criterion_crit1: { points: 5 } }
-                                                      })
-
-        submission_type = GraphQLTypeTester.new(@submission, current_user: other_grader)
-        expect(
-          submission_type.resolve("rubricAssessmentsConnection(filter: {includeProvisionalAssessments: true}) { nodes { _id } }")
-        ).to contain_exactly(other_assessment.id.to_s)
-      end
-    end
-  end
-
-  describe "comments_connection" do
-    describe "with includeProvisionalComments filter" do
-      before(:once) do
-        @course = Course.create!
-        @teacher = course_with_teacher(course: @course, active_all: true).user
-        @first_ta = course_with_ta(course: @course, active_all: true).user
-        @student = course_with_student(course: @course, active_all: true).user
-
-        @assignment = @course.assignments.create!(
-          moderated_grading: true,
-          grader_count: 2,
-          final_grader: @teacher
-        )
-        @submission = @assignment.submit_homework(@student, body: "hello")
-
-        @submission.add_comment(author: @teacher, comment: "Regular comment")
-        ta_pg = @submission.find_or_create_provisional_grade!(@first_ta)
-
-        @provisional_comment = @submission.add_comment(author: @first_ta, comment: "Provisional comment", provisional: true)
-        @provisional_comment.update!(provisional_grade_id: ta_pg.id)
-      end
-
-      it "calls visible_provisional_comments when includeProvisionalComments is true" do
-        expect_any_instance_of(Submission).to receive(:visible_provisional_comments).with(@teacher, provisional_comments: [@provisional_comment]).and_call_original
-
-        submission_type = GraphQLTypeTester.new(@submission, current_user: @teacher)
-        query = "commentsConnection(filter: {}, includeProvisionalComments: true) { nodes { _id } }"
-        submission_type.resolve(query)
-      end
-
-      it "does not call visible_provisional_comments when includeProvisionalComments is true and filter status [ALL]" do
-        expect_any_instance_of(Submission).not_to receive(:visible_provisional_comments).with(@teacher, provisional_comments: [@provisional_comment]).and_call_original
-
-        submission_type = GraphQLTypeTester.new(@submission, current_user: @teacher)
-        query = "commentsConnection(filter: {status: [ALL]}, includeProvisionalComments: true) { nodes { _id } }"
-        submission_type.resolve(query)
-      end
-
-      it "does not call visible_provisional_comments when includeProvisionalComments is true and includeDraftComments and includeDraftsFromOthers are true" do
-        expect_any_instance_of(Submission).not_to receive(:visible_provisional_comments).with(@teacher, provisional_comments: [@provisional_comment]).and_call_original
-
-        submission_type = GraphQLTypeTester.new(@submission, current_user: @teacher)
-        query = "commentsConnection(filter: {}, includeDraftComments: true, includeDraftsFromOthers: true, includeProvisionalComments: true) { nodes { _id } }"
-        submission_type.resolve(query)
-      end
-
-      it "does not call visible_provisional_comments when includeProvisionalComments is false" do
-        expect_any_instance_of(Submission).not_to receive(:visible_provisional_comments)
-
-        submission_type = GraphQLTypeTester.new(@submission, current_user: @teacher)
-        query = "commentsConnection(filter: {}, includeProvisionalComments: false) { nodes { _id } }"
-        submission_type.resolve(query)
-      end
-
-      it "includes both regular and provisional comments when includeProvisionalComments is true for a moderator" do
-        submission_type = GraphQLTypeTester.new(@submission, current_user: @teacher)
-        query = "commentsConnection(filter: {}, includeProvisionalComments: true) { nodes { _id } }"
-        result = submission_type.resolve(query)
-
-        expect(result.length).to eq(2)
-      end
-
-      it "includes only regular comments when includeProvisionalComments is false" do
-        submission_type = GraphQLTypeTester.new(@submission, current_user: @teacher)
-        query = "commentsConnection(filter: {}, includeProvisionalComments: false) { nodes { _id } }"
-        result = submission_type.resolve(query)
-
-        expect(result.length).to eq(1)
-      end
-    end
   end
 
   describe "submissionType" do
@@ -1335,22 +1061,6 @@ describe Types::SubmissionType do
       expect(
         submission_type.resolve("submissionType")
       ).to eq "online_text_entry"
-    end
-  end
-
-  describe "assignedAssessments" do
-    before(:once) do
-      @assignment.update_attribute(:peer_reviews, true)
-      reviewee = User.create!
-      @course.enroll_user(reviewee, "StudentEnrollment", enrollment_state: "active")
-      @assignment.assign_peer_review(@student, reviewee)
-    end
-
-    let(:submission_type) { GraphQLTypeTester.new(@submission, current_user: @student) }
-
-    it "works" do
-      result = submission_type.resolve("assignedAssessments { workflowState }")
-      expect(result.count).to eq 1
     end
   end
 
@@ -1436,18 +1146,6 @@ describe Types::SubmissionType do
         expect(quiz_submission_type_for_teacher.resolve("previewUrl")).to eq expected_url
       end
     end
-
-    context "when the assignment is anonymous" do
-      before do
-        @assignment.update!(anonymous_grading: true)
-      end
-
-      it "returns the preview URL for the submission" do
-        @assignment.submit_homework(@student, body: "test")
-        @submission.update!(posted_at: nil)
-        expect(preview_url).to eq "http://test.host/courses/#{@course.id}/assignments/#{@assignment.id}/anonymous_submissions/#{@submission.anonymous_id}?preview=1&version=0"
-      end
-    end
   end
 
   describe "wordCount" do
@@ -1458,19 +1156,8 @@ describe Types::SubmissionType do
     end
   end
 
-  describe "anonymous grading" do
-    before do
-      @assignment.update!(anonymous_grading: true)
-      @submission.update!(posted_at: nil)
-    end
-
-    it "returns the anonymous id" do
-      expect(submission_type.resolve("anonymousId")).to eq @submission.anonymous_id
-    end
-
-    it "does not show the user to a grader when an assignment is actively anonymous" do
-      expect(submission_type.resolve("userId")).to be_nil
-    end
+  it "returns the anonymous id" do
+    expect(submission_type.resolve("anonymousId")).to eq @submission.anonymous_id
   end
 
   describe "enrollments" do
@@ -1505,88 +1192,6 @@ describe Types::SubmissionType do
           current_user: @teacher
         )
       ).to be_empty
-    end
-  end
-
-  describe "provisionalGradesConnection" do
-    before(:once) do
-      @teacher1 = user_factory(active_all: true)
-      @teacher2 = user_factory(active_all: true)
-      @moderator = user_factory(active_all: true)
-      @student = user_factory(active_all: true)
-      @admin = account_admin_user(account: @account)
-
-      @course = course_factory(active_all: true)
-      @course.enroll_teacher(@teacher1, enrollment_state: "active")
-      @course.enroll_teacher(@teacher2, enrollment_state: "active")
-
-      @course.enroll_teacher(@moderator, enrollment_state: "active")
-      @course.enroll_student(@student, enrollment_state: "active")
-
-      @moderated_assignment = @course.assignments.create!(
-        name: "moderated assignment",
-        moderated_grading: true,
-        grader_count: 2,
-        final_grader: @moderator
-      )
-      @moderated_assignment.create_moderation_grader(@teacher1, occupy_slot: true)
-      @moderated_assignment.create_moderation_grader(@teacher2, occupy_slot: true)
-      @assignment = @course.assignments.create!(name: "regular assignment")
-
-      @moderated_assignment.grade_student(@student, grader: @teacher1, provisional: true, score: 10)
-      @moderated_assignment.grade_student(@student, grader: @teacher2, provisional: true, score: 20)
-      @moderated_submission = @moderated_assignment.submissions.find_by!(user: @student)
-      @submission = @assignment.submissions.find_by!(user: @student)
-    end
-
-    it "returns nil for non-moderated assignments" do
-      submission_type = GraphQLTypeTester.new(@submission, current_user: @moderator)
-      expect(submission_type.resolve("provisionalGradesConnection { nodes { _id } }")).to be_nil
-    end
-
-    ["admin", "moderator"].each do |user_type|
-      it "returns all provisional grades for #{user_type}s" do
-        user = instance_variable_get("@#{user_type}")
-        submission_type = GraphQLTypeTester.new(@moderated_submission, current_user: user)
-        expect(submission_type.resolve("provisionalGradesConnection { nodes { _id } }")).to eq(@moderated_assignment.provisional_grades.map { |x| x.id.to_s })
-      end
-    end
-
-    it "returns scored provisional grades for teachers" do
-      submission_type = GraphQLTypeTester.new(@moderated_submission, current_user: @teacher1)
-      expect(submission_type.resolve("provisionalGradesConnection { nodes { _id } }")).to eq(
-        @moderated_assignment.provisional_grades.where(scorer: @teacher1).map { |x| x.id.to_s }
-      )
-    end
-
-    describe "provisional grading fields" do
-      it "returns true for hasProvisionalGradeByCurrentUser when user has provided a provisional grade with non-null score" do
-        submission_type = GraphQLTypeTester.new(@moderated_submission, current_user: @teacher1)
-        expect(submission_type.resolve("hasProvisionalGradeByCurrentUser")).to be true
-      end
-
-      it "returns false for hasProvisionalGradeByCurrentUser when user has not provided a provisional grade" do
-        submission_type = GraphQLTypeTester.new(@moderated_submission, current_user: @moderator)
-        expect(submission_type.resolve("hasProvisionalGradeByCurrentUser")).to be false
-      end
-
-      it "returns false for hasProvisionalGradeByCurrentUser when provisional grade has null score" do
-        @moderated_submission.provisional_grades.destroy_all
-        @moderated_submission.provisional_grades.create!(scorer: @teacher1, score: nil)
-        submission_type = GraphQLTypeTester.new(@moderated_submission, current_user: @teacher1)
-        expect(submission_type.resolve("hasProvisionalGradeByCurrentUser")).to be false
-      end
-
-      it "returns false for hasProvisionalGradeByCurrentUser on non-moderated assignments" do
-        submission_type = GraphQLTypeTester.new(@submission, current_user: @teacher1)
-        expect(submission_type.resolve("hasProvisionalGradeByCurrentUser")).to be false
-      end
-
-      it "returns false for hasProvisionalGradeByCurrentUser after grades are published" do
-        @moderated_assignment.update!(grades_published_at: Time.zone.now)
-        submission_type = GraphQLTypeTester.new(@moderated_submission, current_user: @teacher1)
-        expect(submission_type.resolve("hasProvisionalGradeByCurrentUser")).to be false
-      end
     end
   end
 

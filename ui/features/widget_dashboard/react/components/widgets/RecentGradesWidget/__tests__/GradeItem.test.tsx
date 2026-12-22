@@ -58,20 +58,11 @@ const renderGradeItem = (submission: RecentGradeSubmission) => {
 }
 
 describe('GradeItem', () => {
-  it('renders the peer review icon for a peer review submission', () => {
-    const submission = buildSubmission(['peer_review'])
-
-    renderGradeItem(submission)
-
-    expect(screen.getByTestId('peer-review-icon')).toBeInTheDocument()
-  })
-
-  it('renders the assignment icon for a non peer review submission', () => {
+  it('renders the assignment icon for a text entry submission', () => {
     const submission = buildSubmission(['online_text_entry'])
 
     renderGradeItem(submission)
 
     expect(screen.getByTestId('assignment-icon')).toBeInTheDocument()
-    expect(screen.queryByTestId('peer-review-icon')).not.toBeInTheDocument()
   })
 })

@@ -64,17 +64,12 @@ export function mockAssignment(overrides = {}): TeacherAssignmentType {
       {lid: '2', name: 'module 2'},
     ],
     assignmentGroup: {lid: '1', name: 'assignment group'},
-    peerReviews: {
-      enabled: true,
-      count: 0,
-    },
     lockInfo: {
       isLocked: false,
     },
     submissionTypes: ['online_text_entry'],
     allowedExtensions: [],
     allowedAttempts: undefined,
-    anonymizeStudents: false,
     onlyVisibleToOverrides: false,
     assignmentOverrides: {
       pageInfo: mockPageInfo(),

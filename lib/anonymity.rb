@@ -17,12 +17,7 @@
 # You should have received a copy of the GNU Affero General Public License along
 # with this program. If not, see <http://www.gnu.org/licenses/>.
 
-# This file contains routines for creating IDs used for graders and submission
-# in place of the objects' actual IDs for Anonymous Moderated Marking.
-# The IDs are 5 characters long and in base58 format. These IDs are meant to be
-# unique across the graders or submissions for a given assignment: a grader
-# for an assignment, for example, can be referenced by their "anonymous" ID
-# for that specific assignment so that their default ID is concealed.
+# Submission aliases are unique within an assignment.
 module Anonymity
   class << self
     # Returns a unique short id to be used as an anonymous ID. If the

@@ -26,7 +26,6 @@ describe Mutations::CreateAssignment do
     @course = @account.courses.create!
     @teacher = @course.enroll_teacher(User.create!, enrollment_state: "active").user
     @student = @course.enroll_student(User.create!, enrollment_state: "active").user
-    @course.enable_feature!(:anonymous_marking)
   end
 
   def execute_with_input(create_input, user_executing: @teacher)
@@ -55,30 +54,11 @@ describe Mutations::CreateAssignment do
             gradeGroupStudentsIndividually
             groupCategoryId
             omitFromFinalGrade
-            anonymousGrading
             suppressAssignment
             assignmentOverrides {
               nodes {
                 id
               }
-            }
-            moderatedGrading {
-              enabled
-              graderCount
-              graderCommentsVisibleToGraders
-              graderNamesVisibleToFinalGrader
-              gradersAnonymousToGraders
-              finalGrader { _id }
-            }
-            peerReviews {
-              enabled
-              count
-              dueAt
-              intraReviews
-              anonymousReviews
-              automaticReviews
-              submissionRequired
-              acrossSections
             }
             modules {
               _id
@@ -112,7 +92,6 @@ describe Mutations::CreateAssignment do
       ["gradeGroupStudentsIndividually", :grade_group_students_individually, false, true, true],
       ["groupCategoryId", :group_category_id, 1, 2, nil],
       ["omitFromFinalGrade", :omit_from_final_grade, false, true, true],
-      ["anonymousGrading", :anonymous_grading, false, true, true],
     ]
   end
 
@@ -128,213 +107,6 @@ describe Mutations::CreateAssignment do
     test_attrs.each do |graphql_name, assignment_name, _initial_value, _update_value, graphql_result, assignment_result = graphql_result|
       expect(result.dig("data", "createAssignment", "assignment", graphql_name)).to eq graphql_result
       expect(assignment.send(assignment_name)).to eq assignment_result
-    end
-  end
-
-  it "creates a moderated grading assignment" do
-    result = execute_with_input <<~GQL
-      courseId: "#{@course.to_param}"
-      name: "moderated grading test assignment"
-      moderatedGrading: {
-        enabled: true
-        graderCount: 1
-        graderCommentsVisibleToGraders: false
-        graderNamesVisibleToFinalGrader: false
-        gradersAnonymousToGraders: true
-        finalGraderId: "#{@teacher.to_param}"
-      }
-    GQL
-    expect(result["errors"]).to be_nil
-    expect(result.dig("data", "createAssignment", "errors")).to be_nil
-    expect(result.dig("data", "createAssignment", "assignment", "name")).to eq "moderated grading test assignment"
-    expect(result.dig("data", "createAssignment", "assignment", "moderatedGrading", "enabled")).to be true
-    expect(result.dig("data", "createAssignment", "assignment", "moderatedGrading", "graderCount")).to eq 1
-    expect(result.dig("data", "createAssignment", "assignment", "moderatedGrading", "graderCommentsVisibleToGraders")).to be false
-    expect(result.dig("data", "createAssignment", "assignment", "moderatedGrading", "graderNamesVisibleToFinalGrader")).to be false
-    expect(result.dig("data", "createAssignment", "assignment", "moderatedGrading", "gradersAnonymousToGraders")).to be false
-    expect(result.dig("data", "createAssignment", "assignment", "moderatedGrading", "finalGrader", "_id")).to eq @teacher.to_param
-
-    assignment = Assignment.find(result.dig("data", "createAssignment", "assignment", "_id"))
-    expect(assignment.name).to eq "moderated grading test assignment"
-    expect(assignment).to be_moderated_grading
-    expect(assignment.grader_count).to eq 1
-    expect(assignment).not_to be_grader_comments_visible_to_graders
-    expect(assignment).not_to be_grader_names_visible_to_final_grader
-    expect(assignment).not_to be_graders_anonymous_to_graders
-    expect(assignment.final_grader).to eq @teacher
-  end
-
-  it "creates a peer review assignment" do
-    result = execute_with_input <<~GQL
-      courseId: "#{@course.to_param}"
-      name: "peer review test assignment"
-      moderatedGrading: {
-        graderCount: 1
-      }
-      peerReviews: {
-        enabled: true
-        count: 2
-        dueAt: "2018-01-01T01:00:00Z"
-        intraReviews: true
-        anonymousReviews: true
-        automaticReviews: true
-      }
-    GQL
-    expect(result["errors"]).to be_nil
-    expect(result.dig("data", "createAssignment", "errors")).to be_nil
-    expect(result.dig("data", "createAssignment", "assignment", "peerReviews", "enabled")).to be true
-    expect(result.dig("data", "createAssignment", "assignment", "peerReviews", "count")).to eq 2
-    expect(result.dig("data", "createAssignment", "assignment", "peerReviews", "dueAt")).to eq "2018-01-01T01:00:00Z"
-    expect(result.dig("data", "createAssignment", "assignment", "peerReviews", "intraReviews")).to be true
-    expect(result.dig("data", "createAssignment", "assignment", "peerReviews", "anonymousReviews")).to be true
-    expect(result.dig("data", "createAssignment", "assignment", "peerReviews", "automaticReviews")).to be true
-
-    assignment = Assignment.find(result.dig("data", "createAssignment", "assignment", "_id"))
-    expect(assignment.name).to eq "peer review test assignment"
-    expect(assignment.peer_reviews).to be true
-    expect(assignment.peer_review_count).to eq 2
-    expect(assignment.peer_reviews_due_at).to eq "2018-01-01T01:00:00Z"
-    expect(assignment.intra_group_peer_reviews).to be true
-    expect(assignment.anonymous_peer_reviews).to be true
-    expect(assignment.automatic_peer_reviews).to be true
-  end
-
-  context "peer review submission_required" do
-    before do
-      @course.enable_feature!(:peer_review_allocation_and_grading)
-    end
-
-    it "creates an assignment with submission_required set to true" do
-      result = execute_with_input <<~GQL
-        courseId: "#{@course.to_param}"
-        name: "peer review with submission required"
-        peerReviews: {
-          enabled: true
-          submissionRequired: true
-        }
-      GQL
-
-      expect(result["errors"]).to be_nil
-      expect(result.dig("data", "createAssignment", "errors")).to be_nil
-      expect(result.dig("data", "createAssignment", "assignment", "peerReviews", "submissionRequired")).to be true
-
-      assignment = Assignment.find(result.dig("data", "createAssignment", "assignment", "_id"))
-      expect(assignment.peer_review_submission_required).to be true
-    end
-
-    it "creates an assignment with submission_required set to false" do
-      result = execute_with_input <<~GQL
-        courseId: "#{@course.to_param}"
-        name: "peer review without submission required"
-        peerReviews: {
-          enabled: true
-          submissionRequired: false
-        }
-      GQL
-
-      expect(result["errors"]).to be_nil
-      expect(result.dig("data", "createAssignment", "errors")).to be_nil
-      expect(result.dig("data", "createAssignment", "assignment", "peerReviews", "submissionRequired")).to be false
-
-      assignment = Assignment.find(result.dig("data", "createAssignment", "assignment", "_id"))
-      expect(assignment.peer_review_submission_required).to be false
-    end
-
-    it "defaults submission_required to true when not specified" do
-      result = execute_with_input <<~GQL
-        courseId: "#{@course.to_param}"
-        name: "peer review default submission required"
-        peerReviews: {
-          enabled: true
-        }
-      GQL
-
-      expect(result["errors"]).to be_nil
-      expect(result.dig("data", "createAssignment", "errors")).to be_nil
-      expect(result.dig("data", "createAssignment", "assignment", "peerReviews", "submissionRequired")).to be true
-
-      assignment = Assignment.find(result.dig("data", "createAssignment", "assignment", "_id"))
-      expect(assignment.peer_review_submission_required).to be true
-    end
-  end
-
-  context "peer review across_sections" do
-    before do
-      @course.enable_feature!(:peer_review_allocation_and_grading)
-    end
-
-    it "creates an assignment with across_sections set to true" do
-      result = execute_with_input <<~GQL
-        courseId: "#{@course.to_param}"
-        name: "peer review across sections"
-        peerReviews: {
-          enabled: true
-          acrossSections: true
-        }
-      GQL
-
-      expect(result["errors"]).to be_nil
-      expect(result.dig("data", "createAssignment", "errors")).to be_nil
-      expect(result.dig("data", "createAssignment", "assignment", "peerReviews", "acrossSections")).to be true
-
-      assignment = Assignment.find(result.dig("data", "createAssignment", "assignment", "_id"))
-      expect(assignment.peer_review_across_sections).to be true
-    end
-
-    it "creates an assignment with across_sections set to false" do
-      result = execute_with_input <<~GQL
-        courseId: "#{@course.to_param}"
-        name: "peer review not across sections"
-        peerReviews: {
-          enabled: true
-          acrossSections: false
-        }
-      GQL
-
-      expect(result["errors"]).to be_nil
-      expect(result.dig("data", "createAssignment", "errors")).to be_nil
-      expect(result.dig("data", "createAssignment", "assignment", "peerReviews", "acrossSections")).to be false
-
-      assignment = Assignment.find(result.dig("data", "createAssignment", "assignment", "_id"))
-      expect(assignment.peer_review_across_sections).to be false
-    end
-
-    it "defaults across_sections to true when not specified" do
-      result = execute_with_input <<~GQL
-        courseId: "#{@course.to_param}"
-        name: "peer review default across sections"
-        peerReviews: {
-          enabled: true
-        }
-      GQL
-
-      expect(result["errors"]).to be_nil
-      expect(result.dig("data", "createAssignment", "errors")).to be_nil
-      expect(result.dig("data", "createAssignment", "assignment", "peerReviews", "acrossSections")).to be true
-
-      assignment = Assignment.find(result.dig("data", "createAssignment", "assignment", "_id"))
-      expect(assignment.peer_review_across_sections).to be true
-    end
-
-    context "when feature flag is off" do
-      before do
-        @course.disable_feature!(:peer_review_allocation_and_grading)
-      end
-
-      it "returns null for acrossSections in the response" do
-        result = execute_with_input <<~GQL
-          courseId: "#{@course.to_param}"
-          name: "peer review without feature flag"
-          peerReviews: {
-            enabled: true
-            acrossSections: true
-          }
-        GQL
-
-        expect(result["errors"]).to be_nil
-        expect(result.dig("data", "createAssignment", "errors")).to be_nil
-        expect(result.dig("data", "createAssignment", "assignment", "peerReviews", "acrossSections")).to be_nil
-      end
     end
   end
 

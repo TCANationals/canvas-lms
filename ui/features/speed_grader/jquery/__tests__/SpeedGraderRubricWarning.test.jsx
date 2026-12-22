@@ -29,11 +29,9 @@ describe('SpeedGrader Rubric Warning', () => {
   const requiredDOMFixtures = `
     <div id="hide-assignment-grades-tray"></div>
     <div id="post-assignment-grades-tray"></div>
-    <div id="speed_grader_assessment_audit_tray_mount_point"></div>
     <span id="speed_grader_post_grades_menu_mount_point"></span>
     <span id="speed_grader_settings_mount_point"></span>
     <div id="speed_grader_rubric_assessment_tray_wrapper"><div>
-    <div id="speed_grader_assessment_audit_button_mount_point"></div>
     <div id="speed_grader_submission_comments_download_mount_point"></div>
     <div id="speed_grader_hidden_submission_pill_mount_point"></div>
     <div id="grades-loading-spinner"></div>
@@ -119,7 +117,6 @@ describe('SpeedGrader Rubric Warning', () => {
       request.mockClear()
       vi.clearAllTimers()
       vi.useRealTimers()
-      ENV.force_anonymous_grading = false
       ENV.grading_type = 'points'
       SpeedGrader.EG.currentStudent = {id: '5', submission: {grade: '2', grading_revision: 'r1'}}
     })

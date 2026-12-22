@@ -43,15 +43,11 @@ export type MockContext = {
 export const createDefaultContext = (): MockContext => ({
   assignment: {
     allowedAttempts: 1,
-    anonymizeStudents: false,
-    anonymousGrading: false,
     courseId: '1234',
     gradingType: 'points',
     id: '2301',
     name: 'Math 1.1',
     postManually: false,
-    moderatedGrading: false,
-    gradesPublished: false,
     dueAt: '',
     htmlUrl: 'http://example.com',
     muted: false,

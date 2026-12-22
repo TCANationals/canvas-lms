@@ -311,7 +311,6 @@ module Importers
               event.due_at = shift_date(event.due_at, shift_options)
               event.lock_at = shift_date(event.lock_at, shift_options)
               event.unlock_at = shift_date(event.unlock_at, shift_options)
-              event.peer_reviews_due_at = shift_date(event.peer_reviews_due_at, shift_options)
               event.needs_update_cached_due_dates = true if event.update_cached_due_dates?
               event.save_without_broadcasting
               if event.errors.any?

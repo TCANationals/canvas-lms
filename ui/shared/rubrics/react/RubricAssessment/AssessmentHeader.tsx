@@ -32,7 +32,6 @@ type AssessmentHeaderProps = {
   pointsPossible?: number
   isFreeFormCriterionComments: boolean
   isPreviewMode: boolean
-  isPeerReview: boolean
   isSelfAssessment: boolean
   isStandaloneContainer: boolean
   isTraditionalView: boolean
@@ -48,7 +47,6 @@ export const AssessmentHeader = ({
   instructorPoints,
   isFreeFormCriterionComments,
   isPreviewMode,
-  isPeerReview,
   isSelfAssessment,
   pointsPossible,
   isStandaloneContainer,
@@ -109,7 +107,6 @@ export const AssessmentHeader = ({
               <Flex.Item align="end">
                 <View as="div" margin="0 large 0 0" themeOverride={{marginLarge: '2.938rem'}}>
                   <InstructorScore
-                    isPeerReview={isPeerReview}
                     instructorPoints={instructorPoints}
                     isPreviewMode={isPreviewMode}
                   />
@@ -132,7 +129,6 @@ export const AssessmentHeader = ({
               ) : (
                 <View as="div" margin="medium 0 0">
                   <InstructorScore
-                    isPeerReview={isPeerReview}
                     instructorPoints={instructorPoints}
                     isPreviewMode={isPreviewMode}
                   />

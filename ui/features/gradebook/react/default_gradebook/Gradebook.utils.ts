@@ -845,9 +845,3 @@ export function formatGradingPeriodTitleForDisplay(
 
   return title
 }
-
-export function postPolicyChangeable(
-  assignment: Pick<Assignment, 'anonymize_students'> | null | undefined,
-) {
-  return assignment != null && !assignment.anonymize_students
-}

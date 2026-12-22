@@ -26,7 +26,6 @@ import {
 import {decode} from '../buildGraphQLQuery'
 import PQueue from 'p-queue'
 
-// Gradebook does not respect anonymous assignments, and groups submissions by userId
 // Thus we are not returning an array of submissions, but the userId is coming from the
 // alias (the userId filter we sent with the query)
 

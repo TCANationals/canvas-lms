@@ -83,7 +83,6 @@ module CC::Importer::Canvas
       %w[syllabus_course_summary
          allow_student_wiki_edits
          allow_student_assignment_edits
-         allow_student_organized_groups
          allow_wiki_comments
          hide_final_grade
          filter_speed_grader_by_student_group

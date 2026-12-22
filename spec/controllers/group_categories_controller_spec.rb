@@ -162,7 +162,7 @@ describe GroupCategoriesController do
 
     it "errors if the group name is protected" do
       user_session(@teacher)
-      post "create", params: { course_id: @course.id, category: { name: "Student Groups" } }
+      post "create", params: { course_id: @course.id, category: { name: "Imported Groups" } }
       expect(response).not_to be_successful
     end
 
@@ -179,57 +179,20 @@ describe GroupCategoriesController do
       expect(response).not_to be_successful
     end
 
-    it "respects enable_self_signup" do
-      @course.account.enable_feature!(:self_signup_deadline)
+    it "uses create_group_count" do
       user_session(@teacher)
-      end_date = Time.now.utc
-      post "create", params: { course_id: @course.id, category: { name: "Study Groups", enable_self_signup: "1", self_signup_end_at: end_date } }
-      expect(response).to be_successful
-      expect(assigns[:group_category]).not_to be_nil
-      expect(assigns[:group_category]).to be_self_signup
-      expect(assigns[:group_category]).to be_unrestricted_self_signup
-      expect(assigns[:group_category].self_signup_end_at).to be_within(1.second).of(end_date)
-    end
-
-    it "uses create_group_count when self-signup" do
-      user_session(@teacher)
-      post "create", params: { course_id: @course.id, category: { name: "Study Groups", enable_self_signup: "1", create_group_count: "3" } }
+      post "create", params: { course_id: @course.id, category: { name: "Study Groups", create_group_count: "3" } }
       expect(response).to be_successful
       expect(assigns[:group_category]).not_to be_nil
       expect(assigns[:group_category].groups.size).to eq 3
     end
 
-    it "respects auto_leader params" do
-      user_session(@teacher)
-      post "create", params: { course_id: @course.id, category: { name: "Study Groups", enable_auto_leader: "1", auto_leader_type: "RANDOM" } }
-      expect(response).to be_successful
-      expect(assigns[:group_category]).not_to be_nil
-      expect(assigns[:group_category].auto_leader).to eq "random"
-    end
-
     it "respects the max new-category group count" do
       user_session(@teacher)
       Setting.set("max_groups_in_new_category", "5")
-      post "create", params: { course_id: @course.id, category: { name: "Study Groups", enable_self_signup: "1", create_group_count: "7" } }
+      post "create", params: { course_id: @course.id, category: { name: "Study Groups", create_group_count: "7" } }
       expect(response).to be_successful
       expect(assigns[:group_category].groups.size).to eq 5
-    end
-
-    it "does not distribute students when self-signup" do
-      user_session(@teacher)
-      create_users_in_course(@course, 3)
-      post "create", params: { course_id: @course.id, category: { name: "Study Groups", enable_self_signup: "1", create_category_count: "2" } }
-      expect(response).to be_successful
-      expect(assigns[:group_category]).not_to be_nil
-      assigns[:group_category].groups.all? { |g| expect(g.users).to be_empty }
-    end
-
-    it "respects restrict_self_signup" do
-      user_session(@teacher)
-      post "create", params: { course_id: @course.id, category: { name: "Study Groups", enable_self_signup: "1", restrict_self_signup: "1" } }
-      expect(response).to be_successful
-      expect(assigns[:group_category]).not_to be_nil
-      expect(assigns[:group_category]).to be_restricted_self_signup
     end
 
     context "differentiation_tags" do
@@ -319,15 +282,11 @@ describe GroupCategoriesController do
     end
 
     it "updates category" do
-      @course.account.enable_feature!(:self_signup_deadline)
       user_session(@teacher)
-      end_date = Time.now.utc
-      put "update", params: { course_id: @course.id, id: @group_category.id, category: { name: "Different Category", enable_self_signup: "1", self_signup_end_at: end_date } }
+      put "update", params: { course_id: @course.id, id: @group_category.id, category: { name: "Different Category" } }
       expect(response).to be_successful
       expect(assigns[:group_category]).to eql(@group_category)
       expect(assigns[:group_category].name).to eql("Different Category")
-      expect(assigns[:group_category]).to be_self_signup
-      expect(assigns[:group_category].self_signup_end_at).to be_within(1.second).of(end_date)
     end
 
     it "does not update category if :manage_groups_manage is not enabled" do
@@ -337,7 +296,7 @@ describe GroupCategoriesController do
         enabled: false
       )
       user_session(@teacher)
-      put "update", params: { course_id: @course.id, id: @group_category.id, category: { name: "Different Category", enable_self_signup: "1" } }
+      put "update", params: { course_id: @course.id, id: @group_category.id, category: { name: "Different Category" } }
       assert_unauthorized
     end
 
@@ -356,7 +315,7 @@ describe GroupCategoriesController do
 
     it "errors if the name is protected" do
       user_session(@teacher)
-      put "update", params: { course_id: @course.id, id: @group_category.id, category: { name: "Student Groups" } }
+      put "update", params: { course_id: @course.id, id: @group_category.id, category: { name: "Imported Groups" } }
       expect(response).not_to be_successful
     end
 
@@ -374,39 +333,6 @@ describe GroupCategoriesController do
       expect(assigns[:group_category].name).to eql("My Category")
     end
 
-    it "errors if restrict_self_signups is specified but the category has heterogenous groups" do
-      section1 = @course.course_sections.create
-      section2 = @course.course_sections.create
-      user1 = section1.enroll_user(user_model, "StudentEnrollment").user
-      user2 = section2.enroll_user(user_model, "StudentEnrollment").user
-      group = @group_category.groups.create(context: @course)
-      group.add_user(user1)
-      group.add_user(user2)
-
-      user_session(@teacher)
-      put "update", params: { course_id: @course.id, id: @group_category.id, category: { enable_self_signup: "1", restrict_self_signup: "1" } }
-      expect(response).not_to be_successful
-    end
-
-    it "clears self_signup_end_at if self_signup is disabled" do
-      @course.account.enable_feature!(:self_signup_deadline)
-      user_session(@teacher)
-      end_date = Time.now.utc
-      @group_category.self_signup_end_at = end_date
-      @group_category.save!
-      put "update", params: { course_id: @course.id, id: @group_category.id, category: { name: "Different Category", enable_self_signup: "0", self_signup_end_at: end_date } }
-      expect(response).to be_successful
-      expect(assigns[:group_category].self_signup_end_at).to be_nil
-    end
-
-    it "does not set self_signup_end_at if self_signup_deadline FF is disabled" do
-      user_session(@teacher)
-      end_date = Time.now.utc
-      put "update", params: { course_id: @course.id, id: @group_category.id, category: { name: "Different Category", enable_self_signup: "1", self_signup_end_at: end_date } }
-      expect(response).to be_successful
-      expect(assigns[:group_category]).to be_self_signup
-      expect(assigns[:group_category].self_signup_end_at).to be_nil
-    end
   end
 
   describe "POST bulk_manage_differentiation_tag" do
@@ -821,12 +747,6 @@ describe GroupCategoriesController do
       delete "destroy", params: { course_id: @course.id, id: 11_235 }
       expect(response).not_to be_successful
     end
-
-    it "fails if category is protected" do
-      user_session(@teacher)
-      delete "destroy", params: { course_id: @course.id, id: GroupCategory.student_organized_for(@course).id }
-      expect(response).not_to be_successful
-    end
   end
 
   describe "GET users" do
@@ -1013,20 +933,6 @@ describe GroupCategoriesController do
       post "import", params: {
         course_id: @course.id,
         group_category_id: @category.id,
-        attachment: fixture_file_upload("group_categories/test_group_categories.csv", "text/csv")
-      }
-      expect(response).to be_successful
-
-      run_jobs
-
-      expect_imported_groups
-    end
-
-    it "creates the groups for a student organized group" do
-      user_session(@teacher)
-      post "import", params: {
-        course_id: @course.id,
-        group_category_id: GroupCategory.student_organized_for(@course).id,
         attachment: fixture_file_upload("group_categories/test_group_categories.csv", "text/csv")
       }
       expect(response).to be_successful

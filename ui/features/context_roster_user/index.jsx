@@ -19,17 +19,12 @@ import $ from 'jquery'
 
 import {useScope as createI18nScope} from '@canvas/i18n'
 import initLastAttended from './react/index'
-import React from 'react'
-import {render} from '@canvas/react'
 import '@canvas/jquery/jquery.ajaxJSON'
 import '@canvas/jquery/jquery.instructure_misc_plugins'
 import '@canvas/loading-image'
 import '@canvas/rails-flash-notifications'
 import {datetimeString} from '@canvas/datetime/date-functions'
 import ready from '@instructure/ready'
-import {AccessTokensSection} from '@canvas/access-tokens/AccessTokensSection'
-import {QueryClientProvider} from '@tanstack/react-query'
-import {queryClient} from '@instructure/platform-query'
 
 const I18n = createI18nScope('context.roster_user')
 
@@ -113,17 +108,5 @@ ready(() => {
   const lastAttendedContainer = document.getElementById('student_last_attended__component')
   if (lastAttendedContainer != null) {
     initLastAttended(lastAttendedContainer, ENV.COURSE_ID, ENV.USER_ID, ENV.LAST_ATTENDED_DATE)
-  }
-
-  if (ENV.PERMISSIONS?.can_view_user_generated_access_tokens) {
-    const accessTokensContainer = document.getElementById('user_access_tokens_react_mount_point')
-    if (accessTokensContainer) {
-      render(
-        <QueryClientProvider client={queryClient}>
-          <AccessTokensSection userId={ENV.USER_ID} />
-        </QueryClientProvider>,
-        accessTokensContainer,
-      )
-    }
   }
 })

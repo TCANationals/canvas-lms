@@ -137,8 +137,6 @@ describe('Assignment Student Content View', () => {
           attempt: 2,
         },
       })
-      props.assignment.env.peerReviewModeEnabled = false
-      props.assignment.env.peerReviewAvailable = false
       const {getByText} = render(
         <MockedQueryProvider>
           <StudentContent {...props} />
@@ -154,8 +152,6 @@ describe('Assignment Student Content View', () => {
           attempt: 2,
         },
       })
-      props.assignment.env.peerReviewModeEnabled = false
-      props.assignment.env.peerReviewAvailable = false
       const {getByText} = render(
         <MockedQueryProvider>
           <StudentContent {...props} />
@@ -203,43 +199,6 @@ describe('Assignment Student Content View', () => {
           name: /After the first attempt, you cannot leave comments until you submit the assignment./,
         }),
       ).not.toBeInTheDocument()
-    })
-
-    it('does not show the unread comments badge if peerReviewModeEnabled is set to true', async () => {
-      const props = await mockAssignmentAndSubmission({Submission: {unreadCommentCount: 1}})
-      props.assignment.env.peerReviewModeEnabled = true
-      props.reviewerSubmission = {
-        ...props.submission,
-        assignedAssessments: [
-          {
-            assetId: '1',
-            anonymousUser: null,
-            anonymousId: 'xaU9cd',
-            workflowState: 'assigned',
-            assetSubmissionType: 'online_text_entry',
-          },
-        ],
-      }
-      const {queryByTestId} = render(
-        <MockedQueryProvider>
-          <StudentContent {...props} />
-        </MockedQueryProvider>,
-      )
-      expect(queryByTestId('unread_comments_badge')).not.toBeInTheDocument()
-    })
-
-    it('shows the unread comments badge if peerReviewModeEnabled is set to false', async () => {
-      const props = await mockAssignmentAndSubmission({
-        Submission: {unreadCommentCount: 1, feedbackForCurrentAttempt: true},
-      })
-      props.assignment.env.peerReviewModeEnabled = false
-      const {getByTestId} = render(
-        <MockedQueryProvider>
-          <StudentContent {...props} />
-        </MockedQueryProvider>,
-      )
-      expect(getByTestId('view_feedback_button')).toHaveTextContent('View Feedback')
-      expect(getByTestId('unread_comments_badge')).toBeInTheDocument()
     })
   })
   describe('submission workflow tracker', () => {
@@ -289,41 +248,6 @@ describe('Assignment Student Content View', () => {
     it('is not rendered when the assignment has uncompleted prerequisites', async () => {
       const props = await mockAssignmentAndSubmission()
       props.assignment.env.unlockDate = 'soon'
-      const {queryByTestId} = render(
-        <MockedQueryProvider>
-          <StudentContent {...props} />
-        </MockedQueryProvider>,
-      )
-      expect(queryByTestId('submission-workflow-tracker')).not.toBeInTheDocument()
-    })
-
-    it('is rendered if peerReviewModeEnabled is set to false', async () => {
-      const props = await mockAssignmentAndSubmission()
-      props.assignment.env.peerReviewModeEnabled = false
-      const {queryByTestId} = render(
-        <MockedQueryProvider>
-          <StudentContent {...props} />
-        </MockedQueryProvider>,
-      )
-      expect(queryByTestId('submission-workflow-tracker')).toBeInTheDocument()
-    })
-
-    it('is not rendered if peerReviewModeEnabled is set to true', async () => {
-      const props = await mockAssignmentAndSubmission()
-      props.assignment.env.peerReviewModeEnabled = true
-      props.assignment.env.peerReviewAvailable = true
-      props.reviewerSubmission = {
-        ...props.submission,
-        assignedAssessments: [
-          {
-            assetId: '1',
-            anonymousUser: null,
-            anonymousId: 'xaU9cd',
-            workflowState: 'assigned',
-            assetSubmissionType: 'online_text_entry',
-          },
-        ],
-      }
       const {queryByTestId} = render(
         <MockedQueryProvider>
           <StudentContent {...props} />

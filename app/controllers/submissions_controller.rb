@@ -129,10 +129,6 @@ class SubmissionsController < SubmissionsBaseController
 
     return render_unauthorized_action unless @submission.can_view_details?(@current_user)
 
-    # If anonymous peer reviews are enabled, submissions must be peer-reviewed
-    # via this controller's anonymous counterpart
-    return render_unauthorized_action if @assignment.anonymous_peer_reviews? && @submission.peer_reviewer?(@current_user)
-
     super
   end
 
@@ -361,7 +357,7 @@ class SubmissionsController < SubmissionsBaseController
   end
 
   def update
-    abstract_assignment = AbstractAssignment.where(context: @context).assignment_or_peer_review.active
+    abstract_assignment = @context.assignments.active
     @assignment = api_find(abstract_assignment, params.fetch(:assignment_id))
     @user = @context.all_students.find(params.fetch(:id))
     @submission = @assignment.find_or_create_submission(@user)
@@ -375,18 +371,6 @@ class SubmissionsController < SubmissionsBaseController
     @submission = @assignment.submission_for_student(@user)
 
     super
-  end
-
-  def audit_events
-    return unless authorized_action(@context, @current_user, :view_audit_trail)
-
-    submission = @context.submissions.find(params[:submission_id])
-
-    respond_to do |format|
-      format.json do
-        render json: submission.enriched_audit_events, status: :ok
-      end
-    end
   end
 
   def lookup_existing_attachments

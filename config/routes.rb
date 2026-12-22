@@ -69,7 +69,7 @@ CanvasRails::Application.routes.draw do
   end
 
   concern :groups do
-    resources :groups, except: :edit
+    resources :groups, only: %i[index show create update destroy]
     resources :group_categories, only: %i[create update destroy]
     get "group_unassigned_members" => "groups#unassigned_members"
   end
@@ -201,22 +201,6 @@ CanvasRails::Application.routes.draw do
     post "save_assignment_order" => "gradebooks#save_assignment_order", :as => :save_assignment_order
     get :locks
     resources :assignments do
-      get "moderate" => "assignments#show_moderate"
-
-      get "anonymous_submissions/:anonymous_id",
-          to: "submissions/anonymous_previews#show",
-          constraints: lambda { |request|
-                         request.query_parameters.key?(:preview) && request.format == :html
-                       }
-
-      get "anonymous_submissions/:anonymous_id",
-          to: "submissions/anonymous_downloads#show",
-          constraints: lambda { |request|
-                         request.query_parameters.key?(:download)
-                       }
-
-      get "anonymous_submissions/:anonymous_id", to: "anonymous_submissions#show", as: :anonymous_submission
-
       get "submissions/:id",
           to: "submissions/previews#show",
           constraints: lambda { |request|
@@ -229,10 +213,7 @@ CanvasRails::Application.routes.draw do
                          request.query_parameters.key?(:download)
                        }
 
-      put "anonymous_submissions/:anonymous_id", to: "anonymous_submissions#update"
-      put "anonymous_submissions/:anonymous_id/reassign", to: "anonymous_submissions#redo_submission"
       resources :submissions do
-        get "audit_events" => "submissions#audit_events", :as => :audit_events
         put "reassign" => "submissions#redo_submission", :as => :reassign
       end
 
@@ -248,11 +229,6 @@ CanvasRails::Application.routes.draw do
         end
       end
 
-      get :peer_reviews
-      post :assign_peer_reviews
-      delete "peer_reviews/:id" => "assignments#delete_peer_review", :as => :delete_peer_review
-      post "peer_reviews/:id" => "assignments#remind_peer_review", :as => :remind_peer_review
-      post "peer_reviews/users/:reviewer_id" => "assignments#assign_peer_review", :as => :assign_peer_review
       put "mute" => "assignments#toggle_mute"
 
       collection do
@@ -327,7 +303,6 @@ CanvasRails::Application.routes.draw do
     resources :gradebook_uploads
     resources :rubrics
     resources :rubric_associations do
-      post "remind/:assessment_request_id" => "rubric_assessments#remind", :as => :remind_assessee
       resources :rubric_assessments, path: "assessments"
     end
 
@@ -435,17 +410,15 @@ CanvasRails::Application.routes.draw do
     concerns :files
   end
 
-  resources :groups do
+  resources :groups, only: %i[index show update destroy] do
     concerns :users
     delete "remove_user/:user_id" => "groups#remove_user", :as => :remove_user
     post :add_user
-    get "accept_invitation/:uuid" => "groups#accept_invitation", :as => :accept_invitation
     get "members" => "groups#context_group_members"
     get "undelete" => "context#undelete_index", :as => :undelete_items
     post "undelete/:asset_string" => "context#undelete_item", :as => :undelete_item
     concerns :files, :file_images, :relative_files, :folders
 
-    concerns :pages
     concerns :media
   end
 
@@ -632,11 +605,6 @@ CanvasRails::Application.routes.draw do
 
   resource :profile, controller: :profile, only: [:show, :update] do
     resources :pseudonyms, except: :index
-    resources :tokens, only: [] do
-      member do
-        post :activate
-      end
-    end
     member do
       put :update_profile
       get :settings
@@ -903,14 +871,6 @@ CanvasRails::Application.routes.draw do
       delete "accounts/:account_id/terms/:id", action: :destroy
     end
 
-    scope(controller: :tokens) do
-      get "users/:user_id/user_generated_tokens", action: :user_generated_tokens, as: "user_generated_tokens"
-      get "users/:user_id/tokens/:id", action: :show, as: "token"
-      post "users/:user_id/tokens", action: :create, as: "tokens"
-      put "users/:user_id/tokens/:id", action: :update
-      delete "users/:user_id/tokens/:id", action: :destroy
-    end
-
     scope(controller: :authentication_audit_api) do
       get "audit/authentication/logins/:login_id", action: :for_login, as: "audit_authentication_login"
       get "audit/authentication/accounts/:account_id", action: :for_account, as: "audit_authentication_account"
@@ -984,23 +944,6 @@ CanvasRails::Application.routes.draw do
       post "courses/:course_id/assignments/:assignment_id/extensions", action: :create, as: "course_assignment_extensions_create"
     end
 
-    scope(controller: :peer_reviews_api) do
-      get "courses/:course_id/assignments/:assignment_id/peer_reviews", action: :index
-      get "sections/:section_id/assignments/:assignment_id/peer_reviews", action: :index
-      get "courses/:course_id/assignments/:assignment_id/submissions/:submission_id/peer_reviews", action: :index
-      get "sections/:section_id/assignments/:assignment_id/submissions/:submission_id/peer_reviews", action: :index
-      post "courses/:course_id/assignments/:assignment_id/submissions/:submission_id/peer_reviews", action: :create
-      post "sections/:section_id/assignments/:assignment_id/submissions/:submission_id/peer_reviews", action: :create
-      delete "courses/:course_id/assignments/:assignment_id/submissions/:submission_id/peer_reviews", action: :destroy
-      delete "sections/:section_id/assignments/:assignment_id/submissions/:submission_id/peer_reviews", action: :destroy
-      post "courses/:course_id/assignments/:assignment_id/allocate", action: :allocate, as: :allocate_peer_review
-    end
-
-    scope(controller: :moderation_set) do
-      get "courses/:course_id/assignments/:assignment_id/moderated_students", action: :index, as: :moderated_students
-      post "courses/:course_id/assignments/:assignment_id/moderated_students", action: :create, as: :add_moderated_students
-    end
-
     scope(controller: :submissions_api) do
       [%w[course course], %w[section course_section]].each do |(context, path_prefix)|
         post "#{context.pluralize}/:#{context}_id/submissions/update_grades", action: :bulk_update
@@ -1016,36 +959,13 @@ CanvasRails::Application.routes.draw do
         get "#{context.pluralize}/:#{context}_id/assignments/:assignment_id/submissions", action: :index, as: "#{path_prefix}_assignment_submissions"
         get "#{context.pluralize}/:#{context}_id/students/submissions", controller: :submissions_api, action: :for_students, as: "#{path_prefix}_student_submissions"
         get "#{context.pluralize}/:#{context}_id/assignments/:assignment_id/submissions/:user_id", action: :show, as: "#{path_prefix}_assignment_submission"
-        get "#{context.pluralize}/:#{context}_id/assignments/:assignment_id/anonymous_submissions/:anonymous_id", action: :show_anonymous
         post "#{context.pluralize}/:#{context}_id/assignments/:assignment_id/submissions", action: :create, controller: :submissions
         post "#{context.pluralize}/:#{context}_id/assignments/:assignment_id/submissions/:user_id/files", action: :create_file
         put "#{context.pluralize}/:#{context}_id/assignments/:assignment_id/submissions/:user_id", action: :update
-        put "#{context.pluralize}/:#{context}_id/assignments/:assignment_id/anonymous_submissions/:anonymous_id", action: :update_anonymous
         post "#{context.pluralize}/:#{context}_id/assignments/:assignment_id/submissions/update_grades", action: :bulk_update
         get "#{context.pluralize}/:#{context}_id/assignments/:assignment_id/submission_summary", action: :submission_summary, as: "#{path_prefix}_assignment_submission_summary"
       end
       get "courses/:course_id/assignments/:assignment_id/gradeable_students", action: :gradeable_students, as: "course_assignment_gradeable_students"
-    end
-
-    scope(controller: :anonymous_provisional_grades) do
-      get "courses/:course_id/assignments/:assignment_id/anonymous_provisional_grades/status",
-          action: :status,
-          as: "course_assignment_anonymous_provisional_status"
-    end
-
-    scope(controller: :provisional_grades) do
-      put "courses/:course_id/assignments/:assignment_id/provisional_grades/bulk_select",
-          action: :bulk_select,
-          as: "bulk_select_provisional_grades"
-      get "courses/:course_id/assignments/:assignment_id/provisional_grades/status",
-          action: :status,
-          as: "course_assignment_provisional_status"
-      post "courses/:course_id/assignments/:assignment_id/provisional_grades/publish",
-           action: :publish,
-           as: "publish_provisional_grades"
-      put "courses/:course_id/assignments/:assignment_id/provisional_grades/:provisional_grade_id/select",
-          action: :select,
-          as: "select_provisional_grade"
     end
 
     scope(controller: :submission_comments_api) do
@@ -1317,23 +1237,19 @@ CanvasRails::Application.routes.draw do
     end
 
     scope(controller: :groups) do
-      resources :groups, except: :index
+      resources :groups, only: %i[show update destroy]
       get "users/self/groups", action: :index, as: "current_user_groups"
       get "accounts/:account_id/groups", action: :context_index, as: "account_user_groups"
       get "courses/:course_id/groups", action: :context_index, as: "course_user_groups"
       get "groups/:group_id/users", action: :users, as: "group_users"
       get "groups/:group_id/permissions", action: :permissions
-      post "groups/:group_id/invite", action: :invite
       post "groups/:group_id/files", action: :create_file
-      post "groups/:group_id/preview_html", action: :preview_html
       post "group_categories/:group_category_id/groups", action: :create
-      get "groups/:group_id/activity_stream", action: :activity_stream, as: "group_activity_stream"
-      get "groups/:group_id/activity_stream/summary", action: :activity_stream_summary, as: "group_activity_stream_summary"
       get "courses/:course_id/bulk_user_tags", to: "groups#bulk_user_tags"
 
       scope(controller: :group_memberships) do
-        resources :memberships, path: "groups/:group_id/memberships", name_prefix: "group_", controller: :group_memberships
-        resources :users, path: "groups/:group_id/users", name_prefix: "group_", controller: :group_memberships, except: [:index, :create]
+        resources :memberships, path: "groups/:group_id/memberships", name_prefix: "group_", controller: :group_memberships, only: %i[index show create destroy]
+        resources :users, path: "groups/:group_id/users", name_prefix: "group_", controller: :group_memberships, only: %i[show destroy]
 
         delete "groups/:group_id/users", to: "group_memberships#destroy_bulk"
       end
@@ -1418,31 +1334,19 @@ CanvasRails::Application.routes.draw do
 
     scope(controller: :wiki_pages_api) do
       get "courses/:course_id/front_page", action: :show_front_page
-      get "groups/:group_id/front_page", action: :show_front_page
       put "courses/:course_id/front_page", action: :update_front_page
-      put "groups/:group_id/front_page", action: :update_front_page
       post "courses/:course_id/pages/:url_or_id/duplicate", action: :duplicate
 
       get "courses/:course_id/pages", action: :index, as: "course_wiki_pages"
-      get "groups/:group_id/pages", action: :index, as: "group_wiki_pages"
       get "courses/:course_id/pages/:url_or_id", action: :show, as: "course_wiki_page"
-      get "groups/:group_id/pages/:url_or_id", action: :show, as: "group_wiki_page"
       get "courses/:course_id/pages/:url_or_id/revisions", action: :revisions, as: "course_wiki_page_revisions"
-      get "groups/:group_id/pages/:url_or_id/revisions", action: :revisions, as: "group_wiki_page_revisions"
       get "courses/:course_id/pages/:url_or_id/revisions/latest", action: :show_revision
-      get "groups/:group_id/pages/:url_or_id/revisions/latest", action: :show_revision
       get "courses/:course_id/pages/:url_or_id/revisions/:revision_id", action: :show_revision
-      get "groups/:group_id/pages/:url_or_id/revisions/:revision_id", action: :show_revision
       post "courses/:course_id/pages/:url_or_id/revisions/:revision_id", action: :revert
-      post "groups/:group_id/pages/:url_or_id/revisions/:revision_id", action: :revert
       post "courses/:course_id/pages", action: :create
-      post "groups/:group_id/pages", action: :create
       put "courses/:course_id/pages/:url_or_id", action: :update
-      put "groups/:group_id/pages/:url_or_id", action: :update
       delete "courses/:course_id/pages/:url_or_id", action: :destroy
-      delete "groups/:group_id/pages/:url_or_id", action: :destroy
       get "courses/:course_id/page_title_availability", action: :check_title_availability, as: "course_page_title_availability"
-      get "groups/:group_id/page_title_availability", action: :check_title_availability, as: "group_page_title_availability"
       post "courses/:course_id/pages/:url_or_id/accessibility/scan", action: :accessibility_scan, as: "pages_accessibility_scan"
       post "courses/:course_id/pages/:url_or_id/accessibility/queue_scan", action: :accessibility_queue_scan, as: "pages_accessibility_queue_scan"
     end

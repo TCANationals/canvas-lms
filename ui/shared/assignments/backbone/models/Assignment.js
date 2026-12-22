@@ -35,18 +35,8 @@ const I18n = createI18nScope('models_Assignment')
 
 const hasProp = {}.hasOwnProperty
 
-const canManage = function () {
-  let ref
-  return (ref = ENV.PERMISSIONS) != null ? ref.manage : void 0
-}
-
 const isAdmin = function () {
   return ENV.current_user_is_admin
-}
-
-// must check canManage because current_user_roles will include roles from other enrolled courses
-export const isStudent = function () {
-  return (ENV.current_user_roles || []).includes('student') && !canManage()
 }
 
 extend(Assignment, Model)
@@ -65,11 +55,8 @@ function Assignment() {
   this.allDates = this.allDates.bind(this)
   this.allowedExtensions = this.allowedExtensions.bind(this)
   this.allowedToSubmit = this.allowedToSubmit.bind(this)
-  this.anonymousGrading = this.anonymousGrading.bind(this)
-  this.anonymousPeerReviews = this.anonymousPeerReviews.bind(this)
   this.assignmentGroupId = this.assignmentGroupId.bind(this)
   this.assignmentType = this.assignmentType.bind(this)
-  this.automaticPeerReviews = this.automaticPeerReviews.bind(this)
   this.canDelete = this.canDelete.bind(this)
   this.canDuplicate = this.canDuplicate.bind(this)
   this.canFreeze = this.canFreeze.bind(this)
@@ -91,8 +78,6 @@ function Assignment() {
   this.frozenAttributes = this.frozenAttributes.bind(this)
   this.gradedSubmissionsExist = this.gradedSubmissionsExist.bind(this)
   this.gradeGroupStudentsIndividually = this.gradeGroupStudentsIndividually.bind(this)
-  this.graderCommentsVisibleToGraders = this.graderCommentsVisibleToGraders.bind(this)
-  this.gradersAnonymousToGraders = this.gradersAnonymousToGraders.bind(this)
   this.gradingStandardId = this.gradingStandardId.bind(this)
   this.gradingType = this.gradingType.bind(this)
   this.groupCategoryId = this.groupCategoryId.bind(this)
@@ -120,7 +105,6 @@ function Assignment() {
   this.isSimple = this.isSimple.bind(this)
   this.labelId = this.labelId.bind(this)
   this.lockAt = this.lockAt.bind(this)
-  this.moderatedGrading = this.moderatedGrading.bind(this)
   this.multipleDueDates = this.multipleDueDates.bind(this)
   this.name = this.name.bind(this)
   this.nonBaseDates = this.nonBaseDates.bind(this)
@@ -130,13 +114,6 @@ function Assignment() {
   this.originalAssignmentID = this.originalAssignmentID.bind(this)
   this.originalAssignmentName = this.originalAssignmentName.bind(this)
   this.originalCourseID = this.originalCourseID.bind(this)
-  this.peerReviewCount = this.peerReviewCount.bind(this)
-  this.isLegacyPeerReview = this.isLegacyPeerReview.bind(this)
-  this.peerReviews = this.peerReviews.bind(this)
-  this.peerReviewsAssignAt = this.peerReviewsAssignAt.bind(this)
-  this.peerReviewSubmissionRequired = this.peerReviewSubmissionRequired.bind(this)
-  this.peerReviewAcrossSections = this.peerReviewAcrossSections.bind(this)
-  this.hasPeerReviewSubmissions = this.hasPeerReviewSubmissions.bind(this)
   this.pointsPossible = this.pointsPossible.bind(this)
   this.pollUntilFinished = this.pollUntilFinished.bind(this)
   this.pollUntilFinishedDuplicating = this.pollUntilFinishedDuplicating.bind(this)
@@ -145,7 +122,6 @@ function Assignment() {
   this.published = this.published.bind(this)
   this.restrictFileExtensions = this.restrictFileExtensions.bind(this)
   this.setNullDates = this.setNullDates.bind(this)
-  this.showGradersAnonymousToGradersCheckbox = this.showGradersAnonymousToGradersCheckbox.bind(this)
   this.singleSection = this.singleSection.bind(this)
   this.singleSectionDueDate = this.singleSectionDueDate.bind(this)
   this.submissionType = this.submissionType.bind(this)
@@ -250,16 +226,6 @@ Assignment.prototype.description = function (newDescription) {
 
 Assignment.prototype.name = function (newName) {
   if (!(arguments.length > 0)) {
-    // For peer review assignments, return the formatted display name
-    if (this.get('is_peer_review_assignment') === true) {
-      const parentName = this.get('parent_assignment_name') || I18n.t('Assignment')
-      const peerReviewCount =
-        this.get('peer_review_count') || this.get('parent_peer_review_count') || 0
-      return I18n.t(
-        {one: '%{name} Peer Review (%{count})', other: '%{name} Peer Reviews (%{count})'},
-        {name: parentName, count: peerReviewCount},
-      )
-    }
     return this.get('name')
   }
   return this.set('name', newName)
@@ -446,108 +412,6 @@ Assignment.prototype.isOnlineSubmission = function () {
   })
 }
 
-Assignment.prototype.moderatedGrading = function (enabled) {
-  if (!(arguments.length > 0)) {
-    return this.get('moderated_grading') || false
-  }
-  return this.set('moderated_grading', enabled)
-}
-
-Assignment.prototype.anonymousGrading = function (anonymousGradingBoolean) {
-  if (!(arguments.length > 0)) {
-    return this.get('anonymous_grading')
-  }
-  return this.set('anonymous_grading', anonymousGradingBoolean)
-}
-
-Assignment.prototype.gradersAnonymousToGraders = function (anonymousGraders) {
-  if (!(arguments.length > 0)) {
-    return this.get('graders_anonymous_to_graders')
-  }
-  return this.set('graders_anonymous_to_graders', anonymousGraders)
-}
-
-Assignment.prototype.graderCommentsVisibleToGraders = function (commentsVisible) {
-  if (!(arguments.length > 0)) {
-    return !!this.get('grader_comments_visible_to_graders')
-  }
-  return this.set('grader_comments_visible_to_graders', commentsVisible)
-}
-
-Assignment.prototype.peerReviews = function (peerReviewBoolean) {
-  if (!(arguments.length > 0)) {
-    return this.get('peer_reviews')
-  }
-  return this.set('peer_reviews', peerReviewBoolean)
-}
-
-Assignment.prototype.anonymousPeerReviews = function (anonymousPeerReviewBoolean) {
-  if (!(arguments.length > 0)) {
-    return this.get('anonymous_peer_reviews')
-  }
-  return this.set('anonymous_peer_reviews', anonymousPeerReviewBoolean)
-}
-
-Assignment.prototype.automaticPeerReviews = function (autoPeerReviewBoolean) {
-  if (!(arguments.length > 0)) {
-    return this.get('automatic_peer_reviews')
-  }
-  return this.set('automatic_peer_reviews', autoPeerReviewBoolean)
-}
-
-Assignment.prototype.peerReviewCount = function (peerReviewCount) {
-  if (!(arguments.length > 0)) {
-    return this.get('peer_review_count') || 0
-  }
-  return this.set('peer_review_count', peerReviewCount)
-}
-
-Assignment.prototype.peerReviewsAssignAt = function (date) {
-  if (!(arguments.length > 0)) {
-    return this.get('peer_reviews_assign_at') || null
-  }
-  return this.set('peer_reviews_assign_at', date)
-}
-
-Assignment.prototype.peerReviewSubmissionRequired = function (submissionRequired) {
-  if (!(arguments.length > 0)) {
-    return this.get('peer_review_submission_required') || false
-  }
-  return this.set('peer_review_submission_required', submissionRequired)
-}
-
-Assignment.prototype.peerReviewAcrossSections = function (acrossSections) {
-  if (!(arguments.length > 0)) {
-    return this.get('peer_review_across_sections') !== false
-  }
-  return this.set('peer_review_across_sections', acrossSections)
-}
-
-Assignment.prototype.intraGroupPeerReviews = function () {
-  return this.get('intra_group_peer_reviews')
-}
-
-Assignment.prototype.peerReviewSubAssignment = function () {
-  return this.get('peer_review_sub_assignment')
-}
-
-Assignment.prototype.isLegacyPeerReview = function () {
-  return !this.isNew() && this.peerReviews() && !this.peerReviewSubAssignment()
-}
-
-Assignment.prototype.hasPeerReviewSubmissions = function () {
-  return this.get('has_peer_review_submissions')
-}
-
-Assignment.prototype.shouldShowPeerReviewInfo = function () {
-  return (
-    canManage() &&
-    ENV.PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED &&
-    this.peerReviews() &&
-    this.peerReviewSubAssignment() !== null
-  )
-}
-
 Assignment.prototype.notifyOfUpdate = function (notifyOfUpdateBoolean) {
   if (!(arguments.length > 0)) {
     return this.get('notify_of_update')
@@ -597,7 +461,6 @@ Assignment.prototype.isSimple = function () {
     this.gradingType() === 'points' &&
     this.submissionType() === 'none' &&
     !this.groupCategoryId() &&
-    !this.peerReviews() &&
     !this.frozen() &&
     (!overrides || overrides.isSimple())
   )
@@ -626,9 +489,6 @@ Assignment.prototype.position = function (newPosition) {
 }
 
 Assignment.prototype.iconType = function () {
-  if (this.isPeerReviewAssignment()) {
-    return 'peer-review'
-  }
   if (this.isQuiz()) {
     return 'quiz'
   }
@@ -649,9 +509,6 @@ Assignment.prototype.objectType = function () {
 }
 
 Assignment.prototype.objectTypeDisplayName = function () {
-  if (this.isPeerReviewAssignment()) {
-    return I18n.t('Peer Review')
-  }
   if (this.isQuiz()) {
     return I18n.t('Quiz')
   }
@@ -697,51 +554,6 @@ Assignment.prototype.multipleDueDates = function () {
     dateGroups = this.get('all_dates')
     return dateGroups && dateGroups.length > 1
   }
-}
-
-Assignment.prototype.multiplePeerReviewDueDates = function () {
-  const sub = this.peerReviewSubAssignment()
-  const count = sub?.all_dates_count
-  if (count && count > 1) return true
-  else {
-    const dates = sub?.all_dates || []
-    return dates.length > 1
-  }
-}
-
-Assignment.prototype.peerReviewAllDates = function () {
-  const sub = this.peerReviewSubAssignment()
-  const dates = sub?.all_dates || []
-
-  return dates.map(d => ({
-    dueFor: d.title,
-    dueAt: d.due_at,
-    unlockAt: d.unlock_at,
-    lockAt: d.lock_at,
-    availabilityStatus: d.availability_status,
-  }))
-}
-
-Assignment.prototype.peerReviewSingleSection = function () {
-  const allDates = this.peerReviewAllDates()
-  if (allDates && allDates.length === 1) {
-    return allDates[0]
-  }
-  return null
-}
-
-Assignment.prototype.peerReviewDefaultDates = function () {
-  const peerReviewSub = this.peerReviewSubAssignment()
-  if (!peerReviewSub) return null
-
-  const singleSection = this.peerReviewSingleSection()
-  return new DateGroup({
-    due_at: peerReviewSub.due_at,
-    unlock_at: peerReviewSub.unlock_at,
-    lock_at: peerReviewSub.lock_at,
-    single_section_unlock_at: singleSection != null ? singleSection.unlockAt : undefined,
-    single_section_lock_at: singleSection != null ? singleSection.lockAt : undefined,
-  })
 }
 
 Assignment.prototype.hasDueDate = function () {
@@ -859,10 +671,7 @@ Assignment.prototype.toView = function () {
     'acceptsOnlineURL',
     'allDates',
     'allowedExtensions',
-    'anonymousGrading',
-    'anonymousPeerReviews',
     'assignmentGroupId',
-    'automaticPeerReviews',
     'canFreeze',
     'defaultToNone',
     'defaultToOnline',
@@ -875,13 +684,11 @@ Assignment.prototype.toView = function () {
     'frozen',
     'frozenAttributes',
     'gradeGroupStudentsIndividually',
-    'gradersAnonymousToGraders',
     'gradingStandardId',
     'gradingType',
     'groupCategoryId',
     'hasDueDate',
     'hasPointsPossible',
-    'hasPeerReviewSubmissions',
     'hideInGradebook',
     'suppressAssignmentAllowed',
     'htmlEditUrl',
@@ -901,7 +708,6 @@ Assignment.prototype.toView = function () {
     'isSimple',
     'labelId',
     'lockAt',
-    'moderatedGrading',
     'multipleDueDates',
     'name',
     'nonBaseDates',
@@ -909,15 +715,10 @@ Assignment.prototype.toView = function () {
     'objectTypeDisplayName',
     'omitFromFinalGrade',
     'originalAssignmentName',
-    'peerReviewCount',
-    'peerReviews',
-    'peerReviewsAssignAt',
-    'peerReviewSubAssignment',
     'pointsPossible',
     'position',
     'published',
     'restrictFileExtensions',
-    'showGradersAnonymousToGradersCheckbox',
     'singleSectionDueDate',
     'submissionType',
     'submissionTypesFrozen',
@@ -1051,11 +852,6 @@ Assignment.prototype._filterFrozenAttributes = function (data) {
   if (includes(this.frozenAttributes(), 'group_category_id')) {
     delete data.grade_group_students_individually
   }
-  if (includes(this.frozenAttributes(), 'peer_reviews')) {
-    delete data.automatic_peer_reviews
-    delete data.peer_review_count
-    delete data.peer_reviews_assign_at
-  }
   delete data.frozen
   delete data.frozen_attributes
   return data
@@ -1176,10 +972,6 @@ Assignment.prototype.isRestrictedByMasterCourse = function () {
   return this.get('is_master_course_child_content') && this.get('restricted_by_master_course')
 }
 
-Assignment.prototype.showGradersAnonymousToGradersCheckbox = function () {
-  return this.moderatedGrading() && this.get('grader_comments_visible_to_graders')
-}
-
 Assignment.prototype.getDateSortGroup = function () {
   if (!this.dueAt()) {
     return 'undated'
@@ -1207,10 +999,6 @@ Assignment.prototype.isHorizonCourse = function () {
 
 Assignment.prototype.getId = function () {
   return this.get('id')
-}
-
-Assignment.prototype.isPeerReviewAssignment = function () {
-  return this.get('is_peer_review_assignment') === true
 }
 
 export default Assignment

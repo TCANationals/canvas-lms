@@ -85,7 +85,6 @@ describe('GradebookGrid AssignmentColumnHeader', () => {
       },
       allStudents: [...students],
       assignment: {
-        anonymizeStudents: false,
         courseId: '1201',
         htmlUrl: 'http://localhost/assignments/2301',
         id: '2301',

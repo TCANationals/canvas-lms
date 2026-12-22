@@ -22,7 +22,6 @@ class Types::LegacyNodeType < Types::BaseEnum
   graphql_name "NodeType"
 
   value "Account"
-  value "AllocationRule"
   value "Assignment"
   value "AssignmentGroup"
   value "Course"
@@ -39,7 +38,6 @@ class Types::LegacyNodeType < Types::BaseEnum
   value "ModuleItem"
   value "ModuleProgression"
   value "Page"
-  value "PeerReviewSubAssignment"
   value "PostPolicy"
   value "Progress"
   value "Rubric"

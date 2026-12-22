@@ -426,23 +426,6 @@ describe ProfileController do
         end
       end
 
-      context "can_update_tokens" do
-        it "should be 'true' if the user has permission to update tokens" do
-          user_session(@user)
-          get "settings"
-
-          expect(assigns[:js_env][:PERMISSIONS][:can_update_tokens]).to be true
-        end
-
-        it "should be 'false' if the user does not have permission to update tokens" do
-          @user.account.change_root_account_setting!(:limit_personal_access_tokens, true)
-          user_session(@user)
-          get "settings"
-
-          expect(assigns[:js_env][:PERMISSIONS][:can_update_tokens]).to be false
-        end
-      end
-
     end
   end
 end

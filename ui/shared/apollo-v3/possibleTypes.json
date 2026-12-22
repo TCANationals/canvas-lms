@@ -6,7 +6,6 @@
   ],
   "AssignedDates": [
     "Assignment",
-    "PeerReviewSubAssignment",
     "Quiz"
   ],
   "AssignmentOverrideSet": [
@@ -25,13 +24,8 @@
   ],
   "LegacyIDInterface": [
     "Account",
-    "AllocationRule",
-    "AssessmentRequest",
     "Assignment",
     "AssignmentGroup",
-    "AuditEvent",
-    "AuditEventQuiz",
-    "AuditEventUser",
     "CommentBankItem",
     "Course",
     "CustomGradeStatus",
@@ -49,10 +43,8 @@
     "ModuleItem",
     "ModuleProgression",
     "Page",
-    "PeerReviewSubAssignment",
     "PostPolicy",
     "Progress",
-    "ProvisionalGrade",
     "Quiz",
     "QuizSubmission",
     "Rubric",
@@ -81,13 +73,11 @@
     "ExternalUrl",
     "File",
     "Page",
-    "PeerReviewSubAssignment",
     "Quiz",
     "SubHeader"
   ],
   "Node": [
     "Account",
-    "AllocationRule",
     "Assignment",
     "AssignmentGroup",
     "CommentBankItem",
@@ -107,7 +97,6 @@
     "ModuleItem",
     "ModuleProgression",
     "Page",
-    "PeerReviewSubAssignment",
     "PostPolicy",
     "Progress",
     "Quiz",
@@ -137,12 +126,9 @@
     "SubmissionHistory"
   ],
   "Timestamped": [
-    "AllocationRule",
-    "AssessmentRequest",
     "Assignment",
     "AssignmentGroup",
     "AssignmentOverride",
-    "AuditEvent",
     "CommentBankItem",
     "Course",
     "Enrollment",
@@ -158,7 +144,6 @@
     "ModuleItem",
     "ModuleProgression",
     "Page",
-    "PeerReviewSubAssignment",
     "Progress",
     "Quiz",
     "QuizSubmission",

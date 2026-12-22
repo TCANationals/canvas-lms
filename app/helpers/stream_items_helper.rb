@@ -34,7 +34,7 @@ module StreamItemsHelper
     categorized_items = {}
     return categorized_items unless stream_items.present? # if we have no items (possibly because we have no user), don't try to activate the user's shard
 
-    supported_categories = %w[Assignment AssessmentRequest]
+    supported_categories = %w[Assignment]
     supported_categories.each { |category| categorized_items[category] = [] }
 
     stream_items.each do |item|
@@ -42,11 +42,6 @@ module StreamItemsHelper
       category = category_for_message(item.data.notification_name) if category == "Message"
 
       next unless supported_categories.include?(category)
-
-      case category
-      when "AssessmentRequest"
-        next unless item.data.asset.grants_right?(user, :read)
-      end
 
       categorized_items[category] << generate_presenter(category, item, user)
     end
@@ -72,9 +67,6 @@ module StreamItemsHelper
       polymorphic_path([item.context_type.underscore.to_sym, category.underscore.to_sym],
                        "#{item.context_type.underscore}_id": Shard.short_id_for(item.context_id),
                        id: Shard.short_id_for(item.data.context_id))
-    when "AssessmentRequest"
-      submission = item.data.asset
-      student_peer_review_url(submission.context, submission.assignment, item.data, user)
     end
   end
 
@@ -87,10 +79,6 @@ module StreamItemsHelper
       context.id = item.context_id
       context.name = asset.context_short_name
       context.linked_to = polymorphic_path([context.type.underscore.to_sym, category.underscore.pluralize.to_sym], "#{context.type.underscore}_id": Shard.short_id_for(context.id))
-    when "AssessmentRequest"
-      context.type = item.context_type
-      context.id = item.context_id
-      context.name = asset.context_short_name
     end
     context.time_zone = item.context.try(:time_zone)
     context
@@ -101,9 +89,6 @@ module StreamItemsHelper
     case category
     when "Assignment"
       asset.subject
-    when "AssessmentRequest"
-      # TODO: I18N should use placeholders, not concatenation
-      asset.asset.assignment.title + " " + I18n.t("for", "for") + " " + assessment_author_name(asset, user)
     else
       nil
     end
@@ -127,13 +112,5 @@ module StreamItemsHelper
     end
   end
 
-  def assessment_author_name(asset, user = @current_user)
-    if can_do(asset, user, :read_assessment_user)
-      asset.asset.user.name
-    else
-      I18n.t(:anonymous_user, "Anonymous User")
-    end
-  end
-
-  private :category_for_message, :assessment_author_name
+  private :category_for_message
 end

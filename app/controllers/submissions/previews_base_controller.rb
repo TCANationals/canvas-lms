@@ -34,7 +34,6 @@ module Submissions
 
       prepare_js_env
 
-      @assessment_request = @submission.assessment_requests.where(assessor_id: @current_user).first
       @body_classes << "is-inside-submission-frame"
 
       # We're re-using the preview view for viewing Student Annotation
@@ -55,25 +54,11 @@ module Submissions
           flash[:notice] = flash_message if flash_message
           redirect_to(named_context_url(@context, redirect_path_name, @assignment.quiz.id, redirect_params))
         else
-          @anonymize_students = anonymize_students?
           flash.now[:notice] = flash_message if flash_message
-          render template: "submissions/show_preview", locals: {
-            anonymize_students: @anonymize_students,
-          }
+          render template: "submissions/show_preview"
         end
       end
     end
-
-    protected
-
-    def anonymize_students?
-      if current_user_is_student?
-        @submission_for_show.assignment.anonymous_peer_reviews? && @submission_for_show.submission.peer_reviewer?(@current_user)
-      else
-        @submission_for_show.assignment.anonymize_students?
-      end
-    end
-
     private
 
     def current_user_is_student?

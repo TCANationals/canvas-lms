@@ -32,38 +32,26 @@ import {
 } from '@canvas/assignments/graphql/student/Queries'
 import {Submission} from '@canvas/assignments/graphql/student/Submission'
 import Confetti from '@canvas/confetti/react/Confetti'
-import doFetchApi from '@canvas/do-fetch-api-effect'
 import {showConfirmationDialog} from '@canvas/dialogs/react/ConfirmationDialog'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import {LoadingIndicator} from '@instructure/platform-loading-indicator'
-import {assignLocation} from '@canvas/util/globalUtils'
 import {Button} from '@instructure/ui-buttons'
 import {Flex} from '@instructure/ui-flex'
 import {IconCheckSolid, IconEndSolid, IconRefreshSolid} from '@instructure/ui-icons'
 import {Text} from '@instructure/ui-text'
 import {View} from '@instructure/ui-view'
 import PropTypes from 'prop-types'
-import qs from 'qs'
-import {
-  availableAndUnavailableCounts,
-  getPeerReviewButtonText,
-  getPeerReviewHeaderText,
-  getPeerReviewSubHeaderText,
-  getRedirectUrlToFirstPeerReview,
-} from '@canvas/assignments/helpers/PeerReviewHelpers'
-import {shouldRenderSelfAssessment, transformRubricAssessmentData} from '../helpers/RubricHelpers'
+import {shouldRenderSelfAssessment} from '../helpers/RubricHelpers'
 import {
   friendlyTypeName,
   isSubmitted,
   multipleTypesDrafted,
   totalAllowedAttempts,
   activeTypeMeetsCriteria,
-  getPointsValue,
 } from '../helpers/SubmissionHelpers'
 import AttemptTab from './AttemptTab'
 import StudentViewContext from '@canvas/assignments/react/StudentViewContext'
 import MarkAsDoneButton from './MarkAsDoneButton'
-import PeerReviewPromptModal from '@canvas/assignments/react/PeerReviewPromptModal'
 import StudentFooter from './StudentFooter'
 import useStore from './stores/index'
 import {SelfAssessmentButton} from './RubricSelfAssessment/SelfAssessmentButton'
@@ -171,31 +159,17 @@ CancelAttemptButton.propTypes = {
   submission: PropTypes.object.isRequired,
 }
 
-const SubmissionManager = ({
-  assignment,
-  submission,
-  reviewerSubmission,
-  onSuccessfulPeerReview,
-}) => {
+const SubmissionManager = ({assignment, submission}) => {
   const [draftStatus, setDraftStatus] = useState(null)
   const [editingDraft, setEditingDraft] = useState(false)
   const [focusAttemptOnInit, setFocusAttemptOnInit] = useState(false)
   const [showConfetti, setShowConfetti] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [uploadingFiles, setUploadingFiles] = useState(false)
-  const [peerReviewPromptModalOpen, setPeerReviewPromptModalOpen] = useState(false)
   const [activeSubmissionType, setActiveSubmissionType] = useState(null)
   const [rubricData, setRubricData] = useState(null)
-  const [peerReviewHeaderText, setPeerReviewHeaderText] = useState([])
-  const [peerReviewSubHeaderText, setPeerReviewSubHeaderText] = useState([])
-  const [peerReviewButtonText, setPeerReviewButtonText] = useState('')
-  const [peerReviewButtonDisabled, setPeerReviewButtonDisabled] = useState(false)
-  const [peerReviewShowSubHeaderBorder, setPeerReviewShowSubHeaderBorder] = useState(false)
-  const [peerReviewHeaderMargin, setPeerReviewHeaderMargin] = useState(null)
   const [isSelfAssessmentOpen, setIsSelfAssessmentOpen] = useState(null)
 
-  const displayedAssessment = useStore(state => state.displayedAssessment)
-  const isSavingRubricAssessment = useStore(state => state.isSavingRubricAssessment)
   const selfAssessment = useStore(state => state.selfAssessment)
 
   const assignmentRubric = useMemo(() => assignment.rubric, [assignment.rubric?.id])
@@ -247,7 +221,7 @@ const SubmissionManager = ({
     update: updateSubmissionDraftCache,
   })
 
-  const fetchRubricData = async ({fromCache} = {fromCache: false}) => {
+  const fetchRubricData = async () => {
     const {data} = await apolloClient.query({
       query: RUBRIC_QUERY,
       variables: {
@@ -256,13 +230,10 @@ const SubmissionManager = ({
         courseID: assignment.env.courseId,
         submissionAttempt: submission.attempt,
       },
-      fetchPolicy: fromCache ? 'cache-first' : 'network-only',
+      fetchPolicy: 'network-only',
     })
     setRubricData(data)
   }
-  const assignedAssessments = assignment.env.peerReviewModeEnabled
-    ? reviewerSubmission?.assignedAssessments
-    : submission.assignedAssessments
 
   useEffect(() => {
     // use the draft's active type if one exists
@@ -276,10 +247,7 @@ const SubmissionManager = ({
     }
     setActiveSubmissionType(activeSubmissionTypeFromProps)
 
-    if (
-      (assignment.env.peerReviewModeEnabled || assignment.rubricSelfAssessmentEnabled) &&
-      assignment.rubric
-    ) {
+    if (assignment.rubricSelfAssessmentEnabled && assignment.rubric) {
       fetchRubricData().catch(() => {
         setOnFailure(I18n.t('Error fetching rubric data'))
       })
@@ -294,29 +262,6 @@ const SubmissionManager = ({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [submission.attempt])
-
-  useEffect(() => {
-    if (isSavingRubricAssessment && ENV.enhanced_rubrics_enabled) {
-      if (isRubricComplete(displayedAssessment)) {
-        handleSubmitPeerReviewButton()
-      } else {
-        setOnFailure(I18n.t('Invalid Rubric Submission'))
-        useStore.setState({isSavingRubricAssessment: false})
-      }
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isSavingRubricAssessment])
-
-  const isRubricComplete = assessment => {
-    return (
-      assessment?.data.every(criterion => {
-        const points = criterion.points
-        const hasPoints = points?.value !== undefined
-        const hasComments = !!criterion.comments?.length
-        return (hasPoints || hasComments) && points?.valid
-      }) || false
-    )
-  }
 
   const updateActiveSubmissionType = (activeSubmissionType) => {
     const focusAttemptOnInit = assignment.submissionTypes.length > 1
@@ -441,7 +386,6 @@ const SubmissionManager = ({
   const shouldRenderNewAttempt = () => {
     const allowedAttempts = totalAllowedAttempts(assignment, latestSubmission)
     return (
-      !assignment.env.peerReviewModeEnabled &&
       allowChangesToSubmission &&
       !assignment.lockInfo.isLocked &&
       isSubmitted(submission) &&
@@ -454,7 +398,6 @@ const SubmissionManager = ({
   const shouldRenderSubmit = () => {
     const allowedAttempts = totalAllowedAttempts(assignment, latestSubmission)
     return (
-      !assignment.env.peerReviewModeEnabled &&
       !uploadingFiles &&
       !editingDraft &&
       isLatestAttempt &&
@@ -464,24 +407,6 @@ const SubmissionManager = ({
       submission.gradingStatus !== 'excused' &&
       (assignment.allowedAttempts == null || allowedAttempts >= submission.attempt) &&
       submission.state === 'unsubmitted'
-    )
-  }
-
-  const hasSubmittedAssessment = () => {
-    const assessments = rubricData?.submission?.rubricAssessmentsConnection?.nodes?.map(
-      assessment => transformRubricAssessmentData(assessment),
-    )
-    return assessments?.some(assessment => assessment.assessor?._id === ENV.current_user.id)
-  }
-
-  const shouldRenderSubmitPeerReview = () => {
-    const hasRubrics = displayedAssessment !== null
-    return (
-      assignment.env.peerReviewModeEnabled &&
-      assignment.env.peerReviewAvailable &&
-      hasRubrics &&
-      !hasSubmittedAssessment() &&
-      !ENV.enhanced_rubrics_enabled
     )
   }
 
@@ -534,61 +459,6 @@ const SubmissionManager = ({
     handleSubmitConfirmation()
   }
 
-  const parseCriterion = data => {
-    const key = `criterion_${data.criterion_id}`
-    const criterion = assignment.rubric.criteria.find(
-      criterion => criterion.id === data.criterion_id,
-    )
-    const rating = criterion.ratings.find(
-      criterionRatings => criterionRatings.points === data.points?.value,
-    )
-
-    return {
-      [key]: {
-        rating_id: rating?.id,
-        points: data.points?.value,
-        description: data.description,
-        comments: data.comments,
-        save_comment: 1,
-      },
-    }
-  }
-
-  const handleSubmitPeerReviewButton = async () => {
-    try {
-      setIsSubmitting(true)
-      let params = displayedAssessment.data.reduce(
-        (result, item) => {
-          return {...result, ...parseCriterion(item)}
-        },
-        {
-          assessment_type: 'peer_review',
-          ...(assignment.env.revieweeId && {user_id: assignment.env.revieweeId}),
-          ...(assignment.env.anonymousAssetId && {anonymous_id: assignment.env.anonymousAssetId}),
-        },
-      )
-      params = {
-        rubric_assessment: params,
-        _method: 'POST',
-      }
-
-      const rubricAssociation = rubricData.assignment.rubricAssociation
-      await doFetchApi({
-        method: 'POST',
-        headers: {'Content-Type': 'application/x-www-form-urlencoded'},
-        path: `/courses/${ENV.COURSE_ID}/rubric_associations/${rubricAssociation._id}/assessments`,
-        body: qs.stringify(params),
-      })
-
-      handleSuccess(I18n.t('Rubric was successfully submitted'))
-      fetchRubricData({fromCache: false})
-    } catch {
-      setOnFailure(I18n.t('Error submitting rubric'))
-    }
-    setIsSubmitting(false)
-    useStore.setState({isSavingRubricAssessment: false})
-  }
-
   const handleOnSubmitSelfAssessment = (isSubmitting, assessment) => {
     setIsSubmitting(isSubmitting)
     if (isSubmitting) {
@@ -596,8 +466,8 @@ const SubmissionManager = ({
     }
   }
 
-  const handleSuccess = (message = I18n.t('Submission sent')) => {
-    setOnSuccess(message)
+  const handleSuccess = () => {
+    setOnSuccess(I18n.t('Submission sent'))
     const onTime = assignment.dueAt === null || Date.now() < Date.parse(assignment.dueAt)
     setShowConfetti(window.ENV.CONFETTI_ENABLED && onTime)
     setTimeout(() => {
@@ -605,75 +475,6 @@ const SubmissionManager = ({
       // Need to reset state after that in case they submit another attempt.
       setShowConfetti(false)
     }, 4000)
-    if (assignedAssessments.length > 0) {
-      if (assignment.env.peerReviewModeEnabled) {
-        const matchingAssessment = assignedAssessments.find(x => x.assetId === submission._id)
-        if (matchingAssessment) matchingAssessment.workflowState = 'completed'
-        onSuccessfulPeerReview?.(assignedAssessments)
-      }
-      const {availableCount, unavailableCount} = availableAndUnavailableCounts(assignedAssessments)
-      handlePeerReviewPromptSettings(availableCount, unavailableCount)
-      handleOpenPeerReviewPromptModal()
-    }
-  }
-
-  const handlePeerReviewPromptSettings = (availableCount, unavailableCount) => {
-    setPeerReviewButtonDisabled(availableCount === 0)
-    if (assignment.env.peerReviewModeEnabled) {
-      setPeerReviewPromptOptions(availableCount, unavailableCount)
-      return
-    }
-    setSelfSubmitPeerReviewPromptOptions(availableCount, unavailableCount)
-  }
-
-  const setPeerReviewPromptOptions = (availableCount, unavailableCount) => {
-    setPeerReviewHeaderText(getPeerReviewHeaderText(availableCount, unavailableCount))
-    setPeerReviewSubHeaderText(getPeerReviewSubHeaderText(availableCount, unavailableCount))
-    setPeerReviewShowSubHeaderBorder(false)
-    setPeerReviewButtonText(getPeerReviewButtonText(availableCount, unavailableCount))
-    setPeerReviewHeaderMargin(
-      availableCount === 0 && unavailableCount === 0 ? 'small 0 x-large' : 'small 0 0',
-    )
-  }
-
-  const setSelfSubmitPeerReviewPromptOptions = (availableCount, unavailableCount) => {
-    setPeerReviewHeaderText([
-      I18n.t('Your work has been submitted.'),
-      I18n.t('Check back later to view feedback.'),
-    ])
-    if (!window.ENV.peer_review_allocation_and_grading) {
-      setPeerReviewSubHeaderText([
-        {
-          props: {size: 'large', weight: 'bold'},
-          text: I18n.t(
-            {
-              one: 'You have 1 Peer Review to complete.',
-              other: 'You have %{count} Peer Reviews to complete.',
-            },
-            {count: availableCount + unavailableCount},
-          ),
-        },
-        {
-          props: {size: 'medium'},
-          text: I18n.t('Peer submissions ready for review: %{availableCount}', {availableCount}),
-        },
-      ])
-      setPeerReviewShowSubHeaderBorder(true)
-      setPeerReviewButtonText('Peer Review')
-    }
-  }
-
-  const handleOpenPeerReviewPromptModal = () => {
-    setPeerReviewPromptModalOpen(true)
-  }
-
-  const handleClosePeerReviewPromptModal = () => {
-    setPeerReviewPromptModalOpen(false)
-  }
-
-  const handleRedirectToFirstPeerReview = () => {
-    const url = getRedirectUrlToFirstPeerReview(assignedAssessments)
-    assignLocation(url)
   }
 
   const renderAttemptTab = () => {
@@ -780,11 +581,6 @@ const SubmissionManager = ({
           />
         ),
       },
-      {
-        key: 'submit-peer-review',
-        shouldRender: () => shouldRenderSubmitPeerReview(),
-        render: () => renderSubmitPeerReviewButton(),
-      },
     ]
   }
 
@@ -816,20 +612,6 @@ const SubmissionManager = ({
     )
   }
 
-  const renderSubmitPeerReviewButton = () => {
-    return (
-      <Button
-        id="submit-peer-review-button"
-        data-testid="submit-peer-review-button"
-        disabled={isSubmitting || !isRubricComplete(displayedAssessment)}
-        color="primary"
-        onClick={() => handleSubmitPeerReviewButton()}
-      >
-        {I18n.t('Submit')}
-      </Button>
-    )
-  }
-
   const renderMarkAsDoneButton = () => {
     const errorMessage = I18n.t('Error updating status of module item')
 
@@ -852,17 +634,6 @@ const SubmissionManager = ({
       {isSubmitting ? <LoadingIndicator /> : renderAttemptTab()}
       {renderFooter()}
       {showConfetti ? <Confetti /> : null}
-      <PeerReviewPromptModal
-        headerText={peerReviewHeaderText}
-        headerMargin={peerReviewHeaderMargin}
-        subHeaderText={peerReviewSubHeaderText}
-        showSubHeaderBorder={peerReviewShowSubHeaderBorder}
-        peerReviewButtonText={peerReviewButtonText}
-        peerReviewButtonDisabled={peerReviewButtonDisabled}
-        open={peerReviewPromptModalOpen}
-        onClose={() => handleClosePeerReviewPromptModal()}
-        onRedirect={() => handleRedirectToFirstPeerReview()}
-      />
       <SelfAssessmentTrayClient
         hidePoints={rubricData?.assignment?.rubricAssociation?.hide_points}
         isOpen={isSelfAssessmentOpen}
@@ -880,8 +651,6 @@ const SubmissionManager = ({
 SubmissionManager.propTypes = {
   assignment: Assignment.shape,
   submission: Submission.shape,
-  reviewerSubmission: Submission.shape,
-  onSuccessfulPeerReview: PropTypes.func,
 }
 
 export default SubmissionManager

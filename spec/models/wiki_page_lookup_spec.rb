@@ -85,9 +85,8 @@ describe WikiPageLookup do
     end
 
     it "is not required across different contexts" do
-      group = Group.create!(name: "Example Group", context: @course)
-      expect { group.wiki_pages.create!(title: @page.title) }.not_to raise_error
-      second_lookup = group.wiki_pages.last.current_lookup
+      other_course = course_factory
+      second_lookup = other_course.wiki_pages.create!(title: @page.title).current_lookup
       expect(second_lookup.slug).to eq "test"
     end
   end

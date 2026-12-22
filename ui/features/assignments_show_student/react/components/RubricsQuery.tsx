@@ -72,10 +72,7 @@ export default function RubricsQuery({
 
       const parsedRubric = transformRubricData(data.assignment.rubric)
 
-      const assessment = assignment.env.peerReviewModeEnabled
-        ? // @ts-expect-error
-          parsedAssessments?.find(assessment => assessment.assessor?._id === ENV.current_user.id)
-        : parsedAssessments?.[0]
+      const assessment = parsedAssessments[0]
       // eslint-disable-next-line @typescript-eslint/ban-ts-comment
       // @ts-ignore - fillAssessment's third argument (rubricSavedComments) is optional at runtime but required by tsgo
       const filledAssessment = fillAssessment(parsedRubric, assessment || {})
@@ -113,7 +110,6 @@ export default function RubricsQuery({
       key={submission.attempt}
       rubric={transformRubricData(data.assignment.rubric)}
       rubricAssociation={data.assignment.rubricAssociation}
-      peerReviewModeEnabled={assignment.env.peerReviewModeEnabled}
       rubricExpanded={rubricExpanded}
       toggleRubricExpanded={toggleRubricExpanded}
     />

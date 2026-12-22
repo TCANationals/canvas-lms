@@ -44,10 +44,6 @@ export function assignmentType(itemType) {
       return I18n.t('Page')
     case 'To Do':
       return I18n.t('To Do')
-    case 'Peer Review':
-      return I18n.t('Peer Review')
-    case 'Peer Review Sub Assignment':
-      return I18n.t('Peer Review')
     default:
       return I18n.t('Task')
   }

@@ -38,7 +38,6 @@ class SubmissionCommentsApiController < ApplicationController
   def update
     submission_comment = SubmissionComment.find(params[:id])
     if authorized_action(submission_comment, @current_user, :update)
-      submission_comment.updating_user = @current_user
       submission_comment.reload unless submission_comment.update(submission_comment_params)
 
       render json: submission_comment_json(
@@ -64,16 +63,14 @@ class SubmissionCommentsApiController < ApplicationController
   def destroy
     submission_comment = SubmissionComment.find(params[:id])
     if authorized_action(submission_comment, @current_user, :delete)
-      comment_data = anonymous_moderated_submission_comments_json(
+      comment_data = visible_submission_comments_json(
         assignment: submission_comment.submission.assignment,
         course: @context,
         current_user: @current_user,
         avatars: service_enabled?(:avatars),
         submission_comments: [submission_comment],
-        submissions: [submission_comment.submission]
       )[0]
 
-      submission_comment.updating_user = @current_user
       submission_comment.destroy!
 
       render json: comment_data

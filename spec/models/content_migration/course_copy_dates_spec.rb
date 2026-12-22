@@ -34,8 +34,7 @@ describe ContentMigration do
           @copy_from.require_assignment_group
           @copy_from.assignments.create!(due_at: @old_start + 1.day,
                                          unlock_at: @old_start - 2.days,
-                                         lock_at: @old_start + 3.days,
-                                         peer_reviews_due_at: @old_start + 4.days)
+                                         lock_at: @old_start + 3.days)
 
           att = Attachment.create!(context: @copy_from,
                                    filename: "hi.txt",
@@ -57,13 +56,6 @@ describe ContentMigration do
                                      lock_at: @old_start + 5.days,
                                      show_correct_answers_at: @old_start + 6.days,
                                      hide_correct_answers_at: @old_start + 7.days)
-          @copy_from.discussion_topics.create!(title: "some topic",
-                                               message: "<p>some text</p>",
-                                               delayed_post_at: @old_start + 3.days,
-                                               lock_at: @old_start + 7.days)
-          @copy_from.announcements.create!(title: "hear ye",
-                                           message: "<p>grades will henceforth be in Cyrillic letters</p>",
-                                           delayed_post_at: @old_start + 10.days)
           @copy_from.wiki_pages.create!(title: "a page",
                                         workflow_state: "unpublished",
                                         todo_date: @old_start + 7.days,
@@ -95,7 +87,6 @@ describe ContentMigration do
           expect(new_asmnt.due_at.to_i).to eq (@new_start + 1.day).to_i
           expect(new_asmnt.unlock_at.to_i).to eq (@new_start - 2.days).to_i
           expect(new_asmnt.lock_at.to_i).to eq (@new_start + 3.days).to_i
-          expect(new_asmnt.peer_reviews_due_at.to_i).to eq (@new_start + 4.days).to_i
 
           new_att = @copy_to.attachments.where(display_name: "hi.txt").first
           expect(new_att.unlock_at.to_i).to eq (@new_start - 2.days).to_i
@@ -111,13 +102,6 @@ describe ContentMigration do
           expect(new_quiz.lock_at.to_i).to eq (@new_start + 5.days).to_i
           expect(new_quiz.show_correct_answers_at.to_i).to eq (@new_start + 6.days).to_i
           expect(new_quiz.hide_correct_answers_at.to_i).to eq (@new_start + 7.days).to_i
-
-          new_disc = @copy_to.discussion_topics.first
-          expect(new_disc.delayed_post_at.to_i).to eq (@new_start + 3.days).to_i
-          expect(new_disc.lock_at.to_i).to eq (@new_start + 7.days).to_i
-
-          new_ann = @copy_to.announcements.first
-          expect(new_ann.delayed_post_at.to_i).to eq (@new_start + 10.days).to_i
 
           new_page = @copy_to.wiki_pages.first
           expect(new_page.todo_date.to_i).to eq (@new_start + 7.days).to_i
@@ -146,7 +130,6 @@ describe ContentMigration do
           expect(new_asmnt.due_at).to be_nil
           expect(new_asmnt.unlock_at).to be_nil
           expect(new_asmnt.lock_at).to be_nil
-          expect(new_asmnt.peer_reviews_due_at).to be_nil
 
           new_att = @copy_to.attachments.first
           expect(new_att.unlock_at).to be_nil
@@ -162,14 +145,6 @@ describe ContentMigration do
           expect(new_quiz.lock_at).to be_nil
           expect(new_quiz.show_correct_answers_at).to be_nil
           expect(new_quiz.hide_correct_answers_at).to be_nil
-
-          new_disc = @copy_to.discussion_topics.first
-          expect(new_disc.delayed_post_at).to be_nil
-          expect(new_disc.lock_at).to be_nil
-          expect(new_disc.locked).to be_falsey
-
-          new_ann = @copy_to.announcements.first
-          expect(new_ann.delayed_post_at).to be_nil
 
           new_mod = @copy_to.context_modules.first
           expect(new_mod.unlock_at).to be_nil
@@ -219,8 +194,7 @@ describe ContentMigration do
             before do
               @copy_from.assignments.create!(due_at: @old_start + 1.day,
                                              unlock_at: @old_start - 2.days,
-                                             lock_at: @old_start + 3.days,
-                                             peer_reviews_due_at: @old_start + 4.days)
+                                             lock_at: @old_start + 3.days)
             end
 
             it "should shift due_at" do
@@ -235,9 +209,6 @@ describe ContentMigration do
               expect(subject.lock_at.to_i).to eq (@new_start + 3.days).to_i
             end
 
-            it "should shift peer_reviews_due_at" do
-              expect(subject.peer_reviews_due_at.to_i).to eq (@new_start + 4.days).to_i
-            end
           end
 
           context "when only context module unlock date is provided" do
@@ -271,8 +242,7 @@ describe ContentMigration do
           before do
             @copy_from.assignments.create!(due_at: @old_start + 1.day,
                                            unlock_at: @old_start - 2.days,
-                                           lock_at: @old_start + 3.days,
-                                           peer_reviews_due_at: @old_start + 4.days)
+                                           lock_at: @old_start + 3.days)
           end
 
           it "should shift due_at" do
@@ -287,9 +257,6 @@ describe ContentMigration do
             expect(subject.lock_at.to_i).to eq (@new_start + 3.days).to_i
           end
 
-          it "should shift peer_reviews_due_at" do
-            expect(subject.peer_reviews_due_at.to_i).to eq (@new_start + 4.days).to_i
-          end
         end
       end
     end
@@ -510,9 +477,9 @@ describe ContentMigration do
     end
 
     it "does not break link resolution in quiz_data" do
-      topic = @copy_from.discussion_topics.create!(title: "some topic", message: "<p>some text</p>")
+      instructions = @copy_from.assignments.create!(title: "Instructions")
 
-      html = "<a href='/courses/#{@copy_from.id}/discussion_topics/#{topic.id}'>link</a>"
+      html = "<a href='/courses/#{@copy_from.id}/assignments/#{instructions.id}'>link</a>"
 
       bank = @copy_from.assessment_question_banks.create!(title: "bank")
       data = { question_name: "test question", question_type: "essay_question", question_text: html }
@@ -538,11 +505,11 @@ describe ContentMigration do
 
       run_course_copy
 
-      topic_to = @copy_to.discussion_topics.where(migration_id: mig_id(topic)).first
+      copied = @copy_to.assignments.find_by!(migration_id: mig_id(instructions))
       quiz_to = @copy_to.quizzes.where(migration_id: mig_id(quiz)).first
       data = quiz_to.quiz_data.to_yaml
       expect(data).not_to include("LINK.PLACEHOLDER")
-      expect(data).to include("courses/#{@copy_to.id}/discussion_topics/#{topic_to.id}")
+      expect(data).to include("courses/#{@copy_to.id}/assignments/#{copied.id}")
     end
 
     it "triggers cached_due_date changes" do

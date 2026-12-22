@@ -46,7 +46,6 @@ type TraditionalViewCriterionRowProps = {
   hidePoints: boolean
   isFreeFormCriterionComments: boolean
   isLastIndex: boolean
-  isPeerReview?: boolean
   isPreviewMode: boolean
   ratingOrder: string
   ratingsColumnMinWidth: number
@@ -64,7 +63,6 @@ export const TraditionalViewCriterionRow: FC<TraditionalViewCriterionRowProps> =
   hidePoints,
   isFreeFormCriterionComments,
   isLastIndex,
-  isPeerReview,
   isPreviewMode,
   ratingOrder,
   ratingsColumnMinWidth,
@@ -141,7 +139,6 @@ export const TraditionalViewCriterionRow: FC<TraditionalViewCriterionRowProps> =
             criterion={criterion}
             hasValidationError={hasValidationError}
             hidePoints={hidePoints}
-            isPeerReview={isPeerReview}
             isPreviewMode={isPreviewMode}
             minWidth="25.5rem"
             rubricSavedComments={rubricSavedComments}

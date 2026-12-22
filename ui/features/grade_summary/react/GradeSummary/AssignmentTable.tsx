@@ -95,7 +95,6 @@ const AssignmentTable = ({
       queryData?.relevantGradingPeriodGroup,
       queryData?.assignmentGroupsConnection?.nodes,
       filteredAssignments(assignmentsData, calculateOnlyGradedAssignments, activeWhatIfScores),
-      calculateOnlyGradedAssignments,
       queryData?.applyGroupWeights,
       activeWhatIfScores,
     ),
@@ -111,7 +110,6 @@ const AssignmentTable = ({
       queryData?.relevantGradingPeriodGroup,
       queryData?.assignmentGroupsConnection?.nodes,
       filteredAssignments(assignmentsData, calculateOnlyGradedAssignments, activeWhatIfScores),
-      calculateOnlyGradedAssignments,
       queryData?.applyGroupWeights,
       activeWhatIfScores,
     )

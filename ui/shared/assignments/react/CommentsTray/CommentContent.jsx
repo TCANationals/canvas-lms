@@ -17,14 +17,12 @@
  */
 
 import React, {useContext, useEffect} from 'react'
-import {Alert} from '@instructure/ui-alerts'
 import {AlertManagerContext} from '@instructure/platform-alerts'
-import {bool, arrayOf} from 'prop-types'
+import {arrayOf} from 'prop-types'
 import CommentRow from './CommentRow'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import {MARK_SUBMISSION_COMMENT_READ} from '@canvas/assignments/graphql/student/Mutations'
 import noComments from '@canvas/assignments/react/images/NoComments.svg'
-import noCommentsPeerReview from '@canvas/assignments/react/images/noCommentsPeerReview.svg'
 import {Submission} from '@canvas/assignments/graphql/student/Submission'
 import {Assignment} from '@canvas/assignments/graphql/student/Assignment'
 import {
@@ -61,7 +59,6 @@ export default function CommentContent(props) {
           variables: {
             submissionId: props.submission.id,
             submissionAttempt: props.submission.attempt,
-            peerReview: props.isPeerReviewEnabled,
           },
         }
 
@@ -152,57 +149,11 @@ export default function CommentContent(props) {
   const defaultText = I18n.t(
     "This is where you can leave a comment and view your instructor's feedback.",
   )
-  const peerReviewText = I18n.t(
-    'Add a comment to complete your peer review. You will only see comments written by you.',
-  )
-  const rubricPeerReviewText = I18n.t('You will only see comments written by you.')
-
-  const peerReviewCompleteText = I18n.t('Your peer review is complete!')
-
-  let placeholder
-  if (!props.comments.length) {
-    if (props.isPeerReviewEnabled) {
-      if (props.assignment.rubric) {
-        placeholder = (
-          <SVGWithTextPlaceholder text={rubricPeerReviewText} url={noCommentsPeerReview} />
-        )
-      } else {
-        placeholder = <SVGWithTextPlaceholder text={peerReviewText} url={noCommentsPeerReview} />
-      }
-    } else if (!props.submission.gradeHidden) {
-      placeholder = <SVGWithTextPlaceholder text={defaultText} url={noComments} />
-    }
-  }
-  const hasCompletedPeerReview = () => {
-    const {reviewerSubmission, submission, assignment} = props
-    if (assignment.assessmentRequestsForCurrentUser) {
-      const assignedAssessments = assignment.assessmentRequestsForCurrentUser
-      const matchingAssessment = assignedAssessments.find(x => x.submission._id === submission._id)
-      return matchingAssessment?.workflowState === 'completed'
-    } else {
-      if (!reviewerSubmission) return false
-
-      const {assignedAssessments} = reviewerSubmission
-      const matchingAssessment = assignedAssessments.find(x => x.assetId === submission._id)
-      return matchingAssessment?.workflowState === 'completed'
-    }
-  }
   return (
     <>
-      {placeholder}
-      {props.isPeerReviewEnabled &&
-        !props.assignment.rubric &&
-        hasCompletedPeerReview() &&
-        !props.suppressSuccessAlert && (
-          <Alert
-            variant="success"
-            renderCloseButtonLabel="Close"
-            margin="0 medium medium"
-            transition="none"
-          >
-            {peerReviewCompleteText}
-          </Alert>
-        )}
+      {!props.comments.length && !props.submission.gradeHidden && (
+        <SVGWithTextPlaceholder text={defaultText} url={noComments} />
+      )}
       <Flex
         role="list"
         direction="column"
@@ -231,12 +182,4 @@ CommentContent.propTypes = {
   comments: arrayOf(SubmissionComment.shape).isRequired,
   assignment: Assignment.shape.isRequired,
   submission: Submission.shape.isRequired,
-  isPeerReviewEnabled: bool,
-  reviewerSubmission: Submission.shape,
-  suppressSuccessAlert: bool,
-}
-
-CommentContent.defaultProps = {
-  isPeerReviewEnabled: false,
-  suppressSuccessAlert: false,
 }

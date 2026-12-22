@@ -226,25 +226,6 @@ describe GradeChangeAuditApiController do
       get(:for_course, params:)
       expect(student_ids).to include(student.id.to_s)
     end
-
-    context "when assignment is anonymous and muted" do
-      before do
-        assignment.update!(anonymous_grading: true)
-        assignment.update!(muted: true)
-        assignment.reload
-        assignment.grade_student(student, grader: teacher, score: 99)
-      end
-
-      it "returns events" do
-        get(:for_course, params:)
-        expect(events_for_assignment.count).to be >= 2
-      end
-
-      it "returns events without the student id included" do
-        get(:for_course, params:)
-        expect(student_ids).to be_empty
-      end
-    end
   end
 
   describe "GET for_student" do
@@ -258,20 +239,6 @@ describe GradeChangeAuditApiController do
       get(:for_student, params:)
       expect(student_ids).to include(student.id.to_s)
     end
-
-    context "when assignment is anonymous and muted" do
-      before do
-        assignment.update!(anonymous_grading: true)
-        assignment.update!(muted: true)
-        assignment.reload
-        assignment.grade_student(student, grader: teacher, score: 99)
-      end
-
-      it "returns no events" do
-        get(:for_student, params:)
-        expect(events_for_assignment).to be_empty
-      end
-    end
   end
 
   describe "GET for_grader" do
@@ -284,25 +251,6 @@ describe GradeChangeAuditApiController do
     it "returns events with the student's id included" do
       get(:for_grader, params:)
       expect(student_ids).to include(student.id.to_s)
-    end
-
-    context "when assignment is anonymous and muted" do
-      before do
-        assignment.update!(anonymous_grading: true)
-        assignment.update!(muted: true)
-        assignment.reload
-        assignment.grade_student(student, grader: teacher, score: 99)
-      end
-
-      it "returns events" do
-        get(:for_grader, params:)
-        expect(events_for_assignment.count).to be >= 2
-      end
-
-      it "returns events without the student id included" do
-        get(:for_grader, params:)
-        expect(student_ids).to be_empty
-      end
     end
   end
 
@@ -354,35 +302,6 @@ describe GradeChangeAuditApiController do
         expect(response).to have_http_status(:not_found)
       end
     end
-
-    context "when assignment is anonymous and muted" do
-      before do
-        assignment.update!(anonymous_grading: true)
-        assignment.update!(muted: true)
-        assignment.reload
-        assignment.grade_student(student, grader: teacher, score: 99)
-      end
-
-      context "and student_id present in params" do
-        it "returns no events" do
-          get(:query, params:)
-          expect(events_for_assignment).to be_empty
-        end
-      end
-
-      context "and student_id is not present in params" do
-        it "returns events" do
-          get :query, params: params.except(:student_id)
-          expect(events_for_assignment.count).to be >= 2
-        end
-
-        it "returns events without the student id included" do
-          get(:query, params:)
-          expect(student_ids).to be_empty
-        end
-      end
-    end
-
     describe "filtering by assignment" do
       let(:returned_assignment_ids) { returned_events.map { |event| event.dig("links", "assignment") } }
 

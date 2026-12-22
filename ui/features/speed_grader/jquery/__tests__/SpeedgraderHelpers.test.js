@@ -17,36 +17,6 @@
  */
 
 import SpeedgraderHelpers from '../speed_grader_helpers'
-import {
-  setupIsAnonymous,
-  setupAnonymizableId,
-  setupAnonymizableUserId,
-  setupAnonymizableStudentId,
-  setupAnonymizableAuthorId,
-} from '../speed_grader.utils'
-
-describe('SpeedGrader', () => {
-  test('setupIsAnonymous is available on main object', () => {
-    expect(setupIsAnonymous).toBe(setupIsAnonymous)
-  })
-
-  test('setupAnonymizableId is available on main object', () => {
-    expect(setupAnonymizableId).toBe(setupAnonymizableId)
-  })
-
-  test('setupAnonymizableUserId is available on main object', () => {
-    expect(setupAnonymizableUserId).toBe(setupAnonymizableUserId)
-  })
-
-  test('setupAnonymizableStudentId is available on main object', () => {
-    expect(setupAnonymizableStudentId).toBe(setupAnonymizableStudentId)
-  })
-
-  test('setupAnonymizableAuthorId is available on main object', () => {
-    expect(setupAnonymizableAuthorId).toBe(setupAnonymizableAuthorId)
-  })
-})
-
 describe('SpeedgraderHelpers#buildIframe', () => {
   const buildIframe = SpeedgraderHelpers.buildIframe
 
@@ -220,15 +190,6 @@ describe('SpeedgraderHelpers#classNameBasedOnStudent', () => {
     })
   })
 
-  test('returns graded for not_gradeable', () => {
-    student.submission_state = 'not_gradeable'
-    const state = SpeedgraderHelpers.classNameBasedOnStudent(student)
-    expect(state).toEqual({
-      raw: 'not_gradeable',
-      formatted: 'graded',
-    })
-  })
-
   test("returns 'not submitted' for not_submitted", () => {
     student.submission_state = 'not_submitted'
     const state = SpeedgraderHelpers.classNameBasedOnStudent(student)
@@ -258,58 +219,36 @@ describe('SpeedgraderHelpers#submissionState', () => {
   test('returns graded if grade matches current submission', () => {
     student.submission.grade_matches_current_submission = true
     student.submission.grade = 10
-    expect(SpeedgraderHelpers.submissionState(student, 'teacher')).toBe('graded')
+    expect(SpeedgraderHelpers.submissionState(student)).toBe('graded')
   })
 
   test("returns resubmitted if grade doesn't match current submission", () => {
     student.submission.grade = 10
     student.submission.grade_matches_current_submission = false
-    expect(SpeedgraderHelpers.submissionState(student, 'teacher')).toBe('resubmitted')
+    expect(SpeedgraderHelpers.submissionState(student)).toBe('resubmitted')
   })
 
   test('returns not submitted if submission.workflow_state is unsubmitted', () => {
     student.submission.workflow_state = 'unsubmitted'
-    expect(SpeedgraderHelpers.submissionState(student, 'teacher')).toBe('not_submitted')
-  })
-
-  test("returns not_gradeable if provisional_grader and student doesn't need provision grade", () => {
-    student.submission.workflow_state = 'submitted'
-    student.submission.submitted_at = '2016-10-13 12:22:39'
-    student.submission.provisional_grade_id = null
-    student.needs_provisional_grade = false
-    expect(SpeedgraderHelpers.submissionState(student, 'provisional_grader')).toBe('not_gradeable')
-  })
-
-  test("returns not_gradeable if moderator and student doesn't need provision grade", () => {
-    student.submission.workflow_state = 'submitted'
-    student.submission.submitted_at = '2016-10-13 12:22:39'
-    student.submission.provisional_grade_id = null
-    student.needs_provisional_grade = false
-    expect(SpeedgraderHelpers.submissionState(student, 'moderator')).toBe('not_gradeable')
+    expect(SpeedgraderHelpers.submissionState(student)).toBe('not_submitted')
   })
 
   test('returns not_graded if submitted but no grade', () => {
     student.submission.workflow_state = 'submitted'
     student.submission.submitted_at = '2016-10-13 12:22:39'
-    expect(SpeedgraderHelpers.submissionState(student, 'teacher')).toBe('not_graded')
+    expect(SpeedgraderHelpers.submissionState(student)).toBe('not_graded')
   })
 
   test('returns not_graded if pending_review', () => {
     student.submission.workflow_state = 'pending_review'
     student.submission.submitted_at = '2016-10-13 12:22:39'
     student.submission.grade = 123
-    expect(SpeedgraderHelpers.submissionState(student, 'teacher')).toBe('not_graded')
-  })
-
-  test('returns graded if final_provisional_grade.grade exists', () => {
-    student.submission.submitted_at = '2016-10-13 12:22:39'
-    student.submission.final_provisional_grade = {grade: 123}
-    expect(SpeedgraderHelpers.submissionState(student, 'teacher')).toBe('graded')
+    expect(SpeedgraderHelpers.submissionState(student)).toBe('not_graded')
   })
 
   test('returns graded if submission excused', () => {
     student.submission.submitted_at = '2016-10-13 12:22:39'
     student.submission.excused = true
-    expect(SpeedgraderHelpers.submissionState(student, 'teacher')).toBe('graded')
+    expect(SpeedgraderHelpers.submissionState(student)).toBe('graded')
   })
 })

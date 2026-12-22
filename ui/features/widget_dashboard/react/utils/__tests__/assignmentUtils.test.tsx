@@ -29,10 +29,6 @@ describe('determineItemType', () => {
     expect(determineItemType({submissionTypes: ['online_quiz']})).toBe('quiz')
   })
 
-  it('returns "peer_review" when submissionTypes is exactly ["peer_review"]', () => {
-    expect(determineItemType({submissionTypes: ['peer_review']})).toBe('peer_review')
-  })
-
   it('returns "assignment" as the default', () => {
     expect(determineItemType({submissionTypes: ['online_text_entry']})).toBe('assignment')
     expect(determineItemType({})).toBe('assignment')
@@ -48,10 +44,5 @@ describe('getTypeIcon', () => {
   it('renders the quiz icon for "quiz"', () => {
     render(<>{getTypeIcon('quiz')}</>)
     expect(screen.getByTestId('quiz-icon')).toBeInTheDocument()
-  })
-
-  it('renders the peer review icon for "peer_review"', () => {
-    render(<>{getTypeIcon('peer_review')}</>)
-    expect(screen.getByTestId('peer-review-icon')).toBeInTheDocument()
   })
 })

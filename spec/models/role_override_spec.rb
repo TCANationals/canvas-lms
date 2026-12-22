@@ -24,15 +24,15 @@ describe RoleOverride do
 
     role = teacher_role
     RoleOverride.create!(context: @account,
-                         permission: "view_group_pages",
+                         permission: "read_email_addresses",
                          role:,
                          enabled: false)
-    permissions = RoleOverride.permission_for(Account.default, :view_group_pages, role)
+    permissions = RoleOverride.permission_for(Account.default, :read_email_addresses, role)
     expect(permissions[:enabled]).to be_truthy
     expect(permissions[:prior_default]).to be_truthy
     expect(permissions[:explicit]).to be false
 
-    permissions = RoleOverride.permission_for(@account, :view_group_pages, role)
+    permissions = RoleOverride.permission_for(@account, :read_email_addresses, role)
     expect(permissions[:enabled]).to be_falsey
     expect(permissions[:prior_default]).to be_truthy
     expect(permissions[:explicit]).to be true
@@ -45,25 +45,25 @@ describe RoleOverride do
 
     role = teacher_role(root_account_id: a1.id)
     RoleOverride.create!(context: a1,
-                         permission: "view_group_pages",
+                         permission: "read_email_addresses",
                          role:,
                          enabled: false)
     RoleOverride.create!(context: a2,
-                         permission: "view_group_pages",
+                         permission: "read_email_addresses",
                          role:,
                          enabled: true)
 
-    permissions = RoleOverride.permission_for(a1, :view_group_pages, role)
+    permissions = RoleOverride.permission_for(a1, :read_email_addresses, role)
     expect(permissions[:enabled]).to be_falsey
     expect(permissions[:prior_default]).to be_truthy
     expect(permissions[:explicit]).to be true
 
-    permissions = RoleOverride.permission_for(a2, :view_group_pages, role)
+    permissions = RoleOverride.permission_for(a2, :read_email_addresses, role)
     expect(permissions[:enabled]).to be_truthy
     expect(permissions[:prior_default]).to be_falsey
     expect(permissions[:explicit]).to be true
 
-    permissions = RoleOverride.permission_for(a3, :view_group_pages, role)
+    permissions = RoleOverride.permission_for(a3, :read_email_addresses, role)
     expect(permissions[:enabled]).to be_truthy
     expect(permissions[:prior_default]).to be_truthy
     expect(permissions[:explicit]).to be false
@@ -82,16 +82,16 @@ describe RoleOverride do
     c2.enroll_student(u2, role:)
 
     ro = RoleOverride.create!(context: a1,
-                              permission: "view_group_pages",
+                              permission: "read_email_addresses",
                               role:,
                               enabled: true)
     RoleOverride.create!(context: a2,
-                         permission: "view_group_pages",
+                         permission: "read_email_addresses",
                          role:,
                          enabled: false)
 
-    expect(c1.grants_right?(u1, :view_group_pages)).to be_truthy
-    expect(c2.grants_right?(u2, :view_group_pages)).to be_falsey
+    expect(c1.grants_right?(u1, :read_email_addresses)).to be_truthy
+    expect(c2.grants_right?(u2, :read_email_addresses)).to be_falsey
 
     ro.locked = true
     ro.save!
@@ -99,7 +99,7 @@ describe RoleOverride do
     AdheresToPolicy::Cache.clear
     c2 = Course.find(c2.id)
 
-    expect(c2.grants_right?(u2, :view_group_pages)).to be_truthy
+    expect(c2.grants_right?(u2, :read_email_addresses)).to be_truthy
   end
 
   it "does not fail when a context's associated accounts are missing" do
@@ -114,7 +114,7 @@ describe RoleOverride do
     account = account_model(parent_account: Account.default)
     role = teacher_role
     role_override = RoleOverride.create!(context: account,
-                                         permission: "view_group_pages",
+                                         permission: "read_email_addresses",
                                          role:,
                                          enabled: false)
     role.update!(updated_at: 1.day.ago)
@@ -137,7 +137,7 @@ describe RoleOverride do
     it "assigns root_account_id if it is not set" do
       override = RoleOverride.create!(
         context: @account,
-        permission: "view_group_pages",
+        permission: "read_email_addresses",
         role: @role,
         enabled: false
       )
@@ -148,7 +148,7 @@ describe RoleOverride do
     it "does not try to reassign it on save if it is already set" do
       override = RoleOverride.create!(
         context: @account,
-        permission: "view_group_pages",
+        permission: "read_email_addresses",
         role: @role,
         enabled: false
       )
@@ -163,7 +163,7 @@ describe RoleOverride do
 
   describe "student view permissions" do
     it "mirrors student permissions" do
-      permission = "view_group_pages"
+      permission = "read_email_addresses"
 
       course_with_teacher(active_all: true)
       student_in_course(active_all: true)
@@ -277,7 +277,7 @@ describe RoleOverride do
       @role = @account.roles.new(name: "NewRole")
       @role.base_role_type = "AccountMembership"
       @role.save!
-      @permission = :view_group_pages
+      @permission = :read_email_addresses
     end
 
     def check_permission(role, enabled)
@@ -649,30 +649,6 @@ describe RoleOverride do
       end
     end
 
-    describe "select_final_grade" do
-      let(:permission) { RoleOverride.permissions[:select_final_grade] }
-
-      it "is enabled by default for account admins, teachers, and TAs" do
-        expect(permission[:true_for]).to match_array %w[AccountAdmin TeacherEnrollment TaEnrollment]
-      end
-
-      it "is available to account admins, account memberships, teachers, and TAs" do
-        expect(permission[:available_to]).to match_array %w[AccountAdmin AccountMembership TeacherEnrollment TaEnrollment]
-      end
-    end
-
-    describe "view_audit_trail" do
-      let(:permission) { RoleOverride.permissions[:view_audit_trail] }
-
-      it "is enabled by default for teachers, TAs and admins" do
-        expect(permission[:true_for]).to match_array %w[AccountAdmin]
-      end
-
-      it "is available to teachers, TAs, admins and account memberships" do
-        expect(permission[:available_to]).to match_array %w[TeacherEnrollment AccountAdmin AccountMembership]
-      end
-    end
-
     describe "manage_rules" do
       let(:view_perm) { RoleOverride.permissions[:manage_rules_view] }
       let(:add_perm) { RoleOverride.permissions[:manage_rules_add] }
@@ -837,7 +813,7 @@ describe RoleOverride do
       cache_key = "role_override_calculation/#{Shard.global_id_for(role)}"
       expect(RoleOverride).to receive(:uncached_permission_for).once.and_call_original
       expect(RequestCache).not_to receive(:cache).with(cache_key, account)
-      RoleOverride.permission_for(account, :view_group_pages, role, account, caching: false)
+      RoleOverride.permission_for(account, :read_email_addresses, role, account, caching: false)
     end
   end
 
@@ -855,7 +831,6 @@ describe RoleOverride do
         labels = RoleOverride.enrollment_type_labels(regular_account)
 
         expect(labels).to be_an(Array)
-        expect(labels.length).to eq(5) # Number of enrollment types
 
         student_label = labels.find { |l| l[:name] == "StudentEnrollment" }
         expect(student_label[:label].call).to eq("Student")

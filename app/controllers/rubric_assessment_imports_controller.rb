@@ -24,14 +24,12 @@
 
 class RubricAssessmentImportsController < ApplicationController
   before_action :require_context
+
   def show
-    import = RubricAssessmentImport.find(params[:id])
+    import = RubricAssessmentImport.where(course: @context, assignment_id: params[:assignment_id]).find(params[:id])
     return unless authorized_action(import.assignment.rubric_association, @current_user, :view_rubric_assessments)
 
-    import_response = api_json(import, @current_user, session)
-    import_response[:user] = user_json(import.user, @current_user, session) if import.user
-    import_response[:attachment] = import.attachment.slice(:id, :filename, :size)
-    render json: import_response
+    render_import(import)
   end
 
   def create
@@ -40,54 +38,29 @@ class RubricAssessmentImportsController < ApplicationController
       return render json: { message: I18n.t("No file attached") }, status: :bad_request
     end
 
-    assignment = Assignment.find(params[:assignment_id])
+    return unless authorized_action(@context, @current_user, :manage_grades)
 
-    if !assignment || !assignment.rubric_association
+    assignment = @context.assignments.active.find(params[:assignment_id])
+    unless assignment.rubric_association
       return render json: { message: I18n.t("Assignment not found or does not have a rubric association") }, status: :bad_request
     end
 
     return unless authorized_action(assignment.rubric_association, @current_user, :view_rubric_assessments)
 
-    if assignment.anonymize_students?
-      return render json: { message: I18n.t("Rubric import is not supported for assignments with anonymous grading") }, status: :bad_request
-    end
+    import = RubricAssessmentImport.create_with_attachment(
+      assignment, file_obj, @current_user
+    )
 
-    begin
-      grading_role = assignment.grading_role(@current_user)
-      provisional = [:moderator, :provisional_grader].include?(grading_role)
-
-      ensure_adjudication_possible(provisional:) do
-        import = RubricAssessmentImport.create_with_attachment(
-          assignment, file_obj, @current_user
-        )
-
-        import.schedule
-
-        import_response = api_json(import, @current_user, session)
-        import_response[:user] = user_json(import.user, @current_user, session) if import.user
-        import_response[:attachment] = import.attachment.slice(:id, :filename, :size)
-        render json: import_response
-      end
-    rescue Assignment::GradeError => e
-      json = { errors: { base: e.to_s, error_code: e.error_code } }
-      render json:, status: e.status_code || :bad_request
-    end
+    import.schedule
+    render_import(import)
   end
 
   private
 
-  def ensure_adjudication_possible(provisional:, &)
-    # Non-assignment association objects crash if they're passed into this
-    # controller, since find_asset_for_assessment only exists on assignments.
-    # The check here thus serves only to make sure the crash doesn't happen on
-    # the call below.
-    return yield unless @association_object.is_a?(Assignment)
-
-    @association_object.ensure_grader_can_adjudicate(
-      grader: @current_user,
-      provisional:,
-      occupy_slot: true,
-      &
-    )
+  def render_import(import)
+    import_response = api_json(import, @current_user, session)
+    import_response[:user] = user_json(import.user, @current_user, session) if import.user
+    import_response[:attachment] = import.attachment.slice(:id, :filename, :size)
+    render json: import_response
   end
 end

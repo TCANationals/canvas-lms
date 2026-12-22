@@ -431,38 +431,6 @@ describe GradeCalculator do
       expect(@user.enrollments.first.computed_final_score).to equal(50.0)
     end
 
-    it "omits peer review sub-assignment from final grade when parent is omitted" do
-      @course.enable_feature!(:peer_review_allocation_and_grading)
-
-      @group = @course.assignment_groups.create!(name: "group", group_weight: 100)
-      counting_assignment = @course.assignments.create!(
-        title: "Counting Assignment",
-        points_possible: 10,
-        assignment_group: @group
-      )
-
-      parent = @course.assignments.create!(
-        title: "Parent",
-        points_possible: 10,
-        assignment_group: @group,
-        peer_reviews: true,
-        omit_from_final_grade: true
-      )
-
-      peer_review_sub = PeerReview::PeerReviewCreatorService.call(
-        parent_assignment: parent,
-        points_possible: 10,
-        grading_type: "points"
-      )
-
-      expect(peer_review_sub.omit_from_final_grade).to be true
-
-      counting_assignment.grade_student(@user, grade: "10", grader: @teacher)
-      peer_review_sub.grade_student(@user, grade: "5", grader: @teacher)
-
-      expect(@user.enrollments.first.computed_final_score).to equal(100.0)
-    end
-
     it "recomputes when an assignment changes assignment groups" do
       @course.update_attribute :group_weighting_scheme, "percent"
       ag1 = @course.assignment_groups.create! name: "Group 1", group_weight: 80
@@ -499,7 +467,6 @@ describe GradeCalculator do
       a.run_if_overrides_changed!
       expect(e.reload.computed_final_score).to equal 50.0
     end
-
 
     def two_groups_two_assignments(g1_weight, a1_possible, g2_weight, a2_possible)
       @group = @course.assignment_groups.create!(name: "some group", group_weight: g1_weight)
@@ -570,38 +537,6 @@ describe GradeCalculator do
 
             it "does not incorporate unposted submissions when calculating the final grade" do
               expect(computed_score_data[:final][:grade]).to eq 25.0
-            end
-          end
-
-          context "with unposted anonymous assignments" do
-            let(:calculator) { GradeCalculator.new([@user.id], @course.id, ignore_muted: false) }
-            let(:computed_score_data) { calculator.compute_scores.first }
-
-            before do
-              @anonymized_assignment = @course.assignments.create!(anonymous_grading: true)
-              @anonymized_assignment.grade_student(@user, grade: "10", grader: @teacher)
-            end
-
-            it "does not incorporate submissions for unposted anonymous assignments" do
-              expect(computed_score_data[:current][:grade]).to eq 75.0
-            end
-
-            it "incorporates submissions for posted anonymous assignments" do
-              @anonymized_assignment.post_submissions
-              expect(computed_score_data[:current][:grade]).to eq 125.0
-            end
-
-            context "when including unposted anonymous assignments in grade calculations" do
-              let(:calculator) { GradeCalculator.new([@user.id], @course.id, ignore_muted: false, ignore_unposted_anonymous: false) }
-
-              it "incorporates submissions for unposted anonymous assignments" do
-                expect(computed_score_data[:current][:grade]).to eq 125.0
-              end
-
-              it "incorporates submissions for posted anonymous assignments" do
-                @anonymized_assignment.post_submissions
-                expect(computed_score_data[:current][:grade]).to eq 125.0
-              end
             end
           end
 

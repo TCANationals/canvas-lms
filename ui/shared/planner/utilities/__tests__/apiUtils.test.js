@@ -123,12 +123,6 @@ function makeWikiPage(overrides = {}) {
   }
 }
 
-function makeAssessmentRequest(_overrides = {}) {
-  return {
-    workflow_state: 'assigned',
-  }
-}
-
 describe('transformApiToInternalItem', () => {
   it('extracts and transforms the proper data for responses containing a status', () => {
     const apiResponse = makeApiResponse({
@@ -261,63 +255,6 @@ describe('transformApiToInternalItem', () => {
     })
     const result = transformApiToInternalItem(apiResponse, courses, groups, 'UTC')
     expect(result.id).toEqual('1')
-  })
-
-  it('extracts and transforms the proper date for a peer review', () => {
-    // primarily testing that the internal item pulls its title from the assignment
-    const apiResponse = makeApiResponse({
-      plannable_type: 'assessment_request',
-      plannable: {
-        id: '1',
-        title: 'review me',
-      },
-    })
-
-    const result = transformApiToInternalItem(apiResponse, courses, groups, 'UTC')
-
-    expect(result.type).toBe('Peer Review')
-    expect(result.title).toBe('review me')
-    expect(result.id).toBe('1')
-    expect(result.uniqueId).toBe('assessment_request-1')
-    expect(result.context).toEqual({
-      id: '1',
-      type: 'Course',
-      title: 'blah',
-      image_url: 'blah_url',
-      color: '#abffaa',
-      url: undefined,
-    })
-    expect(result.completed).toBe(false)
-  })
-
-  it('extracts and transforms the proper data for a peer review sub-assignment', () => {
-    const apiResponse = makeApiResponse({
-      plannable_type: 'peer_review_sub_assignment',
-      plannable: {
-        id: '42',
-        title: 'Assignment 1 Peer Review (2)',
-        due_at: '2024-10-15T05:59:59Z',
-        points_possible: 10,
-        submission_types: 'peer_review',
-      },
-      html_url: '/courses/1/assignments/10/peer_reviews',
-    })
-
-    const result = transformApiToInternalItem(apiResponse, courses, groups, 'UTC')
-
-    expect(result.type).toBe('Peer Review Sub Assignment')
-    expect(result.title).toBe('Assignment 1 Peer Review (2)')
-    expect(result.id).toBe('42')
-    expect(result.uniqueId).toBe('peer_review_sub_assignment-42')
-    expect(result.html_url).toBe('/courses/1/assignments/10/peer_reviews')
-    expect(result.context).toEqual({
-      id: '1',
-      type: 'Course',
-      title: 'blah',
-      image_url: 'blah_url',
-      color: '#abffaa',
-      url: undefined,
-    })
   })
 
   it('adds the dateBucketMoment field', () => {
@@ -471,28 +408,6 @@ describe('transformApiToInternalItem', () => {
     apiResponse.planner_override = {marked_complete: false}
     result = transformApiToInternalItem(apiResponse, courses, groups, 'UTC')
     expect(result.completed).toBeFalsy()
-
-    // assessment_request (they're different)
-    // - assigned => not complete
-    apiResponse.plannable = makeAssessmentRequest()
-    result = transformApiToInternalItem(apiResponse, courses, groups, 'UTC')
-    expect(result.completed).toBeFalsy()
-
-    // - assigned with completed override => complete
-    apiResponse.planner_override = {marked_complete: true}
-    result = transformApiToInternalItem(apiResponse, courses, groups, 'UTC')
-    expect(result.completed).toBeTruthy()
-
-    // - completed with no override => complete
-    apiResponse.plannable.workflow_state = 'completed'
-    apiResponse.planner_override = null
-    result = transformApiToInternalItem(apiResponse, courses, groups, 'UTC')
-    expect(result.completed).toBeTruthy()
-
-    // - completed with incomplete override => not complete
-    apiResponse.planner_override = {marked_complete: false}
-    result = transformApiToInternalItem(apiResponse, courses, groups, 'UTC')
-    expect(result.completed).toBeFalsy()
   })
 })
 
@@ -586,7 +501,6 @@ describe('transformInternalToApiOverride', () => {
       {internal: 'Assignment', api: 'assignment'},
       {internal: 'Page', api: 'wiki_page'},
       {internal: 'To Do', api: 'planner_note'},
-      {internal: 'Peer Review', api: 'assessment_request'},
     ]
 
     typeMap.forEach(({internal, api}) => {

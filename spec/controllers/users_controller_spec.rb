@@ -1757,7 +1757,7 @@ describe UsersController do
         course_with_student_logged_in(active_all: true)
         @current_user = @user
         group = @account.groups.create! name: "Account group"
-        group.add_user(@current_user, "accepted", true)
+        group.add_user(@current_user)
         get "user_dashboard"
         groups = assigns[:js_env][:STUDENT_PLANNER_GROUPS]
         expect(groups.pluck(:id)).to eq [group.id]

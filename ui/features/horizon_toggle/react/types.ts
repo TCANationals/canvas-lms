@@ -23,7 +23,6 @@ export type contentTypes =
   | 'outcomes'
 
 export type errorTypes =
-  | 'peer_reviews'
   | 'submission_types'
   | 'groups'
   | 'group_category'

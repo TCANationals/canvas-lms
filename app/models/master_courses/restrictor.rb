@@ -75,9 +75,6 @@ module MasterCourses::Restrictor
                                        group_category
                                        group_category_id
                                        grade_group_students_individually
-                                       peer_reviews
-                                       moderated_grading
-                                       peer_reviews_due_at
                                        allowed_attempts]
         restrict_columns :due_dates, [:due_at]
         restrict_columns :availability_dates, [:lock_at, :unlock_at]

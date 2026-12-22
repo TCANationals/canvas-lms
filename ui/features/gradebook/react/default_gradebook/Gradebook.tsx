@@ -158,7 +158,6 @@ import SectionFilter from '@canvas/gradebook-content-filters/react/SectionFilter
 import StudentGroupFilter from './components/content-filters/StudentGroupFilter'
 import GridColor from './components/GridColor'
 import StatusesModal from './components/StatusesModal'
-import AnonymousSpeedGraderAlert from './components/AnonymousSpeedGraderAlert'
 import {statusColors} from './constants/colors'
 import StudentDatastore from './stores/StudentDatastore'
 import SubmissionStateMap from '@canvas/grading/SubmissionStateMap'
@@ -271,7 +270,6 @@ declare const ENV: GlobalEnv & EnvGradebookCommon
 
 export type GradebookProps = {
   actionMenuNode: HTMLSpanElement
-  anonymousSpeedGraderAlertNode: HTMLSpanElement
   assignmentMap: AssignmentMap
   enhancedActionMenuNode: HTMLSpanElement
   appliedFilters: Filter[]
@@ -405,7 +403,6 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
   options: GradebookOptions
 
   sections_enabled = false
-
 
   studentGroups: StudentGroupMap = {}
 
@@ -731,25 +728,7 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
 
   updateFilterAssignmentIds = () => {
     const filteredAssignments = this.filterAssignments(Object.values(this.assignments))
-    const assignmentIds: string[] = []
-
-    const filteredAssignmentIds = new Set(filteredAssignments.map(a => a.id))
-
-    filteredAssignments.forEach(assignment => {
-      assignmentIds.push(assignment.id)
-
-      if (assignment.peer_review_sub_assignment) {
-        const peerReviewId = assignment.peer_review_sub_assignment.id
-        const peerReviewExists = this.assignments[peerReviewId]
-        const peerReviewFiltered = filteredAssignmentIds.has(peerReviewId)
-
-        if (peerReviewExists && peerReviewFiltered) {
-          assignmentIds.push(peerReviewId)
-        }
-      }
-    })
-
-    this.filteredAssignmentIds = [...new Set(assignmentIds)]
+    this.filteredAssignmentIds = filteredAssignments.map(assignment => assignment.id)
   }
 
   // Assignment Group Data & Lifecycle Methods
@@ -788,27 +767,6 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
         this.assignments[assignment.id] = assignment
         if (!group.assignments.some(a => a.id === assignment.id)) {
           group.assignments.push(assignment)
-        }
-
-        if (
-          ENV.PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED &&
-          assignment.peer_review_sub_assignment &&
-          assignment.peer_reviews
-        ) {
-          const peerReview = {
-            ...assignment.peer_review_sub_assignment,
-            assignment_group: group,
-            assignment_group_id: assignment.assignment_group_id,
-            parent_assignment_id: assignment.id,
-            parent_assignment: assignment,
-          } as Assignment
-
-          this.addAssignmentColumnDefinition(peerReview)
-
-          this.assignments[peerReview.id] = peerReview
-          if (!group.assignments.some(a => a.id === peerReview.id)) {
-            group.assignments.push(peerReview)
-          }
         }
       })
     })
@@ -1163,13 +1121,12 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
   }
 
   filterAssignmentBySuppressStatus = (
-    assignment: Pick<Assignment, 'suppress_assignment'> & {parent_assignment?: Assignment},
+    assignment: Pick<Assignment, 'suppress_assignment'>,
   ) => {
     if (!window.ENV.SETTINGS?.suppress_assignments) {
       return true
     }
-    const isSuppressed =
-      assignment.suppress_assignment || assignment.parent_assignment?.suppress_assignment
+    const isSuppressed = assignment.suppress_assignment
 
     // Show assignments if either:
     // 1. The assignment is not suppressed, OR
@@ -1242,20 +1199,8 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
 
   // Course Content Event Handlers
   handleSubmissionPostedChange = (
-    assignment: Pick<Assignment, 'anonymize_students' | 'id' | 'assignment_group_id'>,
+    assignment: Pick<Assignment, 'id'>,
   ) => {
-    let anonymousColumnIds
-    if (assignment.anonymize_students) {
-      anonymousColumnIds = [
-        getAssignmentColumnId(assignment.id),
-        getAssignmentGroupColumnId(assignment.assignment_group_id),
-        'total_grade',
-        'total_grade_override',
-      ]
-      if (anonymousColumnIds.indexOf(this.getSortRowsBySetting().columnId) >= 0) {
-        this.setSortRowsBySetting('student', 'sortable_name', 'ascending')
-      }
-    }
     this.gradebookGrid?.gridSupport?.columns.updateColumnHeaders([
       getAssignmentColumnId(assignment.id),
     ])
@@ -1516,7 +1461,6 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
       this.submissionsForStudent(student),
       this.assignmentGroups,
       this.options.group_weighting_scheme,
-      this.options.grade_calc_ignore_unposted_anonymous_enabled,
       hasGradingPeriods ? this.gradingPeriodSet : undefined,
       hasGradingPeriods
         ? EffectiveDueDates.scopeToUser(this.effectiveDueDates, student.id)
@@ -2174,12 +2118,6 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
 
   renderGradebookSettingsModal = () => {
     const props: GradebookSettingsModalProps = {
-      anonymousAssignmentsPresent: some(
-        this.assignments,
-        (assignment: Pick<Assignment, 'anonymous_grading'>) => {
-          return assignment.anonymous_grading
-        },
-      ),
       courseId: this.options.context_id,
       courseFeatures: this.courseFeatures,
       courseSettings: this.courseSettings,
@@ -3298,15 +3236,11 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
     )
     return assignmentsToConsider.filter(assignment => {
       const submission = this.getSubmission(studentId, assignment.id)
-      // Ignore anonymous assignments when deciding whether to show the
-      // "hidden" icon, as including them could reveal which students have
-      // and have not been graded.
       // Ignore 'not_graded' assignments as they are not counted into the
       // student's grade, nor are they visible in the Gradebook.
       return (
         submission != null &&
         isPostable(submission) &&
-        !assignment.anonymize_students &&
         assignment.grading_type !== 'not_graded'
       )
     })
@@ -3680,7 +3614,6 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
       isOpen: open,
       latePolicy: this.courseContent.latePolicy,
       locale: this.props.locale,
-      onAnonymousSpeedGraderClick: this.showAnonymousSpeedGraderAlertForURL,
       onClose: () => this.gradebookGrid?.gridSupport?.helper.focus(),
       onGradeSubmission: this.gradeSubmission,
       onStickerChange: this.handleStickerChanged,
@@ -4880,31 +4813,6 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
       valid: true,
     }
     return this.apiUpdateSubmission(submissionData, gradeInfo, undefined, submission.grading_revision)
-  }
-
-  renderAnonymousSpeedGraderAlert = (props: {
-    speedGraderUrl: string
-    onClose: () => void
-    initiallyOpen?: boolean
-  }) => {
-    renderComponent(AnonymousSpeedGraderAlert, this.props.anonymousSpeedGraderAlertNode, props)
-  }
-
-  showAnonymousSpeedGraderAlertForURL = (speedGraderUrl: string) => {
-    const props = {
-      speedGraderUrl,
-      onClose: this.hideAnonymousSpeedGraderAlert,
-      initiallyOpen: true,
-    }
-    this.renderAnonymousSpeedGraderAlert(props)
-  }
-
-  hideAnonymousSpeedGraderAlert = () => {
-    // React throws an error if we try to unmount while the event is being handled
-    return setTimeout(() => {
-      const node = this.props.anonymousSpeedGraderAlertNode
-      if (node) ReactDOM.unmountComponentAtNode(node)
-    }, 0)
   }
 
   requireStudentGroupForSpeedGrader = (

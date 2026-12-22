@@ -299,31 +299,6 @@
 #           "example": false,
 #           "type": "boolean"
 #         },
-#         "peer_reviews": {
-#           "description": "Boolean indicating if peer reviews are required for this assignment",
-#           "example": false,
-#           "type": "boolean"
-#         },
-#         "automatic_peer_reviews": {
-#           "description": "Boolean indicating peer reviews are assigned automatically. If false, the teacher is expected to manually assign peer reviews.",
-#           "example": false,
-#           "type": "boolean"
-#         },
-#         "peer_review_count": {
-#           "description": "Integer representing the amount of reviews each user is assigned. NOTE: This key is NOT present unless you have automatic_peer_reviews set to true.",
-#           "example": 0,
-#           "type": "integer"
-#         },
-#         "peer_reviews_assign_at": {
-#           "description": "String representing a date the reviews are due by. Must be a date that occurs after the default due date. If blank, or date is not after the assignment's due date, the assignment's due date will be used. NOTE: This key is NOT present unless you have automatic_peer_reviews set to true.",
-#           "example": "2012-07-01T23:59:00-06:00",
-#           "type": "datetime"
-#         },
-#         "intra_group_peer_reviews": {
-#           "description": "Boolean representing whether or not members from within the same group on a group assignment can be assigned to peer review their own group's work",
-#           "example": "false",
-#           "type": "boolean"
-#         },
 #         "group_category_id": {
 #           "description": "The ID of the assignment’s group set, if this is a group assignment.",
 #           "example": 1,
@@ -455,7 +430,7 @@
 #           "type": "boolean"
 #         },
 #         "frozen_attributes": {
-#           "description": "(Optional) Array of frozen attributes for the assignment. Only account administrators currently have permission to change an attribute in this list. Will be empty if no attributes are frozen for this assignment. Possible frozen attributes are: title, description, lock_at, points_possible, grading_type, submission_types, assignment_group_id, allowed_extensions, group_category_id, notify_of_update, peer_reviews NOTE: This field will only be present if the AssignmentFreezer plugin is available for your account.",
+#           "description": "(Optional) Array of frozen attributes for the assignment. Only account administrators currently have permission to change an attribute in this list. Will be empty if no attributes are frozen for this assignment. Possible frozen attributes are: title, description, lock_at, points_possible, grading_type, submission_types, assignment_group_id, allowed_extensions, group_category_id, notify_of_update NOTE: This field will only be present if the AssignmentFreezer plugin is available for your account.",
 #           "example": ["title"],
 #           "type": "array",
 #           "items": {"type": "string"}
@@ -500,41 +475,6 @@
 #           "example": true,
 #           "type": "boolean"
 #         },
-#         "moderated_grading": {
-#           "description": "Boolean indicating if the assignment is moderated.",
-#           "example": true,
-#           "type": "boolean"
-#         },
-#         "grader_count": {
-#           "description": "The maximum number of provisional graders who may issue grades for this assignment. Only relevant for moderated assignments. Must be a positive value, and must be set to 1 if the course has fewer than two active instructors. Otherwise, the maximum value is the number of active instructors in the course minus one, or 10 if the course has more than 11 active instructors.",
-#           "example": 3,
-#           "type": "integer"
-#         },
-#         "final_grader_id": {
-#           "description": "The user ID of the grader responsible for choosing final grades for this assignment. Only relevant for moderated assignments.",
-#           "example": 3,
-#           "type": "integer"
-#         },
-#         "grader_comments_visible_to_graders": {
-#           "description": "Boolean indicating if provisional graders' comments are visible to other provisional graders. Only relevant for moderated assignments.",
-#           "example": true,
-#           "type": "boolean"
-#         },
-#         "graders_anonymous_to_graders": {
-#           "description": "Boolean indicating if provisional graders' identities are hidden from other provisional graders. Only relevant for moderated assignments with grader_comments_visible_to_graders set to true.",
-#           "example": true,
-#           "type": "boolean"
-#         },
-#         "grader_names_visible_to_final_grader": {
-#           "description": "Boolean indicating if provisional grader identities are visible to the final grader. Only relevant for moderated assignments.",
-#           "example": true,
-#           "type": "boolean"
-#         },
-#         "anonymous_grading": {
-#           "description": "Boolean indicating if the assignment is graded anonymously. If true, graders cannot see student identities.",
-#           "example": true,
-#           "type": "boolean"
-#         },
 #         "allowed_attempts": {
 #           "description": "The number of submission attempts a student can make for this assignment. -1 is considered unlimited.",
 #           "example": 2,
@@ -564,11 +504,6 @@
 #           "description": "The id of the attachment to be annotated by students. Relevant only if submission_types includes 'student_annotation'.",
 #           "type": "integer"
 #         },
-#         "anonymize_students": {
-#           "description": "(Optional) Boolean indicating whether student names are anonymized",
-#           "example": false,
-#           "type": "boolean"
-#         },
 #         "require_lockdown_browser": {
 #           "description": "(Optional) Boolean indicating whether the Respondus LockDown Browser® is required for this assignment.",
 #           "example": false,
@@ -581,11 +516,6 @@
 #         },
 #         "muted": {
 #           "description": "(Optional, Deprecated) Boolean indicating whether notifications are muted for this assignment.",
-#           "example": false,
-#           "type": "boolean"
-#         },
-#         "anonymous_peer_reviews": {
-#           "description": "Boolean indicating whether peer reviews are anonymous.",
 #           "example": false,
 #           "type": "boolean"
 #         },
@@ -664,7 +594,7 @@ class AssignmentsApiController < ApplicationController
   #   assignment_visibility:: An array of ids of students who can see the assignment
   #   all_dates:: An array of +AssignmentDate+ structures, one for each override, and also a +base+ if the assignment has an "Everyone" / "Everyone Else" date
   #   overrides:: An array of +AssignmentOverride+ structures
-  #   can_edit:: an extra Boolean value will be included with each +Assignment+ (and +AssignmentDate+ if +all_dates+ is supplied) to indicate whether the caller can edit the assignment or date. Moderated grading and closed grading periods may restrict a user's ability to edit an assignment.
+  #   can_edit:: an extra Boolean value will be included with each +Assignment+ (and +AssignmentDate+ if +all_dates+ is supplied) to indicate whether the caller can edit the assignment or date. Closed grading periods may restrict a user's ability to edit an assignment.
   #   score_statistics:: An object containing min, max, and mean score on this assignment. This will not be included for students if there are less than 5 graded assignments or if disabled by the instructor. Only valid if 'submission' is also included.
   #   ab_guid:: An array of guid strings for academic benchmarks
   # @argument search_term [String]
@@ -722,9 +652,6 @@ class AssignmentsApiController < ApplicationController
     return unless authorized_action(@context, @current_user, :manage_assignments_add)
 
     new_assignment = old_assignment.duplicate(user: @current_user)
-    # Specify the updating user to ensure that audit events are created
-    # for anonymous or moderated assignments (we need to do it before the
-    # insert_at since that could save the record)
     new_assignment.updating_user = @current_user
     new_assignment.insert_at(old_assignment.position + 1)
     new_assignment.save!
@@ -846,13 +773,6 @@ class AssignmentsApiController < ApplicationController
 
       DatesOverridable.preload_override_data_for_objects(assignments)
 
-      if @context.feature_enabled?(:peer_review_allocation_and_grading)
-        # Only preload for Assignment instances since PeerReviewSubAssignment
-        # cannot have AssessmentRequests
-        assignment_instances = assignments.grep(Assignment)
-        Assignment.preload_peer_review_submissions(assignment_instances) if assignment_instances.any?
-      end
-
       # Prewarm the request cache for needs_grading_count so that assignment_json
       # can read results without triggering per-assignment queries.
       # Permission check must match the condition in assignment_json:
@@ -907,13 +827,10 @@ class AssignmentsApiController < ApplicationController
 
   # @API Get a single assignment
   # Returns the assignment with the given id.
-  # @argument include[] [String, "submission"|"assignment_visibility"|"overrides"|"can_edit"|"score_statistics"|"ab_guid"|"peer_review"]
+  # @argument include[] [String, "submission"|"assignment_visibility"|"overrides"|"can_edit"|"score_statistics"|"ab_guid"]
   #   Associations to include with the assignment. The "assignment_visibility" option
   #   requires that the Differentiated Assignments course feature be turned on.
   #   For "score_statistics" to be included, the "submission" option must also be set.
-  #   The "peer_review" option returns peer review sub assignment data if it exists, regardless
-  #   of the Peer Review Allocation and Grading feature state. If no peer review sub assignment
-  #   exists, the feature must be enabled to receive a null value; otherwise the key is omitted.
   # @argument override_assignment_dates [Boolean]
   #   Apply assignment overrides to the assignment, defaults to true.
   # @argument needs_grading_count_by_section [Boolean]
@@ -954,7 +871,6 @@ class AssignmentsApiController < ApplicationController
         include_score_statistics: included_params.include?("score_statistics"),
         include_can_submit: included_params.include?("can_submit"),
         include_ab_guid: included_params.include?("ab_guid"),
-        include_peer_review: included_params.include?("peer_review"),
       }
 
       render json: assignment_json(@assignment, @current_user, session, options)
@@ -1002,16 +918,6 @@ class AssignmentsApiController < ApplicationController
   #
   # @argument assignment[integration_id]
   #   Unique ID from third party integrations
-  #
-  # @argument assignment[peer_reviews] [Boolean]
-  #   If submission_types does not include
-  #   online_quiz or on_paper, determines whether or not peer reviews
-  #   will be turned on for the assignment.
-  #
-  # @argument assignment[automatic_peer_reviews] [Boolean]
-  #   Whether peer reviews will be assigned automatically by Canvas or if
-  #   teachers must manually assign peer reviews. Does not apply if peer reviews
-  #   are not enabled.
   #
   # @argument assignment[notify_of_update] [Boolean]
   #   If true, Canvas will send a notification to students in the class
@@ -1075,37 +981,6 @@ class AssignmentsApiController < ApplicationController
   # @argument assignment[hide_in_gradebook] [Boolean]
   #   Whether this assignment is shown in the gradebook.
   #
-  # @argument assignment[moderated_grading] [Boolean]
-  #   Whether this assignment is moderated.
-  #
-  # @argument assignment[grader_count] [Integer]
-  #  The maximum number of provisional graders who may issue grades for this
-  #  assignment. Only relevant for moderated assignments. Must be a positive
-  #  value, and must be set to 1 if the course has fewer than two active
-  #  instructors. Otherwise, the maximum value is the number of active
-  #  instructors in the course minus one, or 10 if the course has more than 11
-  #  active instructors.
-  #
-  # @argument assignment[final_grader_id] [Integer]
-  #  The user ID of the grader responsible for choosing final grades for this
-  #  assignment. Only relevant for moderated assignments.
-  #
-  # @argument assignment[grader_comments_visible_to_graders] [Boolean]
-  #  Boolean indicating if provisional graders' comments are visible to other
-  #  provisional graders. Only relevant for moderated assignments.
-  #
-  # @argument assignment[graders_anonymous_to_graders] [Boolean]
-  #  Boolean indicating if provisional graders' identities are hidden from
-  #  other provisional graders. Only relevant for moderated assignments.
-  #
-  # @argument assignment[graders_names_visible_to_final_grader] [Boolean]
-  #  Boolean indicating if provisional grader identities are visible to the
-  #  the final grader. Only relevant for moderated assignments.
-  #
-  # @argument assignment[anonymous_grading] [Boolean]
-  #  Boolean indicating if the assignment is graded anonymously. If true,
-  #  graders cannot see student identities.
-  #
   # @argument assignment[allowed_attempts] [Integer]
   #   The number of submission attempts allowed for this assignment. Set to -1 for unlimited attempts.
   #
@@ -1113,28 +988,6 @@ class AssignmentsApiController < ApplicationController
   #   The Attachment ID of the document being annotated.
   #
   #   Only applies when submission_types includes "student_annotation".
-  #
-  # @argument assignment[peer_review][points_possible] [Float]
-  #   The maximum points possible for peer reviews.
-  #
-  # @argument assignment[peer_review][grading_type] ["pass_fail"|"percent"|"letter_grade"|"gpa_scale"|"points"]
-  #  The strategy used for grading peer reviews.
-  #  Defaults to "points" if this field is omitted.
-  #
-  # @argument assignment[peer_review][due_at] [DateTime]
-  #   The day/time the peer reviews are due. Must be between the lock dates if there are lock dates.
-  #   Accepts times in ISO 8601 format, e.g. 2025-08-20T12:10:00Z.
-  #
-  # @argument assignment[peer_review][lock_at] [DateTime]
-  #   The day/time the peer reviews are locked after. Must be after the due date if there is a due date.
-  #   Accepts times in ISO 8601 format, e.g. 2025-08-25T12:10:00Z.
-  #
-  # @argument assignment[peer_review][unlock_at] [DateTime]
-  #   The day/time the peer reviews are unlocked. Must be before the due date if there is a due date.
-  #   Accepts times in ISO 8601 format, e.g. 2025-08-15T12:10:00Z.
-  #
-  # @argument assignment[peer_review][peer_review_overrides][] [AssignmentOverride]
-  #   List of overrides for the peer reviews.
   #
   # @returns Assignment
   def create
@@ -1149,11 +1002,7 @@ class AssignmentsApiController < ApplicationController
                                      @context,
                                      calculate_grades: params.delete(:calculate_grades))
 
-      opts = {
-        include_peer_review: @assignment.context.feature_enabled?(:peer_review_allocation_and_grading)
-      }
-
-      render_create_or_update_result(result, opts)
+      render_create_or_update_result(result)
     end
   rescue ActiveRecord::RecordNotUnique => e
     message = if e.message.include?("sis_source_id")
@@ -1211,16 +1060,6 @@ class AssignmentsApiController < ApplicationController
   #
   # @argument assignment[integration_id]
   #   Unique ID from third party integrations
-  #
-  # @argument assignment[peer_reviews] [Boolean]
-  #   If submission_types does not include
-  #   online_quiz or on_paper, determines whether or not peer reviews
-  #   will be turned on for the assignment.
-  #
-  # @argument assignment[automatic_peer_reviews] [Boolean]
-  #   Whether peer reviews will be assigned automatically by Canvas or if
-  #   teachers must manually assign peer reviews. Does not apply if peer reviews
-  #   are not enabled.
   #
   # @argument assignment[notify_of_update] [Boolean]
   #   If true, Canvas will send a notification to students in the class
@@ -1288,37 +1127,6 @@ class AssignmentsApiController < ApplicationController
   # @argument assignment[hide_in_gradebook] [Boolean]
   #   Whether this assignment is shown in the gradebook.
   #
-  # @argument assignment[moderated_grading] [Boolean]
-  #   Whether this assignment is moderated.
-  #
-  # @argument assignment[grader_count] [Integer]
-  #  The maximum number of provisional graders who may issue grades for this
-  #  assignment. Only relevant for moderated assignments. Must be a positive
-  #  value, and must be set to 1 if the course has fewer than two active
-  #  instructors. Otherwise, the maximum value is the number of active
-  #  instructors in the course minus one, or 10 if the course has more than 11
-  #  active instructors.
-  #
-  # @argument assignment[final_grader_id] [Integer]
-  #  The user ID of the grader responsible for choosing final grades for this
-  #  assignment. Only relevant for moderated assignments.
-  #
-  # @argument assignment[grader_comments_visible_to_graders] [Boolean]
-  #  Boolean indicating if provisional graders' comments are visible to other
-  #  provisional graders. Only relevant for moderated assignments.
-  #
-  # @argument assignment[graders_anonymous_to_graders] [Boolean]
-  #  Boolean indicating if provisional graders' identities are hidden from
-  #  other provisional graders. Only relevant for moderated assignments.
-  #
-  # @argument assignment[graders_names_visible_to_final_grader] [Boolean]
-  #  Boolean indicating if provisional grader identities are visible to the
-  #  the final grader. Only relevant for moderated assignments.
-  #
-  # @argument assignment[anonymous_grading] [Boolean]
-  #  Boolean indicating if the assignment is graded anonymously. If true,
-  #  graders cannot see student identities.
-  #
   # @argument assignment[allowed_attempts] [Integer]
   #   The number of submission attempts allowed for this assignment. Set to -1 or null for
   #   unlimited attempts.
@@ -1330,32 +1138,6 @@ class AssignmentsApiController < ApplicationController
   #
   # @argument assignment[force_updated_at] [Boolean]
   #   If true, updated_at will be set even if no changes were made.
-  #
-  # @argument assignment[peer_review][points_possible] [Float]
-  #   The maximum points possible for peer reviews.
-  #
-  # @argument assignment[peer_review][grading_type] ["pass_fail"|"percent"|"letter_grade"|"gpa_scale"|"points"]
-  #  The strategy used for grading peer reviews.
-  #  Defaults to "points" if this field is omitted.
-  #
-  # @argument assignment[peer_review][due_at] [DateTime]
-  #   The day/time the peer reviews are due. Must be between the lock dates if there are lock dates.
-  #   Accepts times in ISO 8601 format, e.g. 2025-08-20T12:10:00Z.
-  #
-  # @argument assignment[peer_review][lock_at] [DateTime]
-  #   The day/time the peer reviews are locked after. Must be after the due date if there is a due date.
-  #   Accepts times in ISO 8601 format, e.g. 2025-08-25T12:10:00Z.
-  #
-  # @argument assignment[peer_review][unlock_at] [DateTime]
-  #   The day/time the peer reviews are unlocked. Must be before the due date if there is a due date.
-  #   Accepts times in ISO 8601 format, e.g. 2025-08-15T12:10:00Z.
-  #
-  # @argument assignment[peer_review][peer_review_overrides][] [AssignmentOverride]
-  #   List of overrides for the peer reviews.
-  #   When updating overrides:
-  #   - Include "id" to update an existing override
-  #   - Omit "id" to create a new override
-  #   - Omit an override from the list to delete it
   #
   # @returns Assignment
   def update
@@ -1376,7 +1158,6 @@ class AssignmentsApiController < ApplicationController
       @assignment.skip_downstream_changes! if params[:skip_downstream_changes].present?
       result = update_api_assignment(@assignment, params.require(:assignment), @current_user, @context, opts)
 
-      opts[:include_peer_review] = @assignment.context.feature_enabled?(:peer_review_allocation_and_grading)
       render_create_or_update_result(result, opts)
     end
   end

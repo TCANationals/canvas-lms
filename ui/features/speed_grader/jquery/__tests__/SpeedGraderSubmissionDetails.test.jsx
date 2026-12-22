@@ -26,7 +26,6 @@ vi.mock('../speed_grader.utils', () => ({
   teardownSettingsMenu: vi.fn(),
   renderSettingsMenu: vi.fn(),
   teardownHandleStatePopped: vi.fn(),
-  tearDownAssessmentAuditTray: vi.fn(),
   renderPostGradesMenu: vi.fn(),
   speedGraderJSONErrorFn: vi.fn(),
 }))
@@ -35,11 +34,9 @@ describe('SpeedGrader Submission Details', () => {
   const requiredDOMFixtures = `
     <div id="hide-assignment-grades-tray"></div>
     <div id="post-assignment-grades-tray"></div>
-    <div id="speed_grader_assessment_audit_tray_mount_point"></div>
     <span id="speed_grader_post_grades_menu_mount_point"></span>
     <span id="speed_grader_settings_mount_point"></span>
     <div id="speed_grader_rubric_assessment_tray_wrapper"></div>
-    <div id="speed_grader_assessment_audit_button_mount_point"></div>
     <div id="speed_grader_submission_comments_download_mount_point"></div>
     <div id="speed_grader_hidden_submission_pill_mount_point"></div>
     <div id="grades-loading-spinner"></div>
@@ -64,7 +61,6 @@ describe('SpeedGrader Submission Details', () => {
     fakeENV.setup({
       assignment_id: '17',
       course_id: '29',
-      grading_role: 'moderator',
       help_url: 'example.com/support',
       show_help_menu_item: false,
       SUBMISSION: {
@@ -77,14 +73,11 @@ describe('SpeedGrader Submission Details', () => {
 
     window.jsonData = {
       id: 'student_1',
-      anonymous_id: 'student_1',
       submission_state: 'not_graded',
       studentMap: {
         student_1: {
           id: 'student_1',
           name: 'Test Student',
-          anonymizableId: 'student_1',
-          anonymous_id: 'student_1',
           submission_state: 'not_graded',
           enrollments: [{workflow_state: 'active'}],
           submission: {
@@ -108,8 +101,6 @@ describe('SpeedGrader Submission Details', () => {
     SpeedGrader.EG = {
       currentStudent: {
         id: 'student_1',
-        anonymous_id: 'student_1',
-        anonymizableId: 'student_1',
         submission_state: 'not_graded',
         submission: {
           workflow_state: 'submitted',

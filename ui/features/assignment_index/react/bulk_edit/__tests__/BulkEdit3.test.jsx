@@ -69,7 +69,6 @@ function restrictedAssignmentResponse() {
   data[0].all_dates[0].in_closed_grading_period = true
   data[1].can_edit = false
   data[1].all_dates[0].can_edit = false
-  data[1].moderated_grading = true
   return data
 }
 

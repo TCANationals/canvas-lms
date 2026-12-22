@@ -312,7 +312,7 @@ describe Types::SubmissionStatisticsType do
 
     it "counts submissions with pending_review as not graded" do
       assignment = @course.assignments.create!(
-        name: "Peer Review Assignment",
+        name: "Pending Review Assignment",
         submission_types: "online_text_entry",
         points_possible: 10,
         due_at: @now + 1.day
@@ -371,7 +371,7 @@ describe Types::SubmissionStatisticsType do
 
     it "counts pending_review submissions as submitted but not graded" do
       assignment = @course.assignments.create!(
-        name: "Peer Review Assignment",
+        name: "Pending Review Assignment",
         submission_types: "online_text_entry",
         points_possible: 10,
         due_at: @now + 1.day

@@ -161,11 +161,6 @@ export default class CourseEvent extends Backbone.Model {
         return I18n.t('field_label.default_wiki_editing_roles', 'Default Wiki Editing Roles')
       case 'wiki_id':
         return I18n.t('field_label.wiki_id', 'Wiki Id')
-      case 'allow_student_organized_groups':
-        return I18n.t(
-          'field_label.allow_student_organized_groups',
-          'Allow Student Organized Groups',
-        )
       case 'course_code':
         return I18n.t('field_label.course_code', 'Course Code')
       case 'default_view':

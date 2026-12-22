@@ -41,26 +41,11 @@ module Messages
 
     private
 
-    def anonymized_name?(assignment)
-      anonymous = assignment.anonymize_students?
-      (author_asset? && !asset.can_read_author?(message_recipient, nil)) || (anonymous && source_user != message_recipient)
-    end
     def anonymized_user_name
-      return source_user&.short_name unless anonymized_asset?
+      return I18n.t("Anonymous User") if author_asset? && !asset.can_read_author?(message_recipient, nil)
 
-      anonymous_name = I18n.t("Anonymous User")
+      source_user&.short_name
 
-      assignment = if user_asset?
-                     asset.assignment
-                   else
-                     asset.submission.assignment
-                   end
-
-      if anonymized_name?(assignment)
-        anonymous_name
-      else
-        source_user&.short_name
-      end
     end
 
     def source_user
@@ -84,22 +69,11 @@ module Messages
       "Assignment Submitted",
       "Assignment Resubmitted"
     ].freeze
-    ANONYMIZED_NOTIFICATIONS = [
-      "Submission Comment",
-      "Submission Comment For Teacher",
-      "Assignment Submitted",
-      "Assignment Resubmitted"
-    ].freeze
-    private_constant :SOURCE_AUTHOR_NOTIFICATIONS, :SOURCE_USER_NOTIFICATIONS, :ANONYMIZED_NOTIFICATIONS
-
-    def anonymized_asset?
-      ANONYMIZED_NOTIFICATIONS.include?(notification_name) && (asset.respond_to?(:user) || asset.respond_to?(:recipient))
-    end
+    private_constant :SOURCE_AUTHOR_NOTIFICATIONS, :SOURCE_USER_NOTIFICATIONS
 
     def author_asset?
       SOURCE_AUTHOR_NOTIFICATIONS.include?(notification_name)
     end
-
     def user_asset?
       SOURCE_USER_NOTIFICATIONS.include?(notification_name)
     end

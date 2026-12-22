@@ -185,10 +185,9 @@ describe UsersController do
       student_in_course(user: student, course: course_1)
       student_in_course(user: student, course: course_2)
       group = course_1.groups.create!(name: "My Group")
-      group.add_user(student, "accepted", true)
+      group.add_user(student)
       admin = account_admin_user(account: sub_account_b, active_all: true)
       user_session(admin)
-
       get "/users/#{student.id}"
       doc = Nokogiri::HTML5(response.body)
       expect(doc.at_css(".groups")).to be_nil

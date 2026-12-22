@@ -33,7 +33,7 @@ class Mutations::PostAssignmentGrades < Mutations::BaseMutation
 
   def resolve(input:)
     begin
-      assignment = AbstractAssignment.find_assignment_or_peer_review(input[:assignment_id])
+      assignment = Assignment.find(input[:assignment_id])
       course = assignment.context
       sections = input[:section_ids] ? course.course_sections.where(id: input[:section_ids]) : nil
     rescue ActiveRecord::RecordNotFound
@@ -41,15 +41,6 @@ class Mutations::PostAssignmentGrades < Mutations::BaseMutation
     end
 
     verify_authorized_action!(assignment, :grade)
-
-    unless assignment.grades_published?
-      raise GraphQL::ExecutionError, "Assignments under moderation cannot be posted before grades are published"
-    end
-    raise GraphQL::ExecutionError, "Anonymous assignments cannot be posted by section" if sections && assignment.anonymous_grading?
-
-    if input[:graded_only] && assignment.anonymous_grading
-      raise GraphQL::ExecutionError, "Anonymous assignments cannot be posted by graded only"
-    end
 
     if input[:only_student_ids] && input[:skip_student_ids]
       raise GraphQL::ExecutionError, I18n.t("{a} and {b} cannot be used together", a: "only_student_ids", b: "skip_student_ids")

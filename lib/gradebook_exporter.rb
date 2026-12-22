@@ -117,13 +117,12 @@ class GradebookExporter
     submissions = {}
     calc.submissions.each { |s| submissions[[s.user_id, s.assignment_id]] = s }
     assignments = if @options[:current_view]
-                    calc.gradable_assignments.select { |a| @options[:assignment_order].include?(a[:id]) }
+                    calc.assignments.select { |a| @options[:assignment_order].include?(a[:id]) }
                   else
-                    calc.gradable_assignments
+                    calc.assignments
                   end
 
     update_completion(20)
-    Assignment.preload_unposted_anonymous_submissions(assignments)
 
     ActiveRecord::Associations.preload(assignments, :assignment_group)
     assignments = sort_assignments(assignments)
@@ -277,7 +276,7 @@ class GradebookExporter
           student = student_enrollment.user
           student_sections = student_section_names[student.id].sort.to_sentence
           student_submissions = assignments.map do |a|
-            if visible_assignments[a.id].include?(student.id) && !a.unposted_anonymous_submissions?
+            if visible_assignments[a.id].include?(student.id)
               submission = submissions[[student.id, a.id]]
               if submission.try(:excused?)
                 "EX"
@@ -535,11 +534,7 @@ class GradebookExporter
     return nil unless show_as_hidden?(assignment)
 
     # We don't translate "Manual Posting" since we look for this exact string when we upload to gradebook.
-    if assignment.unposted_anonymous_submissions?
-      I18n.t("%{manual_posting} (scores hidden from instructors)", { manual_posting: "Manual Posting" })
-    else
-      "Manual Posting"
-    end
+    "Manual Posting"
   end
 
   def custom_status(score)

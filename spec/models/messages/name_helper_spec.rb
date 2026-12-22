@@ -23,7 +23,7 @@ module Messages
     let(:author) { instance_double(User, short_name: "Author Name") }
     let(:user) { instance_double(User, short_name: "User Name") }
     let(:message_recipient) { instance_double(User) }
-    let(:assignment) { instance_double(Assignment, anonymize_students?: false, context: course) }
+    let(:assignment) { instance_double(Assignment, context: course) }
     let(:submission) { instance_double(Submission, assignment:, user:) }
 
     def asset_for(notification_name, a)
@@ -57,8 +57,6 @@ module Messages
       end
 
       it "returns the author's name when the message recipient is the author" do
-        assignment = instance_double(Assignment, anonymize_students?: true)
-        submission = instance_double(Submission, assignment:)
         asset2 = instance_double(SubmissionComment, author:, submission:, can_read_author?: true)
         from_name = NameHelper.new(
           asset: asset2,
@@ -70,22 +68,11 @@ module Messages
     end
 
     describe "anonymized notifications" do
-      let(:anon_assignment) { instance_double(Assignment, anonymize_students?: true, context: course) }
-      let(:anon_submission) { instance_double(Submission, assignment: anon_assignment, user:) }
-      let(:anon_comment) { instance_double(SubmissionComment, author:, recipient: user, submission: anon_submission, can_read_author?: false) }
+      let(:anon_comment) { instance_double(SubmissionComment, author:, recipient: user, submission:, can_read_author?: false) }
 
-      it "returns Anonymous User for comments when assignment is anonymous" do
+      it "hides a comment author when the recipient lacks permission" do
         expect(asset_for("Submission Comment For Teacher", anon_comment).from_name).to eq "Anonymous User"
       end
-
-      it "returns Anonymous User for resubmissions when assignment is anonymous" do
-        expect(asset_for("Assignment Resubmitted", anon_submission).from_name).to eq "Anonymous User"
-      end
-
-      it "returns Anonymous User for submissions when assignment is anonymous" do
-        expect(asset_for("Assignment Submitted", anon_submission).from_name).to eq "Anonymous User"
-      end
     end
-
   end
 end

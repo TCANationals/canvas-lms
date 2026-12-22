@@ -191,7 +191,6 @@ describe('GradeSummary - Revert Score', () => {
       current_user_roles: ['student'],
       student_id: '1',
       context_asset_string: 'course_1',
-      GRADE_CALC_IGNORE_UNPOSTED_ANONYMOUS: false,
       GRADEBOOK_OPTIONS: {has_grading_periods: false},
     })
 

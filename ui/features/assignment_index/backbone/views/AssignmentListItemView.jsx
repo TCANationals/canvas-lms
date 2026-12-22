@@ -24,13 +24,11 @@ import DirectShareCourseTray from '@canvas/direct-sharing/react/components/Direc
 import DirectShareUserModal from '@canvas/direct-sharing/react/components/DirectShareUserModal'
 import {scoreToPercentage} from '@canvas/grading/GradeCalculationHelper'
 import {useScope as createI18nScope} from '@canvas/i18n'
-import {PeerReviewInfo} from '@canvas/assignments/react/PeerReviewInfo'
 import LockIconView from '@canvas/lock-icon'
 import * as MoveItem from '@canvas/move-item-tray'
 import PublishIconView from '@canvas/publish-icon-view'
 import '@canvas/rails-flash-notifications'
 import round from '@canvas/round'
-import {StudentViewPeerReviews} from '@canvas/student_view_peer_reviews/react/StudentViewPeerReviews'
 import {shimGetterShorthand} from '@canvas/util/legacyCoffeesScriptHelpers'
 import {scoreToGrade} from '@instructure/grading-utils'
 import $ from 'jquery'
@@ -42,7 +40,6 @@ import scoreTemplate from '../../jst/_assignmentListItemScore.handlebars'
 import AssignmentKeyBindingsMixin from '../mixins/AssignmentKeyBindingsMixin'
 import CreateAssignmentView from './CreateAssignmentView'
 import ItemAssignToManager from '@canvas/context-modules/differentiated-modules/react/Item/ItemAssignToManager'
-import {captureException} from '@sentry/browser'
 import CreateAssignmentViewAdapter from './CreateAssignmentViewAdapter'
 import {createRoot} from 'react-dom/client'
 import {render, rerender} from '@canvas/react'
@@ -86,9 +83,6 @@ export default (AssignmentListItemView = (function () {
       this.focusOnGroup = this.focusOnGroup.bind(this)
       this.focusOnGroupByID = this.focusOnGroupByID.bind(this)
       this.focusOnFirstGroup = this.focusOnFirstGroup.bind(this)
-      this.cleanupPeerReviewInfo = this.cleanupPeerReviewInfo.bind(this)
-      this.buildPeerReviewAssignmentData = this.buildPeerReviewAssignmentData.bind(this)
-      this.renderPeerReviewInfo = this.renderPeerReviewInfo.bind(this)
     }
 
     static initClass() {
@@ -149,7 +143,6 @@ export default (AssignmentListItemView = (function () {
       this.model.on('change:hidden', () => {
         this.toggleHidden()
       })
-      this.model.set('disabledForModeration', !this.canEdit())
 
       if (this.canManage()) {
         this.model.on('change:published', this.updatePublishState)
@@ -164,7 +157,6 @@ export default (AssignmentListItemView = (function () {
           'modules',
           'published',
           'workflow_state',
-          'assessment_requests',
         ]
         const observe = attrs.map(attr => `change:${attr}`).join(' ')
         this.model.on(observe, this.render)
@@ -313,13 +305,6 @@ export default (AssignmentListItemView = (function () {
       }
     }
 
-    cleanupPeerReviewInfo() {
-      if (this.peerReviewInfoRoot) {
-        this.peerReviewInfoRoot.unmount()
-        this.peerReviewInfoRoot = null
-      }
-    }
-
     // call remove on children so that they can clean up old dialogs.
     render() {
       this.toggleHidden(this.model, this.model.get('hidden'))
@@ -348,7 +333,6 @@ export default (AssignmentListItemView = (function () {
     remove() {
       this.cleanupDateDueColumn()
       this.cleanupDateAvailableColumn()
-      this.cleanupPeerReviewInfo()
       this.cleanupModuleToolTip()
       return super.remove()
     }
@@ -365,94 +349,12 @@ export default (AssignmentListItemView = (function () {
       this.renderDateDueColumn()
       this.renderDateAvailableColumn()
 
-      const {attributes = {}} = this.model
-      const {assessment_requests: assessmentRequests} = attributes
-
-      if (this.model.shouldShowPeerReviewInfo && this.model.shouldShowPeerReviewInfo()) {
-        this.renderPeerReviewInfo()
-      }
-
-      if (
-        assessmentRequests &&
-        assessmentRequests.length &&
-        !(ENV.PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED && this.model.peerReviewSubAssignment())
-      ) {
-        const peerReviewElem =
-          this.$el.find(`#assignment_student_peer_review_${this.model.id}`) ?? []
-        const mountPoint = peerReviewElem[0]
-        if (mountPoint) {
-          ReactDOM.render(
-            React.createElement(StudentViewPeerReviews, {
-              assignment: attributes,
-            }),
-            mountPoint,
-          )
-        }
-      }
-
       if (this.canReadGrades()) {
         return this.updateScore()
       }
 
       if (ENV.horizon_course) {
         this.publishIconView.$el.addClass('disabled')
-      }
-    }
-
-    buildPeerReviewAssignmentData() {
-      const peerReviewSub = this.model.peerReviewSubAssignment()
-      const assignmentDefaultDates = this.model.defaultDates()
-      const assignmentSingleSection = this.model.singleSection()
-
-      const assignmentData = {
-        ...this.model.attributes,
-        defaultDates: assignmentDefaultDates.toJSON(),
-        all_dates: this.model.allDates(),
-        singleSectionAvailability: assignmentSingleSection?.availabilityStatus,
-      }
-
-      if (peerReviewSub) {
-        const peerReviewDefaultDates = this.model.peerReviewDefaultDates()
-        const peerReviewSingleSection = this.model.peerReviewSingleSection()
-
-        assignmentData.peer_review_sub_assignment = {
-          ...peerReviewSub,
-          defaultDates: peerReviewDefaultDates ? peerReviewDefaultDates.toJSON() : null,
-          all_dates: this.model.peerReviewAllDates(),
-          singleSectionAvailability: peerReviewSingleSection?.availabilityStatus,
-        }
-      }
-
-      return assignmentData
-    }
-
-    renderPeerReviewInfo() {
-      const peerReviewInfoElem = this.$el.find(`#assignment_peer_review_info_${this.model.id}`)
-      const mountPoint = peerReviewInfoElem[0]
-
-      if (!mountPoint) return
-
-      const assignmentData = this.buildPeerReviewAssignmentData()
-
-      try {
-        if (!this.peerReviewInfoRoot) {
-          this.peerReviewInfoRoot = render(
-            React.createElement(PeerReviewInfo, {
-              assignment: assignmentData,
-            }),
-            mountPoint,
-          )
-        } else {
-          rerender(
-            this.peerReviewInfoRoot,
-            React.createElement(PeerReviewInfo, {
-              assignment: assignmentData,
-            }),
-          )
-        }
-      } catch (error) {
-        const errorMessage = I18n.t('Peer review info mount point element not found')
-        captureException(new Error(errorMessage), error)
       }
     }
 
@@ -516,10 +418,6 @@ export default (AssignmentListItemView = (function () {
       data.canOpenManageOptions = this.canOpenManageOptions()
 
       data.item_assignment_type = data.is_quiz_assignment ? 'quiz' : 'assignment'
-
-      if (this.model.shouldShowPeerReviewInfo && this.model.shouldShowPeerReviewInfo()) {
-        data.hasPeerReviewInfo = true
-      }
 
       if (data.canManage) {
         data.spanWidth = 'span3'
@@ -994,7 +892,3 @@ export default (AssignmentListItemView = (function () {
   AssignmentListItemView.initClass()
   return AssignmentListItemView
 })())
-
-function __guard__(value, transform) {
-  return typeof value !== 'undefined' && value !== null ? transform(value) : undefined
-}

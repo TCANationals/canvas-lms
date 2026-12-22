@@ -514,10 +514,6 @@
         <div colspan="3">
           <% if !@context.elementary_homeroom_course? %>
             <div class="course_form_more_options" style="padding-<%= direction('left') %>: 20px;">
-              <div class="checkbox-flex-container">
-              <%= f.check_box :allow_student_organized_groups, :disabled => !can_manage %>
-              <%= f.label :allow_student_organized_groups, :en => "Let students organize their own groups" %><br/>
-              </div>
                 <div class="checkbox-flex-container">
                 <%= f.check_box :hide_final_grades, :disabled => !can_manage %>
                 <%= f.label :hide_final_grades, :en => "Hide totals in student grades summary" %><br/>

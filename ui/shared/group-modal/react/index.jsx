@@ -23,7 +23,6 @@ import {Alert} from '@instructure/ui-alerts'
 import {Button} from '@instructure/ui-buttons'
 import {FormFieldGroup} from '@instructure/ui-form-field'
 import {ScreenReaderContent} from '@instructure/ui-a11y-content'
-import {SimpleSelect} from '@instructure/ui-simple-select'
 import {Spinner} from '@instructure/ui-spinner'
 import {TextInput} from '@instructure/ui-text-input'
 import {showFlashAlert, showFlashSuccess} from '@instructure/platform-alerts'
@@ -40,8 +39,6 @@ GroupModal.propTypes = {
     id: string,
     group_category_id: string,
     name: string,
-    join_level: string,
-    role: string,
     group_limit: number,
     members_count: number,
   }),
@@ -52,36 +49,14 @@ GroupModal.propTypes = {
 export default function GroupModal({groupCategory, group, onSave, requestMethod, ...modalProps}) {
   const [name, setName] = useState(group?.name || '')
   const [groupLimit, setGroupLimit] = useState(group?.group_limit || '')
-  const [joinLevel, setJoinLevel] = useState(group?.join_level || '')
   const [status, setStatus] = useState(null)
 
   useEffect(() => {
     if (group.name) setName(group.name)
     if (group.group_limit) setGroupLimit(group.group_limit)
-    if (group.join_level) setJoinLevel(group.join_level)
     if (!modalProps.open) resetState()
-  }, [group.name, group.group_limit, group.join_level, modalProps.open])
-
-  const isNameOnly = modalProps.nameOnly ? modalProps.nameOnly : false
-  const isStudentGroup = group.role ? group.role === 'student_organized' : false
+  }, [group.name, group.group_limit, modalProps.open])
   const groupCategoryId = groupCategory ? groupCategory.id : group.group_category_id
-
-  const payload = () => {
-    if (isStudentGroup) {
-      return {
-        group_category_id: groupCategoryId,
-        join_level: joinLevel || 'invitation_only',
-        name,
-      }
-    } else {
-      return {
-        group_category_id: groupCategoryId,
-        isFull: '',
-        max_membership: groupLimit ? groupLimit.toString() : '',
-        name,
-      }
-    }
-  }
 
   function validateBeforeSend() {
     // prefer undefined over null as a fallback for the following
@@ -123,7 +98,11 @@ export default function GroupModal({groupCategory, group, onSave, requestMethod,
     return doFetchApi({
       method: requestMethod,
       path,
-      body: payload(),
+      body: {
+        group_category_id: groupCategoryId,
+        max_membership: groupLimit.toString(),
+        name,
+      },
     })
   }
 
@@ -173,24 +152,6 @@ export default function GroupModal({groupCategory, group, onSave, requestMethod,
     </Alert>
   ) : null
 
-  const groupOptions = isStudentGroup ? (
-    <SimpleSelect
-      renderLabel={I18n.t('Joining')}
-      defaultValue="invitation_only"
-      value={joinLevel}
-      onChange={(_event, data) => setJoinLevel(data.value)}
-    >
-      <SimpleSelect.Option id="invitation_only" value="invitation_only">
-        {I18n.t('Invitation Only')}
-      </SimpleSelect.Option>
-      <SimpleSelect.Option id="parent_context_auto_join" value="parent_context_auto_join">
-        {I18n.t('Members are free to join')}
-      </SimpleSelect.Option>
-    </SimpleSelect>
-  ) : (
-    <GroupMembershipInput onChange={setGroupLimit} value={groupLimit.toString()} />
-  )
-
   return (
     <CanvasModal
       size="small"
@@ -214,7 +175,7 @@ export default function GroupModal({groupCategory, group, onSave, requestMethod,
           onChange={(_event, value) => setName(value)}
           isRequired={true}
         />
-        {isNameOnly ? null : groupOptions}
+        <GroupMembershipInput onChange={setGroupLimit} value={groupLimit.toString()} />
       </FormFieldGroup>
     </CanvasModal>
   )

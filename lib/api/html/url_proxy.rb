@@ -25,15 +25,11 @@ module Api
     API_ROUTE_MAP = {
       # List pages
       %r{^/courses/(#{ID})/wiki$} => ["[Page]", :api_v1_course_wiki_pages_url, :course_id],
-      %r{^/groups/(#{ID})/wiki$} => ["[Page]", :api_v1_group_wiki_pages_url, :group_id],
       %r{^/courses/(#{ID})/pages$} => ["[Page]", :api_v1_course_wiki_pages_url, :course_id],
-      %r{^/groups/(#{ID})/pages$} => ["[Page]", :api_v1_group_wiki_pages_url, :group_id],
 
       # Show page
       %r{^/courses/(#{ID})/wiki/([^/?]+)(?:\?[^/]+)?} => ["Page", :api_v1_course_wiki_page_url, :course_id, :url_or_id],
-      %r{^/groups/(#{ID})/wiki/([^/?]+)(?:\?[^/]+)?} => ["Page", :api_v1_group_wiki_page_url, :group_id, :url_or_id],
       %r{^/courses/(#{ID})/pages/([^/?]+)(?:\?[^/]+)?} => ["Page", :api_v1_course_wiki_page_url, :course_id, :url_or_id],
-      %r{^/groups/(#{ID})/pages/([^/?]+)(?:\?[^/]+)?} => ["Page", :api_v1_group_wiki_page_url, :group_id, :url_or_id],
 
       # List assignments
       %r{^/courses/(#{ID})/assignments$} => ["[Assignment]", :api_v1_course_assignments_url, :course_id],

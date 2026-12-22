@@ -81,7 +81,6 @@ export type SubmissionData = {
 // TODO: remove the need for this
 export type CamelizedSubmission = {
   gradingRevision?: string
-  anonymousId: string
   assignmentId: string
   assignmentVisible?: boolean
   attempt: number | null
@@ -158,11 +157,8 @@ export type SerializedGradingPeriod = {
 
 export type CamelizedAssignment = {
   allowedAttempts: number
-  anonymousGrading: boolean
-  anonymizeStudents: boolean
   courseId: string
   dueAt: string | null
-  gradesPublished: boolean
   gradingType: GradingType
   groupSet?: {
     currentGroup: {
@@ -171,10 +167,8 @@ export type CamelizedAssignment = {
   }
   htmlUrl: string
   id: string
-  moderatedGrading: boolean
   muted: boolean
   name: string
-  parentAssignmentId?: string
   pointsPossible: number | null
   postManually: boolean
   published: boolean
@@ -299,22 +293,9 @@ export type GradeEntryOptions = {
   restrictPointsBasedInput?: boolean
 }
 
-export type ProvisionalGrade = {
-  anonymous_grader_id?: string
-  grade: string
-  provisional_grade_id: string
-  readonly: boolean
-  scorer_id?: string
-  scorer_name?: string
-  selected?: boolean
-  score: number | null
-  rubric_assessments: RubricAssessment[]
-}
-
 export type RubricAssessment = {
   id: string
   assessor_id: string
-  anonymous_assessor_id: string
   assessment_type: string
   assessor_name: string | null
   data: {
@@ -329,7 +310,6 @@ export type RubricAssessment = {
 }
 
 export type SubmissionState =
-  | 'not_gradeable'
   | 'not_graded'
   | 'graded'
   | 'resubmitted'
@@ -340,7 +320,6 @@ export type AssignmentGradeCriteria = Pick<
   | 'id'
   | 'points_possible'
   | 'submission_types'
-  | 'anonymize_students'
   | 'omit_from_final_grade'
   | 'workflow_state'
 >

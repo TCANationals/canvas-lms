@@ -269,7 +269,6 @@ function calculateGroupGrade(
   group: Pick<AssignmentGroup, 'rules' | 'assignments'>,
   allSubmissions: SubmissionGradeCriteria[],
   opts: {
-    ignoreUnpostedAnonymous: boolean
     includeUngraded: boolean
   },
 ): AggregateGrade {
@@ -285,15 +284,14 @@ function calculateGroupGrade(
   const ungradeableCriteria = (
     assignment: Pick<
       Assignment,
-      'omit_from_final_grade' | 'workflow_state' | 'submission_types' | 'anonymize_students'
+      'omit_from_final_grade' | 'workflow_state' | 'submission_types'
     >,
   ) =>
     assignment.omit_from_final_grade ||
     // @ts-expect-error
     hiddenAssignmentsById[assignment.id] ||
     JSON.stringify(assignment.submission_types) === JSON.stringify(['not_graded']) ||
-    assignment.workflow_state === 'unpublished' ||
-    (opts.ignoreUnpostedAnonymous && assignment.anonymize_students)
+    assignment.workflow_state === 'unpublished'
   const gradeableAssignments =
     group?.assignments?.filter(assignment => !ungradeableCriteria(assignment)) || []
   const assignments = gradeableAssignments.reduce((result, item) => {
@@ -384,7 +382,6 @@ function calculateGroupGrade(
 // * id: <Canvas id>
 // * points_possible: non-negative number
 // * submission_types: [array of strings]
-// * anonymize_students: boolean
 //
 // An AssignmentGroup Grade has the following shape:
 // {
@@ -406,7 +403,6 @@ function calculateGroupGrade(
 function calculate(
   allSubmissions: SubmissionGradeCriteria[],
   assignmentGroup: Pick<AssignmentGroup, 'id' | 'assignments' | 'group_weight' | 'rules'>,
-  ignoreUnpostedAnonymous: boolean,
 ): AssignmentGroupGrade {
   const uniqAssignmentIds = new Set()
   const submissions = allSubmissions.filter(sub => {
@@ -422,11 +418,9 @@ function calculate(
     assignmentGroupWeight: assignmentGroup.group_weight,
     current: calculateGroupGrade(assignmentGroup, submissions, {
       includeUngraded: false,
-      ignoreUnpostedAnonymous,
     }),
     final: calculateGroupGrade(assignmentGroup, submissions, {
       includeUngraded: true,
-      ignoreUnpostedAnonymous,
     }),
     scoreUnit: 'points',
   }

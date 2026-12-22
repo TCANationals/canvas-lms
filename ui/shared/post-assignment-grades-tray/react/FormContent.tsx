@@ -39,10 +39,6 @@ interface Section {
 }
 
 interface FormContentProps {
-  assignment: {
-    anonymousGrading: boolean
-    gradesPublished: boolean
-  }
   dismiss: () => void
   postBySections: boolean
   postBySectionsChanged: (value: boolean) => void
@@ -58,7 +54,6 @@ interface FormContentProps {
 }
 
 export default function FormContent({
-  assignment: {anonymousGrading, gradesPublished},
   dismiss,
   onPostClick,
   postBySections,
@@ -105,9 +100,7 @@ export default function FormContent({
 
       <View as="div" margin="small 0" padding="0 medium">
         <PostTypes
-          anonymousGrading={anonymousGrading}
           defaultValue={postType}
-          disabled={!gradesPublished}
           postTypeChanged={postTypeChanged}
         />
       </View>
@@ -117,7 +110,6 @@ export default function FormContent({
       {hasSections && (
         <SpecificSections
           checked={postBySections}
-          disabled={!gradesPublished || anonymousGrading}
           onCheck={event => {
             postBySectionsChanged(event.target.checked)
           }}
@@ -133,13 +125,13 @@ export default function FormContent({
       <View as="div" margin="medium 0 0" padding="0 medium">
         <Flex justifyItems="end">
           <Flex.Item margin="0 small 0 0">
-            <Button disabled={!gradesPublished} onClick={dismiss}>
+            <Button onClick={dismiss}>
               {I18n.t('Close')}
             </Button>
           </Flex.Item>
 
           <Flex.Item>
-            <Button disabled={!gradesPublished} onClick={onPostClick} color="primary">
+            <Button onClick={onPostClick} color="primary">
               {I18n.t('Post')}
             </Button>
           </Flex.Item>

@@ -20,26 +20,7 @@ import {
   getGradeAsPercent,
   getStudentGradeForColumn,
   idArraysEqual,
-  postPolicyChangeable,
 } from '../Gradebook.utils'
-
-describe('postPolicyChangeable', () => {
-  it('returns false if the assignment is null', () => {
-    expect(postPolicyChangeable(null)).toStrictEqual(false)
-  })
-
-  it('returns false if the assignment is undefined', () => {
-    expect(postPolicyChangeable(undefined)).toStrictEqual(false)
-  })
-
-  it('returns false if the assignment is anonymizing students', () => {
-    expect(postPolicyChangeable({anonymize_students: true})).toStrictEqual(false)
-  })
-
-  it('returns true if the assignment is not anonymizing students', () => {
-    expect(postPolicyChangeable({anonymize_students: false})).toStrictEqual(true)
-  })
-})
 
 describe('getGradeAsPercent', () => {
   it('returns a percent for a grade with points possible', () => {

@@ -1359,15 +1359,6 @@ class Attachment < ApplicationRecord
     # grader
     return true if assignment.grants_right?(user, session, :grade)
 
-    # peer reviewer
-    if user && assignment.peer_reviews
-      # Find submissions associated with this attachment through AttachmentAssociation
-      assignment_submissions = assignment.all_submissions.referencing_linked_attachment(id)
-      if assignment_submissions.any? { |sub| sub.peer_reviewer_for?(user) }
-        return true
-      end
-    end
-
     assignment.shard.activate do
       student_submissions = assignment.submissions.active.where(user_id: user)
       student_submissions.where("#{id}=any(regexp_split_to_array(nullif(submissions.attachment_ids,''), ',')::INT8[])")

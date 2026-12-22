@@ -29,7 +29,6 @@ import type {Submission} from '../../../../../api.d'
 
 // @ts-expect-error
 const unsubmittedSubmission: Submission = {
-  anonymous_id: 'dNq5T',
   assignment_id: '32',
   attempt: 1,
   cached_due_date: null,
@@ -53,7 +52,6 @@ const unsubmittedSubmission: Submission = {
   missing: false,
   points_deducted: null,
   posted_at: null,
-  provisional_grade_id: '3',
   rawGrade: null,
   redo_request: false,
   score: null,

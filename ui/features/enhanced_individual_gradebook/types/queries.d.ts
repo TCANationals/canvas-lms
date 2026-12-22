@@ -45,7 +45,6 @@ export type AssignmentConnection = {
   pointsPossible: number
   position: number
   submissionTypes: string[]
-  anonymizeStudents: boolean
   omitFromFinalGrade: boolean
   workflowState: WorkflowState
   gradingType: GradingType
@@ -53,17 +52,13 @@ export type AssignmentConnection = {
   groupCategoryId?: string
   gradeGroupStudentsIndividually: boolean
   allowedAttempts: number
-  anonymousGrading: boolean
   courseId: string
-  gradesPublished: boolean
   htmlUrl: string
-  moderatedGrading: boolean
   postManually: boolean
   published: boolean
   gradingPeriodId?: string | null
   hasSubmittedSubmissions: boolean
   inClosedGradingPeriod: boolean | null
-  peerReviewSubAssignment?: null
 }
 
 export type AssignmentGroupConnection = {

@@ -21,7 +21,6 @@
 class Wiki < ApplicationRecord
   has_many :wiki_pages, dependent: :destroy
   has_one :course
-  has_one :group
   belongs_to :root_account, class_name: "Account"
 
   before_save :set_has_no_front_page_default
@@ -118,11 +117,11 @@ class Wiki < ApplicationRecord
   end
 
   def context
-    @context ||= id && (course || group)
+    @context ||= id && course
   end
 
   def context_loaded?
-    @context || association(:course).loaded? || association(:group).loaded?
+    @context || association(:course).loaded?
   end
 
   def context_type
@@ -158,7 +157,7 @@ class Wiki < ApplicationRecord
 
     # Pages created by a user without this permission will be automatically published
     given do |user, session|
-      context.grants_right?(user, session, :manage_wiki_update) && !context.is_a?(Group)
+      context.grants_right?(user, session, :manage_wiki_update)
     end
     can :publish_page
 
@@ -176,7 +175,6 @@ class Wiki < ApplicationRecord
 
         # TODO: i18n
         t :default_course_wiki_name, "%{course_name} Wiki", course_name: nil
-        t :default_group_wiki_name, "%{group_name} Wiki", group_name: nil
 
         extend TextHelper
 

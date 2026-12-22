@@ -140,47 +140,6 @@ describe "student planner" do
     end
   end
 
-  context "Peer Reviews" do
-    before :once do
-      @reviewee = course_with_student(course: @course, active_all: true).user
-      @assignment = @course.assignments.create({
-                                                 name: "Peer Review Assignment",
-                                                 due_at: 1.day.from_now,
-                                                 peer_reviews: true,
-                                                 automatic_peer_reviews: false,
-                                                 submission_types: "online_text_entry"
-                                               })
-      submission_model(assignment: @assignment, user: @reviewee)
-      @assignment.assign_peer_review(@student1, @reviewee)
-    end
-
-    it "shows peer review submissions", priority: "1" do
-      go_to_list_view
-
-      validate_object_displayed(@course.name, "Peer Review")
-      expect(list_view_planner_item("Planner Course Peer Review")).to contain_css(peer_review_icon_selector)
-      expect(list_view_planner_item("Planner Course Peer Review")).to contain_jqcss(peer_review_reminder_selector)
-      expect(list_view_planner_item("Planner Course Assignment")).not_to contain_css(peer_review_icon_selector)
-    end
-
-    it "will navigate to peer review submission when clicked", priority: "1" do
-      @assignment.submit_homework(@student1, submission_type: "online_text_entry", body: "text")
-      go_to_list_view
-      link = peer_review_link(@course.name, @assignment.name)
-      expect(link).to be_present
-      expect(link.attribute("href")).to include(
-        "courses/#{@course.id}/assignments/#{@assignment.id}/submissions"
-      )
-    end
-
-    it "marks peer review as completed", priority: "1" do
-      go_to_list_view
-      mark_peer_review_as_complete(@course.name)
-      wait_for_ajaximations
-
-      expect(peer_review_item(@course.name)).to contain_jqcss("label:contains('Peer Review #{@assignment.name} is marked as done.')")
-    end
-  end
 
   context "Create To Do Sidebar" do
     include StudentContextTray

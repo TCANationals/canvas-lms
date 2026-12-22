@@ -158,7 +158,6 @@ export const getAssignmentGroupTotals = (
         }
       }),
       {...group, assignments},
-      false,
     )
 
     let score

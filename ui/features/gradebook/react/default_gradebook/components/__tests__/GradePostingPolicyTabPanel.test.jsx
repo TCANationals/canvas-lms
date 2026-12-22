@@ -20,29 +20,14 @@ import React from 'react'
 import {render, screen} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import GradePostingPolicyTabPanel from '../GradePostingPolicyTabPanel'
-import * as FlashAlert from '@instructure/platform-alerts'
-
-vi.mock('@instructure/platform-alerts', async () => {
-  const actual = await vi.importActual('@instructure/platform-alerts')
-  return {
-    ...actual,
-    showFlashAlert: vi.fn(),
-  }
-})
-
 describe('GradePostingPolicyTabPanel', () => {
   const defaultProps = {
-    anonymousAssignmentsPresent: true,
     gradebookIsEditable: true,
     onChange: vi.fn(),
     settings: {
       postManually: false,
     },
   }
-
-  beforeEach(() => {
-    FlashAlert.showFlashAlert.mockClear()
-  })
 
   afterEach(() => {
     vi.clearAllMocks()
@@ -117,17 +102,7 @@ describe('GradePostingPolicyTabPanel', () => {
     })
 
     describe('flash alerts', () => {
-      it('shows flash alert when selecting automatic posting with anonymous assignments', async () => {
-        renderComponent({settings: {postManually: true}, anonymousAssignmentsPresent: true})
-        await userEvent.click(getAutomaticRadio())
-        expect(FlashAlert.showFlashAlert).toHaveBeenCalled()
-      })
 
-      it('does not show flash alert when selecting automatic posting without anonymous assignments', async () => {
-        renderComponent({settings: {postManually: true}, anonymousAssignmentsPresent: false})
-        await userEvent.click(getAutomaticRadio())
-        expect(FlashAlert.showFlashAlert).not.toHaveBeenCalled()
-      })
     })
   })
 })

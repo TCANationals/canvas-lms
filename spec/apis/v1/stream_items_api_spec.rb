@@ -569,33 +569,6 @@ describe UsersController, type: :request do
     expect(json).to eq []
   end
 
-  it "formats AssessmentRequest" do
-    assignment = assignment_model(course: @course)
-    submission = submission_model(assignment:, user: @student)
-    assessor_submission = submission_model(assignment:, user: @user)
-    assessment_request = AssessmentRequest.create!(assessor: @user,
-                                                   asset: submission,
-                                                   user: @student,
-                                                   assessor_asset: assessor_submission)
-    assessment_request.workflow_state = "assigned"
-    assessment_request.save
-
-    json = api_call(:get,
-                    "/api/v1/users/activity_stream.json",
-                    { controller: "users", action: "activity_stream", format: "json" })
-
-    expect(json[0]["id"]).to eq StreamItem.last.id
-    expect(json[0]["title"]).to eq "Peer Review for #{assignment.title}"
-    expect(json[0]["type"]).to eq "AssessmentRequest"
-    expect(json[0]["message"]).to be_nil
-    expect(json[0]["context_type"]).to eq "Course"
-    expect(json[0]["course_id"]).to eq @course.id
-    expect(json[0]["assessment_request_id"]).to eq assessment_request.id
-    expect(json[0]["html_url"]).to eq "http://www.example.com/courses/#{@course.id}/assignments/#{assignment.id}/submissions/#{assessment_request.user_id}"
-    expect(json[0]["created_at"]).to eq StreamItem.last.created_at.as_json
-    expect(json[0]["updated_at"]).to eq StreamItem.last.updated_at.as_json
-  end
-
   it "returns the course-specific activity stream" do
     @course1 = @course
     @course2 = course_with_student(user: @user, active_all: true).course

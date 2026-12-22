@@ -38,7 +38,6 @@ export type TraditionalViewProps = {
   criteria: RubricCriterion[]
   hidePoints: boolean
   isFreeFormCriterionComments: boolean
-  isPeerReview?: boolean
   isPreviewMode: boolean
   ratingOrder?: string
   rubricAssessmentData: RubricAssessmentData[]
@@ -54,7 +53,6 @@ export const TraditionalView = ({
   criteria,
   hidePoints,
   isFreeFormCriterionComments,
-  isPeerReview,
   isPreviewMode,
   ratingOrder = 'descending',
   rubricAssessmentData,
@@ -170,7 +168,6 @@ export const TraditionalView = ({
                 hidePoints={hidePoints}
                 isFreeFormCriterionComments={isFreeFormCriterionComments}
                 isLastIndex={isLastIndex}
-                isPeerReview={isPeerReview}
                 isPreviewMode={isPreviewMode}
                 onUpdateAssessmentData={onUpdateAssessmentData}
                 ratingOrder={ratingOrder}

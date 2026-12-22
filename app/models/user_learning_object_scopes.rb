@@ -107,7 +107,6 @@ module UserLearningObjectScopes
     limit: ULOS_DEFAULT_LIMIT,
     scope_only: false,
     course_ids: nil,
-    group_ids: nil,
     contexts: nil,
     include_concluded: false,
     include_ignored: false,
@@ -119,26 +118,20 @@ module UserLearningObjectScopes
                                              course_ids:,
                                              contexts:,
                                              include_concluded:)
-      group_ids = group_ids_for_todo_lists(group_ids:, contexts:)
-      ids_by_shard = Hash.new({ course_ids: [].freeze, group_ids: [].freeze }.freeze)
+      ids_by_shard = {}
       Shard.partition_by_shard(course_ids) do |shard_course_ids|
-        ids_by_shard[Shard.current] = { course_ids: shard_course_ids, group_ids: [] }
-      end
-      Shard.partition_by_shard(group_ids) do |shard_group_ids|
-        ids_by_shard[Shard.current] = ids_by_shard[Shard.current].merge(group_ids: shard_group_ids)
+        ids_by_shard[Shard.current] = shard_course_ids
       end
 
       if scope_only
         original_shard.activate do
           # only provide scope on current shard
-          shard_course_ids = ids_by_shard.dig(original_shard, :course_ids)
-          shard_group_ids = ids_by_shard.dig(original_shard, :group_ids)
-          if shard_course_ids.present? || shard_group_ids.present?
+          shard_course_ids = ids_by_shard[original_shard]
+          if shard_course_ids.present?
             return yield(*arguments_for_objects_needing(
               object_type,
               purpose,
               shard_course_ids,
-              shard_group_ids,
               participation_type,
               include_ignored:,
               include_ungraded:
@@ -153,13 +146,12 @@ module UserLearningObjectScopes
 
         Rails.cache.fetch_with_batched_keys(cache_key, expires_in:, batch_object: self, batched_keys: :todo_list) do
           result = GuardRail.activate(:secondary) do
-            ids_by_shard.flat_map do |shard, shard_hash|
+            ids_by_shard.flat_map do |shard, shard_course_ids|
               shard.activate do
                 yield(*arguments_for_objects_needing(
                   object_type,
                   purpose,
-                  shard_hash[:course_ids],
-                  shard_hash[:group_ids],
+                  shard_course_ids,
                   participation_type,
                   include_ignored:,
                   include_ungraded:
@@ -178,25 +170,19 @@ module UserLearningObjectScopes
     object_type,
     purpose,
     shard_course_ids,
-    shard_group_ids,
     participation_type,
     include_ignored: false,
     include_ungraded: false
   )
     scope = object_type.constantize
     scope = scope.not_ignored_by(self, purpose) unless include_ignored
-    scope = scope.for_course(shard_course_ids) if ["Assignment", "Quizzes::Quiz", "PeerReviewSubAssignment"].include?(object_type)
+    scope = scope.for_course(shard_course_ids) if ["Assignment", "Quizzes::Quiz"].include?(object_type)
 
-    if object_type == "PeerReviewSubAssignment"
-      courses_with_feature = Course.where(id: shard_course_ids).select { |c| c.feature_enabled?(:peer_review_allocation_and_grading) }.map(&:id)
-      scope = scope.for_course(courses_with_feature)
-    end
-
-    if %w[Assignment PeerReviewSubAssignment].include?(object_type)
+    if object_type == "Assignment"
       scope = (participation_type == :student) ? scope.published : scope.active
       scope = scope.expecting_submission unless include_ungraded
     end
-    [scope, shard_course_ids, shard_group_ids]
+    [scope, shard_course_ids]
   end
 
   def assignments_for_student(
@@ -206,16 +192,10 @@ module UserLearningObjectScopes
     due_before: 2.weeks.from_now,
     cache_timeout: 120.minutes,
     include_locked: false,
-    is_peer_review_sub_assignment: false,
     **opts # arguments that are just forwarded to objects_needing
   )
     params = _params_hash(binding)
-    object_type = if is_peer_review_sub_assignment
-                    "PeerReviewSubAssignment"
-                  else
-                    "Assignment"
-                  end
-    objects_needing(object_type,
+    objects_needing("Assignment",
                     purpose,
                     :student,
                     params,
@@ -293,91 +273,6 @@ module UserLearningObjectScopes
     end
   end
 
-  def submissions_needing_peer_review(
-    limit: ULOS_DEFAULT_LIMIT,
-    due_after: 2.weeks.ago,
-    due_before: 2.weeks.from_now,
-    scope_only: false,
-    include_ignored: false,
-    **opts # arguments that are just forwarded to objects_needing
-  )
-    params = _params_hash(binding)
-    opts.merge!(params.slice(:limit, :scope_only, :include_ignored))
-    objects_needing("AssessmentRequest", "reviewing", :student, params, 15.minutes, **opts) do |ar_scope, shard_course_ids|
-      ar_scope = ar_scope.joins(submission: :assignment)
-                         .joins("INNER JOIN #{Submission.quoted_table_name} AS assessor_asset ON assessment_requests.assessor_asset_id = assessor_asset.id
-               AND assessor_asset.assignment_id = assignments.id")
-                         .where(assessor_id: id)
-                         .where(assessor_asset: { course_id: shard_course_ids })
-                         .joins("INNER JOIN #{Enrollment.quoted_table_name} AS enrollments ON enrollments.user_id = assessment_requests.user_id
-               AND enrollments.course_id = assessor_asset.course_id AND enrollments.workflow_state NOT IN ('rejected', 'completed', 'deleted', 'inactive')")
-      ar_scope = ar_scope.incomplete unless scope_only
-      ar_scope = ar_scope.for_courses(shard_course_ids)
-
-      # Exclude courses using the new peer review allocation feature since
-      # those surface peer reviews via PeerReviewSubAssignment instead.
-      praa_course_ids = Course.where(id: shard_course_ids)
-                              .select { |c| c.feature_enabled?(:peer_review_allocation_and_grading) }
-                              .map(&:id)
-      ar_scope = ar_scope.where.not(assessor_asset: { course_id: praa_course_ids }) if praa_course_ids.any?
-
-      # The below merging of scopes mimics a portion of the behavior for checking the access policy
-      # for the submissions, ensuring that the user has access and can read & comment on them.
-      # The check for making sure that the user is a participant in the course is already made
-      # by using `course_ids_for_todo_lists` through `objects_needing`
-      ar_scope = ar_scope.merge(Submission.active)
-                         .merge(Assignment.published.where(peer_reviews: true))
-
-      if due_before
-        ar_scope = ar_scope.where(assessor_asset: { cached_due_date: ..due_before })
-      end
-
-      if due_after
-        ar_scope = ar_scope.where("assessor_asset.cached_due_date > ?", due_after)
-      end
-
-      if scope_only
-        ar_scope
-      else
-        result = limit ? ar_scope.take(limit) : ar_scope.to_a
-        result
-      end
-    end
-  end
-
-  def peer_review_sub_assignments_needing_submitting(
-    limit: ULOS_DEFAULT_LIMIT,
-    due_after: 2.weeks.ago,
-    due_before: 2.weeks.from_now,
-    scope_only: false,
-    include_ignored: false,
-    **opts
-  )
-    params = _params_hash(binding)
-    opts.merge!(params.slice(:limit, :scope_only, :include_ignored))
-    objects_needing("PeerReviewSubAssignment", "submitting", :student, params, 15.minutes, **opts) do |prsa_scope, shard_course_ids|
-      courses_with_peer_review_feature = Course.where(id: shard_course_ids)
-                                               .select { |c| c.feature_enabled?(:peer_review_allocation_and_grading) }
-                                               .map(&:id)
-
-      prsa_scope = prsa_scope
-                   .for_course(courses_with_peer_review_feature)
-                   .published
-                   .need_submitting_info(id, nil)
-
-      prsa_scope = prsa_scope.where("assignments.due_at IS NULL OR assignments.due_at > ?", due_after) if due_after
-      prsa_scope = prsa_scope.where("assignments.due_at IS NULL OR assignments.due_at <= ?", due_before) if due_before
-
-      if scope_only
-        prsa_scope
-      elsif limit
-        prsa_scope.take(limit)
-      else
-        prsa_scope.to_a
-      end
-    end
-  end
-
   # opts forwaded to course_ids_for_todo_lists
   def submissions_needing_grading_count(**)
     if ::DynamicSettings.find(tree: :private, cluster: Shard.current.database_server.id)["disable_needs_grading_queries", failsafe: false]
@@ -402,25 +297,14 @@ module UserLearningObjectScopes
               ).count
   end
 
-  def assignments_needing_grading(limit: ULOS_DEFAULT_LIMIT, scope_only: false, is_peer_review_sub_assignment: false, **opts)
+  def assignments_needing_grading(limit: ULOS_DEFAULT_LIMIT, scope_only: false, **opts)
     if ::DynamicSettings.find(tree: :private, cluster: Shard.current.database_server.id)["disable_needs_grading_queries", failsafe: false]
-      scope = if is_peer_review_sub_assignment
-                PeerReviewSubAssignment.none
-              else
-                Assignment.none
-              end
-      return scope_only ? scope : []
+      return scope_only ? Assignment.none : []
     end
 
     params = _params_hash(binding)
-    params.delete(:is_peer_review_sub_assignment)
     # not really any harm in extending the expires_in since we touch the user anyway when grades change
-    object_type = if is_peer_review_sub_assignment
-                    "PeerReviewSubAssignment"
-                  else
-                    "Assignment"
-                  end
-    objects_needing(object_type, "grading", :manage_grades, params, 120.minutes, **params) do |assignment_scope|
+    objects_needing("Assignment", "grading", :manage_grades, params, 120.minutes, **params) do |assignment_scope|
       if Setting.get("assignments_needing_grading_new_style", "true") == "true"
         submissions_needing_grading = Submission.select(:assignment_id, :user_id)
                                                 .joins("INNER JOIN (#{assignment_scope.to_sql}) assignments ON assignment_id=assignments.id")
@@ -466,29 +350,6 @@ module UserLearningObjectScopes
         AND student_enrollments.workflow_state = 'active'"
   end
 
-  def assignments_needing_moderation(
-    limit: ULOS_DEFAULT_LIMIT,
-    scope_only: false,
-    **opts # arguments that are just forwarded to objects_needing
-  )
-    params = _params_hash(binding)
-    objects_needing("Assignment", "moderation", :select_final_grade, params, 120.minutes, **params) do |assignment_scope|
-      scope = assignment_scope.active
-                              .expecting_submission
-                              .where(final_grader: self, moderated_grading: true)
-                              .where(assignments: { grades_published_at: nil })
-                              .where(id: ModeratedGrading::ProvisionalGrade.joins(:submission)
-                                         .where("submissions.assignment_id=assignments.id")
-                                         .where(Submission.needs_grading_conditions).distinct.select(:assignment_id))
-                              .preload(:context)
-      if scope_only
-        scope # Also need to check the rights like below
-      else
-        scope.lazy.select { |a| a.permits_moderation?(self) }.take(limit).to_a
-      end
-    end
-  end
-
   # rubocop:disable Style/ArgumentsForwarding -- _params_hash needs the binding
   def wiki_pages_needing_viewing(
     due_after:,
@@ -496,12 +357,12 @@ module UserLearningObjectScopes
     **opts # arguments that are just forwarded to objects_needing
   )
     params = _params_hash(binding)
-    objects_needing("WikiPage", "viewing", :student, params, 120.minutes, **opts) do |wiki_pages_context, shard_course_ids, shard_group_ids|
+    objects_needing("WikiPage", "viewing", :student, params, 120.minutes, **opts) do |wiki_pages_context, shard_course_ids|
       # Filter by todo_date FIRST to reduce the dataset before expensive visibility check
       scope = wiki_pages_context
               .available_to_planner
               .todo_date_between(due_after, due_before)
-      scope.visible_to_user_in_courses_and_groups(self, shard_course_ids, shard_group_ids)
+      scope.visible_to_user_in_courses(self, shard_course_ids)
     end
   end
   # rubocop:enable Style/ArgumentsForwarding

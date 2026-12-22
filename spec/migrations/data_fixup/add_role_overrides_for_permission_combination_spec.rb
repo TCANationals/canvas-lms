@@ -59,7 +59,7 @@ describe "DataFixup::AddRoleOverridesForPermissionCombination" do
   it "does not create a role override when an old permission is implicitly disabled" do
     Account.default.role_overrides.create!(permission: :read_roster, role: teacher_role, enabled: true)
     DataFixup::AddRoleOverridesForPermissionCombination.run(
-      old_permissions: %i[read_roster view_audit_trail],
+      old_permissions: %i[read_roster view_quiz_answer_audits],
       new_permission: :view_admin_analytics
     )
     expect(Account.default.role_overrides.where(permission: :view_admin_analytics)).not_to exist

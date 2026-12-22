@@ -103,9 +103,6 @@ export type StudentGroup = Partial<
     group_category_id: string
     has_submission: boolean
     id: string
-    is_public: boolean
-    join_level: string
-    leader: null | string
     max_membership: null | string
     members_count: string
     name: string
@@ -117,8 +114,6 @@ export type StudentGroup = Partial<
 >
 
 export type StudentGroupCategory = Readonly<{
-  allows_multiple_memberships: boolean
-  auto_leader: null | string
   context_type: string
   course_id: string
   created_at: string
@@ -129,7 +124,6 @@ export type StudentGroupCategory = Readonly<{
   name: string
   protected: boolean
   role: null | string
-  self_signup: null | string
   sis_group_category_id: null | string
   non_collaborative: null | boolean
 }>
@@ -170,21 +164,11 @@ export type Assignment = Readonly<{
   html_url: string
   allowed_extensions: string[]
   annotatable_attachment_id: null | string
-  anonymous_grading: boolean
-  anonymous_peer_reviews: boolean
-  assessment_requests?: AssessmentRequest[]
   assignment_group_id: string
-  automatic_peer_reviews: boolean
   can_duplicate: boolean
   course_id: string
-  final_grader_id: null | string
   grade_group_students_individually: boolean
   graded_submissions_exist: boolean
-  grader_comments_visible_to_graders: boolean
-  grader_count: number
-  grader_names_visible_to_final_grader: boolean
-  graders_anonymous_to_graders: boolean
-  grades_published: boolean
   grading_standard_id: string | null
   grading_type: GradingType
   group_category_id: string | null
@@ -194,13 +178,11 @@ export type Assignment = Readonly<{
   important_dates: boolean
   integration_data: any
   integration_id: null | string
-  intra_group_peer_reviews: boolean
   is_quiz_assignment: boolean
   lock_at: null | string
   has_rubric: null | boolean
   locked_for_user: boolean
   max_name_length: number
-  moderated_grading: boolean
   module_ids?: string[]
   module_positions: number[]
   muted: boolean
@@ -210,8 +192,6 @@ export type Assignment = Readonly<{
   original_assignment_id: null | string
   original_assignment_name: null | string
   original_course_id: null | string
-  peer_reviews: boolean
-  peer_review_sub_assignment: PeerReviewSubAssignment | null
   parent_assignment_id?: string
   parent_assignment?: Assignment
   points_possible: number | null
@@ -227,7 +207,6 @@ export type Assignment = Readonly<{
   visible_to_everyone: boolean
   workflow_state: WorkflowState
 }> & {
-  anonymize_students: boolean
   assignment_visibility: string[]
   post_manually: boolean
 } & Partial<{
@@ -237,18 +216,6 @@ export type Assignment = Readonly<{
     inClosedGradingPeriod: boolean
     overrides: Override[]
   }>
-
-export type PeerReviewSubAssignment = Readonly<{
-  id: string
-  name: string
-  html_url: string
-  points_possible: number | null
-  grading_type: GradingType
-  submission_types: string[]
-  workflow_state: WorkflowState
-  published: boolean
-  assignment_group_id: string
-}>
 
 export type AssignmentMap = {
   [assignmentId: string]: Assignment
@@ -271,25 +238,6 @@ export type AssignmentGroup = Readonly<{
 
 export type AssignmentGroupMap = {
   [id: string]: AssignmentGroup
-}
-
-export type AssessmentRequest = Readonly<{
-  anonymous_id?: string
-  user_id?: string
-  user_name?: string
-  available: boolean
-  workflow_state?: string
-}>
-
-export type AssignedAssessments = {
-  assetId: string
-  workflowState: string
-  assetSubmissionType: string | null
-  anonymizedUser?: {
-    displayName: string
-    _id: string
-  } | null
-  anonymousId?: string | null
 }
 
 export type AttachmentData = Readonly<{
@@ -400,7 +348,6 @@ export type Submission = Readonly<{
   late: boolean
   missing: boolean
   points_deducted: null | string | number
-  provisional_grade_id: string
   redo_request: boolean
   score: null | number
   seconds_late: number
@@ -412,7 +359,6 @@ export type Submission = Readonly<{
   word_count: null | number
   workflow_state: WorkflowState
 }> & {
-  assignedAssessments?: AssignedAssessments[]
   excused: boolean
   grade: string | null
   graded_at: string | null
@@ -424,7 +370,6 @@ export type Submission = Readonly<{
   submission_comments: SubmissionComment[]
   submitted_at: null | Date
   updated_at: string
-  final_provisional_grade?: string
 }
 
 export type MissingSubmission = {

@@ -53,7 +53,6 @@ describe('contentUtils::assignmentType', () => {
     expect(assignmentType('Assignment')).toBe('Assignment')
     expect(assignmentType('Page')).toBe('Page')
     expect(assignmentType('To Do')).toBe('To Do')
-    expect(assignmentType('Peer Review')).toBe('Peer Review')
     expect(assignmentType('')).toBe('Task')
   })
 })

@@ -297,7 +297,7 @@ class ContentZipper
     @submission = submission
     @logger.debug(" checking submission for #{submission.user.id}")
 
-    users_name = get_user_name(students, submission) unless @assignment.anonymize_students?
+    users_name = get_user_name(students, submission)
     filename = get_filename(users_name, submission)
 
     case submission.submission_type
@@ -335,8 +335,7 @@ class ContentZipper
   end
 
   def get_filename(users_name, submission)
-    id = @assignment.anonymize_students? ? "anon_#{submission.anonymous_id}" : submission.user_id
-    filename = [users_name, submission.late? ? "LATE" : nil, id].compact.join("_")
+    filename = [users_name, submission.late? ? "LATE" : nil, submission.user_id].compact.join("_")
     sanitize_file_name(filename)
   end
 

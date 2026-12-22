@@ -96,7 +96,7 @@ describe HorizonController do
 
     it "returns errors when multiple items have errors" do
       course_factory(active_all: true)
-      @course.assignments.create!(name: "Peer review", peer_reviews: true)
+      @course.assignments.create!(name: "Group assignment", group_category: @course.group_categories.create!(name: "Teams"))
       @course.quizzes.create!(title: "Problem Quiz", workflow_state: "available")
 
       account_admin_user
@@ -111,8 +111,8 @@ describe HorizonController do
     it "returns some errors when course has mixed learning objects" do
       course_factory(active_all: true)
       a1 = @course.assignments.create!(name: "Assignment 1", points_possible: 10, submission_types: "online_text_entry", workflow_state: "unpublished")
-      a2 = @course.assignments.create!(name: "Assignment 2", points_possible: 20)
-      a3 = @course.assignments.create!(name: "Assignment 3", points_possible: 30, peer_reviews: true)
+      a2 = @course.assignments.create!(name: "Assignment 2", points_possible: 20, group_category: @course.group_categories.create!(name: "Teams"))
+      a3 = @course.assignments.create!(name: "Assignment 3", points_possible: 30)
 
       account_admin_user
       user_session(@admin)
@@ -126,8 +126,6 @@ describe HorizonController do
                                                                                  association_object: a3
                                                                                })
       rubric_assoc = RubricAssociation.generate(@admin, rubric, @course, rubric_association_params)
-      a2.update!(peer_reviews: true)
-      a2.save!
       a3.rubric_association = rubric_assoc
       a3.save!
 
@@ -145,7 +143,7 @@ describe HorizonController do
       course_factory(active_all: true)
       @course.account.enable_feature!(:horizon_course_setting)
       @course.assignments.create!(name: "Assignment 1", points_possible: 10, submission_types: "online_text_entry", workflow_state: "unpublished")
-      a2 = @course.assignments.create!(name: "Assignment 2", points_possible: 20, workflow_state: "unpublished")
+      @course.assignments.create!(name: "Assignment 2", points_possible: 20, workflow_state: "unpublished")
       a3 = @course.assignments.create!(name: "Assignment 3", points_possible: 30, submission_types: "online_text_entry", workflow_state: "unpublished")
       @course.assignments.create!(name: "Assignment 4", points_possible: 20, workflow_state: "unpublished")
       @course.assignments.create!(name: "Assignment 5", points_possible: 20, workflow_state: "unpublished")
@@ -165,8 +163,6 @@ describe HorizonController do
                                                                                  association_object: a3
                                                                                })
       rubric_assoc = RubricAssociation.generate(@admin, rubric, @course, rubric_association_params)
-      a2.update!(peer_reviews: true)
-      a2.save!
       a3.rubric_association = rubric_assoc
       a3.save!
 
@@ -178,7 +174,7 @@ describe HorizonController do
       Courses::HorizonService.convert_course_to_horizon(context: @course, errors: json[:errors])
 
       @course.reload
-      expect(@course.assignments.all? { |a| a.submission_types == "online_text_entry" && !a.peer_reviews && !a.active_rubric_association? }).to be_truthy
+      expect(@course.assignments.all? { |a| a.submission_types == "online_text_entry" && !a.active_rubric_association? }).to be_truthy
       expect(@course.groups.count).to eq(3)
       expect(@course.groups.active.count).to eq(0)
       expect(@course.horizon_course?).to be_truthy

@@ -27,14 +27,6 @@ class Submission::UploadPresenter
     @assignment = assignment
   end
 
-  def self.for(course, assignment)
-    if assignment.anonymize_students?
-      Submission::AnonymousUploadPresenter.new(course, assignment)
-    else
-      new(course, assignment)
-    end
-  end
-
   def file_download_href(comment, file)
     context_url(
       @course,

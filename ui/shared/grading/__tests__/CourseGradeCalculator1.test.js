@@ -24,12 +24,11 @@ let submissions
 let assignments
 let assignmentGroups
 
-function calculateWithoutGradingPeriods(weightingScheme, ignoreUnpostedAnonymous = true) {
+function calculateWithoutGradingPeriods(weightingScheme) {
   return CourseGradeCalculator.calculate(
     submissions,
     assignmentGroups,
     weightingScheme,
-    ignoreUnpostedAnonymous,
   )
 }
 

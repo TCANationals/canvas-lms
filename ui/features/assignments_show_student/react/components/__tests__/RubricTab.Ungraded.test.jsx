@@ -63,9 +63,7 @@ async function makeProps(opts = {}) {
 }
 
 function makeStore(props) {
-  const assessment = props.peerReviewModeEnabled
-    ? props.assessments?.find(assessment => assessment.assessor?._id === ENV.current_user.id)
-    : props.assessments?.[0]
+  const assessment = props.assessments?.[0]
   const displayedAssessment = fillAssessment(props.rubric, assessment || {})
   store.setState({displayedAssessment})
 }

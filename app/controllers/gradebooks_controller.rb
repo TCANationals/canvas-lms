@@ -176,7 +176,6 @@ class GradebooksController < ApplicationController
       assignment_sort_options: @presenter.sort_options,
       group_weighting_scheme: @context.group_weighting_scheme,
       show_total_grade_as_points: @context.show_total_grade_as_points?,
-      grade_calc_ignore_unposted_anonymous_enabled: root_account.feature_enabled?(:grade_calc_ignore_unposted_anonymous),
       current_grading_period_id: @current_grading_period_id,
       current_assignment_sort_order: @presenter.assignment_order,
       grading_period_set: grading_period_group_json,
@@ -499,7 +498,6 @@ class GradebooksController < ApplicationController
       gradebook_score_to_ungraded_progress: last_score_to_ungraded,
       gradebook_import_url: course_gradebook_uploads_path(@context),
       gradebook_is_editable:,
-      grade_calc_ignore_unposted_anonymous_enabled: root_account.feature_enabled?(:grade_calc_ignore_unposted_anonymous),
       graded_late_submissions_exist:,
       grading_period_set: grading_period_group_json,
       grading_schemes: GradingStandard.for(@context, include_archived: true).as_json(include_root: false),
@@ -540,7 +538,6 @@ class GradebooksController < ApplicationController
              EMOJIS_ENABLED: @context.feature_enabled?(:submission_comment_emojis),
              EMOJI_DENY_LIST: @context.root_account.settings[:emoji_deny_list],
              GRADEBOOK_OPTIONS: gradebook_options,
-             PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED: @context.feature_enabled?(:peer_review_allocation_and_grading),
            })
   end
 
@@ -568,7 +565,6 @@ class GradebooksController < ApplicationController
       custom_columns_url: api_v1_course_custom_gradebook_columns_url(@context),
       export_gradebook_csv_url: course_gradebook_csv_url,
       final_grade_override_enabled: @context.feature_enabled?(:final_grades_override),
-      grade_calc_ignore_unposted_anonymous_enabled: @context.root_account.feature_enabled?(:grade_calc_ignore_unposted_anonymous),
       gradebook_csv_progress: last_exported_gradebook_csv.try(:progress),
       gradebook_is_editable:,
       grades_are_weighted: (grading_period_group_json && grading_period_group_json[:weighted]) || @context.group_weighting_scheme == "percent" || false,
@@ -621,12 +617,6 @@ class GradebooksController < ApplicationController
 
       submissions = params[:submissions] ? params[:submissions].values : [params[:submission]]
 
-      # decorate submissions with user_ids if not present
-      submissions_without_user_ids = submissions.select { |s| s[:user_id].blank? }
-      if submissions_without_user_ids.present?
-        submissions = populate_user_ids(submissions_without_user_ids)
-      end
-
       valid_user_ids = Set.new(@context.students_visible_to(@current_user, include: :inactive).pluck(:id))
       submissions.select! { |submission| valid_user_ids.include? submission[:user_id].to_i }
 
@@ -652,8 +642,6 @@ class GradebooksController < ApplicationController
                                        :excuse,
                                        :excused,
                                        :graded_anonymously,
-                                       :provisional,
-                                       :final,
                                        :set_by_default_grade,
                                        :comment,
                                        :media_comment_id,
@@ -663,7 +651,6 @@ class GradebooksController < ApplicationController
         is_default_grade_for_missing = value_to_boolean(submission.delete(:set_by_default_grade)) && submission_record && submission_record.missing? && submission_record.late_policy_status.nil?
 
         submission[:grader] = @current_user unless is_default_grade_for_missing
-        submission.delete(:provisional) unless @assignment.moderated_grading?
         grade_write = %i[grade score excuse excused].any? { |k| submission.key? k }
         revision = expected_grading_revision if grade_write || params.key?(:grading_revision)
         with_gradebook_revision(submission_record, revision) do
@@ -688,14 +675,12 @@ class GradebooksController < ApplicationController
             end
 
             submission[:dont_overwrite_grade] = dont_overwrite_grade
-            submission.delete(:final) if submission[:final] && !@assignment.permits_moderation?(@current_user)
 
             opts = submission.merge(
               skip_grader_check: is_default_grade_for_missing,
               async_grade_group: !revision && value_to_boolean(params.fetch(:async_grade_group, false))
             )
             subs = @assignment.grade_student(@user, opts)
-            apply_provisional_grade_filters!(submissions: subs, final: submission[:final]) if submission[:provisional]
             @submissions += subs
           end
           if %i[comment media_comment_id comment_attachments].any? { |k| submission.key? k }
@@ -703,7 +688,6 @@ class GradebooksController < ApplicationController
             submission[:hidden] = submission_record&.hide_grade_from_student?
 
             subs = @assignment.update_submission(@user, submission)
-            apply_provisional_grade_filters!(submissions: subs, final: submission[:final]) if submission[:provisional]
             @submissions += subs
           end
 
@@ -727,7 +711,7 @@ class GradebooksController < ApplicationController
           format.html { redirect_to course_gradebook_url(@assignment.context) }
           format.json do
             render(
-              json: submissions_json(submissions: @submissions, assignments:),
+              json: submissions_json(submissions: @submissions),
               status: :created,
               location: course_gradebook_url(@assignment.context)
             )
@@ -762,25 +746,20 @@ class GradebooksController < ApplicationController
   end
   private :with_gradebook_revision
 
-  def submissions_json(submissions:, assignments:)
+  def submissions_json(submissions:)
     submissions.map do |submission|
-      assignment = assignments[submission[:assignment_id].to_i]
-      anonymize = assignment.anonymize_students?
-      omitted_field = anonymize ? :user_id : :anonymous_id
       json_params = Submission.json_serialization_full_parameters(methods: %i[late missing grading_status]).merge(
-        include: { submission_history: { methods: %i[late missing word_count], except: omitted_field } },
-        except: [omitted_field, :submission_comments]
+        include: { submission_history: { methods: %i[late missing word_count], except: :anonymous_id } },
+        except: [:anonymous_id, :submission_comments]
       )
       json = submission.as_json(json_params)
 
       json[:submission].tap do |submission_json|
         submission_json[:assignment_visible] = submission.assignment_visible_to_user?(submission.user)
         submission_json[:grading_revision] = submission.grading_revision
-        submission_json[:provisional_grade_id] = submission.provisional_grade_id if submission.provisional_grade_id
-        submission_json[:submission_comments] = anonymous_moderated_submission_comments_json(
+        submission_json[:submission_comments] = visible_submission_comments_json(
           assignment: submission.assignment,
           avatars: service_enabled?(:avatars),
-          submissions:,
           submission_comments: submission.visible_submission_comments_for(@current_user),
           current_user: @current_user,
           course: @context
@@ -824,7 +803,7 @@ class GradebooksController < ApplicationController
       return
     end
 
-    @presenter = Submission::UploadPresenter.for(@context, @assignment)
+    @presenter = Submission::UploadPresenter.new(@context, @assignment)
 
     css_bundle :show_submissions_upload
     render :show_submissions_upload
@@ -851,14 +830,6 @@ class GradebooksController < ApplicationController
     track_speedgrader_metrics(platform_speedgrader_param_enabled, platform_speedgrader_feature_enabled)
     platform_service_speedgrader_enabled = platform_speedgrader_param_enabled && platform_speedgrader_feature_enabled
 
-    # peer review sub assignments are only supported in the platform service speedgrader
-    if @assignment.is_a?(PeerReviewSubAssignment) && !platform_service_speedgrader_enabled
-      raise ActiveRecord::RecordNotFound
-    end
-
-    if @assignment.moderated_grading? && !@assignment.user_is_moderation_grader?(@current_user)
-      @assignment.create_moderation_grader(@current_user, occupy_slot: false)
-    end
     if platform_service_speedgrader_enabled
       InstStatsd::Statsd.distributed_increment("speedgrader.platform_service.load")
       @page_title = t("SpeedGrader")
@@ -890,12 +861,9 @@ class GradebooksController < ApplicationController
         course_id: @context.id,
         late_policy: @context.late_policy&.as_json(include_root: false),
         gradebook_group_filter_id: @current_user.get_latest_preference_setting_by_key(:gradebook_settings, @context.global_id, "filter_rows_by", "student_group_ids"),
-        can_view_audit_trail: @assignment.present? && @assignment.can_view_audit_trail?(@current_user),
         MULTISELECT_FILTERS_ENABLED: multiselect_filters_enabled?,
         gradebook_section_filter_id: filtered_sections,
         COMMENT_BANK_PER_ASSIGNMENT_ENABLED: Account.site_admin.feature_enabled?(:comment_bank_per_assignment),
-        PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED: @context.feature_enabled?(:peer_review_allocation_and_grading),
-        IS_PEER_REVIEW_SUB_ASSIGNMENT: @assignment.is_a?(PeerReviewSubAssignment),
         show_inactive_enrollments: gradebook_settings(@context.global_id)&.[]("show_inactive_enrollments") == "true",
         show_concluded_enrollments: @context.completed? || gradebook_settings(@context.global_id)&.[]("show_concluded_enrollments") == "true",
       }
@@ -940,7 +908,6 @@ class GradebooksController < ApplicationController
 
     respond_to do |format|
       format.html do
-        grading_role_for_user = @assignment.grading_role(@current_user)
         rubric = @assignment&.rubric_association&.rubric
         @headers = false
         @outer_frame = true
@@ -953,14 +920,8 @@ class GradebooksController < ApplicationController
           MANAGE_GRADES: @context.grants_right?(@current_user, session, :manage_grades),
           READ_AS_ADMIN: @context.grants_right?(@current_user, session, :read_as_admin),
           CONTEXT_ACTION_SOURCE: :speed_grader,
-          can_view_audit_trail: @assignment.can_view_audit_trail?(@current_user),
           context_url: named_context_url(@context, :context_grades_url),
           settings_url: speed_grader_settings_course_gradebook_path,
-          force_anonymous_grading: force_anonymous_grading?(@assignment),
-          anonymous_identities: @assignment.anonymous_grader_identities_by_anonymous_id,
-          instructor_selectable_states: @assignment.instructor_selectable_states_by_provisional_grade_id,
-          final_grader_id: @assignment.final_grader_id,
-          grading_role: grading_role_for_user,
           grading_type: @assignment.grading_type,
           course_id: @context.id,
           assignment_id: @assignment.id,
@@ -980,14 +941,6 @@ class GradebooksController < ApplicationController
           enhanced_rubrics_enabled:,
           multiselect_filters_enabled: multiselect_filters_enabled?,
         }
-        if grading_role_for_user == :moderator
-          env[:provisional_select_url] = api_v1_select_provisional_grade_path(@context.id, @assignment.id, "{{provisional_grade_id}}")
-        end
-
-        unless @assignment.grades_published? || @assignment.can_view_other_grader_identities?(@current_user)
-          env[:current_anonymous_id] = @assignment.moderation_graders.find_by!(user_id: @current_user.id).anonymous_id
-        end
-
         env[:selected_section_id] = gradebook_settings(@context.global_id)&.dig("filter_rows_by", "section_id")
         env[:selected_section_ids] = gradebook_settings(@context.global_id)&.dig("filter_rows_by", "section_ids")
 
@@ -1006,15 +959,9 @@ class GradebooksController < ApplicationController
         if @context.filter_speed_grader_by_student_group?
           env[:filter_speed_grader_by_student_group] = true
 
-          anonymize = @assignment.anonymize_students?
-          requested_student_id = if anonymize && params[:anonymous_id].present?
-                                   @assignment.submissions.find_by(anonymous_id: params[:anonymous_id])&.user_id
-                                 elsif !anonymize
-                                   params[:student_id]
-                                 end
 
           group_selection = SpeedGrader::StudentGroupSelection.new(current_user: @current_user, course: @context)
-          updated_group_info = group_selection.select_group(student_id: requested_student_id)
+          updated_group_info = group_selection.select_group(student_id: params[:student_id])
 
           if updated_group_info[:group] != group_selection.initial_group
             new_group_id = updated_group_info[:group].present? ? updated_group_info[:group].id.to_s : nil
@@ -1044,9 +991,7 @@ class GradebooksController < ApplicationController
         @entry_id = params[:entry_id]
 
         js_env(env)
-        render :speed_grader, locals: {
-          anonymize_students: @assignment.anonymize_students?
-        }
+        render :speed_grader
       end
 
       format.json do
@@ -1054,7 +999,6 @@ class GradebooksController < ApplicationController
           @assignment,
           @current_user,
           avatars: service_enabled?(:avatars),
-          grading_role: @assignment.grading_role(@current_user)
         ).json
       end
     end
@@ -1594,34 +1538,6 @@ class GradebooksController < ApplicationController
         grading_period_set_id: grading_period_set_id.try(:to_s)
       }
     end.as_json
-  end
-
-  def populate_user_ids(submissions)
-    anonymous_ids = submissions.map { |submission| submission.fetch(:anonymous_id) }
-    submission_ids_map = Submission.select(:user_id, :anonymous_id)
-                                   .where(assignment: @context.assignments, anonymous_id: anonymous_ids)
-                                   .index_by(&:anonymous_id)
-
-    # merge back into submissions
-    submissions.map do |submission|
-      submission[:user_id] = submission_ids_map[submission.fetch(:anonymous_id)].user_id
-      submission
-    end
-  end
-
-  def apply_provisional_grade_filters!(submissions:, final:)
-    preloaded_grades = ModeratedGrading::ProvisionalGrade.where(submission: submissions)
-    grades_by_submission_id = preloaded_grades.group_by(&:submission_id)
-
-    submissions.each do |submission|
-      provisional_grade = submission.provisional_grade(
-        @current_user,
-        preloaded_grades: grades_by_submission_id,
-        final:,
-        default_to_null_grade: false
-      )
-      submission.apply_provisional_grade_filter!(provisional_grade) if provisional_grade
-    end
   end
 
   def gradebook_column_size_preferences

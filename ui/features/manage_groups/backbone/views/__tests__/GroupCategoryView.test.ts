@@ -69,7 +69,6 @@ describe('GroupCategoryView', () => {
     model = new Model({
       name: 'Test Group Category',
       role: 'student',
-      allows_multiple_memberships: false,
     })
     model.resourceName = 'group_categories'
     model.constructor.prototype.resourceName = 'group_categories'

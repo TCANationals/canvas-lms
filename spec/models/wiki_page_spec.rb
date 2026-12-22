@@ -724,55 +724,6 @@ describe WikiPage do
       end
     end
 
-    context "when the context is a Group" do
-      subject { page.can_edit_page?(current_user) }
-
-      let(:current_user) { nil }
-      let(:teacher) { course.teachers.first }
-      let(:group) { group_model(context: course) }
-
-      let(:course) do
-        course_with_teacher(active_all: true)
-        @course
-      end
-
-      let(:page) do
-        group.wiki_pages.create(
-          title: "A Page",
-          workflow_state: "published"
-        )
-      end
-
-      context "when the current user is a teacher in the group's course" do
-        let(:current_user) { teacher }
-
-        it { is_expected.to be true }
-      end
-
-      context "when the current user is a concluded teacher" do
-        before { course.teacher_enrollments.find_by(user: teacher).conclude }
-
-        let(:current_user) { teacher }
-
-        it { is_expected.to be false }
-      end
-
-      context "with 'members' as the editing role" do
-        let(:editing_roles) { "members" }
-
-        it "returns false for a teacher" do
-          expect(subject).to be false
-        end
-      end
-
-      context "with 'members,public' as the editing role" do
-        let(:editing_roles) { "members,public" }
-
-        it "returns false for a teacher" do
-          expect(subject).to be false
-        end
-      end
-    end
   end
 
   context "initialize_wiki_page" do
@@ -812,19 +763,6 @@ describe WikiPage do
       end
     end
 
-    context "on a group" do
-      before do
-        group_with_user
-      end
-
-      it "sets the front page body" do
-        @group.wiki.set_front_page_url!("front-page")
-        front_page = @group.wiki.front_page
-        expect(front_page.body).to be_nil
-        front_page.initialize_wiki_page(@user)
-        expect(front_page.body).not_to be_empty
-      end
-    end
   end
 
   context "set policy" do
@@ -1453,7 +1391,7 @@ describe WikiPage do
     end
   end
 
-  describe "visible_ids_by_user and visible_to_user_in_courses_and_groups" do
+  describe "visible_ids_by_user and visible_to_user_in_courses" do
     before :once do
       @course1 = course_factory(active_all: true)
       @page1 = @course1.wiki_pages.create!(title: "page1")
@@ -1466,7 +1404,7 @@ describe WikiPage do
 
     def assert_visible(user, pages)
       visible_ids_by_user = WikiPage.visible_ids_by_user({ user_id: [user.id], course_id: [@course1.id] })
-      visible_to_user = WikiPage.visible_to_user_in_courses_and_groups(user.id, [@course1.id], []).pluck(:id)
+      visible_to_user = WikiPage.visible_to_user_in_courses(user.id, [@course1.id]).pluck(:id)
       expect(visible_ids_by_user[user.id]).to contain_exactly(*pages.map(&:id))
       expect(visible_to_user).to contain_exactly(*pages.map(&:id))
     end
@@ -1503,21 +1441,6 @@ describe WikiPage do
       student_in_course(course: course2, user: @student1, active_all: true)
       visible_ids_by_user = WikiPage.visible_ids_by_user({ user_id: [@student1.id], course_id: [@course1.id] })
       expect(visible_ids_by_user[@student1.id]).to contain_exactly(@page1.id)
-    end
-
-    context "group pages" do
-      before :once do
-        @group = group_model(context: @course1)
-        @group_page = @group.wiki_pages.create!(title: "group page")
-      end
-
-      it "includes group pages" do
-        expect(WikiPage.visible_to_user_in_courses_and_groups(@student1.id, [@course1.id], [@group.id])).to include(@group_page)
-      end
-
-      it "does not include group pages not in group_ids" do
-        expect(WikiPage.visible_to_user_in_courses_and_groups(@student1.id, [@course1.id], [])).not_to include(@group_page)
-      end
     end
 
     context "differentiated modules" do

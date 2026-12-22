@@ -26,7 +26,6 @@ describe('SubmissionStatus - Pills', () => {
   beforeEach(() => {
     props = {
       assignment: {
-        anonymizeStudents: false,
         postManually: false,
         published: true,
       },
