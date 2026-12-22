@@ -17,7 +17,7 @@ docker image inspect "$node" >/dev/null
 # BuildKit resolves local images by tag. Bind the tag to the verified ID.
 local_base=contesthub-ruby-base:${base#sha256:}
 docker image tag "$base" "$local_base"
-git archive --format=tar "$revision" | docker build --pull=false --no-cache \
+git -c core.autocrlf=false archive --format=tar "$revision" | docker build --pull=false --no-cache \
   --build-arg "RUBY_BASE=$local_base" --build-arg "REVISION=$revision" \
   --label "org.opencontainers.image.revision=$revision" \
   --label "org.opencontainers.image.base.digest=$base" -t "$1" -f build/contesthub.Dockerfile -
@@ -25,5 +25,5 @@ git archive --format=tar "$revision" | docker build --pull=false --no-cache \
 mkdir -p -- "$out"
 archive=$(mktemp "$out/.source-XXXXXXXX")
 trap 'rm -f -- "$archive"' EXIT
-git archive --prefix="contesthub-$revision/" "$revision" | gzip -n > "$archive"
+git -c core.autocrlf=false archive --prefix="contesthub-$revision/" "$revision" | gzip -n > "$archive"
 mv -f -- "$archive" "$out/contesthub-$revision.tar.gz"

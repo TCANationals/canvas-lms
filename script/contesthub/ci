@@ -11,7 +11,7 @@ trap 'docker rm -f "$name-db" "$name-redis" >/dev/null 2>&1 || :
       docker network rm "$name" >/dev/null 2>&1 || :
       docker image rm "$name-client" "$name-tests" >/dev/null 2>&1 || :' EXIT
 build() {
-  git archive "$revision" | docker build --pull=false --build-arg "RUBY_BASE=$local_base" "$@" -
+  git -c core.autocrlf=false archive "$revision" | docker build --pull=false --build-arg "RUBY_BASE=$local_base" "$@" -
 }
 build -f build/contesthub.Dockerfile --target client -t "$name-client"
 docker run --rm --network none "$name-client" yarn test --maxWorkers=4 \
