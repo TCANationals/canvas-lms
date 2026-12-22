@@ -29,10 +29,13 @@ printf 'production:\n  storage: local\n  path_prefix: tmp/files\n' >file_store.y
 printf 'production:\n  delivery_method: test\n  outgoing_address: admin@canvas.test\n' >outgoing_mail.yml
 chown docker:docker *.yml
 SETUP
-app=("${run[@]}" --cap-drop ALL -v "$name-config:/run/canvas:ro")
+app=("${run[@]}" --cap-drop ALL --security-opt seccomp=build/contesthub-seccomp.json -v "$name-config:/run/canvas:ro")
 timeout 45 docker exec "$name-db" bash -ec 'until pg_isready -h 127.0.0.1 -U postgres -d canvas -q; do sleep 1; done'
 "${app[@]}" --rm "$image" bash -ec '
   test "$(id -u)" != 0
+  bwrap --unshare-all --die-with-parent --new-session --cap-drop ALL --clearenv \
+    --ro-bind /usr /usr --symlink usr/lib /lib --ro-bind-try /usr/lib64 /lib64 \
+    --proc /proc --dev /dev --tmpfs /tmp --remount-ro / -- /usr/bin/true
   export CANVAS_LMS_ADMIN_EMAIL=admin@canvas.test CANVAS_LMS_ADMIN_PASSWORD=$(openssl rand -hex 32) CANVAS_LMS_ACCOUNT_NAME=ContestHub
   bundle exec rake db:initial_setup >/tmp/setup.log
   bundle exec rails runner '\''abort unless Account.default.name == "ContestHub" && User.exists?; Setting.delay.set("contesthub_worker_probe", "completed")'\''

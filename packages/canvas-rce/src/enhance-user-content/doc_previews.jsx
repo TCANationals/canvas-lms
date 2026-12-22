@@ -21,6 +21,7 @@ import {createRoot} from 'react-dom/client'
 import formatMessage from '../format-message'
 import {Spinner} from '@instructure/ui-spinner'
 import {getData, setData} from './jqueryish_funcs'
+import {defaultFetchOptions} from '../rce/plugins/shared/do-fetch-api-effect/defaultFetchOptions'
 
 // Show a loading spinner
 // The typical use is to show the spinner next to a canvas file link
@@ -107,7 +108,12 @@ export function loadDocPreview($container, options) {
   function tellAppIViewedThisInline() {
     // if I have a url to ping back to the app that I viewed this file inline, ping it.
     if (/^\/(?:assignments|courses|users|groups)\/[\d~]+\/files\/[\d~]+\/inline_view$/.test(opts.attachment_view_inline_ping_url)) {
-      fetch(opts.attachment_view_inline_ping_url, {method: 'POST', redirect: 'error'})
+      fetch(opts.attachment_view_inline_ping_url, {
+        ...defaultFetchOptions(),
+        method: 'POST',
+        mode: 'same-origin',
+        redirect: 'error',
+      })
     }
   }
 

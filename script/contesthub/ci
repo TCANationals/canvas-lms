@@ -15,7 +15,9 @@ build() {
 }
 build -f build/contesthub.Dockerfile --target client -t "$name-client"
 docker run --rm --network none "$name-client" yarn test --maxWorkers=4 \
-  ui/features/assignments_show_student/react/components/AttemptType/__tests__/FileUpload{,1,2,3,3Extensions,3Webcam}.test.jsx
+  ui/features/assignments_show_student/react/components/AttemptType/__tests__/FileUpload{,1,2,3,3Extensions,3Webcam}.test.jsx \
+  ui/shared/{get-cookie,query,alerts,instui-bindings,error-boundary,generic-error-page,with-breakpoints}/ \
+  ui/features/dashboard/react/__tests__/DashboardHeader.test.jsx ui/shared/dashboard-card/react/__tests__/DashboardCard2.test.jsx
 build -f build/contesthub-test.Dockerfile -t "$name-tests"
 docker network create --internal "$name" >/dev/null
 run=(docker run --pull=never --network "$name" --security-opt no-new-privileges)
@@ -26,4 +28,5 @@ export POSTGRES_PASSWORD=$(openssl rand -hex 32) ENCRYPTION_KEY=$(openssl rand -
 "${run[@]}" -d --name "$name-redis" --network-alias redis --tmpfs /data \
   redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe >/dev/null
 timeout 45 docker exec "$name-db" bash -ec 'until pg_isready -h 127.0.0.1 -U postgres -d canvas_test -q; do sleep 1; done'
-"${run[@]}" --rm --cap-drop ALL -e POSTGRES_PASSWORD -e ENCRYPTION_KEY "$name-tests"
+"${run[@]}" --rm --cap-drop ALL --security-opt seccomp=build/contesthub-seccomp.json \
+  -e POSTGRES_PASSWORD -e ENCRYPTION_KEY "$name-tests"

@@ -94,7 +94,8 @@ manager; never pass their values as command-line arguments.
 
 ```bash
 app=(docker run --pull=never --network "$NETWORK" --cap-drop ALL
-     --security-opt no-new-privileges -v "$CONFIG:/run/canvas:ro")
+     --security-opt no-new-privileges --security-opt seccomp=build/contesthub-seccomp.json
+     -v "$CONFIG:/run/canvas:ro")
 # Empty database only. For a compatible subsequent upgrade use db:migrate.
 "${app[@]}" --rm -e CANVAS_LMS_ADMIN_EMAIL -e CANVAS_LMS_ADMIN_PASSWORD \
   -e CANVAS_LMS_ACCOUNT_NAME "$IMAGE" bundle exec rake db:initial_setup
@@ -111,3 +112,16 @@ login through the proxy. Verify sandboxed document conversion on the target
 kernel before enabling judging; never grant the app privileged mode. Stop
 intake and drain jobs before `docker stop canvas-web canvas-worker`. Follow
 the operations guide before any migration, rollback or restore.
+
+### Document isolation
+
+Use a host allowing unprivileged user namespaces. Docker's built-in policy
+blocks Bubblewrap. [The supplied profile](build/contesthub-seccomp.json) is
+derived from [Moby seccomp v0.2.3](https://github.com/moby/profiles/blob/seccomp/v0.2.3/seccomp/default.json)
+([Apache 2.0](build/moby-profiles.LICENSE), upstream SHA-256
+`536529b665dd0972c37bfb569f5d4ac8a53592e7b00752bc39ff063ca9864c74`).
+The first three rules permit the combined namespace clone, the user namespace
+transition and the mount operations needed to isolate document processing.
+The mount rules apply to the process tree; dropping **all** capabilities and
+setting `no-new-privileges` are mandatory. Do not add `SYS_ADMIN` or disable
+seccomp. Recheck the delta against the engine default on each runtime update.

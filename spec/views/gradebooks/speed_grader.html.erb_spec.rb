@@ -30,10 +30,7 @@ describe "gradebooks/speed_grader" do
     @group_category = @course.group_categories.create!(name: "Test Group Set")
     @group = @course.groups.create!(name: "a group", group_category: @group_category)
     @group.add_user(@user)
-    @assignment = @course.assignments.create!(assignment_valid_attributes.merge(
-                                                group_category: @group_category,
-                                                grade_group_students_individually: true
-                                              ))
+    @assignment = @course.assignments.create!(assignment_valid_attributes.merge(group_category: @group_category))
 
     assign(:assignment, @assignment)
     assign(:submissions, [])
@@ -44,10 +41,12 @@ describe "gradebooks/speed_grader" do
     assign(:current_user, @teacher)
   end
 
-  it "renders without error" do
-    expect do
-      render template: "gradebooks/speed_grader"
-    end.not_to raise_error
+  it "routes feedback attachments through the submission download endpoint" do
+    render template: "gradebooks/speed_grader"
+    href = Nokogiri::HTML5.fragment(rendered).at_css("#comment_attachment_blank a")["href"]
+    url = CGI.unescape(href)
+    expect(url).to include("/courses/#{@course.id}/assignments/#{@assignment.id}/submissions/{{ submitter_id }}",
+                           "comment_id={{ comment_id }}", "download={{ id }}")
   end
 
   it "includes a mount pount for submission comments" do
@@ -87,7 +86,7 @@ describe "gradebooks/speed_grader" do
     it "does not include the mount point when the assignment type is not supported by assignment enhancements" do
       @course.enable_feature!(:assignments_2_student)
       @course.enable_feature!(:submission_stickers)
-      @assignment.update!(submission_types: "online_quiz")
+      assign(:assignment, @course.quizzes.create!(title: "Contest quiz", quiz_type: "assignment").assignment)
       render(template: "gradebooks/speed_grader")
       expect(rendered).not_to include '<div id="submission_sticker_mount_point"></div>'
     end
@@ -160,16 +159,14 @@ describe "gradebooks/speed_grader" do
       assign(:can_comment_on_submission, true)
     end
 
-    it "shows radio buttons if individually graded" do
+    it "defaults to private feedback for individual team grades" do
+      @assignment.update!(grade_group_students_individually: true)
       render(template: "gradebooks/speed_grader")
       html = Nokogiri::HTML5.fragment(response.body)
-      expect(html.css('input[type="radio"][name="submission[group_comment]"]').size).to be 2
-      expect(html.css("#submission_group_comment").size).to be 1
+      expect(html.at_css("#not_submission_group_comment")["checked"]).not_to be_nil
+      expect(html.at_css("#submission_group_comment")["checked"]).to be_nil
     end
-
-    it "renders hidden checkbox if group graded" do
-      @assignment.grade_group_students_individually = false
-      @assignment.save!
+    it "sends feedback to the whole team" do
       render(template: "gradebooks/speed_grader")
       html = Nokogiri::HTML5.fragment(response.body)
       expect(html.css('input[type="radio"][name="submission[group_comment]"]').size).to be 0

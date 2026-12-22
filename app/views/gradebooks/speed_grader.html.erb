@@ -291,7 +291,7 @@
                   </div>
                 </div>
                 <div class="comment_attachment" id="comment_attachment_blank" style="display: none;">
-                  <a href="<%= context_url(@context, resource, @assignment.id, "{{ submitter_id }}", :comment_id => "{{ comment_id }}", :download => "{{ id }}") %>"><span class="display_name">&nbsp;</span></a>
+                  <a href="<%= context_url(@context, :context_assignment_submission_url, @assignment.id, "{{ submitter_id }}", comment_id: "{{ comment_id }}", download: "{{ id }}") %>"><span class="display_name">&nbsp;</span></a>
                 </div>
               </div>
             </div>
