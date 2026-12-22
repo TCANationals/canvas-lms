@@ -32,9 +32,9 @@ describe('CanvasCropper', () => {
       },
     )
     drawImage = vi.fn()
-    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({drawImage})
-    encode = vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(callback => {
-      callback(new Blob([], {type: 'image/png'}))
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({drawImage, fillRect: vi.fn()})
+    encode = vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((callback, type) => {
+      callback(new Blob([], {type}))
     })
 
     ref = React.createRef()
@@ -55,7 +55,7 @@ describe('CanvasCropper', () => {
   test('centers the initial square in the original image and encodes at avatar size', async () => {
     fireEvent.load(image)
     const blob = await ref.current.crop()
-    expect(blob.type).toBe('image/png')
+    expect(blob.type).toBe('image/jpeg')
     expect(drawImage).toHaveBeenCalledWith(image, 100, 0, 200, 200, 0, 0, 128, 128)
     expect(encode.mock.contexts[0]).toMatchObject({width: 128, height: 128})
   })

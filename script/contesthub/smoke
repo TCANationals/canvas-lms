@@ -11,7 +11,7 @@ pg=postgres:16@sha256:63e83b5a3dc36a917dccb76fe1bd2ac51f1ec9c1deb47ff20d4f04233b
 redis=redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
 name=canvas-check-$(openssl rand -hex 10)
 trap 'docker rm -f "$name-web" "$name-worker" "$name-db" "$name-redis" "$name-objects" >/dev/null 2>&1 || :
-      docker volume rm "$name-config" "$name-auth" >/dev/null 2>&1 || :
+      docker volume rm "$name-config" "$name-auth" "$name-files" >/dev/null 2>&1 || :
       docker network rm "$name" >/dev/null 2>&1 || :' EXIT
 docker network create --internal "$name" >/dev/null
 docker volume create "$name-config" >/dev/null
@@ -63,6 +63,10 @@ if [[ $storage == s3 ]]; then
     server --certs-dir /auth/certs /data >/dev/null
 fi
 app=(docker run --pull=never --network "$name" "${sandbox[@]}" -v "$name-config:/run/canvas:ro")
+if [[ $storage == local ]]; then
+  # Background thumbnail jobs must be able to read web uploads.
+  app+=(-v "$name-files:/usr/src/app/tmp/files")
+fi
 timeout 45 docker exec "$name-db" bash -ec 'until pg_isready -h 127.0.0.1 -U postgres -d canvas -q; do sleep 1; done'
 "${app[@]}" --rm "$image" bash -ec '
   test "$(id -u)" != 0

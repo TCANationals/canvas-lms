@@ -82,12 +82,16 @@ const CanvasCropper = forwardRef(function CanvasCropper(
       canvas.width = width
       canvas.height = height
       const context = canvas.getContext('2d')
+      // Profile uploads reserve profile.jpg. Flatten transparent pixels onto
+      // white before encoding so they don't become black in the JPEG.
+      context.fillStyle = '#fff'
+      context.fillRect(0, 0, width, height)
       context.drawImage(img, crop.x, crop.y, crop.width, crop.height, 0, 0, width, height)
       return new Promise((resolve, reject) => {
         canvas.toBlob(blob => {
           if (blob) resolve(blob)
           else reject(new Error(I18n.t('Failed to crop picture.')))
-        })
+        }, 'image/jpeg')
       })
     },
   }))
