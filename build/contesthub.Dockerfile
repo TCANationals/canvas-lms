@@ -3,11 +3,10 @@ ARG RUBY_BASE=contesthub-ruby-base:local
 FROM node:22-bookworm@sha256:9e8b1147e80ab337b0f2f41bfac690fea276ca07260da6131096cee403152d63 AS source
 WORKDIR /source
 SHELL ["/bin/bash", "-eo", "pipefail", "-c"]
-COPY --exclude=vendor/contesthub . .
+COPY . .
 
 FROM source AS client
-RUN --mount=type=bind,source=vendor/contesthub/js,target=/mirror \
-    sh script/contesthub/js_install /mirror /opt/yarn
+RUN sh script/contesthub/js_install vendor/contesthub/js /opt/yarn
 ENV PATH=/opt/yarn/bin:$PATH YARN_IGNORE_PATH=1 SKIP_SOURCEMAPS=1 RAYON_NUM_THREADS=4
 RUN --network=none mkdir -p config/locales/generated && yarn run i18n:extract && \
     yarn run graphql:codegen && yarn run build:packages
@@ -24,7 +23,9 @@ FROM base AS backend
 COPY --from=source --chown=docker:docker /source/Gemfile /source/Gemfile.lock /source/Rakefile /source/config.ru /source/LICENSE ./
 COPY --from=source --chown=docker:docker /source/Gemfile.d ./Gemfile.d
 COPY --from=source --chown=docker:docker /source/gems ./gems
-COPY --from=source --chown=docker:docker /source/vendor ./vendor
+# Keep package archives in the build stages, not the application image.
+COPY --from=source --chown=docker:docker /source/vendor/gems ./vendor/gems
+COPY --from=source --chown=docker:docker /source/vendor/qti_migration_tool ./vendor/qti_migration_tool
 COPY --from=source --chown=docker:docker /source/config/canvas_rails_switcher.rb ./config/
 COPY --from=source --chown=docker:docker /source/script/contesthub ./script/contesthub
 RUN --mount=type=bind,source=vendor/contesthub/ruby,target=/mirror \
