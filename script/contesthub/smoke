@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
-# Usage: bash script/contesthub/smoke LOCAL_IMAGE
+# Usage: bash script/contesthub/smoke LOCAL_IMAGE [s3]
 # No host ports, checkout mounts, cloud credentials or shared application data.
 set -euo pipefail
-[[ $# == 1 ]] || exit 2
+[[ $# == 1 || ( $# == 2 && $2 == s3 ) ]] || exit 2
+storage=${2:-local}
 image=$(docker image inspect --format '{{.Id}}' -- "$1")
 pg=postgres:16@sha256:63e83b5a3dc36a917dccb76fe1bd2ac51f1ec9c1deb47ff20d4f04233bf6eae9
 redis=redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
 name=canvas-check-$(openssl rand -hex 10)
-trap 'docker rm -f "$name-web" "$name-worker" "$name-db" "$name-redis" >/dev/null 2>&1 || :
-      docker volume rm "$name-config" >/dev/null 2>&1 || :
+trap 'docker rm -f "$name-web" "$name-worker" "$name-db" "$name-redis" "$name-objects" >/dev/null 2>&1 || :
+      docker volume rm "$name-config" "$name-auth" >/dev/null 2>&1 || :
       docker network rm "$name" >/dev/null 2>&1 || :' EXIT
 docker network create --internal "$name" >/dev/null
 docker volume create "$name-config" >/dev/null
@@ -16,7 +17,7 @@ run=(docker run --pull=never --network "$name" --security-opt no-new-privileges)
 "${run[@]}" -d --name "$name-db" --network-alias postgres --tmpfs /var/lib/postgresql/data \
   -e POSTGRES_HOST_AUTH_METHOD=trust -e POSTGRES_DB=canvas "$pg" >/dev/null
 "${run[@]}" -d --name "$name-redis" --network-alias redis --tmpfs /data "$redis" >/dev/null
-"${run[@]}" --rm -i -u root -v "$name-config:/config" "$image" bash -eu <<'SETUP'
+"${run[@]}" --rm -i -u root -v "$name-config:/config" -v "$name-auth:/auth" "$image" bash -eu -s "$storage" <<'SETUP'
 cd /config
 umask 077
 printf 'production:\n  encryption_key: "%s"\n  jwt_encryption_keys: ["%s"]\n' "$(openssl rand -hex 64)" "$(openssl rand -hex 64)" >security.yml
@@ -25,10 +26,40 @@ printf 'production:\n  domain: canvas.test\n  ssl: true\n' >domain.yml
 printf 'production:\n  url: redis://redis\n' >redis.yml
 printf 'production:\n  cache_store: redis_cache_store\n' >cache_store.yml
 printf 'production:\n  workers:\n    - queue: canvas_queue\n' >delayed_jobs.yml
-printf 'production:\n  storage: local\n  path_prefix: tmp/files\n' >file_store.yml
+if [[ $1 == s3 ]]; then
+  mkdir /auth/certs
+  openssl req -newkey rsa:2048 -nodes -x509 -days 1 -subj /CN=objects -addext subjectAltName=DNS:objects \
+    -keyout /auth/certs/private.key -out /auth/certs/public.crt 2>/dev/null
+  cp /auth/certs/public.crt objects.crt
+  openssl rand -hex 10 >/auth/user
+  openssl rand -hex 20 >/auth/password
+  printf 'production:\n  storage: s3\n' >file_store.yml
+  cat >amazon_s3.yml <<EOF
+production:
+  bucket_name: smoke-files
+  region: us-east-1
+  endpoint: https://objects:9000
+  force_path_style: true
+  ssl_ca_bundle: /run/canvas/objects.crt
+  access_key_id: "$(cat /auth/user)"
+  secret_access_key: "$(cat /auth/password)"
+EOF
+  chown docker:docker objects.crt
+  chown -R 65532:65532 /auth
+else
+  printf 'production:\n  storage: local\n  path_prefix: tmp/files\n' >file_store.yml
+fi
 printf 'production:\n  delivery_method: test\n  outgoing_address: admin@canvas.test\n' >outgoing_mail.yml
 chown docker:docker *.yml
 SETUP
+if [[ $storage == s3 ]]; then
+  "${run[@]}" -d --name "$name-objects" --network-alias objects --cap-drop ALL \
+    -v "$name-auth:/auth:ro" --tmpfs /data:rw,mode=1777 \
+    -e MINIO_ROOT_USER_FILE=/auth/user -e MINIO_ROOT_PASSWORD_FILE=/auth/password \
+    -e MINIO_BROWSER=off -e MINIO_API_CORS_ALLOW_ORIGIN=https://canvas.test \
+    chainguard/minio@sha256:bfa661bc333439608b9b8c84e97db9c9129345c03f200de971f75ab80f97f01b \
+    server --certs-dir /auth/certs /data >/dev/null
+fi
 app=("${run[@]}" --cap-drop ALL --security-opt seccomp=build/contesthub-seccomp.json -v "$name-config:/run/canvas:ro")
 timeout 45 docker exec "$name-db" bash -ec 'until pg_isready -h 127.0.0.1 -U postgres -d canvas -q; do sleep 1; done'
 "${app[@]}" --rm "$image" bash -ec '
@@ -64,3 +95,12 @@ timeout 120 docker exec "$name-web" bash -ec '
 echo "Checking background job delivery"
 timeout 90 docker exec "$name-db" bash -ec 'until [[ $(psql -U postgres -d canvas -Atc "SELECT count(*) FROM settings WHERE name = '\''contesthub_worker_probe'\'' AND value = '\''completed'\''") == 1 ]]; do sleep 1; done'
 echo 'Production schema, seeds, worker round trip, health, assets and login passed.'
+if [[ $storage == s3 ]]; then
+  for phase in upload verify; do
+    if [[ $phase == verify ]]; then
+      docker restart "$name-web" >/dev/null
+    fi
+    timeout 120 docker exec -i -e S3_CHECK="$phase" "$name-web" bundle exec rails runner - <script/contesthub/s3_check.rb
+  done
+  echo 'Private S3 upload, size limit, CORS, signed expiry and course copy after restart passed.'
+fi

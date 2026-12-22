@@ -25,6 +25,7 @@ jobs:
           docker pull node:22-bookworm@sha256:9e8b1147e80ab337b0f2f41bfac690fea276ca07260da6131096cee403152d63
           docker pull postgres:16@sha256:63e83b5a3dc36a917dccb76fe1bd2ac51f1ec9c1deb47ff20d4f04233bf6eae9
           docker pull redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+          docker pull chainguard/minio@sha256:bfa661bc333439608b9b8c84e97db9c9129345c03f200de971f75ab80f97f01b
           docker build -t contesthub-base:ci - <build/contesthub-base.Dockerfile
           echo "CONTESTHUB_RUBY_BASE=$(docker image inspect --format '{{.Id}}' contesthub-base:ci)" >>"$GITHUB_ENV"
           echo "CONTESTHUB_RELEASE_DIR=$RUNNER_TEMP/release" >>"$GITHUB_ENV"
@@ -43,5 +44,7 @@ jobs:
           diff -u "$RUNNER_TEMP/manifest-1" "$RUNNER_TEMP/manifest-2"
       - name: Exercise production database setup, job delivery and web assets
         run: bash script/contesthub/smoke contesthub:2
+      - name: Test signed uploads and persistent private course files
+        run: bash script/contesthub/smoke contesthub:2 s3
       - name: Scan production image
         run: python3 -I script/contesthub/scan image contesthub:2

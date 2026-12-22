@@ -12,7 +12,7 @@ backup, rollback and security maintenance.
 Use a clean Git checkout on AMD64 or ARM64, Docker with current BuildKit,
 Git, Bash, Python 3.11+, OpenSSL and GNU utilities. Provision pinned OS and
 language images on a connected builder first. See the provisioning step in
-[CI](.github/workflows/frontend.yml) for the exact Node, PostgreSQL and Redis
+[CI](.github/workflows/frontend.yml) for the exact Node, PostgreSQL, Redis and MinIO
 image digests. Build the base separately and record its immutable ID:
 
 ```sh
@@ -29,11 +29,15 @@ records are incomplete. Do not substitute caches or registry installs.
 bash script/contesthub/ci
 bash script/contesthub/build contesthub:candidate
 bash script/contesthub/smoke contesthub:candidate
+bash script/contesthub/smoke contesthub:candidate s3
 ```
 
 The smoke test uses a disposable internal network, PostgreSQL and Redis, no
 published ports and no live data. It initializes the database, enqueues work,
 starts a worker and Puma, and requests the health endpoint, assets and login.
+The `s3` run uses a disposable TLS object store to check signed uploads, size
+limits, CORS, private downloads, expiry and copied files after an app restart.
+It does not replace the browser and isolated AWS checks in the operations guide.
 CI compares two uncached builds. Compare runtime dependencies and public file
 digests, not layer timestamps. Investigate differences before releasing.
 
