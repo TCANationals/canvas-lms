@@ -16889,102 +16889,6 @@
       "version": "3.2.0"
     },
     {
-      "bom-ref": "mirror/@gulp-sourcemaps-identity-map-1.0.2.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/@gulp-sourcemaps/identity-map/-/identity-map-1.0.2.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "c54ad8b34cb293008108e7997b7db0886e97f3de961dba2b3a51da658d78ceaa"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "@gulp-sourcemaps/identity-map",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/@gulp-sourcemaps-identity-map-1.0.2.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/%40gulp-sourcemaps/identity-map@1.0.2",
-      "type": "library",
-      "version": "1.0.2"
-    },
-    {
-      "bom-ref": "mirror/@gulp-sourcemaps-map-sources-1.0.0.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/@gulp-sourcemaps/map-sources/-/map-sources-1.0.0.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "b7549f4d7f61d3c5176fb4ac976f508b5e63458b827374b1c06dcff08a681f22"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "@gulp-sourcemaps/map-sources",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/@gulp-sourcemaps-map-sources-1.0.0.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/%40gulp-sourcemaps/map-sources@1.0.0",
-      "type": "library",
-      "version": "1.0.0"
-    },
-    {
       "bom-ref": "mirror/@headlessui-react-1.7.19.tgz",
       "externalReferences": [
         {
@@ -46887,54 +46791,6 @@
       "version": "1.0.2"
     },
     {
-      "bom-ref": "mirror/array-differ-3.0.0.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/array-differ/-/array-differ-3.0.0.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "eaee5f6b121a0727931bbccda309800fb6e42b41035ac195056133611f5378bd"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "array-differ",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/array-differ-3.0.0.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/array-differ@3.0.0",
-      "type": "library",
-      "version": "3.0.0"
-    },
-    {
       "bom-ref": "mirror/array-each-1.0.1.tgz",
       "externalReferences": [
         {
@@ -47367,54 +47223,6 @@
       "version": "2.1.0"
     },
     {
-      "bom-ref": "mirror/array-unique-0.3.2.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/array-unique/-/array-unique-0.3.2.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "2fbdcf30f58eda555408afc8d61f763c988061e27f11589ac227661c1059792e"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "array-unique",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/array-unique-0.3.2.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/array-unique@0.3.2",
-      "type": "library",
-      "version": "0.3.2"
-    },
-    {
       "bom-ref": "mirror/array.prototype.findlast-1.2.5.tgz",
       "externalReferences": [
         {
@@ -47749,54 +47557,6 @@
       "purl": "pkg:npm/arrify@1.0.1",
       "type": "library",
       "version": "1.0.1"
-    },
-    {
-      "bom-ref": "mirror/arrify-2.0.1.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/arrify/-/arrify-2.0.1.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "a681828e5f54071941ef722406b2d6c3450ae920c9d2343c8b731ccad64e70fe"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "arrify",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/arrify-2.0.1.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/arrify@2.0.1",
-      "type": "library",
-      "version": "2.0.1"
     },
     {
       "bom-ref": "mirror/asap-2.0.6.tgz",
@@ -48421,54 +48181,6 @@
       "purl": "pkg:npm/at-least-node@1.0.0",
       "type": "library",
       "version": "1.0.0"
-    },
-    {
-      "bom-ref": "mirror/atob-2.1.2.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/atob/-/atob-2.1.2.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "e52d2ad4b7dc244be956d0c3512b66bb3470c8e0762274494c49a5f7afb3b9da"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "(MIT OR Apache-2.0)"
-          }
-        }
-      ],
-      "name": "atob",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/atob-2.1.2.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/atob@2.1.2",
-      "type": "library",
-      "version": "2.1.2"
     },
     {
       "bom-ref": "mirror/auto-bind-4.0.0.tgz",
@@ -50885,54 +50597,6 @@
       "version": "4.0.4"
     },
     {
-      "bom-ref": "mirror/base-0.11.2.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/base/-/base-0.11.2.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "40b19256da00763327b8a914f013c4df34d3b7b89be0d84ae804a321ce580372"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "base",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/base-0.11.2.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/base@0.11.2",
-      "type": "library",
-      "version": "0.11.2"
-    },
-    {
       "bom-ref": "mirror/base64-arraybuffer-1.0.2.tgz",
       "externalReferences": [
         {
@@ -52279,54 +51943,6 @@
       "purl": "pkg:npm/cac@6.7.14",
       "type": "library",
       "version": "6.7.14"
-    },
-    {
-      "bom-ref": "mirror/cache-base-1.0.1.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/cache-base/-/cache-base-1.0.1.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "e870d5b8a27320468651257576c9d5503c60b05aa274980653a5a36b231fdec6"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "cache-base",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/cache-base-1.0.1.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/cache-base@1.0.1",
-      "type": "library",
-      "version": "1.0.1"
     },
     {
       "bom-ref": "mirror/cache-content-type-1.0.1.tgz",
@@ -54648,54 +54264,6 @@
       "version": "1.2.2"
     },
     {
-      "bom-ref": "mirror/class-utils-0.3.6.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/class-utils/-/class-utils-0.3.6.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "503aa70f2c48c67a536df3379fd38bbf60b26e9335bb90643e7425992055c714"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "class-utils",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/class-utils-0.3.6.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/class-utils@0.3.6",
-      "type": "library",
-      "version": "0.3.6"
-    },
-    {
       "bom-ref": "mirror/classnames-2.2.6.tgz",
       "externalReferences": [
         {
@@ -56184,54 +55752,6 @@
       "version": "1.0.0"
     },
     {
-      "bom-ref": "mirror/collection-visit-1.0.0.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/collection-visit/-/collection-visit-1.0.0.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "86b0559c14662f08944683804c780fcef44c1a4c5e4d7a3799db4937143a5818"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "collection-visit",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/collection-visit-1.0.0.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/collection-visit@1.0.0",
-      "type": "library",
-      "version": "1.0.0"
-    },
-    {
       "bom-ref": "mirror/color-convert-0.3.4.tgz",
       "externalReferences": [
         {
@@ -57185,54 +56705,6 @@
       "version": "1.0.1"
     },
     {
-      "bom-ref": "mirror/component-emitter-1.3.0.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/component-emitter/-/component-emitter-1.3.0.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "10643e76e9fcd23ea3bb4cde57f214cad74e3741a7013b2b4550ed6741c78161"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "component-emitter",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/component-emitter-1.3.0.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/component-emitter@1.3.0",
-      "type": "library",
-      "version": "1.3.0"
-    },
-    {
       "bom-ref": "mirror/compressible-2.0.18.tgz",
       "externalReferences": [
         {
@@ -58047,54 +57519,6 @@
       "purl": "pkg:npm/cookies@0.9.1",
       "type": "library",
       "version": "0.9.1"
-    },
-    {
-      "bom-ref": "mirror/copy-descriptor-0.1.1.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/copy-descriptor/-/copy-descriptor-0.1.1.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "e010f2a9224a6c270ff834d740ab7ea508b5c7a086d329eb0cd641029e79b4b6"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "copy-descriptor",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/copy-descriptor-0.1.1.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/copy-descriptor@0.1.1",
-      "type": "library",
-      "version": "0.1.1"
     },
     {
       "bom-ref": "mirror/copy-props-2.0.5.tgz",
@@ -60088,54 +59512,6 @@
       "version": "1.5.1"
     },
     {
-      "bom-ref": "mirror/css-2.2.4.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/css/-/css-2.2.4.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "ae89d0e1381426c21e543bd98f8034de489f6e7feb817fadc5bebc9148931c60"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "css",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/css-2.2.4.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/css@2.2.4",
-      "type": "library",
-      "version": "2.2.4"
-    },
-    {
       "bom-ref": "mirror/cssfontparser-1.2.1.tgz",
       "externalReferences": [
         {
@@ -61144,54 +60520,6 @@
       "version": "1.2.1"
     },
     {
-      "bom-ref": "mirror/debug-fabulous-1.1.0.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/debug-fabulous/-/debug-fabulous-1.1.0.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "338c41d5f08514e5760e8f0d63cbac34057d527dcbcac26497d068c6934ed3f4"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "debug-fabulous",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/debug-fabulous-1.1.0.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/debug-fabulous@1.1.0",
-      "type": "library",
-      "version": "1.1.0"
-    },
-    {
       "bom-ref": "mirror/debug-2.6.9.tgz",
       "externalReferences": [
         {
@@ -61670,54 +60998,6 @@
       "purl": "pkg:npm/decimal.js@10.4.3",
       "type": "library",
       "version": "10.4.3"
-    },
-    {
-      "bom-ref": "mirror/decode-uri-component-0.2.2.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/decode-uri-component/-/decode-uri-component-0.2.2.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "c123eb79b76a5474327e07341702892e6d0c16271dbd14917a0ecd9031cd1263"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "decode-uri-component",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/decode-uri-component-0.2.2.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/decode-uri-component@0.2.2",
-      "type": "library",
-      "version": "0.2.2"
     },
     {
       "bom-ref": "mirror/dedent-0.7.0.tgz",
@@ -62536,150 +61816,6 @@
       "version": "1.2.1"
     },
     {
-      "bom-ref": "mirror/define-property-0.2.5.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/define-property/-/define-property-0.2.5.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "d317d5d4dc0ba4cc92daa979be09f9f7e98bf84a870e9a43049bdf7a90e64fe4"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "define-property",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/define-property-0.2.5.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/define-property@0.2.5",
-      "type": "library",
-      "version": "0.2.5"
-    },
-    {
-      "bom-ref": "mirror/define-property-1.0.0.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/define-property/-/define-property-1.0.0.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "a61a958973b476aec5401e5ceb5e3ef40ef2a24093ec2f91680f920336a98794"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "define-property",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/define-property-1.0.0.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/define-property@1.0.0",
-      "type": "library",
-      "version": "1.0.0"
-    },
-    {
-      "bom-ref": "mirror/define-property-2.0.2.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/define-property/-/define-property-2.0.2.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "0ade8d2e984ecfcdbaafc3eb236fc61d5ea71e49580676cee1a399e37d1d1d55"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "define-property",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/define-property-2.0.2.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/define-property@2.0.2",
-      "type": "library",
-      "version": "2.0.2"
-    },
-    {
       "bom-ref": "mirror/del-5.1.0.tgz",
       "externalReferences": [
         {
@@ -63206,54 +62342,6 @@
       "purl": "pkg:npm/detect-libc@2.1.2",
       "type": "library",
       "version": "2.1.2"
-    },
-    {
-      "bom-ref": "mirror/detect-newline-2.1.0.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/detect-newline/-/detect-newline-2.1.0.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "ff98da7cf92439ffb2bc498600cc6eb52a7e9e811f42a8bbc80a893f54a48116"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "detect-newline",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/detect-newline-2.1.0.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/detect-newline@2.1.0",
-      "type": "library",
-      "version": "2.1.0"
     },
     {
       "bom-ref": "mirror/detect-newline-3.1.0.tgz",
@@ -65414,6 +64502,54 @@
       "purl": "pkg:npm/entities@4.5.0",
       "type": "library",
       "version": "4.5.0"
+    },
+    {
+      "bom-ref": "mirror/entities-9.0.0.tgz",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/entities/-/entities-9.0.0.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "f93f36ae30dbc07243b5ca8e060dee3713fc60968a9475715606c54fa48b48d9"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-2-Clause"
+          }
+        }
+      ],
+      "name": "entities",
+      "properties": [
+        {
+          "name": "contesthub:role",
+          "value": "dependency"
+        },
+        {
+          "name": "contesthub:path",
+          "value": "mirror/entities-9.0.0.tgz"
+        },
+        {
+          "name": "contesthub:os",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:cpu",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:libc",
+          "value": "[\"any\"]"
+        }
+      ],
+      "purl": "pkg:npm/entities@9.0.0",
+      "type": "library",
+      "version": "9.0.0"
     },
     {
       "bom-ref": "mirror/env-paths-2.2.1.tgz",
@@ -68858,54 +67994,6 @@
       "version": "0.1.2"
     },
     {
-      "bom-ref": "mirror/expand-brackets-2.1.4.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/expand-brackets/-/expand-brackets-2.1.4.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "d88edc204920f7e2e1d6fe9d564fd70cf53cad77f16e106e136ef6d05dbf5d33"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "expand-brackets",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/expand-brackets-2.1.4.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/expand-brackets@2.1.4",
-      "type": "library",
-      "version": "2.1.4"
-    },
-    {
       "bom-ref": "mirror/expand-tilde-2.0.2.tgz",
       "externalReferences": [
         {
@@ -69242,54 +68330,6 @@
       "version": "1.4.0"
     },
     {
-      "bom-ref": "mirror/extend-shallow-2.0.1.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/extend-shallow/-/extend-shallow-2.0.1.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "1b7c9a6b7c7a3d812460eaee0561d0b367ece710fcdc8a2b1e3c078ee8ed6a25"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "extend-shallow",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/extend-shallow-2.0.1.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/extend-shallow@2.0.1",
-      "type": "library",
-      "version": "2.0.1"
-    },
-    {
       "bom-ref": "mirror/extend-shallow-3.0.2.tgz",
       "externalReferences": [
         {
@@ -69432,54 +68472,6 @@
       "purl": "pkg:npm/external-editor@3.1.0",
       "type": "library",
       "version": "3.1.0"
-    },
-    {
-      "bom-ref": "mirror/extglob-2.0.4.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/extglob/-/extglob-2.0.4.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "5ea33b732f0bfe301d0d2bf19836b860222c112c86c58fc41a28b30dd120eaf3"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "extglob",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/extglob-2.0.4.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/extglob@2.0.4",
-      "type": "library",
-      "version": "2.0.4"
     },
     {
       "bom-ref": "mirror/fancy-log-1.3.3.tgz",
@@ -71853,54 +70845,6 @@
       "version": "3.0.0"
     },
     {
-      "bom-ref": "mirror/findup-sync-4.0.0.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/findup-sync/-/findup-sync-4.0.0.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "94dae46c1592fc63970dc79a44303732e958e024eac26d72aaabf589f0ac1edf"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "findup-sync",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/findup-sync-4.0.0.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/findup-sync@4.0.0",
-      "type": "library",
-      "version": "4.0.0"
-    },
-    {
       "bom-ref": "mirror/fined-1.2.0.tgz",
       "externalReferences": [
         {
@@ -73368,54 +72312,6 @@
       "purl": "pkg:npm/fraction.js@5.3.4",
       "type": "library",
       "version": "5.3.4"
-    },
-    {
-      "bom-ref": "mirror/fragment-cache-0.2.1.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/fragment-cache/-/fragment-cache-0.2.1.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "e63cac91ed9159f180a4856278525147e3f037f19638784410e5ef8b4b759284"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "fragment-cache",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/fragment-cache-0.2.1.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/fragment-cache@0.2.1",
-      "type": "library",
-      "version": "0.2.1"
     },
     {
       "bom-ref": "mirror/framer-motion-6.5.1.tgz",
@@ -76871,198 +75767,6 @@
       "version": "2.3.0"
     },
     {
-      "bom-ref": "mirror/gulp-file-0.4.0.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/gulp-file/-/gulp-file-0.4.0.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "e6da71676ec76625888da6031d233040c1cb0e8d760145a0700b89f2f4ad783e"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "BSD"
-          }
-        }
-      ],
-      "name": "gulp-file",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/gulp-file-0.4.0.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/gulp-file@0.4.0",
-      "type": "library",
-      "version": "0.4.0"
-    },
-    {
-      "bom-ref": "mirror/gulp-filter-6.0.0.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/gulp-filter/-/gulp-filter-6.0.0.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "d678844ce1cb722481c4301c14cdd1bf43c8895ecb393eb288cac1887f5c1709"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "gulp-filter",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/gulp-filter-6.0.0.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/gulp-filter@6.0.0",
-      "type": "library",
-      "version": "6.0.0"
-    },
-    {
-      "bom-ref": "mirror/gulp-insert-0.5.0.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/gulp-insert/-/gulp-insert-0.5.0.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "a8bbf613a371d59739709a12324c7a559c10d6bb1d953e88d03237abfbf2b668"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "gulp-insert",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/gulp-insert-0.5.0.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/gulp-insert@0.5.0",
-      "type": "library",
-      "version": "0.5.0"
-    },
-    {
-      "bom-ref": "mirror/gulp-load-plugins-2.0.7.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/gulp-load-plugins/-/gulp-load-plugins-2.0.7.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "bc4080b1c1ac3de4da0a7af52268bbca09124edec368fcdec8536595536cd7cd"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "gulp-load-plugins",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/gulp-load-plugins-2.0.7.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/gulp-load-plugins@2.0.7",
-      "type": "library",
-      "version": "2.0.7"
-    },
-    {
       "bom-ref": "mirror/gulp-rename-2.0.0.tgz",
       "externalReferences": [
         {
@@ -77157,102 +75861,6 @@
       "purl": "pkg:npm/gulp-rev@9.0.0",
       "type": "library",
       "version": "9.0.0"
-    },
-    {
-      "bom-ref": "mirror/gulp-sourcemaps-2.6.5.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/gulp-sourcemaps/-/gulp-sourcemaps-2.6.5.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "3c579a617fac1ed8cc0c9b238ca3953b4f0335a242dadbac7ce01c2dc7d3e3fe"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "ISC"
-          }
-        }
-      ],
-      "name": "gulp-sourcemaps",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/gulp-sourcemaps-2.6.5.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/gulp-sourcemaps@2.6.5",
-      "type": "library",
-      "version": "2.6.5"
-    },
-    {
-      "bom-ref": "mirror/gulp-uglify-3.0.2.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/gulp-uglify/-/gulp-uglify-3.0.2.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "8acae54730d7c2b0979162c0556bf2bf903ae3507def9adc29d0a5d03104672b"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "gulp-uglify",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/gulp-uglify-3.0.2.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/gulp-uglify@3.0.2",
-      "type": "library",
-      "version": "3.0.2"
     },
     {
       "bom-ref": "mirror/gulp-4.0.2.tgz",
@@ -77735,54 +76343,6 @@
       "version": "4.0.0"
     },
     {
-      "bom-ref": "mirror/has-gulplog-0.1.0.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/has-gulplog/-/has-gulplog-0.1.0.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "363b1bc4d68dee430db870138e0d65eb59ab6d9f6058485088510706476afcf4"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "has-gulplog",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/has-gulplog-0.1.0.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/has-gulplog@0.1.0",
-      "type": "library",
-      "version": "0.1.0"
-    },
-    {
       "bom-ref": "mirror/has-property-descriptors-1.0.2.tgz",
       "externalReferences": [
         {
@@ -77973,198 +76533,6 @@
       "purl": "pkg:npm/has-tostringtag@1.0.2",
       "type": "library",
       "version": "1.0.2"
-    },
-    {
-      "bom-ref": "mirror/has-value-0.3.1.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/has-value/-/has-value-0.3.1.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "de562805d0b419b653f2ca54cf89d71ebdc4424ea294001490f7eb9cf2b78dc0"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "has-value",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/has-value-0.3.1.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/has-value@0.3.1",
-      "type": "library",
-      "version": "0.3.1"
-    },
-    {
-      "bom-ref": "mirror/has-value-1.0.0.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/has-value/-/has-value-1.0.0.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "29f7c52387889aeef39b66c717db0d79a47b208f3ae17431b683d7189c5b77c6"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "has-value",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/has-value-1.0.0.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/has-value@1.0.0",
-      "type": "library",
-      "version": "1.0.0"
-    },
-    {
-      "bom-ref": "mirror/has-values-0.1.4.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/has-values/-/has-values-0.1.4.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "a6826e9f6b99687fd5d655374a5a6e9a1dd99af24c8f9a71ec9d025e3817d7d2"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "has-values",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/has-values-0.1.4.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/has-values@0.1.4",
-      "type": "library",
-      "version": "0.1.4"
-    },
-    {
-      "bom-ref": "mirror/has-values-1.0.0.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/has-values/-/has-values-1.0.0.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "8caff002766ef426bae3d98dfa2ac180fa7adbf54bc1bd6de7b2c682e057efa5"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "has-values",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/has-values-1.0.0.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/has-values@1.0.0",
-      "type": "library",
-      "version": "1.0.0"
     },
     {
       "bom-ref": "mirror/hasha-3.0.0.tgz",
@@ -82328,102 +80696,6 @@
       "version": "1.0.0"
     },
     {
-      "bom-ref": "mirror/is-accessor-descriptor-0.1.6.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/is-accessor-descriptor/-/is-accessor-descriptor-0.1.6.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "2356586375dd98e696cdcec427de57d1796130c245c09bdb448287732a6133c9"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "is-accessor-descriptor",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/is-accessor-descriptor-0.1.6.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/is-accessor-descriptor@0.1.6",
-      "type": "library",
-      "version": "0.1.6"
-    },
-    {
-      "bom-ref": "mirror/is-accessor-descriptor-1.0.0.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/is-accessor-descriptor/-/is-accessor-descriptor-1.0.0.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "14f7ea5a61dbaf00843ea03e55f20e3daf0db2bf1efe8aee3bde60d080a6cba3"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "is-accessor-descriptor",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/is-accessor-descriptor-1.0.0.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/is-accessor-descriptor@1.0.0",
-      "type": "library",
-      "version": "1.0.0"
-    },
-    {
       "bom-ref": "mirror/is-arguments-1.1.1.tgz",
       "externalReferences": [
         {
@@ -83000,102 +81272,6 @@
       "version": "2.15.1"
     },
     {
-      "bom-ref": "mirror/is-data-descriptor-0.1.4.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/is-data-descriptor/-/is-data-descriptor-0.1.4.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "43a72ac8b607310debe4f2e66deac30927d0d5c0ab12d1da091a65026f952c3f"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "is-data-descriptor",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/is-data-descriptor-0.1.4.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/is-data-descriptor@0.1.4",
-      "type": "library",
-      "version": "0.1.4"
-    },
-    {
-      "bom-ref": "mirror/is-data-descriptor-1.0.0.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/is-data-descriptor/-/is-data-descriptor-1.0.0.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "28c25461e29798d16795eadabe11cc5ced4904f9ca1761bc0463e403759ca12c"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "is-data-descriptor",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/is-data-descriptor-1.0.0.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/is-data-descriptor@1.0.0",
-      "type": "library",
-      "version": "1.0.0"
-    },
-    {
       "bom-ref": "mirror/is-data-view-1.0.2.tgz",
       "externalReferences": [
         {
@@ -83190,102 +81366,6 @@
       "purl": "pkg:npm/is-date-object@1.1.0",
       "type": "library",
       "version": "1.1.0"
-    },
-    {
-      "bom-ref": "mirror/is-descriptor-0.1.6.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/is-descriptor/-/is-descriptor-0.1.6.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "b0d542e7aa38610efea55af9bf42c812a73d93ae522b1ceaa106f831900bb06a"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "is-descriptor",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/is-descriptor-0.1.6.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/is-descriptor@0.1.6",
-      "type": "library",
-      "version": "0.1.6"
-    },
-    {
-      "bom-ref": "mirror/is-descriptor-1.0.2.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/is-descriptor/-/is-descriptor-1.0.2.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "fe5ee7a359c2ae4ec7c12a075d903150c23365bf55c0c471b8d34fade96c6ead"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "is-descriptor",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/is-descriptor-1.0.2.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/is-descriptor@1.0.2",
-      "type": "library",
-      "version": "1.0.2"
     },
     {
       "bom-ref": "mirror/is-directory-0.3.1.tgz",
@@ -83430,54 +81510,6 @@
       "purl": "pkg:npm/is-docker@3.0.0",
       "type": "library",
       "version": "3.0.0"
-    },
-    {
-      "bom-ref": "mirror/is-extendable-0.1.1.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/is-extendable/-/is-extendable-0.1.1.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "eb342b3dbc0586b3b0fecbb75f1758ee70f8c340c3f54ca5e0306d06030fc989"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "is-extendable",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/is-extendable-0.1.1.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/is-extendable@0.1.1",
-      "type": "library",
-      "version": "0.1.1"
     },
     {
       "bom-ref": "mirror/is-extendable-1.0.1.tgz",
@@ -84678,54 +82710,6 @@
       "purl": "pkg:npm/is-number-object@1.1.1",
       "type": "library",
       "version": "1.1.1"
-    },
-    {
-      "bom-ref": "mirror/is-number-3.0.0.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/is-number/-/is-number-3.0.0.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "c4ad5fbaebeb2e367b73366a71016c31d7f0554a955f0017127e749f4b5c37a7"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "is-number",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/is-number-3.0.0.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/is-number@3.0.0",
-      "type": "library",
-      "version": "3.0.0"
     },
     {
       "bom-ref": "mirror/is-number-4.0.0.tgz",
@@ -86945,54 +84929,6 @@
       "purl": "pkg:npm/isexe@2.0.0",
       "type": "library",
       "version": "2.0.0"
-    },
-    {
-      "bom-ref": "mirror/isobject-2.1.0.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/isobject/-/isobject-2.1.0.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "626c7518d53309aa1e0ef7cdb5f27bbc4fa80b3158074140a2157e26af0eae91"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "isobject",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/isobject-2.1.0.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/isobject@2.1.0",
-      "type": "library",
-      "version": "2.1.0"
     },
     {
       "bom-ref": "mirror/isobject-3.0.1.tgz",
@@ -93859,102 +91795,6 @@
       "version": "5.6.0"
     },
     {
-      "bom-ref": "mirror/kind-of-3.2.2.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/kind-of/-/kind-of-3.2.2.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "78a42e34fb8ba2b9459207e6003bd3cb082333591b488f2071c5d93086b65d47"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "kind-of",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/kind-of-3.2.2.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/kind-of@3.2.2",
-      "type": "library",
-      "version": "3.2.2"
-    },
-    {
-      "bom-ref": "mirror/kind-of-4.0.0.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/kind-of/-/kind-of-4.0.0.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "d5c72f5a2a7a520b74e67779387d75ce6d7ed16cf0c9931303f4e4038079dc29"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "kind-of",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/kind-of-4.0.0.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/kind-of@4.0.0",
-      "type": "library",
-      "version": "4.0.0"
-    },
-    {
       "bom-ref": "mirror/kind-of-5.1.0.tgz",
       "externalReferences": [
         {
@@ -97902,54 +95742,6 @@
       "version": "4.0.0"
     },
     {
-      "bom-ref": "mirror/make-error-cause-1.2.2.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/make-error-cause/-/make-error-cause-1.2.2.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "d2e07477871630cf79584065279d2294024924697a10e4be30224f9a4d22ec8f"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "Apache-2.0"
-          }
-        }
-      ],
-      "name": "make-error-cause",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/make-error-cause-1.2.2.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/make-error-cause@1.2.2",
-      "type": "library",
-      "version": "1.2.2"
-    },
-    {
       "bom-ref": "mirror/make-error-1.3.6.tgz",
       "externalReferences": [
         {
@@ -98284,54 +96076,6 @@
       "purl": "pkg:npm/map-obj@4.2.1",
       "type": "library",
       "version": "4.2.1"
-    },
-    {
-      "bom-ref": "mirror/map-visit-1.0.0.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/map-visit/-/map-visit-1.0.0.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "f16e5cdde4bf6b419826fdd7657b5ff599b424b866251db4187dea2a41f6d0a5"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "map-visit",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/map-visit-1.0.0.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/map-visit@1.0.0",
-      "type": "library",
-      "version": "1.0.0"
     },
     {
       "bom-ref": "mirror/markdown-it-14.3.4.tgz",
@@ -99630,54 +97374,6 @@
       "version": "0.1.2"
     },
     {
-      "bom-ref": "mirror/micromatch-3.1.10.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/micromatch/-/micromatch-3.1.10.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "e59e75293e290db328efbf5bf1b4b445bffbfda19546974b442b6ad1910f95c8"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "micromatch",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/micromatch-3.1.10.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/micromatch@3.1.10",
-      "type": "library",
-      "version": "3.1.10"
-    },
-    {
       "bom-ref": "mirror/micromatch-4.0.8.tgz",
       "externalReferences": [
         {
@@ -100638,54 +98334,6 @@
       "version": "7.1.2"
     },
     {
-      "bom-ref": "mirror/mixin-deep-1.3.2.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/mixin-deep/-/mixin-deep-1.3.2.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "389a23a01feb1e0a17a8dd0e9a77584fb0c3944ff04bd7e457eeb292051cbc4d"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "mixin-deep",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/mixin-deep-1.3.2.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/mixin-deep@1.3.2",
-      "type": "library",
-      "version": "1.3.2"
-    },
-    {
       "bom-ref": "mirror/mkdirp-0.5.5.tgz",
       "externalReferences": [
         {
@@ -101410,54 +99058,6 @@
       "version": "7.2.5"
     },
     {
-      "bom-ref": "mirror/multimatch-4.0.0.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/multimatch/-/multimatch-4.0.0.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "0dfe9d6518331200164f5ab29b5da63cae127375c8251e7d39dda2e5d6ea3524"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "multimatch",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/multimatch-4.0.0.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/multimatch@4.0.0",
-      "type": "library",
-      "version": "4.0.0"
-    },
-    {
       "bom-ref": "mirror/multipipe-4.0.0.tgz",
       "externalReferences": [
         {
@@ -101840,54 +99440,6 @@
       "purl": "pkg:npm/nanoid@3.3.20",
       "type": "library",
       "version": "3.3.20"
-    },
-    {
-      "bom-ref": "mirror/nanomatch-1.2.13.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/nanomatch/-/nanomatch-1.2.13.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "1fbce3643fc3ba1fef4a7e80ad4e3476b41b12ac7d2ef74cf4f4edafceec8eb8"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "nanomatch",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/nanomatch-1.2.13.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/nanomatch@1.2.13",
-      "type": "library",
-      "version": "1.2.13"
     },
     {
       "bom-ref": "mirror/native-promise-only-0.8.1.tgz",
@@ -103474,54 +101026,6 @@
       "version": "4.1.1"
     },
     {
-      "bom-ref": "mirror/object-copy-0.1.0.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/object-copy/-/object-copy-0.1.0.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "1cb8c20150d427b2fec17bd68d09632f950a60991e5e3e25fc6d822f06bea9ac"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "object-copy",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/object-copy-0.1.0.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/object-copy@0.1.0",
-      "type": "library",
-      "version": "0.1.0"
-    },
-    {
       "bom-ref": "mirror/object-inspect-1.13.4.tgz",
       "externalReferences": [
         {
@@ -103618,54 +101122,6 @@
       "version": "1.1.5"
     },
     {
-      "bom-ref": "mirror/object-keys-0.4.0.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/object-keys/-/object-keys-0.4.0.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "56c54417a06ff1f7fa63e67bc197d3dcdbbc6be8d57a5f18413d1ef8e37bd238"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "object-keys",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/object-keys-0.4.0.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/object-keys@0.4.0",
-      "type": "library",
-      "version": "0.4.0"
-    },
-    {
       "bom-ref": "mirror/object-keys-1.1.1.tgz",
       "externalReferences": [
         {
@@ -103712,54 +101168,6 @@
       "purl": "pkg:npm/object-keys@1.1.1",
       "type": "library",
       "version": "1.1.1"
-    },
-    {
-      "bom-ref": "mirror/object-visit-1.0.1.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/object-visit/-/object-visit-1.0.1.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "545feba3c3f1b32996f96431e92179645da5d88205555cc56c80602f0fd41717"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "object-visit",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/object-visit-1.0.1.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/object-visit@1.0.1",
-      "type": "library",
-      "version": "1.0.1"
     },
     {
       "bom-ref": "mirror/object.assign-4.1.7.tgz",
@@ -106875,17 +104283,17 @@
       "version": "1.0.0"
     },
     {
-      "bom-ref": "mirror/parse5-7.2.1.tgz",
+      "bom-ref": "mirror/parse5-8.1.1.tgz",
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/parse5/-/parse5-7.2.1.tgz"
+          "url": "https://registry.npmjs.org/parse5/-/parse5-8.1.1.tgz"
         }
       ],
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "158cace8bdca966bd5767fd6f1a3b309ca390f3c2e32030462dcb66c12a004e2"
+          "content": "d5de6c6b89fb1bd6574cb236d19a19f6635a6630e41f127a88b72c177f6ca321"
         }
       ],
       "licenses": [
@@ -106903,7 +104311,7 @@
         },
         {
           "name": "contesthub:path",
-          "value": "mirror/parse5-7.2.1.tgz"
+          "value": "mirror/parse5-8.1.1.tgz"
         },
         {
           "name": "contesthub:os",
@@ -106918,9 +104326,9 @@
           "value": "[\"any\"]"
         }
       ],
-      "purl": "pkg:npm/parse5@7.2.1",
+      "purl": "pkg:npm/parse5@8.1.1",
       "type": "library",
-      "version": "7.2.1"
+      "version": "8.1.1"
     },
     {
       "bom-ref": "mirror/parseurl-1.3.3.tgz",
@@ -107065,54 +104473,6 @@
       "purl": "pkg:npm/pascal-case@3.1.2",
       "type": "library",
       "version": "3.1.2"
-    },
-    {
-      "bom-ref": "mirror/pascalcase-0.1.1.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/pascalcase/-/pascalcase-0.1.1.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "556c9cd92f0374592aa0ba702e6c3c402bdb0b0145ffde060a8343a7b3f4a241"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "pascalcase",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/pascalcase-0.1.1.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/pascalcase@0.1.1",
-      "type": "library",
-      "version": "0.1.1"
     },
     {
       "bom-ref": "mirror/patch-package-8.0.0.tgz",
@@ -109081,54 +106441,6 @@
       "purl": "pkg:npm/popmotion@11.0.3",
       "type": "library",
       "version": "11.0.3"
-    },
-    {
-      "bom-ref": "mirror/posix-character-classes-0.1.1.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/posix-character-classes/-/posix-character-classes-0.1.1.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "99e5e48d09840a2dc918ae128cd29a037a8017a0144a5b432343aa78563c8021"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "posix-character-classes",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/posix-character-classes-0.1.1.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/posix-character-classes@0.1.1",
-      "type": "library",
-      "version": "0.1.1"
     },
     {
       "bom-ref": "mirror/possible-typed-array-names-1.0.0.tgz",
@@ -114460,102 +111772,6 @@
       "version": "6.0.0"
     },
     {
-      "bom-ref": "mirror/readable-stream-1.0.34.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/readable-stream/-/readable-stream-1.0.34.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "d1010c97201478f2d9096fed5ce1217587d5238475f4506fe09c87cdd5bc56a6"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "readable-stream",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/readable-stream-1.0.34.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/readable-stream@1.0.34",
-      "type": "library",
-      "version": "1.0.34"
-    },
-    {
-      "bom-ref": "mirror/readable-stream-1.1.14.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/readable-stream/-/readable-stream-1.1.14.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "2c993fcc5a24fc1605a1dd81f52b921774990316d31dbc61a95f24d0d7d59de4"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "readable-stream",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/readable-stream-1.1.14.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/readable-stream@1.1.14",
-      "type": "library",
-      "version": "1.1.14"
-    },
-    {
       "bom-ref": "mirror/readable-stream-2.3.7.tgz",
       "externalReferences": [
         {
@@ -115990,54 +113206,6 @@
       "purl": "pkg:npm/regenerator-transform@0.15.0",
       "type": "library",
       "version": "0.15.0"
-    },
-    {
-      "bom-ref": "mirror/regex-not-1.0.2.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/regex-not/-/regex-not-1.0.2.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "fa4448bb964e8f97905f8e557d529884f08dea1a5e61e88d7589819967bef276"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "regex-not",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/regex-not-1.0.2.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/regex-not@1.0.2",
-      "type": "library",
-      "version": "1.0.2"
     },
     {
       "bom-ref": "mirror/regexp-tree-0.1.27.tgz",
@@ -117576,54 +114744,6 @@
       "version": "1.4.0"
     },
     {
-      "bom-ref": "mirror/resolve-url-0.2.1.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/resolve-url/-/resolve-url-0.2.1.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "88e9cb578b6373125c416cacb9f42c4896fe3e072e4b94ba6948cba70e551824"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "resolve-url",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/resolve-url-0.2.1.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/resolve-url@0.2.1",
-      "type": "library",
-      "version": "0.2.1"
-    },
-    {
       "bom-ref": "mirror/resolve.exports-1.1.0.tgz",
       "externalReferences": [
         {
@@ -118006,54 +115126,6 @@
       "purl": "pkg:npm/restore-cursor@3.1.0",
       "type": "library",
       "version": "3.1.0"
-    },
-    {
-      "bom-ref": "mirror/ret-0.1.15.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/ret/-/ret-0.1.15.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "4a7462b50b3184e14d3518cc0438624ad20aa21bafeb30568aede82f07ef69fe"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "ret",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/ret-0.1.15.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/ret@0.1.15",
-      "type": "library",
-      "version": "0.1.15"
     },
     {
       "bom-ref": "mirror/retry-0.13.1.tgz",
@@ -119274,54 +116346,6 @@
         }
       ],
       "purl": "pkg:npm/safe-regex-test@1.1.0",
-      "type": "library",
-      "version": "1.1.0"
-    },
-    {
-      "bom-ref": "mirror/safe-regex-1.1.0.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/safe-regex/-/safe-regex-1.1.0.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "621289fa8cba8059e2e73a8d916b71b03fc7aef591c0e66373765c5951f96cd2"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "safe-regex",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/safe-regex-1.1.0.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/safe-regex@1.1.0",
       "type": "library",
       "version": "1.1.0"
     },
@@ -120919,54 +117943,6 @@
       "purl": "pkg:npm/set-proto@1.0.0",
       "type": "library",
       "version": "1.0.0"
-    },
-    {
-      "bom-ref": "mirror/set-value-2.0.1.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/set-value/-/set-value-2.0.1.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "80e6254de6a2f04793c034edfbccd82c1da9249a54247fa2b1b562d19b157761"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "set-value",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/set-value-2.0.1.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/set-value@2.0.1",
-      "type": "library",
-      "version": "2.0.1"
     },
     {
       "bom-ref": "mirror/set-value-4.1.0.tgz",
@@ -122623,54 +119599,6 @@
       "version": "3.0.4"
     },
     {
-      "bom-ref": "mirror/snapdragon-0.8.2.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/snapdragon/-/snapdragon-0.8.2.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "783fd6b53fd9a8289872e766fffd889eddbd1718580140b617fc4905d68ad7aa"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "snapdragon",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/snapdragon-0.8.2.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/snapdragon@0.8.2",
-      "type": "library",
-      "version": "0.8.2"
-    },
-    {
       "bom-ref": "mirror/sockjs-0.3.24.tgz",
       "externalReferences": [
         {
@@ -122911,54 +119839,6 @@
       "version": "1.3.0"
     },
     {
-      "bom-ref": "mirror/source-map-resolve-0.5.3.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/source-map-resolve/-/source-map-resolve-0.5.3.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "44b6cdf8ae8f4b6317508a633e5ce8fc4b866f7a40b81191b2b57f8bbd9b3ea9"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "source-map-resolve",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/source-map-resolve-0.5.3.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/source-map-resolve@0.5.3",
-      "type": "library",
-      "version": "0.5.3"
-    },
-    {
       "bom-ref": "mirror/source-map-support-0.5.13.tgz",
       "externalReferences": [
         {
@@ -123053,54 +119933,6 @@
       "purl": "pkg:npm/source-map-support@0.5.21",
       "type": "library",
       "version": "0.5.21"
-    },
-    {
-      "bom-ref": "mirror/source-map-url-0.4.1.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/source-map-url/-/source-map-url-0.4.1.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "8c05859ff55314e08ff073486a1e552a4b223fbb5e45ea5bb26746d070008281"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "source-map-url",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/source-map-url-0.4.1.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/source-map-url@0.4.1",
-      "type": "library",
-      "version": "0.4.1"
     },
     {
       "bom-ref": "mirror/source-map-0.5.6.tgz",
@@ -123775,54 +120607,6 @@
       "version": "2.3.2"
     },
     {
-      "bom-ref": "mirror/split-string-3.1.0.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/split-string/-/split-string-3.1.0.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "ca1a04195a16c5113ba19dfa474499d8a4ce0df08713805a694b10f5d6b1a5af"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "split-string",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/split-string-3.1.0.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/split-string@3.1.0",
-      "type": "library",
-      "version": "3.1.0"
-    },
-    {
       "bom-ref": "mirror/split-1.0.1.tgz",
       "externalReferences": [
         {
@@ -124362,54 +121146,6 @@
       "version": "2.0.2"
     },
     {
-      "bom-ref": "mirror/static-extend-0.1.2.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/static-extend/-/static-extend-0.1.2.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "d49ef864ff022866341aa57a8a9bb3a67b61ca1044562fdac1e6cd81633b8fc3"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "static-extend",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/static-extend-0.1.2.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/static-extend@0.1.2",
-      "type": "library",
-      "version": "0.1.2"
-    },
-    {
       "bom-ref": "mirror/statuses-1.5.0.tgz",
       "externalReferences": [
         {
@@ -124792,102 +121528,6 @@
       "purl": "pkg:npm/stream-shift@1.0.1",
       "type": "library",
       "version": "1.0.1"
-    },
-    {
-      "bom-ref": "mirror/streamfilter-3.0.0.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/streamfilter/-/streamfilter-3.0.0.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "59787f5daa05965b432b974bae615f74549c50dbef98dbd00ee94baa62bd5f61"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "streamfilter",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/streamfilter-3.0.0.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/streamfilter@3.0.0",
-      "type": "library",
-      "version": "3.0.0"
-    },
-    {
-      "bom-ref": "mirror/streamqueue-0.0.6.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/streamqueue/-/streamqueue-0.0.6.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "9b01e706dd5113db0380de84a018203a4cd0885417da27312525fb73109576b9"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "streamqueue",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/streamqueue-0.0.6.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/streamqueue@0.0.6",
-      "type": "library",
-      "version": "0.0.6"
     },
     {
       "bom-ref": "mirror/streamroller-3.1.5.tgz",
@@ -125754,54 +122394,6 @@
       "version": "1.0.8"
     },
     {
-      "bom-ref": "mirror/string_decoder-0.10.31.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/string_decoder/-/string_decoder-0.10.31.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "3e6e6ffeafe6157eb2278a909afc0b845234b13446dca8a9518c2b79b9c22086"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "string_decoder",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/string_decoder-0.10.31.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/string_decoder@0.10.31",
-      "type": "library",
-      "version": "0.10.31"
-    },
-    {
       "bom-ref": "mirror/string_decoder-1.1.1.tgz",
       "externalReferences": [
         {
@@ -126280,54 +122872,6 @@
       "purl": "pkg:npm/strip-bom-stream@2.0.0",
       "type": "library",
       "version": "2.0.0"
-    },
-    {
-      "bom-ref": "mirror/strip-bom-string-1.0.0.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/strip-bom-string/-/strip-bom-string-1.0.0.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "911adfbd87cb5131f2f7dba013073bd82f4108b874190b44f81c52fb0a6c8b4e"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "strip-bom-string",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/strip-bom-string-1.0.0.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/strip-bom-string@1.0.0",
-      "type": "library",
-      "version": "1.0.0"
     },
     {
       "bom-ref": "mirror/strip-bom-2.0.0.tgz",
@@ -128970,54 +125514,6 @@
       "version": "3.0.0"
     },
     {
-      "bom-ref": "mirror/through2-0.4.2.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/through2/-/through2-0.4.2.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "5ced6c39ca9c3d620436b719765beee2d8fc48dd6d39eafd8f37ad71450d9bc6"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "through2",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/through2-0.4.2.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/through2@0.4.2",
-      "type": "library",
-      "version": "0.4.2"
-    },
-    {
       "bom-ref": "mirror/through2-2.0.5.tgz",
       "externalReferences": [
         {
@@ -130266,54 +126762,6 @@
       "version": "1.0.2"
     },
     {
-      "bom-ref": "mirror/to-object-path-0.3.0.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/to-object-path/-/to-object-path-0.3.0.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "c830bc5c3e8538866d41d5e4e952e52509c3af04df33737319a662dad106c406"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "to-object-path",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/to-object-path-0.3.0.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/to-object-path@0.3.0",
-      "type": "library",
-      "version": "0.3.0"
-    },
-    {
       "bom-ref": "mirror/to-regex-range-5.0.1.tgz",
       "externalReferences": [
         {
@@ -130360,54 +126808,6 @@
       "purl": "pkg:npm/to-regex-range@5.0.1",
       "type": "library",
       "version": "5.0.1"
-    },
-    {
-      "bom-ref": "mirror/to-regex-3.0.2.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/to-regex/-/to-regex-3.0.2.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "86831805bd821f826f2c77fe1add74855b63801c95a52f41f032cbe73112340d"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "to-regex",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/to-regex-3.0.2.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/to-regex@3.0.2",
-      "type": "library",
-      "version": "3.0.2"
     },
     {
       "bom-ref": "mirror/to-space-case-1.0.0.tgz",
@@ -133420,54 +129820,6 @@
       "version": "2.0.0"
     },
     {
-      "bom-ref": "mirror/union-value-1.0.1.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/union-value/-/union-value-1.0.1.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "e5c8fb011e6aeadb3d8d68db81c356a6e7e48dedebe31465de45dabe21e13203"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "union-value",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/union-value-1.0.1.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/union-value@1.0.1",
-      "type": "library",
-      "version": "1.0.1"
-    },
-    {
       "bom-ref": "mirror/unique-stream-2.3.1.tgz",
       "externalReferences": [
         {
@@ -133752,54 +130104,6 @@
         }
       ],
       "purl": "pkg:npm/unpipe@1.0.0",
-      "type": "library",
-      "version": "1.0.0"
-    },
-    {
-      "bom-ref": "mirror/unset-value-1.0.0.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/unset-value/-/unset-value-1.0.0.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "53638214a6c65f1d8fcf8b7b718a7c2526b4b9a51cfb0f9c2685a13fdf435286"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "unset-value",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/unset-value-1.0.0.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/unset-value@1.0.0",
       "type": "library",
       "version": "1.0.0"
     },
@@ -134197,54 +130501,6 @@
       "purl": "pkg:npm/uri-js@4.4.1",
       "type": "library",
       "version": "4.4.1"
-    },
-    {
-      "bom-ref": "mirror/urix-0.1.0.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/urix/-/urix-0.1.0.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "75ddd09b350185294372b4334af8ceff2bfb9893943414e571cc249519c215a7"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "urix",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/urix-0.1.0.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/urix@0.1.0",
-      "type": "library",
-      "version": "0.1.0"
     },
     {
       "bom-ref": "mirror/url-loader-4.1.1.tgz",
@@ -134725,54 +130981,6 @@
       "purl": "pkg:npm/use-sync-external-store@1.5.0",
       "type": "library",
       "version": "1.5.0"
-    },
-    {
-      "bom-ref": "mirror/use-3.1.1.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/use/-/use-3.1.1.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "36ca5dde378558108ca18fa19f2719feaeaad4602262a1aa05fa88b4f05719db"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "use",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/use-3.1.1.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/use@3.1.1",
-      "type": "library",
-      "version": "3.1.1"
     },
     {
       "bom-ref": "mirror/user-home-2.0.0.tgz",
@@ -135541,54 +131749,6 @@
       "purl": "pkg:npm/vinyl-sourcemap@1.1.0",
       "type": "library",
       "version": "1.1.0"
-    },
-    {
-      "bom-ref": "mirror/vinyl-sourcemaps-apply-0.2.1.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/vinyl-sourcemaps-apply/-/vinyl-sourcemaps-apply-0.2.1.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "70c9f70015b5c0022728df735471981c21a5dcc250b6e99bc230e1e7a30b1c13"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "ISC"
-          }
-        }
-      ],
-      "name": "vinyl-sourcemaps-apply",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/vinyl-sourcemaps-apply-0.2.1.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/vinyl-sourcemaps-apply@0.2.1",
-      "type": "library",
-      "version": "0.2.1"
     },
     {
       "bom-ref": "mirror/vinyl-2.2.1.tgz",
@@ -138999,54 +135159,6 @@
       "version": "2.2.0"
     },
     {
-      "bom-ref": "mirror/xtend-2.1.2.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/xtend/-/xtend-2.1.2.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "1576bc77a416855ef55c5f6a8cfa0d060c0d10fb15d423b217a6e3a864455cbf"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "xtend",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/xtend-2.1.2.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/xtend@2.1.2",
-      "type": "library",
-      "version": "2.1.2"
-    },
-    {
       "bom-ref": "mirror/xtend-4.0.2.tgz",
       "externalReferences": [
         {
@@ -140640,40 +136752,6 @@
         {
           "name": "contesthub:path",
           "value": "packages/bootstrap-dropdown/package.json"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "type": "library",
-      "version": "1.0.0"
-    },
-    {
-      "bom-ref": "packages/bootstrap-select/package.json",
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "54bc24acc9b4fbf5b3b9b457595961e54a7ed8033c6864de882f0661f2b06559"
-        }
-      ],
-      "name": "bootstrap-select",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "workspace"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "packages/bootstrap-select/package.json"
         },
         {
           "name": "contesthub:os",
@@ -150454,23 +146532,6 @@
     },
     {
       "dependsOn": [
-        "mirror/acorn-5.7.4.tgz",
-        "mirror/css-2.2.4.tgz",
-        "mirror/normalize-path-2.1.1.tgz",
-        "mirror/source-map-0.6.1.tgz",
-        "mirror/through2-2.0.5.tgz"
-      ],
-      "ref": "mirror/@gulp-sourcemaps-identity-map-1.0.2.tgz"
-    },
-    {
-      "dependsOn": [
-        "mirror/normalize-path-2.1.1.tgz",
-        "mirror/through2-2.0.5.tgz"
-      ],
-      "ref": "mirror/@gulp-sourcemaps-map-sources-1.0.0.tgz"
-    },
-    {
-      "dependsOn": [
         "mirror/@tanstack-react-virtual-3.13.8.tgz",
         "mirror/client-only-0.0.1.tgz"
       ],
@@ -154114,7 +150175,7 @@
       "dependsOn": [
         "mirror/@types-node-22.10.5.tgz",
         "mirror/@types-tough-cookie-4.0.5.tgz",
-        "mirror/parse5-7.2.1.tgz"
+        "mirror/parse5-8.1.1.tgz"
       ],
       "ref": "mirror/@types-jsdom-20.0.1.tgz"
     },
@@ -154979,7 +151040,7 @@
     },
     {
       "dependsOn": [
-        "mirror/micromatch-3.1.10.tgz",
+        "mirror/micromatch-4.0.8.tgz",
         "mirror/normalize-path-2.1.1.tgz"
       ],
       "ref": "mirror/anymatch-2.0.0.tgz"
@@ -155091,10 +151152,6 @@
     },
     {
       "dependsOn": [],
-      "ref": "mirror/array-differ-3.0.0.tgz"
-    },
-    {
-      "dependsOn": [],
       "ref": "mirror/array-each-1.0.1.tgz"
     },
     {
@@ -155144,10 +151201,6 @@
     {
       "dependsOn": [],
       "ref": "mirror/array-union-2.1.0.tgz"
-    },
-    {
-      "dependsOn": [],
-      "ref": "mirror/array-unique-0.3.2.tgz"
     },
     {
       "dependsOn": [
@@ -155217,10 +151270,6 @@
     },
     {
       "dependsOn": [],
-      "ref": "mirror/arrify-2.0.1.tgz"
-    },
-    {
-      "dependsOn": [],
       "ref": "mirror/asap-2.0.6.tgz"
     },
     {
@@ -155285,10 +151334,6 @@
     {
       "dependsOn": [],
       "ref": "mirror/at-least-node-1.0.0.tgz"
-    },
-    {
-      "dependsOn": [],
-      "ref": "mirror/atob-2.1.2.tgz"
     },
     {
       "dependsOn": [],
@@ -155639,18 +151684,6 @@
       "ref": "mirror/balanced-match-4.0.4.tgz"
     },
     {
-      "dependsOn": [
-        "mirror/cache-base-1.0.1.tgz",
-        "mirror/class-utils-0.3.6.tgz",
-        "mirror/component-emitter-1.3.0.tgz",
-        "mirror/define-property-1.0.0.tgz",
-        "mirror/isobject-3.0.1.tgz",
-        "mirror/mixin-deep-1.3.2.tgz",
-        "mirror/pascalcase-0.1.1.tgz"
-      ],
-      "ref": "mirror/base-0.11.2.tgz"
-    },
-    {
       "dependsOn": [],
       "ref": "mirror/base64-arraybuffer-1.0.2.tgz"
     },
@@ -155805,20 +151838,6 @@
     {
       "dependsOn": [],
       "ref": "mirror/cac-6.7.14.tgz"
-    },
-    {
-      "dependsOn": [
-        "mirror/collection-visit-1.0.0.tgz",
-        "mirror/component-emitter-1.3.0.tgz",
-        "mirror/get-value-2.0.6.tgz",
-        "mirror/has-value-1.0.0.tgz",
-        "mirror/isobject-3.0.1.tgz",
-        "mirror/set-value-2.0.1.tgz",
-        "mirror/to-object-path-0.3.0.tgz",
-        "mirror/union-value-1.0.1.tgz",
-        "mirror/unset-value-1.0.0.tgz"
-      ],
-      "ref": "mirror/cache-base-1.0.1.tgz"
     },
     {
       "dependsOn": [
@@ -156153,15 +152172,6 @@
       "ref": "mirror/cjs-module-lexer-1.2.2.tgz"
     },
     {
-      "dependsOn": [
-        "mirror/arr-union-3.1.0.tgz",
-        "mirror/define-property-0.2.5.tgz",
-        "mirror/isobject-3.0.1.tgz",
-        "mirror/static-extend-0.1.2.tgz"
-      ],
-      "ref": "mirror/class-utils-0.3.6.tgz"
-    },
-    {
       "dependsOn": [],
       "ref": "mirror/classnames-2.2.6.tgz"
     },
@@ -156336,13 +152346,6 @@
       "ref": "mirror/collection-map-1.0.0.tgz"
     },
     {
-      "dependsOn": [
-        "mirror/map-visit-1.0.0.tgz",
-        "mirror/object-visit-1.0.1.tgz"
-      ],
-      "ref": "mirror/collection-visit-1.0.0.tgz"
-    },
-    {
       "dependsOn": [],
       "ref": "mirror/color-convert-0.3.4.tgz"
     },
@@ -156429,10 +152432,6 @@
     {
       "dependsOn": [],
       "ref": "mirror/commondir-1.0.1.tgz"
-    },
-    {
-      "dependsOn": [],
-      "ref": "mirror/component-emitter-1.3.0.tgz"
     },
     {
       "dependsOn": [
@@ -156544,10 +152543,6 @@
         "mirror/keygrip-1.1.0.tgz"
       ],
       "ref": "mirror/cookies-0.9.1.tgz"
-    },
-    {
-      "dependsOn": [],
-      "ref": "mirror/copy-descriptor-0.1.1.tgz"
     },
     {
       "dependsOn": [
@@ -156710,15 +152705,6 @@
     {
       "dependsOn": [],
       "ref": "mirror/crypto-js-4.2.0.tgz"
-    },
-    {
-      "dependsOn": [
-        "mirror/inherits-2.0.4.tgz",
-        "mirror/source-map-0.6.1.tgz",
-        "mirror/source-map-resolve-0.5.3.tgz",
-        "mirror/urix-0.1.0.tgz"
-      ],
-      "ref": "mirror/css-2.2.4.tgz"
     },
     {
       "dependsOn": [
@@ -156961,14 +152947,6 @@
     },
     {
       "dependsOn": [
-        "mirror/debug-3.2.7.tgz",
-        "mirror/memoizee-0.4.15.tgz",
-        "mirror/object-assign-4.1.1.tgz"
-      ],
-      "ref": "mirror/debug-fabulous-1.1.0.tgz"
-    },
-    {
-      "dependsOn": [
         "mirror/callsite-1.0.0.tgz"
       ],
       "ref": "mirror/decache-4.6.0.tgz"
@@ -156991,10 +152969,6 @@
     {
       "dependsOn": [],
       "ref": "mirror/decimal.js-10.4.3.tgz"
-    },
-    {
-      "dependsOn": [],
-      "ref": "mirror/decode-uri-component-0.2.2.tgz"
     },
     {
       "dependsOn": [],
@@ -157102,25 +153076,6 @@
     },
     {
       "dependsOn": [
-        "mirror/is-descriptor-0.1.6.tgz"
-      ],
-      "ref": "mirror/define-property-0.2.5.tgz"
-    },
-    {
-      "dependsOn": [
-        "mirror/is-descriptor-1.0.2.tgz"
-      ],
-      "ref": "mirror/define-property-1.0.0.tgz"
-    },
-    {
-      "dependsOn": [
-        "mirror/is-descriptor-1.0.2.tgz",
-        "mirror/isobject-3.0.1.tgz"
-      ],
-      "ref": "mirror/define-property-2.0.2.tgz"
-    },
-    {
-      "dependsOn": [
         "mirror/globby-10.0.2.tgz",
         "mirror/graceful-fs-4.2.10.tgz",
         "mirror/is-glob-4.0.3.tgz",
@@ -157194,10 +153149,6 @@
     {
       "dependsOn": [],
       "ref": "mirror/detect-libc-2.1.2.tgz"
-    },
-    {
-      "dependsOn": [],
-      "ref": "mirror/detect-newline-2.1.0.tgz"
     },
     {
       "dependsOn": [],
@@ -157429,6 +153380,10 @@
     {
       "dependsOn": [],
       "ref": "mirror/entities-4.5.0.tgz"
+    },
+    {
+      "dependsOn": [],
+      "ref": "mirror/entities-9.0.0.tgz"
     },
     {
       "dependsOn": [],
@@ -158112,18 +154067,6 @@
     },
     {
       "dependsOn": [
-        "mirror/debug-2.6.9.tgz",
-        "mirror/define-property-0.2.5.tgz",
-        "mirror/extend-shallow-2.0.1.tgz",
-        "mirror/posix-character-classes-0.1.1.tgz",
-        "mirror/regex-not-1.0.2.tgz",
-        "mirror/snapdragon-0.8.2.tgz",
-        "mirror/to-regex-3.0.2.tgz"
-      ],
-      "ref": "mirror/expand-brackets-2.1.4.tgz"
-    },
-    {
-      "dependsOn": [
         "mirror/homedir-polyfill-1.0.3.tgz"
       ],
       "ref": "mirror/expand-tilde-2.0.2.tgz"
@@ -158204,12 +154147,6 @@
     },
     {
       "dependsOn": [
-        "mirror/is-extendable-0.1.1.tgz"
-      ],
-      "ref": "mirror/extend-shallow-2.0.1.tgz"
-    },
-    {
-      "dependsOn": [
         "mirror/assign-symbols-1.0.0.tgz",
         "mirror/is-extendable-1.0.1.tgz"
       ],
@@ -158222,19 +154159,6 @@
         "mirror/tmp-0.2.7.tgz"
       ],
       "ref": "mirror/external-editor-3.1.0.tgz"
-    },
-    {
-      "dependsOn": [
-        "mirror/array-unique-0.3.2.tgz",
-        "mirror/define-property-1.0.0.tgz",
-        "mirror/expand-brackets-2.1.4.tgz",
-        "mirror/extend-shallow-2.0.1.tgz",
-        "mirror/fragment-cache-0.2.1.tgz",
-        "mirror/regex-not-1.0.2.tgz",
-        "mirror/snapdragon-0.8.2.tgz",
-        "mirror/to-regex-3.0.2.tgz"
-      ],
-      "ref": "mirror/extglob-2.0.4.tgz"
     },
     {
       "dependsOn": [
@@ -158547,7 +154471,7 @@
       "dependsOn": [
         "mirror/detect-file-1.0.0.tgz",
         "mirror/is-glob-3.1.0.tgz",
-        "mirror/micromatch-3.1.10.tgz",
+        "mirror/micromatch-4.0.8.tgz",
         "mirror/resolve-dir-1.0.1.tgz"
       ],
       "ref": "mirror/findup-sync-2.0.0.tgz"
@@ -158556,19 +154480,10 @@
       "dependsOn": [
         "mirror/detect-file-1.0.0.tgz",
         "mirror/is-glob-4.0.3.tgz",
-        "mirror/micromatch-3.1.10.tgz",
-        "mirror/resolve-dir-1.0.1.tgz"
-      ],
-      "ref": "mirror/findup-sync-3.0.0.tgz"
-    },
-    {
-      "dependsOn": [
-        "mirror/detect-file-1.0.0.tgz",
-        "mirror/is-glob-4.0.3.tgz",
         "mirror/micromatch-4.0.8.tgz",
         "mirror/resolve-dir-1.0.1.tgz"
       ],
-      "ref": "mirror/findup-sync-4.0.0.tgz"
+      "ref": "mirror/findup-sync-3.0.0.tgz"
     },
     {
       "dependsOn": [
@@ -158753,12 +154668,6 @@
     {
       "dependsOn": [],
       "ref": "mirror/fraction.js-5.3.4.tgz"
-    },
-    {
-      "dependsOn": [
-        "mirror/map-cache-0.2.2.tgz"
-      ],
-      "ref": "mirror/fragment-cache-0.2.1.tgz"
     },
     {
       "dependsOn": [
@@ -159263,40 +155172,6 @@
       "ref": "mirror/gulp-cli-2.3.0.tgz"
     },
     {
-      "dependsOn": [
-        "mirror/through2-0.4.2.tgz",
-        "mirror/vinyl-2.2.1.tgz"
-      ],
-      "ref": "mirror/gulp-file-0.4.0.tgz"
-    },
-    {
-      "dependsOn": [
-        "mirror/multimatch-4.0.0.tgz",
-        "mirror/plugin-error-1.0.1.tgz",
-        "mirror/streamfilter-3.0.0.tgz"
-      ],
-      "ref": "mirror/gulp-filter-6.0.0.tgz"
-    },
-    {
-      "dependsOn": [
-        "mirror/readable-stream-1.1.14.tgz",
-        "mirror/streamqueue-0.0.6.tgz"
-      ],
-      "ref": "mirror/gulp-insert-0.5.0.tgz"
-    },
-    {
-      "dependsOn": [
-        "mirror/array-unique-0.3.2.tgz",
-        "mirror/fancy-log-1.3.3.tgz",
-        "mirror/findup-sync-4.0.0.tgz",
-        "mirror/gulplog-1.0.0.tgz",
-        "mirror/has-gulplog-0.1.0.tgz",
-        "mirror/micromatch-4.0.8.tgz",
-        "mirror/resolve-1.22.8.tgz"
-      ],
-      "ref": "mirror/gulp-load-plugins-2.0.7.tgz"
-    },
-    {
       "dependsOn": [],
       "ref": "mirror/gulp-rename-2.0.0.tgz"
     },
@@ -159312,37 +155187,6 @@
         "mirror/vinyl-file-3.0.0.tgz"
       ],
       "ref": "mirror/gulp-rev-9.0.0.tgz"
-    },
-    {
-      "dependsOn": [
-        "mirror/@gulp-sourcemaps-identity-map-1.0.2.tgz",
-        "mirror/@gulp-sourcemaps-map-sources-1.0.0.tgz",
-        "mirror/acorn-5.7.4.tgz",
-        "mirror/convert-source-map-1.8.0.tgz",
-        "mirror/css-2.2.4.tgz",
-        "mirror/debug-fabulous-1.1.0.tgz",
-        "mirror/detect-newline-2.1.0.tgz",
-        "mirror/graceful-fs-4.2.10.tgz",
-        "mirror/source-map-0.6.1.tgz",
-        "mirror/strip-bom-string-1.0.0.tgz",
-        "mirror/through2-2.0.5.tgz"
-      ],
-      "ref": "mirror/gulp-sourcemaps-2.6.5.tgz"
-    },
-    {
-      "dependsOn": [
-        "mirror/array-each-1.0.1.tgz",
-        "mirror/extend-shallow-3.0.2.tgz",
-        "mirror/gulplog-1.0.0.tgz",
-        "mirror/has-gulplog-0.1.0.tgz",
-        "mirror/isobject-3.0.1.tgz",
-        "mirror/make-error-cause-1.2.2.tgz",
-        "mirror/safe-buffer-5.2.1.tgz",
-        "mirror/through2-2.0.5.tgz",
-        "mirror/uglify-js-3.19.3.tgz",
-        "mirror/vinyl-sourcemaps-apply-0.2.1.tgz"
-      ],
-      "ref": "mirror/gulp-uglify-3.0.2.tgz"
     },
     {
       "dependsOn": [
@@ -159394,12 +155238,6 @@
     },
     {
       "dependsOn": [
-        "mirror/sparkles-1.0.1.tgz"
-      ],
-      "ref": "mirror/has-gulplog-0.1.0.tgz"
-    },
-    {
-      "dependsOn": [
         "mirror/es-define-property-1.0.1.tgz"
       ],
       "ref": "mirror/has-property-descriptors-1.0.2.tgz"
@@ -159419,33 +155257,6 @@
         "mirror/has-symbols-1.1.0.tgz"
       ],
       "ref": "mirror/has-tostringtag-1.0.2.tgz"
-    },
-    {
-      "dependsOn": [
-        "mirror/get-value-2.0.6.tgz",
-        "mirror/has-values-0.1.4.tgz",
-        "mirror/isobject-2.1.0.tgz"
-      ],
-      "ref": "mirror/has-value-0.3.1.tgz"
-    },
-    {
-      "dependsOn": [
-        "mirror/get-value-2.0.6.tgz",
-        "mirror/has-values-1.0.0.tgz",
-        "mirror/isobject-3.0.1.tgz"
-      ],
-      "ref": "mirror/has-value-1.0.0.tgz"
-    },
-    {
-      "dependsOn": [],
-      "ref": "mirror/has-values-0.1.4.tgz"
-    },
-    {
-      "dependsOn": [
-        "mirror/is-number-3.0.0.tgz",
-        "mirror/kind-of-4.0.0.tgz"
-      ],
-      "ref": "mirror/has-values-1.0.0.tgz"
     },
     {
       "dependsOn": [
@@ -159939,18 +155750,6 @@
     },
     {
       "dependsOn": [
-        "mirror/kind-of-3.2.2.tgz"
-      ],
-      "ref": "mirror/is-accessor-descriptor-0.1.6.tgz"
-    },
-    {
-      "dependsOn": [
-        "mirror/kind-of-6.0.3.tgz"
-      ],
-      "ref": "mirror/is-accessor-descriptor-1.0.0.tgz"
-    },
-    {
-      "dependsOn": [
         "mirror/call-bind-1.0.8.tgz",
         "mirror/has-tostringtag-1.0.2.tgz"
       ],
@@ -160019,18 +155818,6 @@
     },
     {
       "dependsOn": [
-        "mirror/kind-of-3.2.2.tgz"
-      ],
-      "ref": "mirror/is-data-descriptor-0.1.4.tgz"
-    },
-    {
-      "dependsOn": [
-        "mirror/kind-of-6.0.3.tgz"
-      ],
-      "ref": "mirror/is-data-descriptor-1.0.0.tgz"
-    },
-    {
-      "dependsOn": [
         "mirror/call-bound-1.0.4.tgz",
         "mirror/get-intrinsic-1.3.0.tgz",
         "mirror/is-typed-array-1.1.15.tgz"
@@ -160045,22 +155832,6 @@
       "ref": "mirror/is-date-object-1.1.0.tgz"
     },
     {
-      "dependsOn": [
-        "mirror/is-accessor-descriptor-0.1.6.tgz",
-        "mirror/is-data-descriptor-0.1.4.tgz",
-        "mirror/kind-of-5.1.0.tgz"
-      ],
-      "ref": "mirror/is-descriptor-0.1.6.tgz"
-    },
-    {
-      "dependsOn": [
-        "mirror/is-accessor-descriptor-1.0.0.tgz",
-        "mirror/is-data-descriptor-1.0.0.tgz",
-        "mirror/kind-of-6.0.3.tgz"
-      ],
-      "ref": "mirror/is-descriptor-1.0.2.tgz"
-    },
-    {
       "dependsOn": [],
       "ref": "mirror/is-directory-0.3.1.tgz"
     },
@@ -160071,10 +155842,6 @@
     {
       "dependsOn": [],
       "ref": "mirror/is-docker-3.0.0.tgz"
-    },
-    {
-      "dependsOn": [],
-      "ref": "mirror/is-extendable-0.1.1.tgz"
     },
     {
       "dependsOn": [
@@ -160198,12 +155965,6 @@
     {
       "dependsOn": [],
       "ref": "mirror/is-node-process-1.2.0.tgz"
-    },
-    {
-      "dependsOn": [
-        "mirror/kind-of-3.2.2.tgz"
-      ],
-      "ref": "mirror/is-number-3.0.0.tgz"
     },
     {
       "dependsOn": [],
@@ -160432,12 +156193,6 @@
     {
       "dependsOn": [],
       "ref": "mirror/isexe-2.0.0.tgz"
-    },
-    {
-      "dependsOn": [
-        "mirror/isarray-1.0.0.tgz"
-      ],
-      "ref": "mirror/isobject-2.1.0.tgz"
     },
     {
       "dependsOn": [],
@@ -161414,7 +157169,7 @@
         "mirror/https-proxy-agent-7.0.6.tgz",
         "mirror/is-potential-custom-element-name-1.0.1.tgz",
         "mirror/nwsapi-2.2.16.tgz",
-        "mirror/parse5-7.2.1.tgz",
+        "mirror/parse5-8.1.1.tgz",
         "mirror/rrweb-cssom-0.7.1.tgz",
         "mirror/saxes-6.0.0.tgz",
         "mirror/symbol-tree-3.2.4.tgz",
@@ -161704,18 +157459,6 @@
         "mirror/@keyv-serialize-1.1.1.tgz"
       ],
       "ref": "mirror/keyv-5.6.0.tgz"
-    },
-    {
-      "dependsOn": [
-        "mirror/is-buffer-1.1.6.tgz"
-      ],
-      "ref": "mirror/kind-of-3.2.2.tgz"
-    },
-    {
-      "dependsOn": [
-        "mirror/is-buffer-1.1.6.tgz"
-      ],
-      "ref": "mirror/kind-of-4.0.0.tgz"
     },
     {
       "dependsOn": [],
@@ -162257,12 +158000,6 @@
     },
     {
       "dependsOn": [
-        "mirror/make-error-1.3.6.tgz"
-      ],
-      "ref": "mirror/make-error-cause-1.2.2.tgz"
-    },
-    {
-      "dependsOn": [
         "mirror/kind-of-6.0.3.tgz"
       ],
       "ref": "mirror/make-iterator-1.0.1.tgz"
@@ -162293,12 +158030,6 @@
     },
     {
       "dependsOn": [
-        "mirror/object-visit-1.0.1.tgz"
-      ],
-      "ref": "mirror/map-visit-1.0.0.tgz"
-    },
-    {
-      "dependsOn": [
         "mirror/argparse-2.0.1.tgz",
         "mirror/entities-4.5.0.tgz",
         "mirror/linkify-it-5.0.4.tgz",
@@ -162311,7 +158042,7 @@
     {
       "dependsOn": [
         "mirror/findup-sync-2.0.0.tgz",
-        "mirror/micromatch-3.1.10.tgz",
+        "mirror/micromatch-4.0.8.tgz",
         "mirror/resolve-1.22.8.tgz",
         "mirror/stack-trace-0.0.10.tgz"
       ],
@@ -162475,24 +158206,6 @@
     },
     {
       "dependsOn": [
-        "mirror/arr-diff-4.0.0.tgz",
-        "mirror/array-unique-0.3.2.tgz",
-        "mirror/braces-3.0.3.tgz",
-        "mirror/define-property-2.0.2.tgz",
-        "mirror/extend-shallow-3.0.2.tgz",
-        "mirror/extglob-2.0.4.tgz",
-        "mirror/fragment-cache-0.2.1.tgz",
-        "mirror/kind-of-6.0.3.tgz",
-        "mirror/nanomatch-1.2.13.tgz",
-        "mirror/object.pick-1.3.0.tgz",
-        "mirror/regex-not-1.0.2.tgz",
-        "mirror/snapdragon-0.8.2.tgz",
-        "mirror/to-regex-3.0.2.tgz"
-      ],
-      "ref": "mirror/micromatch-3.1.10.tgz"
-    },
-    {
-      "dependsOn": [
         "mirror/braces-3.0.3.tgz",
         "mirror/picomatch-2.3.2.tgz"
       ],
@@ -162594,13 +158307,6 @@
     },
     {
       "dependsOn": [
-        "mirror/for-in-1.0.2.tgz",
-        "mirror/is-extendable-1.0.1.tgz"
-      ],
-      "ref": "mirror/mixin-deep-1.3.2.tgz"
-    },
-    {
-      "dependsOn": [
         "mirror/minimist-1.2.8.tgz"
       ],
       "ref": "mirror/mkdirp-0.5.5.tgz"
@@ -162694,16 +158400,6 @@
     },
     {
       "dependsOn": [
-        "mirror/@types-minimatch-3.0.4.tgz",
-        "mirror/array-differ-3.0.0.tgz",
-        "mirror/array-union-2.1.0.tgz",
-        "mirror/arrify-2.0.1.tgz",
-        "mirror/minimatch-3.1.5.tgz"
-      ],
-      "ref": "mirror/multimatch-4.0.0.tgz"
-    },
-    {
-      "dependsOn": [
         "mirror/duplexer2-0.1.4.tgz",
         "mirror/object-assign-4.1.1.tgz"
       ],
@@ -162745,22 +158441,6 @@
     {
       "dependsOn": [],
       "ref": "mirror/nanoid-3.3.20.tgz"
-    },
-    {
-      "dependsOn": [
-        "mirror/arr-diff-4.0.0.tgz",
-        "mirror/array-unique-0.3.2.tgz",
-        "mirror/define-property-2.0.2.tgz",
-        "mirror/extend-shallow-3.0.2.tgz",
-        "mirror/fragment-cache-0.2.1.tgz",
-        "mirror/is-windows-1.0.2.tgz",
-        "mirror/kind-of-6.0.3.tgz",
-        "mirror/object.pick-1.3.0.tgz",
-        "mirror/regex-not-1.0.2.tgz",
-        "mirror/snapdragon-0.8.2.tgz",
-        "mirror/to-regex-3.0.2.tgz"
-      ],
-      "ref": "mirror/nanomatch-1.2.13.tgz"
     },
     {
       "dependsOn": [],
@@ -162957,14 +158637,6 @@
       "ref": "mirror/object-assign-4.1.1.tgz"
     },
     {
-      "dependsOn": [
-        "mirror/copy-descriptor-0.1.1.tgz",
-        "mirror/define-property-0.2.5.tgz",
-        "mirror/kind-of-3.2.2.tgz"
-      ],
-      "ref": "mirror/object-copy-0.1.0.tgz"
-    },
-    {
       "dependsOn": [],
       "ref": "mirror/object-inspect-1.13.4.tgz"
     },
@@ -162977,17 +158649,7 @@
     },
     {
       "dependsOn": [],
-      "ref": "mirror/object-keys-0.4.0.tgz"
-    },
-    {
-      "dependsOn": [],
       "ref": "mirror/object-keys-1.1.1.tgz"
-    },
-    {
-      "dependsOn": [
-        "mirror/isobject-3.0.1.tgz"
-      ],
-      "ref": "mirror/object-visit-1.0.1.tgz"
     },
     {
       "dependsOn": [
@@ -163422,9 +159084,9 @@
     },
     {
       "dependsOn": [
-        "mirror/entities-4.5.0.tgz"
+        "mirror/entities-9.0.0.tgz"
       ],
-      "ref": "mirror/parse5-7.2.1.tgz"
+      "ref": "mirror/parse5-8.1.1.tgz"
     },
     {
       "dependsOn": [],
@@ -163443,10 +159105,6 @@
         "mirror/tslib-2.8.1.tgz"
       ],
       "ref": "mirror/pascal-case-3.1.2.tgz"
-    },
-    {
-      "dependsOn": [],
-      "ref": "mirror/pascalcase-0.1.1.tgz"
     },
     {
       "dependsOn": [
@@ -163667,10 +159325,6 @@
         "mirror/tslib-2.8.1.tgz"
       ],
       "ref": "mirror/popmotion-11.0.3.tgz"
-    },
-    {
-      "dependsOn": [],
-      "ref": "mirror/posix-character-classes-0.1.1.tgz"
     },
     {
       "dependsOn": [],
@@ -164435,24 +160089,6 @@
       "dependsOn": [
         "mirror/core-util-is-1.0.2.tgz",
         "mirror/inherits-2.0.4.tgz",
-        "mirror/isarray-0.0.1.tgz",
-        "mirror/string_decoder-0.10.31.tgz"
-      ],
-      "ref": "mirror/readable-stream-1.0.34.tgz"
-    },
-    {
-      "dependsOn": [
-        "mirror/core-util-is-1.0.2.tgz",
-        "mirror/inherits-2.0.4.tgz",
-        "mirror/isarray-0.0.1.tgz",
-        "mirror/string_decoder-0.10.31.tgz"
-      ],
-      "ref": "mirror/readable-stream-1.1.14.tgz"
-    },
-    {
-      "dependsOn": [
-        "mirror/core-util-is-1.0.2.tgz",
-        "mirror/inherits-2.0.4.tgz",
         "mirror/isarray-1.0.0.tgz",
         "mirror/process-nextick-args-2.0.1.tgz",
         "mirror/safe-buffer-5.1.2.tgz",
@@ -164472,7 +160108,7 @@
     {
       "dependsOn": [
         "mirror/graceful-fs-4.2.10.tgz",
-        "mirror/micromatch-3.1.10.tgz",
+        "mirror/micromatch-4.0.8.tgz",
         "mirror/readable-stream-2.3.7.tgz"
       ],
       "ref": "mirror/readdirp-2.2.1.tgz"
@@ -164631,13 +160267,6 @@
         "mirror/@babel-runtime-7.28.6.tgz"
       ],
       "ref": "mirror/regenerator-transform-0.15.0.tgz"
-    },
-    {
-      "dependsOn": [
-        "mirror/extend-shallow-3.0.2.tgz",
-        "mirror/safe-regex-1.1.0.tgz"
-      ],
-      "ref": "mirror/regex-not-1.0.2.tgz"
     },
     {
       "dependsOn": [],
@@ -164833,10 +160462,6 @@
     },
     {
       "dependsOn": [],
-      "ref": "mirror/resolve-url-0.2.1.tgz"
-    },
-    {
-      "dependsOn": [],
       "ref": "mirror/resolve.exports-1.1.0.tgz"
     },
     {
@@ -164867,10 +160492,6 @@
         "mirror/signal-exit-3.0.7.tgz"
       ],
       "ref": "mirror/restore-cursor-3.1.0.tgz"
-    },
-    {
-      "dependsOn": [],
-      "ref": "mirror/ret-0.1.15.tgz"
     },
     {
       "dependsOn": [],
@@ -165026,12 +160647,6 @@
         "mirror/isarray-2.0.5.tgz"
       ],
       "ref": "mirror/safe-push-apply-1.0.0.tgz"
-    },
-    {
-      "dependsOn": [
-        "mirror/ret-0.1.15.tgz"
-      ],
-      "ref": "mirror/safe-regex-1.1.0.tgz"
     },
     {
       "dependsOn": [
@@ -165269,15 +160884,6 @@
     },
     {
       "dependsOn": [
-        "mirror/extend-shallow-2.0.1.tgz",
-        "mirror/is-extendable-0.1.1.tgz",
-        "mirror/is-plain-object-2.0.4.tgz",
-        "mirror/split-string-3.1.0.tgz"
-      ],
-      "ref": "mirror/set-value-2.0.1.tgz"
-    },
-    {
-      "dependsOn": [
         "mirror/is-plain-object-2.0.4.tgz",
         "mirror/is-primitive-3.0.1.tgz"
       ],
@@ -165480,19 +161086,6 @@
     },
     {
       "dependsOn": [
-        "mirror/base-0.11.2.tgz",
-        "mirror/debug-2.6.9.tgz",
-        "mirror/define-property-0.2.5.tgz",
-        "mirror/extend-shallow-2.0.1.tgz",
-        "mirror/map-cache-0.2.2.tgz",
-        "mirror/source-map-0.5.7.tgz",
-        "mirror/source-map-resolve-0.5.3.tgz",
-        "mirror/use-3.1.1.tgz"
-      ],
-      "ref": "mirror/snapdragon-0.8.2.tgz"
-    },
-    {
-      "dependsOn": [
         "mirror/faye-websocket-0.11.4.tgz",
         "mirror/uuid-8.3.2.tgz",
         "mirror/websocket-driver-0.8.3.tgz"
@@ -165531,16 +161124,6 @@
     },
     {
       "dependsOn": [
-        "mirror/atob-2.1.2.tgz",
-        "mirror/decode-uri-component-0.2.2.tgz",
-        "mirror/resolve-url-0.2.1.tgz",
-        "mirror/source-map-url-0.4.1.tgz",
-        "mirror/urix-0.1.0.tgz"
-      ],
-      "ref": "mirror/source-map-resolve-0.5.3.tgz"
-    },
-    {
-      "dependsOn": [
         "mirror/buffer-from-1.1.1.tgz",
         "mirror/source-map-0.6.1.tgz"
       ],
@@ -165552,10 +161135,6 @@
         "mirror/source-map-0.6.1.tgz"
       ],
       "ref": "mirror/source-map-support-0.5.21.tgz"
-    },
-    {
-      "dependsOn": [],
-      "ref": "mirror/source-map-url-0.4.1.tgz"
     },
     {
       "dependsOn": [],
@@ -165635,12 +161214,6 @@
     },
     {
       "dependsOn": [
-        "mirror/extend-shallow-3.0.2.tgz"
-      ],
-      "ref": "mirror/split-string-3.1.0.tgz"
-    },
-    {
-      "dependsOn": [
         "mirror/readable-stream-3.6.2.tgz"
       ],
       "ref": "mirror/split2-3.2.2.tgz"
@@ -165695,13 +161268,6 @@
       "ref": "mirror/stacktrace-js-2.0.2.tgz"
     },
     {
-      "dependsOn": [
-        "mirror/define-property-0.2.5.tgz",
-        "mirror/object-copy-0.1.0.tgz"
-      ],
-      "ref": "mirror/static-extend-0.1.2.tgz"
-    },
-    {
       "dependsOn": [],
       "ref": "mirror/statuses-1.5.0.tgz"
     },
@@ -165738,18 +161304,6 @@
     {
       "dependsOn": [],
       "ref": "mirror/stream-shift-1.0.1.tgz"
-    },
-    {
-      "dependsOn": [
-        "mirror/readable-stream-3.6.2.tgz"
-      ],
-      "ref": "mirror/streamfilter-3.0.0.tgz"
-    },
-    {
-      "dependsOn": [
-        "mirror/readable-stream-1.1.14.tgz"
-      ],
-      "ref": "mirror/streamqueue-0.0.6.tgz"
     },
     {
       "dependsOn": [
@@ -165887,10 +161441,6 @@
       "ref": "mirror/string.prototype.trimstart-1.0.8.tgz"
     },
     {
-      "dependsOn": [],
-      "ref": "mirror/string_decoder-0.10.31.tgz"
-    },
-    {
       "dependsOn": [
         "mirror/safe-buffer-5.1.2.tgz"
       ],
@@ -165966,10 +161516,6 @@
         "mirror/strip-bom-2.0.0.tgz"
       ],
       "ref": "mirror/strip-bom-stream-2.0.0.tgz"
-    },
-    {
-      "dependsOn": [],
-      "ref": "mirror/strip-bom-string-1.0.0.tgz"
     },
     {
       "dependsOn": [],
@@ -166304,13 +161850,6 @@
     },
     {
       "dependsOn": [
-        "mirror/readable-stream-1.0.34.tgz",
-        "mirror/xtend-2.1.2.tgz"
-      ],
-      "ref": "mirror/through2-0.4.2.tgz"
-    },
-    {
-      "dependsOn": [
         "mirror/readable-stream-2.3.7.tgz",
         "mirror/xtend-4.0.2.tgz"
       ],
@@ -166443,21 +161982,6 @@
     {
       "dependsOn": [],
       "ref": "mirror/to-no-case-1.0.2.tgz"
-    },
-    {
-      "dependsOn": [
-        "mirror/kind-of-3.2.2.tgz"
-      ],
-      "ref": "mirror/to-object-path-0.3.0.tgz"
-    },
-    {
-      "dependsOn": [
-        "mirror/define-property-2.0.2.tgz",
-        "mirror/extend-shallow-3.0.2.tgz",
-        "mirror/regex-not-1.0.2.tgz",
-        "mirror/safe-regex-1.1.0.tgz"
-      ],
-      "ref": "mirror/to-regex-3.0.2.tgz"
     },
     {
       "dependsOn": [
@@ -166836,15 +162360,6 @@
     },
     {
       "dependsOn": [
-        "mirror/arr-union-3.1.0.tgz",
-        "mirror/get-value-2.0.6.tgz",
-        "mirror/is-extendable-0.1.1.tgz",
-        "mirror/set-value-2.0.1.tgz"
-      ],
-      "ref": "mirror/union-value-1.0.1.tgz"
-    },
-    {
-      "dependsOn": [
         "mirror/json-stable-stringify-without-jsonify-1.0.1.tgz",
         "mirror/through2-filter-3.0.0.tgz"
       ],
@@ -166871,13 +162386,6 @@
     {
       "dependsOn": [],
       "ref": "mirror/unpipe-1.0.0.tgz"
-    },
-    {
-      "dependsOn": [
-        "mirror/has-value-0.3.1.tgz",
-        "mirror/isobject-3.0.1.tgz"
-      ],
-      "ref": "mirror/unset-value-1.0.0.tgz"
     },
     {
       "dependsOn": [],
@@ -166923,10 +162431,6 @@
       "ref": "mirror/uri-js-4.4.1.tgz"
     },
     {
-      "dependsOn": [],
-      "ref": "mirror/urix-0.1.0.tgz"
-    },
-    {
       "dependsOn": [
         "mirror/loader-utils-2.0.4.tgz",
         "mirror/mime-types-2.1.35.tgz",
@@ -166944,10 +162448,6 @@
     {
       "dependsOn": [],
       "ref": "mirror/urlpattern-polyfill-10.1.0.tgz"
-    },
-    {
-      "dependsOn": [],
-      "ref": "mirror/use-3.1.1.tgz"
     },
     {
       "dependsOn": [
@@ -167103,12 +162603,6 @@
         "mirror/vinyl-2.2.1.tgz"
       ],
       "ref": "mirror/vinyl-sourcemap-1.1.0.tgz"
-    },
-    {
-      "dependsOn": [
-        "mirror/source-map-0.5.7.tgz"
-      ],
-      "ref": "mirror/vinyl-sourcemaps-apply-0.2.1.tgz"
     },
     {
       "dependsOn": [
@@ -167650,12 +163144,6 @@
       "ref": "mirror/xmlchars-2.2.0.tgz"
     },
     {
-      "dependsOn": [
-        "mirror/object-keys-0.4.0.tgz"
-      ],
-      "ref": "mirror/xtend-2.1.2.tgz"
-    },
-    {
       "dependsOn": [],
       "ref": "mirror/xtend-4.0.2.tgz"
     },
@@ -168063,14 +163551,8 @@
         "mirror/graphql-request-7.1.2.tgz",
         "mirror/graphql-ws-6.0.5.tgz",
         "mirror/gulp-4.0.2.tgz",
-        "mirror/gulp-file-0.4.0.tgz",
-        "mirror/gulp-filter-6.0.0.tgz",
-        "mirror/gulp-insert-0.5.0.tgz",
-        "mirror/gulp-load-plugins-2.0.7.tgz",
         "mirror/gulp-rename-2.0.0.tgz",
         "mirror/gulp-rev-9.0.0.tgz",
-        "mirror/gulp-sourcemaps-2.6.5.tgz",
-        "mirror/gulp-uglify-3.0.2.tgz",
         "mirror/handlebars-4.7.10.tgz",
         "mirror/html2canvas-1.4.1.tgz",
         "mirror/i18n-js-3.8.0.tgz",
@@ -168186,7 +163668,6 @@
         "mirror/zustand-4.5.5.tgz",
         "packages/babel-preset-pretranslated-translations-package-format-message/package.json",
         "packages/bootstrap-dropdown/package.json",
-        "packages/bootstrap-select/package.json",
         "packages/browserslist-config-canvas-lms/package.json",
         "packages/canvas-media/package.json",
         "packages/canvas-rce/package.json",
@@ -168418,10 +163899,6 @@
     {
       "dependsOn": [],
       "ref": "packages/bootstrap-dropdown/package.json"
-    },
-    {
-      "dependsOn": [],
-      "ref": "packages/bootstrap-select/package.json"
     },
     {
       "dependsOn": [],
@@ -169493,7 +164970,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "d7180467e77aa6df937e821a47c2cb6efaff1bf902fda2277c5b8ecd54b6b74c"
+          "content": "52647f93287145a0654a7d914a197efa15488a2c5be2f553a16549bb6d5f22b3"
         }
       ],
       "licenses": [
@@ -169531,7 +165008,7 @@
         },
         {
           "name": "contesthub:yarn.lock:sha256",
-          "value": "6aa6df72c43a317507338350fea0e7b813df7001dcb32b1d52eae3618616cfbb"
+          "value": "5e12e3ec96b93ff57000bd60ecd5365e8eab06350441c8c8e159a3a6ed5bacbb"
         }
       ],
       "type": "application",

@@ -10,6 +10,9 @@
     "DELETE": ["/courses/1", "/courses/1/enrollments/2"]
   },
   "retired": {
+    "external_app_picker": {
+      "sources": ["packages/bootstrap-select/", "app/stylesheets/pages/shared/_external_tools.scss"]
+    },
     "upstream_tooling": {
       "sources": ["Jenkinsfile", "Dockerfile", "build/new-jenkins/", "build/docker-compose/", "docker-compose/", "doc/api/", "lib/swagger_yard/", "lib/tasks/docs.rake", "lib/tasks/openapi.rake"],
       "paths": ["/styleguide"]

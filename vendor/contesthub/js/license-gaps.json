@@ -32,8 +32,6 @@
   "mirror/eastasianwidth-0.2.0.tgz",
   "mirror/gglobby-0.0.3.tgz",
   "mirror/glob-to-regex.js-1.3.1.tgz",
-  "mirror/gulp-file-0.4.0.tgz",
-  "mirror/gulp-insert-0.5.0.tgz",
   "mirror/html-parse-stringify-3.0.1.tgz",
   "mirror/is-in-browser-1.1.3.tgz",
   "mirror/is-my-ip-valid-1.0.0.tgz",
@@ -53,7 +51,6 @@
   "mirror/long-timeout-0.1.1.tgz",
   "mirror/native-promise-only-0.8.1.tgz",
   "mirror/natural-compare-1.4.0.tgz",
-  "mirror/object-keys-0.4.0.tgz",
   "mirror/react-aria-live-2.0.5.tgz",
   "mirror/react-identicons-1.2.5.tgz",
   "mirror/react-moment-proptypes-1.8.1.tgz",
@@ -74,6 +71,5 @@
   "mirror/trim-0.0.3.tgz",
   "mirror/ts-ebml-2.0.2.tgz",
   "mirror/use-media-set-1.2.1.tgz",
-  "mirror/vinyl-sourcemaps-apply-0.2.1.tgz",
   "mirror/wcag-element-contrast-1.0.2.tgz"
 ]

@@ -17,7 +17,7 @@
  */
 
 const gulp = require('gulp')
-const gulpPlugins = require('gulp-load-plugins')()
+const rev = require('gulp-rev')
 const merge = require('merge-stream')
 const rename = require('gulp-rename')
 
@@ -55,7 +55,7 @@ gulp.task('rev', () => {
     .pipe(rename(path => (path.dirname = '/timezone')))
     .pipe(gulpTimezonePlugin())
 
-  let stream = merge(
+  return merge(
     timezonesStream,
     customTimezoneStream,
     gulp.src(STUFF_TO_REV, {
@@ -65,24 +65,10 @@ gulp.task('rev', () => {
     gulp.src(['node_modules/tinymce/skins/lightgray/**/*'], {
       base: '.',
     }),
-  ).pipe(gulpPlugins.rev())
-
-  if (
-    process.env.SKIP_SOURCEMAPS !== '1' &&
-    (process.env.NODE_ENV === 'production' || process.env.RAILS_ENV === 'production')
-  ) {
-    const jsFilter = gulpPlugins.filter('**/*.js', {restore: true})
-    stream = stream
-      .pipe(jsFilter)
-      .pipe(gulpPlugins.sourcemaps.init())
-      .pipe(gulpPlugins.uglify())
-      .pipe(gulpPlugins.sourcemaps.write('./maps'))
-      .pipe(jsFilter.restore)
-  }
-
-  return stream
+  )
+    .pipe(rev())
     .pipe(gulp.dest(DIST))
-    .pipe(gulpPlugins.rev.manifest())
+    .pipe(rev.manifest())
     .pipe(gulp.dest(DIST))
     .pipe(
       gulp
@@ -92,8 +78,6 @@ gulp.task('rev', () => {
         .pipe(gulp.dest(`${DIST}/images/slickgrid`)),
     )
 })
-
-gulp.task('watch', () => gulp.watch(STUFF_TO_REV, ['rev']))
 
 function gulpTimezonePlugin() {
   const through = require('through2')
