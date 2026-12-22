@@ -7,6 +7,8 @@ base=${CONTESTHUB_RUBY_BASE:?Supply the prebuilt base image ID as sha256:...}
 name=canvas-ci-$(openssl rand -hex 10)
 local_base=contesthub-ruby-base:${base#sha256:}
 docker image tag "$base" "$local_base"
+source script/contesthub/sandbox
+check_sandbox "$local_base"
 trap 'docker rm -f "$name-db" "$name-redis" >/dev/null 2>&1 || :
       docker network rm "$name" >/dev/null 2>&1 || :
       docker image rm "$name-client" "$name-tests" >/dev/null 2>&1 || :' EXIT
@@ -28,5 +30,5 @@ export POSTGRES_PASSWORD=$(openssl rand -hex 32) ENCRYPTION_KEY=$(openssl rand -
 "${run[@]}" -d --name "$name-redis" --network-alias redis --tmpfs /data \
   redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe >/dev/null
 timeout 45 docker exec "$name-db" bash -ec 'until pg_isready -h 127.0.0.1 -U postgres -d canvas_test -q; do sleep 1; done'
-"${run[@]}" --rm --cap-drop ALL --security-opt seccomp=build/contesthub-seccomp.json \
+docker run --pull=never --network "$name" --rm "${sandbox[@]}" \
   -e POSTGRES_PASSWORD -e ENCRYPTION_KEY -e JWT_KEY "$name-tests"

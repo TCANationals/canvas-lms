@@ -28,6 +28,7 @@ verify the remaining downloads against the committed inventory, then use
 frozen local Bundler and Yarn installs. Asset compilation has no network.
 
 ```sh
+# On AppArmor hosts, load the reviewed profile as described below first.
 bash script/contesthub/ci
 bash script/contesthub/build contesthub:candidate
 bash script/contesthub/smoke contesthub:candidate
@@ -97,8 +98,9 @@ configuration directory. Inject first-boot admin credentials from a secret
 manager; never pass their values as command-line arguments.
 
 ```bash
-app=(docker run --pull=never --network "$NETWORK" --cap-drop ALL
-     --security-opt no-new-privileges --security-opt seccomp=build/contesthub-seccomp.json
+source script/contesthub/sandbox
+check_sandbox "$IMAGE"
+app=(docker run --pull=never --network "$NETWORK" "${sandbox[@]}"
      -v "$CONFIG:/run/canvas:ro")
 # Empty database only. For a compatible subsequent upgrade use db:migrate.
 "${app[@]}" --rm -e CANVAS_LMS_ADMIN_EMAIL -e CANVAS_LMS_ADMIN_PASSWORD \
@@ -119,8 +121,20 @@ the operations guide before any migration, rollback or restore.
 
 ### Document isolation
 
-Use a host allowing unprivileged user namespaces. Docker's built-in policy
-blocks Bubblewrap. [The supplied profile](build/contesthub-seccomp.json) is
+Use a host allowing unprivileged user namespaces. Docker's default AppArmor
+profile denies mounts inside Bubblewrap's private namespace. On hosts with
+AppArmor enabled, review [the renderer policy](build/contesthub.apparmor)
+and install it on the Docker host before running CI, smoke tests or the app:
+
+```sh
+sudo install -m 0644 build/contesthub.apparmor /etc/apparmor.d/contesthub-renderer
+sudo apparmor_parser --replace /etc/apparmor.d/contesthub-renderer
+```
+
+Use AppArmor 4 or newer. The launch scripts select `contesthub-renderer`
+only on AppArmor hosts. A missing profile or failed namespace check stops
+startup. Never disable host restrictions or substitute an unconfined profile.
+[The supplied seccomp profile](build/contesthub-seccomp.json) is
 derived from [Moby seccomp v0.2.3](https://github.com/moby/profiles/blob/seccomp/v0.2.3/seccomp/default.json)
 ([Apache 2.0](build/moby-profiles.LICENSE), upstream SHA-256
 `536529b665dd0972c37bfb569f5d4ac8a53592e7b00752bc39ff063ca9864c74`).

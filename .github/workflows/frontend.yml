@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: contesthub-build-${{ github.event.pull_request.head.sha || github.sha }}
+  cancel-in-progress: true
+
 jobs:
   build:
     strategy:
@@ -20,6 +24,12 @@ jobs:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           persist-credentials: false
+      - name: Load the confined renderer profile on AppArmor hosts
+        run: |
+          security_options=$(docker info --format '{{json .SecurityOptions}}')
+          if [[ $security_options == *name=apparmor* ]]; then
+            sudo apparmor_parser --add build/contesthub.apparmor
+          fi
       - name: Provision the OS, language and service images
         run: |
           docker pull node:22-bookworm@sha256:9e8b1147e80ab337b0f2f41bfac690fea276ca07260da6131096cee403152d63
