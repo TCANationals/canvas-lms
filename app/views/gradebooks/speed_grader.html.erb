@@ -173,7 +173,8 @@
                   <a role="button" class="submission-file-delete icon-trash" href="/api/v1/files/{{attachmentId}}?replace=1" style="display:none;">
                     <span class="screenreader-only"><%= t("Delete this file") %></span>
                   </a>
-                  <a role="button" class="submission-file-download icon-download" href="<%= download_url %>" download>
+                  <%# Follow the authenticated redirects; the final response supplies the attachment filename. %>
+                  <a class="submission-file-download icon-download" href="<%= download_url %>">
                     <span class="screenreader-only"><%= t("Download this file") %></span>
                   </a>
                 </div>
