@@ -202,6 +202,10 @@ register and hand off open items when ownership changes.
   contest work immediately; do not wait for the regular release window.
 - **Weekly:** review dependency update proposals, scanner and advisory database
   freshness, failed jobs and upstream [Canvas changes](https://github.com/instructure/canvas-lms).
+  Enable Dependabot for package manifests and Actions, and Renovate for the
+  image digests shared by build scripts, scanners, smoke tests and CI. Confirm
+  each scanner tag in the adjacent comment matches the proposed digest. If
+  either service is unavailable, check the corresponding pins manually.
   Record the last reviewed upstream commit, range, relevant fixes and acceptance
   or rejection rationale. Track retained Instructure gems and JS packages even
   when scanners lack identifiers. Review local changes to authorization, file
