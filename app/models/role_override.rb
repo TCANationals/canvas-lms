@@ -71,8 +71,8 @@ class RoleOverride < ApplicationRecord
   ENROLLMENT_TYPE_DEFINITIONS = EnrollmentTypes::ENROLLMENT_TYPE_DEFINITIONS
   ENROLLMENT_TYPES = EnrollmentTypes::ENROLLMENT_TYPES
 
-  def self.enrollment_type_labels(context = nil)
-    EnrollmentTypes.labels(context)
+  def self.enrollment_type_labels
+    EnrollmentTypes.labels
   end
 
   # Common set of granular permissions for checking rights against
@@ -120,7 +120,7 @@ class RoleOverride < ApplicationRecord
   end
 
   def self.manageable_permissions(context, base_role_type = nil)
-    permissions = Permissions.retrieve(context).dup
+    permissions = Permissions.retrieve.dup
 
     permissions.reject! { |_k, p| p[:account_only] == :site_admin } unless context.site_admin?
     permissions.reject! { |_k, p| p[:account_only] == :root } unless context.root_account?

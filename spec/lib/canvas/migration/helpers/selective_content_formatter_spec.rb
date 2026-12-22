@@ -129,18 +129,16 @@ describe Canvas::Migration::Helpers::SelectiveContentFormatter do
     it "links resources for quizzes and submittables" do
       allow(@migration).to receive(:read).and_return(@overview.merge({
                                                                        "assessments" => [{ "title" => "q1", "migration_id" => "q1", "assignment_migration_id" => "a5" }],
-                                                                       "wikis" => [{ "title" => "w1", "migration_id" => "w1", "assignment_migration_id" => "a3" }],
                                                                        "assignments" => [
                                                                          { "title" => "a1", "migration_id" => "a1" },
                                                                          { "title" => "a2", "migration_id" => "a2", "assignment_group_migration_id" => "a1" },
-                                                                         { "title" => "w1", "migration_id" => "a3", "page_migration_id" => "w1", "assignment_group_migration_id" => "a2" },
                                                                          { "title" => "q1", "migration_id" => "a5", "quiz_migration_id" => "q1", "assignment_group_migration_id" => "a2" }
                                                                        ],
                                                                        "assignment_groups" => [{ "title" => "a1", "migration_id" => "a1" }, { "title" => "a2", "migration_id" => "a2" }]
                                                                      }).to_json)
 
       asgs = @formatter.get_content_list("assignments").second["sub_items"]
-      expect(asgs.map { |a| a[:linked_resource][:type] }).to eq %w[wiki_pages quizzes]
+      expect(asgs.map { |a| a[:linked_resource][:type] }).to eq %w[quizzes]
       asgs.each do |a|
         asg_mig_id = a[:migration_id]
         linked_mig_id = a[:linked_resource][:migration_id]
@@ -182,26 +180,16 @@ describe Canvas::Migration::Helpers::SelectiveContentFormatter do
       expect(formatter.get_content_list("attachments").length).to eq 1
     end
 
-    it "lists blueprint_settings when appropriate" do
-      allow(@migration).to receive_messages(user: account_admin_user, context: course_model)
-      allow(MasterCourses::MasterTemplate).to receive(:is_master_course?).and_return(true)
-      expect(formatter.get_content_list).to include({
-                                                      property: "copy[all_blueprint_settings]",
-                                                      title: "Blueprint Settings",
-                                                      type: "blueprint_settings"
-                                                    })
-    end
 
     it "lists top-level items without groups" do
       expect(formatter.get_content_list).to match_array top_level_items
     end
 
     it "links resources for quizzes and submittables" do
-      wiki_page_assignment_model(course: @course, title: "sekrit page")
       assignment_quiz([], course: @course, name: "blah").assignment
 
       asgs = formatter.get_content_list("assignments").first[:sub_items]
-      expect(asgs.map { |a| a[:linked_resource][:type] }).to eq %w[wiki_pages quizzes]
+      expect(asgs.map { |a| a[:linked_resource][:type] }).to eq %w[quizzes]
       asgs.each do |a|
         asg_mig_id = a[:migration_id]
         linked_mig_id = a[:linked_resource][:migration_id]

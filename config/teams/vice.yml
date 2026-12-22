@@ -131,7 +131,6 @@ owned_globs:
 - spec/selenium/helpers/differentiated_assignments/da_homework_discussions_module.rb
 - spec/selenium/helpers/discussions_common.rb
 - spec/selenium/helpers/spec_components/spec_components_discussion.rb
-- spec/selenium/master_courses/blueprint_discussions_spec.rb
 - spec/selenium/rcs/discussion_group_submit_spec.rb
 - spec/views/discussion_topics
 - spec/views/discussion_topics/_entry.html.erb_spec.rb

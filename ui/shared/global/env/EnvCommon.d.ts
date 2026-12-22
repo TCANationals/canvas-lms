@@ -56,35 +56,6 @@ export type GroupOutcome = {
   description: string
 }
 
-export interface BlueprintCourse {
-  id: number | string
-  name: string
-  enrollment_term_id: number | string
-}
-
-export interface SubAccount {
-  id: number | string
-  name: string
-}
-
-export interface Term {
-  id: number | string
-  name: string
-}
-
-export interface BlueprintCoursesData {
-  isMasterCourse: boolean
-  isChildCourse: boolean
-  accountId: number | string
-  masterCourse: BlueprintCourse
-  course: BlueprintCourse
-  subAccounts?: SubAccount[]
-  terms?: Term[]
-  canManageCourse?: boolean
-  canAutoPublishCourses?: boolean
-  itemNotificationFeatureEnabled?: boolean
-}
-
 export interface EnvCommon {
   ASSET_HOST: string
   JOURNEY_URL?: string
@@ -92,7 +63,6 @@ export interface EnvCommon {
   WIKI_PAGE_UPDATED_AT?: string
   FILE_ID?: string
   STUDY_ASSIST_TOOLS?: string[]
-  DOMAIN_ROOT_ACCOUNT_SFID: string
   active_brand_config_json_url: string
   active_brand_config: {
     variables: Record<string, string>
@@ -111,7 +81,6 @@ export interface EnvCommon {
   current_user_id: string | null
   current_user_global_id: string
   current_user_uuid: string | null
-  current_user_usage_metrics_id: string
   COURSE_ROLES: Role[]
   COURSE_USERS_PATH?: string
   current_user_roles: string[]
@@ -124,10 +93,6 @@ export interface EnvCommon {
   DOMAIN_ROOT_ACCOUNT_ID: string
   DOMAIN_ROOT_ACCOUNT_UUID: string
   ROOT_ACCOUNT_ID: string
-  ONETRUST_CONSENT_DOMAIN_ID?: string
-  PRE_COOKIE_CONSENT?: string
-  PENDO_APP_ID: string
-  PENDO_APP_ENV: string
   ROOT_OUTCOME_GROUP: GroupOutcome
   k12: false
   help_link_name: string
@@ -140,14 +105,10 @@ export interface EnvCommon {
   auto_show_cc: boolean
   disable_celebrations: boolean
   disable_keyboard_shortcuts: boolean
-  CAREER_THEME_URL?: string
-  CAREER_DARK_THEME_URL?: string
   comment_library_suggestions_enabled: boolean
   INCOMPLETE_REGISTRATION: boolean
   SETTINGS: Record<Setting, boolean>
   RAILS_ENVIRONMENT: 'development' | 'CD' | 'Beta' | 'Production' | string
-  IN_PACED_COURSE: boolean
-  CONDITIONAL_RELEASE_SERVICE_ENABLED?: boolean
   PARSE_LINK_HEADER_THROW_ON_MAXLEN_EXCEEDED?: boolean
   PREFERENCES?: {
     hide_dashcard_color_overlays: boolean
@@ -246,8 +207,6 @@ export interface EnvCommon {
 
   breadcrumbs?: {name: string; url: string}[]
   enhanced_rubrics_enabled?: boolean
-
-  BLUEPRINT_COURSES_DATA: BlueprintCoursesData | undefined
 }
 
 /**
@@ -273,21 +232,12 @@ export type SiteAdminFeatureId =
   | 'render_both_to_do_lists'
   | 'scheduled_feedback_releases'
   | 'validate_call_to_action'
-  | 'ux_list_concluded_courses_in_bp'
 /**
  * From ApplicationController#JS_ENV_ROOT_ACCOUNT_FEATURES
  */
 export type RootAccountFeatureId =
   | 'accessibility_automatic_scanning'
   | 'buttons_and_icons_root_account'
-  | 'course_pace_allow_bulk_pace_assign'
-  | 'course_pace_download_document'
-  | 'course_pace_draft_state'
-  | 'course_pace_pacing_status_labels'
-  | 'course_pace_pacing_with_mastery_paths'
-  | 'course_pace_time_selection'
-  | 'course_pace_weighted_assignments'
-  | 'course_paces_skip_selected_days'
   | 'create_course_subaccount_picker'
   | 'disable_iframe_sandbox_file_show'
   | 'extended_submission_state'
@@ -298,16 +248,13 @@ export type RootAccountFeatureId =
   | 'modules_requirements_allow_percentage'
   | 'nav_menu_links'
   | 'non_scoring_rubrics'
-  | 'pendo_extended'
   | 'product_tours'
   | 'rce_lite_enabled_speedgrader_comments'
   | 'rce_transform_loaded_content'
   | 'restrict_student_access'
   | 'rubric_criterion_range'
   | 'scheduled_page_publication'
-  | 'send_usage_metrics'
   | 'substitution_variable_display'
-  | 'send_usage_metrics_after_consent'
   | 'top_navigation_placement'
   | 'course_navigation_and_feature_options_permissions'
 

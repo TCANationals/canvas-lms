@@ -257,25 +257,6 @@ describe Quizzes::QuizzesController do
       end
     end
 
-    context "conditional release" do
-      before do
-        allow(ConditionalRelease::Service).to receive(:env_for).and_return({ dummy: "charliemccarthy" })
-      end
-
-      it "defines env when enabled" do
-        allow(ConditionalRelease::Service).to receive(:enabled_in_context?).and_return(true)
-        user_session(@teacher)
-        get "edit", params: { course_id: @course.id, id: @quiz.id }
-        expect(assigns[:js_env][:dummy]).to eq "charliemccarthy"
-      end
-
-      it "does not define env when not enabled" do
-        allow(ConditionalRelease::Service).to receive(:enabled_in_context?).and_return(false)
-        user_session(@teacher)
-        get "edit", params: { course_id: @course.id, id: @quiz.id }
-        expect(assigns[:js_env][:dummy]).to be_nil
-      end
-    end
   end
 
   describe "GET 'show'" do

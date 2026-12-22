@@ -28,7 +28,7 @@ import {type File, type Folder} from '../../../interfaces/File'
 import {RenameModal} from '../RenameModal'
 import {DeleteModal} from './DeleteModal'
 import {downloadFile, downloadZip} from '../../../utils/downloadUtils'
-import {getName, isFile, isLockedBlueprintItem} from '../../../utils/fileFolderUtils'
+import {getName, isFile} from '../../../utils/fileFolderUtils'
 import {getFilesEnv} from '../../../utils/filesEnvUtils'
 
 import {
@@ -156,11 +156,8 @@ const ActionMenuButton = ({
     [],
   )
 
-  const blueprint_locked = isLockedBlueprintItem(row)
   const has_usage_rights = userCanEditFilesForContext && usageRightsRequiredForContext
   const send_copy_permissions = contextType === 'course' && userCanEditFilesForContext
-  const rename_move_permissions = userCanEditFilesForContext && !blueprint_locked
-  const delete_permissions = userCanDeleteFilesForContext && !blueprint_locked
   const isAccessRestricted = getFilesEnv().userFileAccessRestricted
 
   const filteredItems = useMemo(
@@ -171,7 +168,7 @@ const ActionMenuButton = ({
             {
               icon: IconEditLine,
               text: I18n.t('Rename'),
-              visible: rename_move_permissions,
+              visible: userCanEditFilesForContext,
               onClick: createSetModalOrTrayCallback('rename'),
             },
             {
@@ -207,14 +204,14 @@ const ActionMenuButton = ({
             {
               icon: IconExpandItemsLine,
               text: I18n.t('Move To...'),
-              visible: rename_move_permissions && !isAccessRestricted,
+              visible: userCanEditFilesForContext && !isAccessRestricted,
               onClick: createSetModalOrTrayCallback('move-to'),
             },
-            {separator: true, visible: delete_permissions},
+            {separator: true, visible: userCanDeleteFilesForContext},
             {
               icon: IconTrashLine,
               text: I18n.t('Delete'),
-              visible: delete_permissions,
+              visible: userCanDeleteFilesForContext,
               onClick: createSetModalOrTrayCallback('delete'),
             },
           ]
@@ -223,7 +220,7 @@ const ActionMenuButton = ({
             {
               icon: IconEditLine,
               text: I18n.t('Rename'),
-              visible: rename_move_permissions,
+              visible: userCanEditFilesForContext,
               onClick: createSetModalOrTrayCallback('rename'),
             },
             {
@@ -247,26 +244,26 @@ const ActionMenuButton = ({
             {
               icon: IconExpandItemsLine,
               text: I18n.t('Move To...'),
-              visible: rename_move_permissions && !isAccessRestricted,
+              visible: userCanEditFilesForContext && !isAccessRestricted,
               onClick: createSetModalOrTrayCallback('move-to'),
             },
-            {separator: true, visible: delete_permissions},
+            {separator: true, visible: userCanDeleteFilesForContext},
             {
               icon: IconTrashLine,
               text: I18n.t('Delete'),
-              visible: delete_permissions,
+              visible: userCanDeleteFilesForContext,
               onClick: createSetModalOrTrayCallback('delete'),
             },
           ]
       ).filter(({visible}) => visible !== false),
     [
       row,
-      rename_move_permissions,
+      userCanEditFilesForContext,
       createSetModalOrTrayCallback,
       userCanRestrictFilesForContext,
       has_usage_rights,
       send_copy_permissions,
-      delete_permissions,
+      userCanDeleteFilesForContext,
       isAccessRestricted,
     ],
   )

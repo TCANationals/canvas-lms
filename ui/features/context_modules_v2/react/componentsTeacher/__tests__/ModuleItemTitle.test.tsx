@@ -42,7 +42,7 @@ const setUp = ({
       <ModuleItemTitle
         moduleItemId="0"
         title={title}
-        content={{type, isLockedByMasterCourse: false, newTab}}
+        content={{type, newTab}}
         url="https://canvas.instructure.com/courses/1/modules"
       />
     </ContextModuleProvider>,

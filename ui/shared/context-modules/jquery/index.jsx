@@ -21,11 +21,8 @@ import ModuleDuplicationSpinner from '../react/ModuleDuplicationSpinner'
 import React from 'react'
 import {render, rerender} from '@canvas/react'
 import {reorderElements, renderTray} from '@canvas/move-item-tray'
-import LockIconView from '@canvas/lock-icon'
-import MasterCourseModuleLock from '../backbone/models/MasterCourseModuleLock'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import Helper from './context_modules_helper'
-import CyoeHelper from '@canvas/conditional-release-cyoe-helper'
 import ContextModulesView from '../backbone/views/context_modules' /* handles the publish/unpublish state */
 import RelockModulesDialog from '@canvas/relock-modules-dialog'
 import vddTooltip from '@canvas/due-dates/react/vddTooltip'
@@ -34,7 +31,6 @@ import Publishable from '../backbone/models/Publishable'
 import PublishButtonView from '@canvas/publish-button-view'
 // eslint-disable-next-line import/no-named-as-default
 import htmlEscape from '@instructure/html-escape'
-import {get} from 'es-toolkit/compat'
 import axios from '@canvas/axios'
 import {showFlashError, showFlashAlert} from '@instructure/platform-alerts'
 import '@canvas/jquery/jquery.ajaxJSON'
@@ -174,75 +170,6 @@ window.modules = (function () {
         },
         _data => {
           $('#context_modules').loadingImage('remove')
-        },
-      )
-    },
-
-    updateEstimatedDurations(moduleId) {
-      if (!ENV.horizon_course) {
-        return
-      }
-      return $.ajaxJSON(
-        ENV.CONTEXT_MODULE_ESTIMATED_DURATION_INFO_URL,
-        'GET',
-        {context_module_id: moduleId},
-        data => {
-          $(() => {
-            $.each(data, (module_id, durations_by_id) => {
-              let estimatedDurationSum = 0
-              let $context_module_item
-
-              $.each(durations_by_id, (id, info) => {
-                $context_module_item = $('#context_module_item_' + id)
-                const data = {
-                  estimated_duration_minutes: info.estimated_duration_minutes,
-                  can_set_estimated_duration: info.can_set_estimated_duration,
-                  estimated_duration_display: '',
-                }
-                if (
-                  info.estimated_duration_minutes != null &&
-                  info.estimated_duration_minutes > 0
-                ) {
-                  estimatedDurationSum += info.estimated_duration_minutes
-                  $context_module_item.find('.ig-row').removeClass('no-estimated-duration')
-                  data.estimated_duration_display = I18n.t('%{minutes} Mins', {
-                    minutes: info.estimated_duration_minutes,
-                  })
-                } else {
-                  $context_module_item.find('.ig-row').addClass('no-estimated-duration')
-                }
-                $context_module_item.fillTemplateData({
-                  data,
-                  htmlValues: [
-                    'estimated_duration_display',
-                    'estimated_duration_minutes',
-                    'can_set_estimated_duration',
-                  ],
-                })
-              })
-
-              const $moduleHeader = $('#context_module_' + module_id).find('.ig-header')
-              const headerData = {
-                estimated_duration_header_title: '',
-                estimated_duration_header_minutes: '',
-              }
-
-              if (estimatedDurationSum > 0) {
-                headerData.estimated_duration_header_title = I18n.t('Time to Complete:')
-                headerData.estimated_duration_header_minutes = I18n.t('%{minutes} Mins', {
-                  minutes: estimatedDurationSum,
-                })
-              }
-
-              $moduleHeader.fillTemplateData({
-                data: headerData,
-                htmlValues: [
-                  'estimated_duration_header_title',
-                  'estimated_duration_header_minutes',
-                ],
-              })
-            })
-          })
         },
       )
     },
@@ -429,9 +356,7 @@ window.modules = (function () {
                   points: I18n.n(info.points_possible),
                 })
               }
-              if (ENV.IN_PACED_COURSE && !ENV.IS_STUDENT) {
-                $context_module_item.find('.due_date_display').remove()
-              } else if (info.todo_date != null && info.points_possible == null) {
+              if (info.todo_date != null && info.points_possible == null) {
                 data.due_date_display = dateString(info.todo_date)
               } else if (info.due_date != null) {
                 if (info.past_due != null) {
@@ -487,45 +412,6 @@ window.modules = (function () {
       )
     },
 
-    async loadMasterCourseData(tag_id, moduleId) {
-      if (ENV.MASTER_COURSE_SETTINGS) {
-        const params = {tag_id, context_module_id: moduleId}
-        // Grab the stuff for master courses if needed
-        return $.ajaxJSON(
-          ENV.MASTER_COURSE_SETTINGS.MASTER_COURSE_DATA_URL,
-          'GET',
-          params,
-          data => {
-            if (data.tag_restrictions) {
-              Object.entries(data.tag_restrictions).forEach(([id, restriction]) => {
-                const item = document.querySelector(
-                  `#context_module_item_${id}:not(.master_course_content)`,
-                )
-                if (item) {
-                  item.classList.add('master_course_content')
-                  if (Object.keys(restriction).some(r => restriction[r])) {
-                    item.setAttribute(
-                      'data-master_course_restrictions',
-                      JSON.stringify(restriction),
-                    )
-                  }
-
-                  if (
-                    !(
-                      ENV.MASTER_COURSE_SETTINGS.IS_CHILD_COURSE &&
-                      ENV.HIDE_BLUEPRINT_LOCK_ICON_FOR_CHILDREN
-                    )
-                  ) {
-                    this.initMasterCourseLockButton(item, restriction)
-                  }
-                }
-              })
-            }
-          },
-        )
-      }
-    },
-
     itemClass(content_tag) {
       return (
         (content_tag.content_type || '').replace(/^[A-Za-z]+::/, '') + '_' + content_tag.content_id
@@ -571,7 +457,6 @@ window.modules = (function () {
         }
       } else {
         $item = $('#context_module_item_blank').clone(true).removeAttr('id')
-        modules.evaluateItemCyoe($item, data)
       }
       const speedGraderId = `${data.type}-${data.content_id}`
       const $speedGrader = $item.find('#speed-grader-container-blank')
@@ -664,17 +549,9 @@ window.modules = (function () {
           () => modules.updateProgressions(modules.afterUpdateProgressions, moduleId),
           moduleId,
         )
-        let lmcdPromise = Promise.resolve()
-        if ($('#context_modules').hasClass('editable')) {
-          lmcdPromise = modules.loadMasterCourseData(undefined, moduleId)
-        }
 
-        let uedPromise = Promise.resolve()
-        if (ENV.horizon_course) {
-          uedPromise = modules.updateEstimatedDurations(moduleId)
-        }
         addShowAllOrLess(moduleId)
-        return Promise.all([uadPromise, lmcdPromise, uedPromise])
+        return uadPromise
       }
 
       if (moduleIds.length > 0) {
@@ -696,61 +573,6 @@ window.modules = (function () {
               politness: 'assertive',
             })
           })
-      }
-    },
-
-    evaluateItemCyoe($item, data) {
-      if (!CyoeHelper.isEnabled()) return
-      $item = $($item)
-      const $itemData = $item.find('.publish-icon')
-      const $admin = $item.find('.ig-admin')
-
-      data = data || {
-        id: $itemData.attr('data-module-item-id'),
-        title: $itemData.attr('data-module-item-name'),
-        assignment_id: $itemData.attr('data-assignment-id'),
-        is_cyoe_able: $itemData.attr('data-is-cyoeable') === 'true',
-      }
-
-      const cyoe = CyoeHelper.getItemData(data.assignment_id, data.is_cyoe_able)
-
-      if (cyoe.isReleased) {
-        const fullText = I18n.t('Released by Mastery Path: %{path}', {path: cyoe.releasedLabel})
-        const $pathIcon = $(
-          '<span class="pill mastery-path-icon" aria-hidden="true" data-tooltip><i class="icon-mastery-paths" /></span>',
-        )
-          .attr('title', fullText)
-          .append(htmlEscape(cyoe.releasedLabel))
-        const $srPath = $('<span class="screenreader-only">').append(htmlEscape(fullText))
-        $admin.prepend($srPath)
-        $admin.prepend($pathIcon)
-      }
-
-      if (cyoe.isCyoeAble) {
-        const $mpLink = $('<a class="mastery_paths_link" />')
-          .attr(
-            'href',
-            ENV.CONTEXT_URL_ROOT +
-              '/modules/items/' +
-              data.id +
-              '/edit_mastery_paths?return_to=' +
-              encodeURIComponent(window.location.pathname),
-          )
-          .attr('title', I18n.t('Edit Mastery Paths for %{title}', {title: data.title}))
-          .text(I18n.t('Mastery Paths'))
-
-        if (cyoe.isTrigger) {
-          $admin.prepend($mpLink.clone())
-        }
-
-        $admin
-          .find('.delete_link')
-          .parent()
-          .before(
-            $('<li role="presentation" />').append(
-              $mpLink.prepend('<i class="icon-mastery-path" /> '),
-            ),
-          )
       }
     },
 
@@ -834,41 +656,6 @@ window.modules = (function () {
         ui.item.data('original-parent', ui.item.parents('.context_module'))
       },
     },
-    async initMasterCourseLockButton(item, tagRestriction) {
-      // add the lock button|icon
-      const lockCell = item.querySelector('.lock-icon')
-      const data = lockCell ? $($(lockCell)).data() : {}
-
-      const moduleItemId = data.moduleItemId
-
-      const isMasterCourseMasterContent = !!(
-        moduleItemId && ENV.MASTER_COURSE_SETTINGS.IS_MASTER_COURSE
-      )
-      const isMasterCourseChildContent = !!(
-        moduleItemId && ENV.MASTER_COURSE_SETTINGS.IS_CHILD_COURSE
-      )
-      const restricted = !!(
-        moduleItemId && Object.keys(tagRestriction).some(r => tagRestriction[r])
-      )
-
-      const model = new MasterCourseModuleLock({
-        is_master_course_master_content: isMasterCourseMasterContent,
-        is_master_course_child_content: isMasterCourseChildContent,
-        restricted_by_master_course: restricted,
-      })
-
-      const viewOptions = {
-        model,
-        el: lockCell,
-        course_id: ENV.COURSE_ID,
-        content_type: data.moduleType,
-        content_id: data.contentId,
-      }
-
-      const view = new LockIconView(viewOptions)
-      view.render()
-    },
-
     afterUpdateProgressions() {
       if (window.location.hash && !window.location.hash.startsWith('#!')) {
         try {
@@ -1230,7 +1017,6 @@ modules.initModuleManagement = async function (duplicate) {
             await modules.lazyLoadItems([parseInt(newModuleId, 10)])
           } else {
             modules.updateAssignmentData()
-            modules.updateEstimatedDurations()
           }
           // Unbind event handlers with 'off' because they will get re-bound in initModuleManagement
           // and we don't want them to be called twice on click.
@@ -1326,7 +1112,6 @@ modules.initModuleManagement = async function (duplicate) {
           $item.removeClass((_, cls) => (cls.match(/indent_\d+/g) || []).join(' '))
           $item.addClass('indent_' + data.content_tag.indent)
           modules.updateAssignmentData()
-          modules.updateEstimatedDurations()
         },
         _data => {},
       ).done(() => {
@@ -1351,8 +1136,6 @@ modules.initModuleManagement = async function (duplicate) {
         'url',
         'indent',
         'new_tab',
-        'estimated_duration_minutes',
-        'can_set_estimated_duration',
       ],
     })
     data.title = $item.find('.title').attr('title')
@@ -1362,20 +1145,6 @@ modules.initModuleManagement = async function (duplicate) {
       .showIf($item.hasClass('external_url'))
     $('#edit_item_form').attr('action', $(this).attr('href'))
     $('#edit_item_form').fillFormData(data, {object_name: 'content_tag'})
-
-    const $titleInput = $('#edit_item_form #content_tag_title')
-    const restrictions = $item.data().master_course_restrictions
-    const isDisabled =
-      !get(ENV, 'MASTER_COURSE_SETTINGS.IS_MASTER_COURSE') && !!get(restrictions, 'content')
-    $titleInput.prop('disabled', isDisabled)
-
-    if (ENV.horizon_course) {
-      if (data.can_set_estimated_duration === 'false') {
-        $('#estimated_duration_edit').css({display: 'none'})
-      } else {
-        $('#estimated_duration_edit').css({display: 'table-row'})
-      }
-    }
 
     $('#edit_item_form')
       .dialog({
@@ -1418,7 +1187,6 @@ modules.initModuleManagement = async function (duplicate) {
         modules.updateAllItemInstances(data.content_tag)
       }
       modules.updateAssignmentData()
-      modules.updateEstimatedDurations()
       $(this).dialog('close')
     },
     error(data) {
@@ -1461,7 +1229,6 @@ modules.initModuleManagement = async function (duplicate) {
           $(this).slideUp(function () {
             $(this).remove()
             modules.updateTaggedItems()
-            modules.updateEstimatedDurations()
             $placeToFocus.focus()
             refreshDuplicateLinkStatus($currentModule)
 
@@ -1734,13 +1501,6 @@ modules.initModuleManagement = async function (duplicate) {
             initNewItemMoveHandler($item)
             modules.updateAssignmentData()
             modules.updateEstimatedDurations()
-
-            $item
-              .find('.lock-icon')
-              .attr('data-module-type', data.content_tag.type)
-              .attr('data-content-id', data.content_tag.content_id)
-              .attr('data-module-item-id', data.content_tag.id)
-            modules.loadMasterCourseData(data.content_tag.id)
           }
         }),
         {
@@ -1777,13 +1537,6 @@ modules.initModuleManagement = async function (duplicate) {
 
           modules.updateAssignmentData()
           modules.updateEstimatedDurations()
-
-          $item
-            .find('.lock-icon')
-            .attr('data-module-type', data.content_tag.type)
-            .attr('data-content-id', data.content_tag.content_id)
-            .attr('data-module-item-id', data.content_tag.id)
-          modules.loadMasterCourseData(data.content_tag.id)
 
           $module.find('.context_module_items.ui-sortable').sortable('disable')
           data.new_positions.forEach(({content_tag}) => {
@@ -2115,10 +1868,6 @@ function initContextModuleItems(moduleId) {
     $module.find('.context_module_item .ig-row').addClass('student-view')
   }
 
-  $module.find('.context_module_item').each((_i, $item) => {
-    modules.evaluateItemCyoe($item)
-  })
-
   $module.find('.publish-icon').each((_index, el) => {
     const $el = $(el)
     if ($el.data('id')) {
@@ -2256,10 +2005,6 @@ function initContextModules() {
 
   if (ENV.IS_STUDENT) {
     $('.context_module').addClass('student-view')
-  }
-
-  if (ENV.horizon_course) {
-    modules.updateEstimatedDurations()
   }
 
   // I cannot find anywhere that these classname is added to the modules dom
@@ -2765,7 +2510,6 @@ $(() => {
       for (const moduleId of allModules) {
         initContextModuleItems(moduleId)
       }
-      modules.loadMasterCourseData()
     }
   }
   initContextModules()

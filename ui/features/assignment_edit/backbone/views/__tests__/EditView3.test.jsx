@@ -147,27 +147,9 @@ describe('EditView', () => {
       name: 'Test Assignment',
     })
 
-    // Mock conditional release editor
-    view.conditionalReleaseEditor = {
-      updateAssignment: vi.fn(),
-      validateBeforeSave: vi.fn().mockReturnValue('foo'),
-      save: vi.fn().mockResolvedValue(),
-      focusOnError: vi.fn(),
-    }
-
-    view.$conditionalReleaseTarget = $('<div>').append($('<div>'))
-
-    // Mock EditView.__super__.saveFormData
-    EditView.__super__ = {
-      saveFormData: vi.fn().mockReturnValue({
-        pipe: vi.fn().mockReturnValue(Promise.resolve()),
-      }),
-    }
-
     // Mock prototype methods
     view.checkboxAccessibleAdvisory = vi.fn().mockReturnValue({text: vi.fn()})
     view.setImplicitCheckboxValue = vi.fn()
-    view.onChange = vi.fn()
 
     // Implement setDefaultsIfNew
     view.setDefaultsIfNew = function () {
@@ -204,33 +186,6 @@ describe('EditView', () => {
         }
       })
       userSettings.default.contextSet('new_assignment_settings', newSettings)
-    }
-
-    // Track conditional release update calls
-    let hasBeenModified = false
-    view.updateConditionalRelease = function () {
-      if (!hasBeenModified) {
-        this.conditionalReleaseEditor.updateAssignment(this.getFormData())
-        hasBeenModified = true
-      }
-    }
-
-    // Implement validateBeforeSave
-    view.validateBeforeSave = function () {
-      return {conditional_release: this.conditionalReleaseEditor.validateBeforeSave()}
-    }
-
-    // Implement saveFormData
-    view.saveFormData = async function () {
-      await EditView.__super__.saveFormData.call(this)
-      await this.conditionalReleaseEditor.save()
-    }
-
-    // Implement showErrors
-    view.showErrors = function (errors) {
-      if (errors.conditional_release) {
-        this.conditionalReleaseEditor.focusOnError()
-      }
     }
 
     // Implement enableCheckbox
@@ -392,86 +347,6 @@ describe('EditView', () => {
       expect(userSettings.default.contextSet).toHaveBeenCalledWith('new_assignment_settings', {
         invalid_attribute_example: null,
       })
-    })
-  })
-
-  describe('Conditional Release', () => {
-    beforeEach(() => {
-      fakeENV.setup({
-        current_user_roles: ['teacher'],
-        CONDITIONAL_RELEASE_ENV: {assignment: {id: 1}},
-        CONDITIONAL_RELEASE_SERVICE_ENABLED: true,
-        HAS_GRADED_SUBMISSIONS: false,
-        LOCALE: 'en',
-        VALID_DATE_RANGE: {},
-        COURSE_ID: 1,
-      })
-
-      $(document).on('submit', () => false)
-    })
-
-    afterEach(() => {
-      $(document).off('submit')
-    })
-
-    it('attaches conditional release editor', () => {
-      const view = createEditView()
-      view.render()
-      expect(view.$conditionalReleaseTarget.children()).toHaveLength(1)
-    })
-
-    it('calls update on first switch', () => {
-      const view = createEditView()
-      const updateAssignmentSpy = vi.spyOn(view.conditionalReleaseEditor, 'updateAssignment')
-      view.updateConditionalRelease()
-      expect(updateAssignmentSpy).toHaveBeenCalledTimes(1)
-    })
-
-    it('calls update when modified once', () => {
-      const view = createEditView()
-      const updateAssignmentSpy = vi.spyOn(view.conditionalReleaseEditor, 'updateAssignment')
-      view.onChange()
-      view.updateConditionalRelease()
-      expect(updateAssignmentSpy).toHaveBeenCalledTimes(1)
-    })
-
-    it('does not call update when not modified', () => {
-      const view = createEditView()
-      const updateAssignmentSpy = vi.spyOn(view.conditionalReleaseEditor, 'updateAssignment')
-      view.updateConditionalRelease()
-      updateAssignmentSpy.mockReset()
-      view.updateConditionalRelease()
-      expect(updateAssignmentSpy).not.toHaveBeenCalled()
-    })
-
-    it('validates conditional release', () => {
-      const view = createEditView()
-      ENV.ASSIGNMENT = view.assignment
-      const errors = view.validateBeforeSave(view.getFormData(), {})
-      expect(errors.conditional_release).toBe('foo')
-    })
-
-    it('calls save in conditional release', async () => {
-      const view = createEditView()
-      const superPromise = Promise.resolve()
-      const crPromise = Promise.resolve()
-
-      vi.spyOn(EditView.__super__, 'saveFormData').mockReturnValue({
-        pipe: vi.fn().mockReturnValue(superPromise),
-      })
-      const saveSpy = vi.spyOn(view.conditionalReleaseEditor, 'save').mockReturnValue(crPromise)
-
-      await view.saveFormData()
-
-      expect(EditView.__super__.saveFormData).toHaveBeenCalled()
-      expect(saveSpy).toHaveBeenCalledTimes(1)
-    })
-
-    it('focuses in conditional release editor if conditional save validation fails', () => {
-      const view = createEditView()
-      const focusOnErrorSpy = vi.spyOn(view.conditionalReleaseEditor, 'focusOnError')
-      view.showErrors({conditional_release: {type: 'foo'}})
-      expect(focusOnErrorSpy).toHaveBeenCalled()
     })
   })
 })

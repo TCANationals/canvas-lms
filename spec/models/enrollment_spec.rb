@@ -3120,43 +3120,6 @@ describe Enrollment do
       @enrollment.destroy
     end
 
-    context "with mastery paths" do
-      before do
-        allow(ConditionalRelease::Service).to receive(:enabled_in_context?).and_return(true)
-        assignment_override_model(
-          assignment: @assignments.first,
-          set_type: AssignmentOverride::SET_TYPE_NOOP,
-          set_id: AssignmentOverride::NOOP_MASTERY_PATHS
-        )
-        @override = assignment_override_model(assignment: @assignments.first)
-        @student_override = @override.assignment_override_students.create(user: @student)
-      end
-
-      it "restores assignment override from mastery paths" do
-        @enrollment.destroy
-        expect(@override.reload.workflow_state).to eq "deleted"
-        expect(@student_override.reload.workflow_state).to eq "deleted"
-        @enrollment.enrollment_state.update(state: "invited")
-        @enrollment.update(workflow_state: "invited")
-        @enrollment.reload.accept!
-        expect(@override.reload.workflow_state).to eq "active"
-        expect(@student_override.reload.workflow_state).to eq "active"
-      end
-
-      it "restores student assignment override from mastery paths" do
-        other_student = User.create!
-        @course.enroll_student(other_student, enrollment_state: :active)
-        @override.assignment_override_students.create!(user: other_student)
-        @enrollment.destroy
-        expect(@override.reload.workflow_state).to eq "active"
-        expect(@student_override.reload.workflow_state).to eq "deleted"
-        @enrollment.enrollment_state.update(state: "invited")
-        @enrollment.update(workflow_state: "invited")
-        @enrollment.reload.accept!
-        expect(@override.reload.workflow_state).to eq "active"
-        expect(@student_override.reload.workflow_state).to eq "active"
-      end
-    end
   end
 
   describe "#student_with_conditions?" do
@@ -3444,72 +3407,6 @@ describe Enrollment do
       expect { @enrollment.update!(workflow_state: :completed) }.not_to(change do
         @enrollment.scores.where(grading_period_id: grading_period).count
       end)
-    end
-  end
-
-  describe "#sync_microsoft_group" do
-    let(:course) { course_factory }
-    let(:enrollment_type) { "StudentEnrollment" }
-
-    before do
-      MicrosoftSync::Group.create!(course:)
-    end
-
-    # enroll user without running callbacks like update_user_account_associations,
-    # so that the only jobs getting enqueued are the MSFT sync group type
-    def enroll_user
-      course.enroll_user(user_factory, enrollment_type, skip_touch_user: true)
-    end
-
-    context "when feature flag is off" do
-      before do
-        course.root_account.disable_feature!(:microsoft_group_enrollments_syncing)
-      end
-
-      it "does not enqueue a job" do
-        expect { enroll_user }.to not_change { Delayed::Job.where(tag: "MicrosoftSync::StateMachineJob#run_later").count }
-      end
-    end
-
-    context "when feature flag is on" do
-      before do
-        course.root_account.enable_feature!(:microsoft_group_enrollments_syncing)
-      end
-
-      context "when account has turned sync off" do
-        before do
-          course.root_account.settings[:microsoft_sync_enabled] = false
-          course.root_account.save!
-        end
-
-        it "does not enqueue a job" do
-          expect { enroll_user }.to not_change { Delayed::Job.where(tag: "MicrosoftSync::StateMachineJob#run_later").count }
-        end
-      end
-
-      context "when account has turned sync on" do
-        before do
-          course.root_account.settings[:microsoft_sync_enabled] = true
-          course.root_account.save!
-        end
-
-        it "enqueues a job" do
-          expect { enroll_user }.to change { Delayed::Job.where(tag: "MicrosoftSync::StateMachineJob#run_later").count }.by 1
-        end
-
-        it "calls MicrosoftSync::Group#enqueue_future_partial_sync" do
-          expect_any_instance_of(MicrosoftSync::Group).to receive(:enqueue_future_partial_sync)
-          enroll_user
-        end
-
-        context "when the enrollment is a StudentViewEnrollment" do
-          let(:enrollment_type) { "StudentViewEnrollment" }
-
-          it "does not enqueue a job" do
-            expect { enroll_user }.to not_change { Delayed::Job.where(tag: "MicrosoftSync::StateMachineJob#run_later").count }
-          end
-        end
-      end
     end
   end
 

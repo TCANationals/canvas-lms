@@ -97,7 +97,6 @@ module Api::V1::AssignmentGroup
                                overrides:,
                                include_overrides: opts[:include_overrides],
                                submission: includes.include?("submission") ? opts[:submissions][assignment.id] : nil,
-                               master_course_status: opts[:master_course_status],
                                include_has_rubric: includes.include?("has_rubric"),
                                preloaded_enrollments_by_user_id:)
 

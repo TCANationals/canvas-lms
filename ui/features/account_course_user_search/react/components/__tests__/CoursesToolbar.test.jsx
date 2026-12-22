@@ -33,7 +33,6 @@ const props = {
     search_by: 'course',
     search_term: '',
     enrollment_term_id: '',
-    blueprint: null,
     public: null,
   },
   errors: {},
@@ -119,15 +118,6 @@ describe('CoursesToolbar', () => {
       expect(props.draftFilters.public).toBe(null)
       pubCheck.click()
       expect(props.onUpdateFilters).toHaveBeenCalledWith({public: true})
-    })
-
-    it('onUpdateFilter is called when blueprint courses checkbox is clicked', () => {
-      const {getByText} = render(<CoursesToolbar {...props} />)
-      const blueCheck = getByText('Show only blueprint courses')
-
-      expect(props.draftFilters.blueprint).toBe(null)
-      blueCheck.click()
-      expect(props.onUpdateFilters).toHaveBeenCalledWith({blueprint: true})
     })
 
     it('terms are grouped correctly when term search is clicked', () => {

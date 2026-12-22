@@ -30,13 +30,8 @@ module Importers
         media_attachment = media_attachments.find { |ma| ma.migration_id == file_id }
         next unless (media_object = media_attachment&.media_object_by_media_id)
 
-        media_attachment.mark_as_importing!(migration)
         track_list.each do |track|
           import_from_migration(media_attachment, media_object, track, migration)
-        end
-
-        if media_attachment.editing_restricted?(:content)
-          media_attachment.media_tracks.where.not(locale: track_list.pluck("locale")).destroy_all
         end
       end
     end
@@ -52,9 +47,6 @@ module Importers
       end
 
       mt = attachment.media_tracks.find_or_initialize_by(locale: track["locale"])
-      mt.mark_as_importing!(migration)
-      return if attachment.downstream_changes?(migration, "media_tracks_content") && !attachment.editing_restricted?(:content)
-
       mt.kind = track["kind"]
       mt.media_object = media_object
       mt.content = content

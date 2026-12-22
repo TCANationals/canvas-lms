@@ -703,33 +703,6 @@ describe ContextModulesController do
       it_behaves_like "rendering when context_module_id is not provided"
     end
 
-    describe "GET master_course_info" do
-      before do
-        @template = MasterCourses::MasterTemplate.set_as_master_course(@course)
-        MasterCourses::MasterContentTag.create!(master_template: @template, content: @assignment)
-      end
-
-      let(:action) { "content_tag_master_course_data" }
-      let(:parsed_json) { json_parse(response.body)["tag_restrictions"].keys }
-      let(:expected_full_list) { [@context_module1_item1.id.to_s, @context_module2_item1.id.to_s] }
-      let(:expected_queried_element) { [@context_module1_item1.id.to_s] }
-
-      it_behaves_like "rendering when context_module_id is provided"
-
-      it_behaves_like "rendering when context_module_id is not provided"
-    end
-
-    describe "GET content_tag_estimated_duration_data" do
-      let(:action) { "content_tag_estimated_duration_data" }
-      let(:parsed_json) { json_parse(response.body).values.flat_map(&:keys) }
-      let(:expected_full_list) { [@context_module1_item1.id.to_s, @context_module2_item1.id.to_s] }
-      let(:expected_queried_element) { [@context_module1_item1.id.to_s] }
-
-      it_behaves_like "rendering when context_module_id is provided"
-
-      it_behaves_like "rendering when context_module_id is not provided"
-    end
-
     describe "GET progressions" do
       let(:action) { "progressions" }
       let(:parsed_json) do

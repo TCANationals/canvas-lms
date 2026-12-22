@@ -563,20 +563,9 @@ AssignmentGroupListItemView.prototype.onMoveContents = function () {
   return MoveItem.renderTray(this.moveTrayProps, document.getElementById('not_right_side'))
 }
 
-AssignmentGroupListItemView.prototype.hasMasterCourseRestrictedAssignments = function () {
-  return this.model.get('assignments').any(function (m) {
-    return m.isRestrictedByMasterCourse()
-  })
-}
-
 AssignmentGroupListItemView.prototype.canDelete = function () {
-  return (
-    ENV.PERMISSIONS.manage_assignments_delete &&
-    (this.userIsAdmin || this.model.canDelete()) &&
-    !this.hasMasterCourseRestrictedAssignments()
-  )
+  return ENV.PERMISSIONS.manage_assignments_delete && (this.userIsAdmin || this.model.canDelete())
 }
-
 AssignmentGroupListItemView.prototype.canAdd = function () {
   return ENV.PERMISSIONS.manage_assignments_add
 }

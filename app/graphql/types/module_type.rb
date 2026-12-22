@@ -171,15 +171,6 @@ module Types
       Loaders::ModuleStatisticsLoader.for(current_user:).load(context_module)
     end
 
-    field :estimated_duration, GraphQL::Types::ISO8601Duration, null: true
-    def estimated_duration
-      module_items.then do |content_tags|
-        return nil if content_tags.all?(&:estimated_duration).nil?
-
-        content_tags.sum { |item| item.estimated_duration&.duration || 0 }.iso8601
-      end
-    end
-
     field :progression, Types::ModuleProgressionType, null: true, description: "The current user's progression through the module"
     def progression
       return nil unless current_user

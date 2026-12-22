@@ -33,10 +33,6 @@ class Quizzes::QuizzesController < ApplicationController
 
   before_action :require_context
 
-  include HorizonMode
-
-  before_action :load_canvas_career, only: [:index, :show]
-
   before_action :rce_js_env, only: %i[index show new edit]
 
   include K5Mode
@@ -153,7 +149,7 @@ class Quizzes::QuizzesController < ApplicationController
 
       set_tutorial_js_env
 
-      conditional_release_js_env(includes: :active_rules)
+
     end
 
     if @current_user.present?
@@ -251,10 +247,9 @@ class Quizzes::QuizzesController < ApplicationController
       }
       set_section_list_js_env
       js_env(hash)
-      conditional_release_js_env(@quiz.assignment, includes: [:rule])
+
       enhanced_rubrics_assignments_js_env(@assignment) if Rubric.enhanced_rubrics_assignments_enabled?(@context)
 
-      set_master_course_js_env_data(@quiz, @context)
       @can_take = can_take_quiz?
       GuardRail.activate(:primary) do
         if params[:take] && @can_take
@@ -339,7 +334,6 @@ class Quizzes::QuizzesController < ApplicationController
         SHOW_QUIZ_ALT_TEXT_WARNING: true,
         VALID_DATE_RANGE: CourseDateRange.new(@context),
         HAS_GRADING_PERIODS: @context.grading_periods?,
-        IS_MODULE_ITEM: @quiz.is_module_item?,
         context_rubric_associations_url: context_url(@context, :context_rubric_associations_url)
       }
 
@@ -356,11 +350,10 @@ class Quizzes::QuizzesController < ApplicationController
       append_default_due_time_js_env(@context, hash)
       js_env(hash)
 
-      conditional_release_js_env(@quiz.assignment)
-      set_master_course_js_env_data(@quiz, @context)
+
 
       js_bundle :quizzes
-      css_bundle :quizzes, :tinymce, :conditional_release_editor
+      css_bundle :quizzes, :tinymce
       render :new, stream: can_stream_template?
     end
   end
@@ -552,7 +545,6 @@ class Quizzes::QuizzesController < ApplicationController
 
   def destroy
     if authorized_action(@quiz, @current_user, :delete)
-      return render_unauthorized_action if editing_restricted?(@quiz)
 
       respond_to do |format|
         if @quiz.destroy

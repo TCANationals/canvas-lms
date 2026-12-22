@@ -78,8 +78,6 @@ class User < ApplicationRecord
   has_many :viewed_submission_comments, dependent: :destroy
 
   has_many :enrollments, dependent: :destroy
-  has_many :course_paces, dependent: :destroy
-  has_many :course_reports, dependent: :destroy
 
   has_many :not_ended_enrollments, -> { where("enrollments.workflow_state NOT IN ('rejected', 'completed', 'deleted', 'inactive')") }, class_name: "Enrollment", multishard: true
   has_many :not_removed_enrollments, -> { where.not(workflow_state: %w[rejected deleted inactive]) }, class_name: "Enrollment", multishard: true
@@ -193,7 +191,6 @@ class User < ApplicationRecord
            inverse_of: :performing_user
 
   has_many :comment_bank_items, -> { where("workflow_state<>'deleted'") }, multishard: true
-  has_many :microsoft_sync_partial_sync_changes, class_name: "MicrosoftSync::PartialSyncChange", dependent: :destroy, inverse_of: :user
 
   has_many :gradebook_filters, inverse_of: :user, dependent: :destroy
   has_many :custom_data, class_name: "CustomData"
@@ -409,7 +406,7 @@ class User < ApplicationRecord
   end
 
   # Returns course IDs for truly current enrollments, filtered the same way as the dashboard
-  # Excludes past courses, completed/rejected/inactive enrollments, and homeroom/horizon courses for students
+  # Excludes past courses, completed/rejected/inactive enrollments, and homeroom courses for students
   #
   # This is the non-cached version - prefer using cached_current_course_ids_for_dashboard for better performance
   def current_course_ids_for_dashboard(domain_root_account: nil)
@@ -419,9 +416,9 @@ class User < ApplicationRecord
                       .preload(:enrollment_state, :course, :course_section)
                       .to_a
 
-    # Filter out homeroom and horizon courses for students
+    # Filter out homeroom courses for students
     if domain_root_account && roles(domain_root_account).all? { |role| ["student", "user"].include?(role) }
-      all_enrollments = all_enrollments.reject { |e| e.course.elementary_homeroom_course? || e.course.horizon_course? }
+      all_enrollments = all_enrollments.reject { |e| e.course.elementary_homeroom_course? }
     end
 
     # Filter to only current enrollments (matching courses_controller logic)
@@ -1912,11 +1909,6 @@ class User < ApplicationRecord
     super
   end
 
-  def usage_metrics_id
-    # Compute a hash of the user's uuid for security and privacy reasons
-    Digest::SHA256.hexdigest(uuid)
-  end
-
   def self.serialization_excludes
     %i[
       uuid
@@ -2694,9 +2686,7 @@ class User < ApplicationRecord
     # Only cache if using default limit
     @menu_courses = menu_courses if opts[:limit].nil?
     ActiveRecord::Associations.preload(menu_courses, :enrollment_term)
-    menu_courses.reject do |c|
-      c.horizon_course? && !c.grants_right?(self, :read_as_admin)
-    end
+    menu_courses
   end
 
   # creates a hash of booleans determining what profile fields the user can edit
@@ -2756,7 +2746,6 @@ class User < ApplicationRecord
   end
 
   def can_create_enrollment_for?(course, session, type)
-    return false if type == "StudentEnrollment" && MasterCourses::MasterTemplate.is_master_course?(course)
     return false if course.template?
 
     return true if type == "TeacherEnrollment" && course.grants_right?(self, session, :add_teacher_to_course)
@@ -2815,10 +2804,6 @@ class User < ApplicationRecord
 
   def fake_student?
     !!preferences[:fake_student] && enrollments.where(type: "StudentViewEnrollment").exists?
-  end
-
-  def underage?
-    !!preferences[:underage]
   end
 
   def private?
@@ -2938,53 +2923,10 @@ class User < ApplicationRecord
     Rails.cache.delete(adminable_accounts_cache_key)
   end
 
-  def adminable_horizon_accounts_cache_key
-    ["adminable_horizon_accounts_1", self, ApplicationController.region].cache_key
-  end
-
-  def clear_adminable_horizon_accounts_cache!
-    Rails.cache.delete(adminable_horizon_accounts_cache_key)
-  end
-
   def adminable_accounts_scope(shard_scope: in_region_associated_shards)
     # i couldn't get EXISTS (?) to work multi-shard, so this is happening instead
     account_ids = account_users.active.shard(shard_scope).distinct.pluck(:account_id)
     Account.active.where(id: account_ids)
-  end
-
-  def adminable_horizon_accounts_scope(shard_scope: in_region_associated_shards)
-    adminable_accounts_ids = account_users.active.shard(shard_scope).distinct.pluck(:account_id)
-    root_accounts = Account.active.where(
-      id: Account.active
-          .where(id: adminable_accounts_ids)
-          .select(Arel.sql("DISTINCT COALESCE(NULLIF(root_account_id, 0), id)"))
-    )
-
-    horizon_account_ids = Set.new
-    adminable_accounts_set = Set.new(adminable_accounts_ids)
-
-    root_accounts.each do |root_account|
-      root_account.shard.activate do
-        horizon_parent_ids = root_account.settings[:horizon_account_ids] || []
-
-        next if horizon_parent_ids.empty?
-
-        all_horizon_accounts = Account.multi_parent_sub_accounts_recursive(horizon_parent_ids)
-        all_horizon_ids = all_horizon_accounts.pluck(:id)
-
-        matching_ids = Set.new(all_horizon_ids) & adminable_accounts_set
-
-        matching_ids.each do |local_id|
-          horizon_account_ids.add(Shard.global_id_for(local_id, root_account.shard))
-        end
-      end
-    end
-
-    if horizon_account_ids.any? && account_users.active.where(account: Account.site_admin).exists?
-      horizon_account_ids.add(Account.site_admin.global_id)
-    end
-
-    Account.active.where(id: horizon_account_ids.to_a)
   end
 
   def adminable_accounts
@@ -2995,20 +2937,8 @@ class User < ApplicationRecord
     end
   end
 
-  def adminable_horizon_accounts
-    @adminable_horizon_accounts ||= shard.activate do
-      Rails.cache.fetch(adminable_horizon_accounts_cache_key) do
-        adminable_horizon_accounts_scope.order(:id).to_a
-      end
-    end
-  end
-
   def all_paginatable_accounts
     ShardedBookmarkedCollection.build(Account::Bookmarker, adminable_accounts_scope.order(:name, :id))
-  end
-
-  def all_paginatable_horizon_accounts
-    ShardedBookmarkedCollection.build(Account::Bookmarker, adminable_horizon_accounts_scope.order(:name, :id))
   end
 
   def all_pseudonyms_loaded?

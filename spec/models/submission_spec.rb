@@ -1861,76 +1861,8 @@ describe Submission do
       submission.score = 11
       submission.save!
     end
-
-    it "moves mastery path along on force audit if appropriate" do
-      expect(ConditionalRelease::Rule).to receive(:is_trigger_assignment?).with(submission.assignment).once
-      submission.update! score: 1, workflow_state: :graded, posted_at: Time.zone.now
-      submission.grade_change_audit(force_audit: true)
-    end
-
-    context "with flag mastery_path_submission_trigger_reloaded_evaluation" do
-      before(:once) do
-        Account.site_admin.enable_feature!(:mastery_path_submission_trigger_reloaded_evaluation)
-      end
-
-      it "uses persisted values for mastery path evaluation even when attributes change within transaction" do
-        allow(submission.assignment).to receive(:queue_conditional_release_grade_change_handler?).and_return(true)
-        expect(submission).to receive(:queue_conditional_release_grade_change_handler).once
-
-        ActiveRecord::Base.transaction do
-          submission.update!(score: 11, workflow_state: :graded, posted_at: Time.zone.now)
-          submission.posted_at = nil
-        end
-      end
-
-      it "uses persisted values for mastery path evaluation even when attributes are updated with a different instance of the record" do
-        allow(submission.assignment).to receive(:queue_conditional_release_grade_change_handler?).and_return(true)
-        expect(submission).to receive(:queue_conditional_release_grade_change_handler).once
-
-        ActiveRecord::Base.transaction do
-          submission.update!(score: 11, workflow_state: :graded, posted_at: nil)
-          submission2 = Submission.find(submission.id)
-          submission2.update(posted_at: Time.zone.now)
-        end
-      end
-    end
   end
 
-  describe "#queue_conditional_release_grade_change_handler" do
-    let_once(:submission) { @assignment.submissions.find_by(user: @student) }
-
-    context "with conditional_release_tuning plugin priority set to 'high'" do
-      it "queues override handler job with high priority" do
-        allow(submission.assignment).to receive(:queue_conditional_release_grade_change_handler?).and_return(true)
-        PluginSetting.create(name: "conditional_release_tuning", settings: { priority: "high" })
-        submission.update!(score: 11, workflow_state: :graded, posted_at: Time.zone.now)
-
-        job = Delayed::Job.find_by(tag: "ConditionalRelease::OverrideHandler.handle_grade_change")
-        expect(job.priority).to eq(Delayed::HIGH_PRIORITY)
-      end
-    end
-
-    context "with conditional_release_tuning plugin priority set to 'normal'" do
-      it "queues override handler job with normal priority" do
-        allow(submission.assignment).to receive(:queue_conditional_release_grade_change_handler?).and_return(true)
-        PluginSetting.create(name: "conditional_release_tuning", settings: { priority: "normal" })
-        submission.update!(score: 11, workflow_state: :graded, posted_at: Time.zone.now)
-
-        job = Delayed::Job.find_by(tag: "ConditionalRelease::OverrideHandler.handle_grade_change")
-        expect(job.priority).to eq(Delayed::NORMAL_PRIORITY)
-      end
-    end
-
-    context "with conditional_release_tuning plugin priority unset" do
-      it "queues override handler job with low priority" do
-        allow(submission.assignment).to receive(:queue_conditional_release_grade_change_handler?).and_return(true)
-        submission.update!(score: 11, workflow_state: :graded, posted_at: Time.zone.now)
-
-        job = Delayed::Job.find_by(tag: "ConditionalRelease::OverrideHandler.handle_grade_change")
-        expect(job.priority).to eq(Delayed::LOW_PRIORITY)
-      end
-    end
-  end
 
   describe "#graded_anonymously" do
     it "saves when grade changed and set explicitly" do

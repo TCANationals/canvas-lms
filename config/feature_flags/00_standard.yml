@@ -205,25 +205,6 @@ scheduled_page_publication:
   state: hidden
   display_name: Scheduled page publication
   description: Allows course pages to be published on a schedule
-send_usage_metrics:
-  state: hidden
-  display_name: Send usage metrics
-  description: Send usage metrics
-  applies_to: RootAccount
-  visible_on: usage_metrics_allowed_hook
-  shadow: true
-send_usage_metrics_after_consent:
-  state: hidden
-  display_name: Send usage metrics after consent
-  description: Send usage metrics only after user has given consent to data processing
-  applies_to: RootAccount
-  shadow: true
-cookie_consent_necessary:
-  state: hidden
-  display_name: Cookie Consent Necessary
-  description: Indicates if cookie consent is necessary
-  applies_to: RootAccount
-  shadow: true
 restrict_student_access:
   state: hidden
   display_name: Restricted File Movement

@@ -20,7 +20,6 @@
         </div>
         <div class="page-toolbar-end">
           {{#unless course_home}}
-          <div class="blueprint-label"></div>
           <div class="publishing">
             <div class="published">
               {{#if CAN.PUBLISH}}
@@ -48,11 +47,9 @@
                 <button class="btn assign-to-button"><i class="icon-permissions"></i><span class="hide-when-small"> {{#t 'buttons.assign_to'}}Assign To{{/t}}</span></button>
               {{/if}}
             {{/if}}
-            {{#unless cannot_edit_by_master_course}}
-              {{#if CAN.UPDATE_CONTENT}}
-                <a href="{{wiki_page_edit_path}}" class="btn edit-wiki"><i class="icon-edit"></i><span class="hide-when-small"> {{#t 'buttons.edit'}}Edit{{/t}}</span></a>
-              {{/if}}
-            {{/unless}}
+            {{#if CAN.UPDATE_CONTENT}}
+              <a href="{{wiki_page_edit_path}}" class="btn edit-wiki"><i class="icon-edit"></i><span class="hide-when-small"> {{#t 'buttons.edit'}}Edit{{/t}}</span></a>
+            {{/if}}
             {{#if CAN.ACCESS_GEAR_MENU}}
               <div class="inline-block">
                 <a class="btn al-trigger" tabindex="0" role="button" href="#">
@@ -60,19 +57,15 @@
                   <span class="screenreader-only">{{#t 'toolbar_menu.settings'}}Settings{{/t}}</span>
                 </a>
                 <ul class="al-options">
-                  {{#unless cannot_delete_by_master_course}}
-                    {{#if CAN.DELETE}}
-                      <li><a href="#" class="icon-trash delete_page{{#unless deletable}} disabled{{/unless}}" {{#unless deletable}}aria-disabled="true"{{/unless}}>{{#t "delete_wiki"}}Delete{{/t}}</a></li>
-                    {{/if}}
-                  {{/unless}}
+                  {{#if CAN.DELETE}}
+                    <li><a href="#" class="icon-trash delete_page{{#unless deletable}} disabled{{/unless}}" {{#unless deletable}}aria-disabled="true"{{/unless}}>{{#t "delete_wiki"}}Delete{{/t}}</a></li>
+                  {{/if}}
                   {{#if CAN.READ_REVISIONS}}
                     <li><a href="{{wiki_page_history_path}}" class="icon-clock view_page_history">{{#t "view_page_history_wiki"}}View Page History{{/t}}</a></li>
                   {{/if}}
                   {{#unless front_page}}
                     {{#if CAN.UPDATE_CONTENT}}
-                      {{#unless IS.HORIZON_COURSE}}
-                        <li><a href="#" class="icon-bookmark use-as-front-page-menu-item{{#unless published}} disabled{{/unless}}" title="{{#t 'menu.use_front_page'}}Use as {{frontPageText}}{{/t}}" {{#unless published}}aria-disabled="true"{{/unless}}>{{#t 'menu.use_front_page'}}Use as {{frontPageText}}{{/t}}</a></li>
-                      {{/unless}}
+                      <li><a href="#" class="icon-bookmark use-as-front-page-menu-item{{#unless published}} disabled{{/unless}}" title="{{#t 'menu.use_front_page'}}Use as {{frontPageText}}{{/t}}" {{#unless published}}aria-disabled="true"{{/unless}}>{{#t 'menu.use_front_page'}}Use as {{frontPageText}}{{/t}}</a></li>
                     {{/if}}
                   {{/unless}}
                   {{#if CAN.DIRECT_SHARE}}

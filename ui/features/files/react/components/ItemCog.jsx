@@ -55,10 +55,6 @@ class ItemCog extends React.Component {
     this.settingsCogBtnRef = React.createRef()
   }
 
-  isMasterCourseRestricted = () =>
-    this.props.model.get('is_master_course_child_content') &&
-    this.props.model.get('restricted_by_master_course')
-
   downloadFile = (file, args) => {
     window.location = file[0].get('url')
     args.returnFocusTo?.focus()
@@ -194,75 +190,73 @@ class ItemCog extends React.Component {
       }
     }
 
-    if (!this.isMasterCourseRestricted()) {
-      if (this.props.userCanEditFilesForContext) {
-        // Rename Link
+    if (this.props.userCanEditFilesForContext) {
+      // Rename Link
+      menuItems.push(
+        <li key="rename" role="presentation">
+          <a
+            href="#"
+            onClick={preventDefault(this.props.startEditingName)}
+            data-testid="editName"
+            role="menuitem"
+            tabIndex="-1"
+          >
+            {I18n.t('Rename')}
+          </a>
+        </li>,
+      )
+      if (!isAccessRestricted) {
+        // Move Link
         menuItems.push(
-          <li key="rename" role="presentation">
+          <li key="move-to" role="presentation">
             <a
               href="#"
-              onClick={preventDefault(this.props.startEditingName)}
-              data-testid="editName"
+              onClick={wrap(openMoveDialog, {
+                clearSelectedItems: this.props.clearSelectedItems,
+                onMove: this.props.onMove,
+              })}
+              data-testid="move"
               role="menuitem"
               tabIndex="-1"
             >
-              {I18n.t('Rename')}
+              {I18n.t('Move To...')}
             </a>
           </li>,
         )
-        if (!isAccessRestricted) {
-          // Move Link
-          menuItems.push(
-            <li key="move-to" role="presentation">
-              <a
-                href="#"
-                onClick={wrap(openMoveDialog, {
-                  clearSelectedItems: this.props.clearSelectedItems,
-                  onMove: this.props.onMove,
-                })}
-                data-testid="move"
-                role="menuitem"
-                tabIndex="-1"
-              >
-                {I18n.t('Move To...')}
-              </a>
-            </li>,
-          )
-        }
-        // Manage Usage Rights Link
-        if (this.props.usageRightsRequiredForContext) {
-          menuItems.push(
-            <li key="manageUsageRights" className="ItemCog__OpenUsageRights" role="presentation">
-              <a
-                href="#"
-                onClick={preventDefault(this.openUsageRightsDialog)}
-                data-testid="usageRights"
-                role="menuitem"
-                tabIndex="-1"
-              >
-                {I18n.t('Manage Usage Rights')}
-              </a>
-            </li>,
-          )
-        }
       }
+      // Manage Usage Rights Link
+      if (this.props.usageRightsRequiredForContext) {
+        menuItems.push(
+          <li key="manageUsageRights" className="ItemCog__OpenUsageRights" role="presentation">
+            <a
+              href="#"
+              onClick={preventDefault(this.openUsageRightsDialog)}
+              data-testid="usageRights"
+              role="menuitem"
+              tabIndex="-1"
+            >
+              {I18n.t('Manage Usage Rights')}
+            </a>
+          </li>,
+        )
+      }
+    }
 
-      if (this.props.userCanDeleteFilesForContext) {
-        // Delete Link
-        menuItems.push(
-          <li key="delete" role="presentation">
-            <a
-              href="#"
-              onClick={wrap(this.deleteItem)}
-              data-testid="deleteLink"
-              role="menuitem"
-              tabIndex="-1"
-            >
-              {I18n.t('Delete')}
-            </a>
-          </li>,
-        )
-      }
+    if (this.props.userCanDeleteFilesForContext) {
+      // Delete Link
+      menuItems.push(
+        <li key="delete" role="presentation">
+          <a
+            href="#"
+            onClick={wrap(this.deleteItem)}
+            data-testid="deleteLink"
+            role="menuitem"
+            tabIndex="-1"
+          >
+            {I18n.t('Delete')}
+          </a>
+        </li>,
+      )
     }
 
     if (menuItems.length === 0) {

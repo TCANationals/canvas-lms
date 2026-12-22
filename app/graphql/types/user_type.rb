@@ -182,10 +182,6 @@ module Types
     ALLOWED_ORDER_BY_VALUES = %w[id user_id course_id created_at start_at end_at completed_at courses.id courses.name courses.course_code courses.start_at courses.conclude_at].to_set
 
     field :enrollments, [EnrollmentType], null: false do
-      argument :career_learning_library_only,
-               Boolean,
-               "Whether or not to only filter for or exclude Canvas Career learning library only courses",
-               required: false
       argument :course_id,
                ID,
                "only return enrollments for this course",
@@ -198,10 +194,6 @@ module Types
       argument :exclude_concluded,
                Boolean,
                "Whether or not to exclude `completed` enrollments",
-               required: false
-      argument :horizon_courses,
-               Boolean,
-               "Whether or not to include or exclude Canvas Career courses",
                required: false
       argument :order_by,
                [String],
@@ -234,15 +226,13 @@ module Types
       end
     end
 
-    def enrollments(course_id: nil, current_only: false, order_by: [], exclude_concluded: false, horizon_courses: nil, career_learning_library_only: nil, sort: {})
+    def enrollments(course_id: nil, current_only: false, order_by: [], exclude_concluded: false, sort: {})
       course_ids = [course_id].compact
       Loaders::UserCourseEnrollmentLoader.for(
         course_ids:,
         order_by:,
         current_only:,
         exclude_concluded:,
-        horizon_courses:,
-        career_learning_library_only:,
         sort:
       ).load(object.id).then do |enrollments|
         (enrollments || []).select do |enrollment|
@@ -275,10 +265,6 @@ module Types
                Boolean,
                "Whether or not to exclude `completed` enrollments",
                required: false
-      argument :horizon_courses,
-               Boolean,
-               "Whether or not to include or exclude Canvas Career courses",
-               required: false
       argument :order_by,
                [String],
                "The fields to order the results by",
@@ -289,7 +275,7 @@ module Types
                "The sort field and direction for the results. Secondary sort is by section name",
                required: false
     end
-    def enrollments_connection(course_id: nil, course_ids: nil, current_only: false, order_by: [], exclude_concluded: false, horizon_courses: nil, sort: {}, enrollment_types: nil)
+    def enrollments_connection(course_id: nil, course_ids: nil, current_only: false, order_by: [], exclude_concluded: false, sort: {}, enrollment_types: nil)
       unless object == current_user ||
              object.grants_right?(current_user, session, :read_profile) ||
              object.grants_right?(current_user, session, :read)
@@ -677,14 +663,12 @@ end
 
 module Loaders
   class UserCourseEnrollmentLoader < Loaders::ForeignKeyLoader
-    def initialize(course_ids:, order_by: [], current_only: false, exclude_concluded: false, exclude_pending_enrollments: true, horizon_courses: nil, career_learning_library_only: nil, sort: {})
+    def initialize(course_ids:, order_by: [], current_only: false, exclude_concluded: false, exclude_pending_enrollments: true, sort: {})
       @course_ids = course_ids
       @order_by = order_by
       @current_only = current_only
       @exclude_concluded = exclude_concluded
       @exclude_pending_enrollments = exclude_pending_enrollments
-      @horizon_courses = horizon_courses
-      @career_learning_library_only = career_learning_library_only
       @sort = sort
 
       scope = build_scope
@@ -725,21 +709,7 @@ module Loaders
     private
 
     def build_scope
-      scope = if @horizon_courses
-                Enrollment.horizon
-              elsif @horizon_courses == false
-                Enrollment.not_horizon
-              else
-                Enrollment.joins(:course)
-              end
-
-      scope = if @career_learning_library_only
-                scope.career_learning_library
-              elsif @career_learning_library_only == false
-                scope.not_career_learning_library
-              else
-                scope
-              end
+      scope = Enrollment.joins(:course)
 
       scope = if @current_only
                 scope.current.active_by_date

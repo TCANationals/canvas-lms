@@ -54,7 +54,6 @@ import {PreviewHandle} from './Preview'
 import SuccessView from './SuccessView'
 import CloseRemediationView from './CloseRemediationView'
 import WhyMattersPopover from './WhyMattersPopover'
-import {useA11yTracking} from '../../hooks/useA11yTracking'
 import UnsavedChangesModal from './UnsavedChangesModal'
 import {WizardHeader} from './WizardHeader/WizardHeader'
 import {WizardErrorBoundary} from './WizardErrorBoundary/WizardErrorBoundary'
@@ -78,7 +77,6 @@ export const AccessibilityWizard = () => {
     nextResource,
     filters,
     isCloseIssuesEnabled,
-    issuesSummary,
     isGA2FeaturesEnabled,
     selectedScan,
     setSelectedScan,
@@ -93,7 +91,6 @@ export const AccessibilityWizard = () => {
       state.nextResource,
       state.filters,
       state.isCloseIssuesEnabled,
-      state.issuesSummary,
       state.isGA2FeaturesEnabled,
       state.selectedScan,
       state.setSelectedScan,
@@ -117,10 +114,8 @@ export const AccessibilityWizard = () => {
   const issues = selectedScan?.issues || []
   const [allIssuesSkipped, setAllIssuesSkipped] = useState<boolean>(false)
   const [pendingModalAction, setPendingModalAction] = useState<(() => void) | null>(null)
-  const previousActiveRef = useRef<number | undefined>()
 
   const {doFetchAccessibilityIssuesSummary} = useAccessibilityScansFetchUtils()
-  const {trackA11yIssueEvent, trackA11yEvent} = useA11yTracking()
 
   // Helper to wrap actions with unsaved changes check
   const useModalCheck = (action: () => void) =>
@@ -171,10 +166,6 @@ export const AccessibilityWizard = () => {
 
   // Executor functions (without unsaved check)
   const executeSkip = useCallback(() => {
-    if (selectedIssue && selectedScan) {
-      trackA11yIssueEvent('IssueSkipped', selectedScan.resourceType, selectedIssue.ruleId)
-    }
-
     if (isCloseIssuesEnabled && selectedIssueIndex === issues.length - 1) {
       setAllIssuesSkipped(true)
     } else {
@@ -185,9 +176,6 @@ export const AccessibilityWizard = () => {
     isCloseIssuesEnabled,
     selectedIssueIndex,
     issues.length,
-    selectedIssue,
-    selectedScan,
-    trackA11yIssueEvent,
   ])
 
   const executeBack = useCallback(() => {
@@ -368,8 +356,6 @@ export const AccessibilityWizard = () => {
       if (!selectedIssue) return
       if (!selectedScan) return
 
-      trackA11yIssueEvent('IssueFixed', selectedScan.resourceType, selectedIssue.ruleId)
-
       try {
         setIsRequestInFlight(true)
 
@@ -387,23 +373,14 @@ export const AccessibilityWizard = () => {
           setAssertiveAlertMessage(I18n.t('Issue fix applied successfully'))
         }, 1500)
 
-        const hadIssuesBefore = issues.length > 0
-        const newScan = await handleRescan()
-        const newScanIssues = newScan?.issues ?? []
-
-        if (hadIssuesBefore && newScanIssues.length === 0) {
-          trackA11yEvent('ResourceRemediated', {
-            resourceId: selectedScan.resourceId,
-            courseId: window.ENV.current_context?.id,
-          })
-        }
+        await handleRescan()
       } catch (err: any) {
         console.error('Error saving accessibility issue. Error is: ' + err.message)
       } finally {
         setIsRequestInFlight(false)
       }
     },
-    [selectedScan, selectedIssue, issues, handleRescan, trackA11yIssueEvent, trackA11yEvent],
+    [selectedScan, selectedIssue, handleRescan],
   )
 
   const handleApplyAndSaveAndNext = useCallback(async () => {
@@ -527,18 +504,6 @@ export const AccessibilityWizard = () => {
     return () => clearTimeout(timer)
   }, [isResourceStale])
 
-  useEffect(() => {
-    const previousActive = previousActiveRef.current
-    const currentActive = issuesSummary?.active
-
-    if (previousActive !== undefined && previousActive > 0 && currentActive === 0) {
-      const courseId = window.ENV.current_context?.id
-      trackA11yEvent('CourseRemediated', {courseId: courseId || 'unknown'})
-    }
-
-    previousActiveRef.current = currentActive
-  }, [issuesSummary?.active, trackA11yEvent])
-
   const trayTitle = selectedScan?.resourceName ?? ''
   const isUnsavedModalOpen = pendingModalAction !== null
 
@@ -634,20 +599,6 @@ export const AccessibilityWizard = () => {
                 previewRef={previewRef}
                 selectedScan={selectedScan}
                 selectedIssue={selectedIssue}
-                onOpenPage={() =>
-                  trackA11yIssueEvent(
-                    'PageViewOpened',
-                    selectedScan.resourceType,
-                    selectedIssue.ruleId,
-                  )
-                }
-                onEditPage={() =>
-                  trackA11yIssueEvent(
-                    'PageEditorOpened',
-                    selectedScan.resourceType,
-                    selectedIssue.ruleId,
-                  )
-                }
                 onStaleConflict={handleStaleConflict}
                 onRescan={handleRescan}
               />

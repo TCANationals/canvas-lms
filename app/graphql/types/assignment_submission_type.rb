@@ -29,7 +29,6 @@ module Types
     online_upload
     online_url
     student_annotation
-    wiki_page
   ].to_set
 
   class AssignmentSubmissionType < Types::BaseEnum

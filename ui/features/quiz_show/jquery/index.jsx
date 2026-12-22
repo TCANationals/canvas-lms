@@ -25,7 +25,6 @@ import inputMethods from '@canvas/quizzes/jquery/quiz_inputs'
 import Quiz from '@canvas/quizzes/backbone/models/Quiz'
 import PublishButtonView from '@canvas/publish-button-view'
 import QuizLogAuditingEventDumper from '@canvas/quiz-log-auditing/jquery/dump_events'
-import CyoeStats from '@canvas/conditional-release-stats/react/index'
 import {renderDatetimeField} from '@canvas/datetime/jquery/DatetimeField'
 import 'jqueryui/dialog'
 import '@canvas/rails-flash-notifications'
@@ -355,10 +354,6 @@ $(document).ready(function () {
   view.on('publish', refresh)
   view.on('unpublish', refresh)
   view.render()
-
-  const graphsRoot = document.getElementById('crs-graphs')
-  const detailsParent = document.getElementById('not_right_side')
-  CyoeStats.init(graphsRoot, detailsParent)
 
   renderRubric()
 })

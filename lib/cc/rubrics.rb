@@ -48,11 +48,9 @@ module CC
             next if assoc.association_type != "Assignment"
 
             assignment = assoc.association_object
-            next unless [assignment, assignment.quiz, assignment.wiki_page].compact.any? { |o| export_object?(o) }
+            next unless [assignment, assignment.quiz].compact.any? { |o| export_object?(o) }
           end
           imported_rubrics[rubric.id] = true
-
-          add_exported_asset(rubric)
 
           migration_id = create_key(rubric)
           rubrics_node.rubric(identifier: migration_id) do |r_node|

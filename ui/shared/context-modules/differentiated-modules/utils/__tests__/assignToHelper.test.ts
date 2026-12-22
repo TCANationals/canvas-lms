@@ -140,35 +140,6 @@ describe('assitnToHelper', () => {
       expect(generateDateDetailsPayload(cards, false, [])).toEqual(expectedPayload)
     })
 
-    it('returns a mastery paths override if a MP card was setup', () => {
-      const cards: ItemAssignToCardSpec[] = [
-        {
-          overrideId: undefined,
-          isValid: true,
-          hasAssignees: true,
-          selectedAssigneeIds: ['mastery_paths'] as string[],
-        } as ItemAssignToCardSpec,
-      ]
-      const expectedPayload = <DateDetailsPayload>{
-        assignment_overrides: [
-          {
-            due_at: undefined,
-            id: undefined,
-            lock_at: undefined,
-            noop_id: 1,
-            unlock_at: undefined,
-            title: 'Mastery Paths',
-            unassign_item: false,
-          },
-        ] as unknown as DateDetailsOverride[],
-        only_visible_to_overrides: true,
-        due_at: null,
-        unlock_at: null,
-        lock_at: null,
-      }
-      expect(generateDateDetailsPayload(cards, false, [])).toEqual(expectedPayload)
-    })
-
     it('returns a course override if allowed and an everyone card was created', () => {
       const cards: ItemAssignToCardSpec[] = [
         {

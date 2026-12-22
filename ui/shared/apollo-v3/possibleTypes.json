@@ -12,7 +12,6 @@
     "AdhocStudents",
     "Course",
     "Group",
-    "Noop",
     "Section"
   ],
   "AssignmentsConnectionInterface": [

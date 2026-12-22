@@ -197,7 +197,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.references :homeroom_course, index: { where: "homeroom_course_id IS NOT NULL" }
       t.timestamp :deleted_at, precision: 6
       t.datetime :archived_at
-      t.boolean :horizon_course, null: false, default: false
       t.boolean :content_library, null: false, default: false
 
       t.replica_identity_index
@@ -215,25 +214,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
               name: "index_courses_on_integration_id",
               where: "integration_id IS NOT NULL"
       t.index :archived_at, where: "archived_at IS NOT NULL"
-    end
-
-    create_table :course_reports do |t|
-      t.references :root_account, foreign_key: { to_table: :accounts }, index: false, null: false
-      t.references :course, foreign_key: true, null: false
-      t.references :user, foreign_key: true, null: false
-      t.references :attachment, foreign_key: true, index: { where: "attachment_id IS NOT NULL" }
-
-      t.string :workflow_state, default: "created", null: false
-      t.string :report_type, null: false
-      t.text :parameters
-      t.text :message
-      t.bigint :job_ids, array: true, default: [], null: false
-
-      t.timestamp :start_at
-      t.timestamp :end_at
-      t.timestamps
-
-      t.replica_identity_index
     end
 
     create_table :users do |t|
@@ -869,16 +849,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.boolean :verify_tls_cert_opt_in, default: false, null: false
     end
 
-    create_table :blackout_dates do |t|
-      t.references :context, polymorphic: true, index: { name: "index_blackout_dates_on_context_type_and_context_id" }, null: false
-      t.date :start_date, :end_date, null: false
-      t.string :event_title, limit: 255, null: false
-      t.timestamps precision: 6
-      t.references :root_account, null: false, foreign_key: { to_table: :accounts }, index: false
-
-      t.replica_identity_index
-    end
-
     create_table :block_editors do |t|
       t.references :root_account, null: false, foreign_key: { to_table: :accounts }, index: false
       t.references :context, polymorphic: true, null: false
@@ -985,97 +955,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
               name: "index_communication_channels_on_user_id_and_path_and_path_type"
     end
 
-    create_table :conditional_release_rules do |t|
-      t.references :course, foreign_key: true
-      t.references :trigger_assignment, foreign_key: { to_table: :assignments }
-      t.timestamp :deleted_at
-      t.references :root_account,
-                   foreign_key: { to_table: :accounts },
-                   null: false,
-                   index: { name: "index_cr_rules_on_root_account_id" }
-      t.timestamps precision: nil
-
-      t.index [:root_account_id, :course_id], where: "deleted_at IS NULL", name: "index_cr_rules_on_account_and_course"
-    end
-
-    create_table :conditional_release_scoring_ranges do |t|
-      t.references :rule,
-                   foreign_key: { to_table: :conditional_release_rules },
-                   index: { where: "deleted_at IS NULL", name: "index_cr_scoring_ranges_on_rule_id" },
-                   null: false
-      t.decimal :lower_bound
-      t.decimal :upper_bound
-      t.integer :position
-      t.timestamp :deleted_at
-      t.references :root_account,
-                   foreign_key: { to_table: :accounts },
-                   null: false,
-                   index: { name: "index_cr_scoring_ranges_on_root_account_id" }
-      t.timestamps precision: nil
-
-      t.index :rule_id
-    end
-
-    create_table :conditional_release_assignment_sets do |t|
-      t.references :scoring_range,
-                   foreign_key: { to_table: :conditional_release_scoring_ranges },
-                   index: { where: "deleted_at IS NULL", name: "index_cr_assignment_sets_on_scoring_range_id" },
-                   null: false
-      t.integer :position
-      t.timestamp :deleted_at
-      t.references :root_account,
-                   foreign_key: { to_table: :accounts },
-                   null: false,
-                   index: { name: "index_cr_assignment_sets_on_root_account_id" }
-      t.timestamps precision: nil
-
-      t.index :scoring_range_id
-    end
-
-    create_table :conditional_release_assignment_set_associations do |t|
-      t.references :assignment_set,
-                   foreign_key: { to_table: :conditional_release_assignment_sets },
-                   index: { name: "index_crasa_on_assignment_set_id", where: "assignment_set_id IS NOT NULL" }
-      t.references :assignment,
-                   foreign_key: true,
-                   index: { where: "deleted_at IS NULL", name: "index_cr_assignment_set_associations_on_set" }
-      t.integer :position
-      t.timestamp :deleted_at
-      t.references :root_account,
-                   foreign_key: { to_table: :accounts },
-                   null: false,
-                   index: { name: "index_cr_assignment_set_associations_on_root_account_id" }
-      t.timestamps precision: nil
-
-      t.index [:assignment_id, :assignment_set_id],
-              unique: true,
-              where: "deleted_at IS NULL",
-              name: "index_cr_assignment_set_associations_on_assignment_and_set"
-      t.index :assignment_id, name: "index_crasa_on_assignment_id", where: "assignment_id IS NOT NULL"
-    end
-
-    create_table :conditional_release_assignment_set_actions do |t|
-      t.string :action, null: false
-      t.string :source, null: false
-      t.references :student, null: false, index: false
-      t.references :actor, null: false, index: false
-      t.references :assignment_set, index: false
-      t.timestamp :deleted_at
-      t.references :root_account,
-                   foreign_key: { to_table: :accounts },
-                   null: false,
-                   index: { name: "index_cr_assignment_set_actions_on_root_account_id" }
-      t.timestamps precision: nil
-
-      t.index :assignment_set_id,
-              where: "deleted_at IS NULL",
-              name: "index_cr_assignment_set_actions_on_assignment_set_id"
-      t.index %i[assignment_set_id student_id created_at],
-              order: { created_at: :desc },
-              where: "deleted_at IS NULL",
-              name: "index_cr_assignment_set_actions_on_set_and_student"
-    end
-
     create_table :content_exports do |t|
       t.references :user, foreign_key: true, index: { where: "user_id IS NOT NULL" }
       t.references :attachment, foreign_key: true
@@ -1110,9 +989,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
                    index: { where: "exported_attachment_id IS NOT NULL" }
       t.references :source_course, index: { where: "source_course_id IS NOT NULL" }
       t.string :migration_type, limit: 255
-      t.references :child_subscription,
-                   foreign_key: { to_table: :master_courses_child_subscriptions },
-                   index: { where: "child_subscription_id IS NOT NULL" }
       t.references :root_account, foreign_key: { to_table: :accounts }
       t.references :asset_map_attachment, index: { where: "asset_map_attachment_id IS NOT NULL" }, foreign_key: { to_table: :attachments }
 
@@ -1255,39 +1131,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.replica_identity_index
       t.index [:account_id, :depth], name: "index_course_account_associations_on_account_id_and_depth_id"
       t.index %i[course_id course_section_id account_id], unique: true, name: "index_caa_on_course_id_and_section_id_and_account_id"
-    end
-
-    create_table :course_paces do |t|
-      t.references :course, null: false, foreign_key: true
-      t.references :course_section, index: false
-      t.references :user, index: false
-      t.string :workflow_state, default: "unpublished", null: false, limit: 255
-      t.date :end_date
-      t.boolean :exclude_weekends, null: false, default: true
-      t.boolean :hard_end_dates, null: false, default: false
-      t.timestamps precision: 6
-      t.timestamp :published_at
-      t.references :root_account, null: false, foreign_key: { to_table: :accounts }, index: false
-      t.string :migration_id
-      t.string :selected_days_to_skip, array: true, default: %w[sat sun], null: false
-      t.text :assignments_weighting
-      t.integer :time_to_complete_calendar_days
-
-      t.replica_identity_index
-      t.index :course_id, unique: true, where: "course_section_id IS NULL AND user_id IS NULL AND workflow_state='active'", name: "course_paces_unique_primary_plan_index"
-      t.index :course_section_id, unique: true, where: "workflow_state='active'"
-      t.index [:course_id, :user_id], unique: true, where: "workflow_state='active'"
-    end
-
-    create_table :course_pace_module_items do |t|
-      t.references :course_pace, foreign_key: true
-      t.integer :duration, null: false, default: 0
-      t.references :module_item, foreign_key: { to_table: :content_tags }
-      t.references :root_account, null: false, foreign_key: { to_table: :accounts }, index: false
-      t.timestamps precision: 6
-      t.string :migration_id
-
-      t.replica_identity_index
     end
 
     create_table :course_score_statistics do |t|
@@ -1550,26 +1393,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.string :category, limit: 255, index: true
 
       t.index :created_at, name: "error_reports_created_at"
-    end
-
-    create_table :estimated_durations do |t|
-      t.interval :duration
-
-      t.references :context,
-                   polymorphic: %i[assignment attachment quiz wiki_page content_tag],
-                   foreign_key: true,
-                   index: { unique: true },
-                   null: false,
-                   check_constraint: false
-      t.references :root_account, foreign_key: { to_table: :accounts }, index: false, null: false
-      t.timestamps
-      # check constraint columns are in a different order than the columns themselves
-      t.polymorphic_check_constraint :context,
-                                     %i[assignment attachment content_tag wiki_page quiz],
-                                     null: false,
-                                     sort: false
-
-      t.replica_identity_index
     end
 
     create_table :event_stream_failures do |t|
@@ -1839,129 +1662,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.references :root_account, foreign_key: { to_table: :accounts }
     end
 
-    create_table :master_courses_child_content_tags do |t|
-      # mainly for bulk loading on import
-      t.references :child_subscription,
-                   null: false,
-                   foreign_key: { to_table: :master_courses_child_subscriptions },
-                   index: { name: "index_child_content_tags_on_subscription" }
-      t.references :content,
-                   polymorphic: { limit: 255 },
-                   null: false,
-                   index: { unique: true, name: "index_child_content_tags_on_content" }
-      t.text :downstream_changes
-      t.string :migration_id, index: { name: "index_child_content_tags_on_migration_id" }
-      t.references :root_account, foreign_key: { to_table: :accounts }
-      t.timestamps null: false, default: -> { "now()" }
-
-      t.index [:child_subscription_id, :migration_id],
-              opclass: { migration_id: :text_pattern_ops },
-              name: "index_mc_child_content_tags_on_sub_and_migration_id_pattern_ops"
-    end
-
-    create_table :master_courses_child_subscriptions do |t|
-      t.references :master_template, null: false, foreign_key: { to_table: :master_courses_master_templates }
-      # we may have to drop this foreign key at some point for cross-shard subscriptions
-      t.references :child_course,
-                   foreign_key: { to_table: :courses },
-                   null: false,
-                   index: { name: "index_child_subscriptions_on_child_course_id" }
-      t.string :workflow_state, null: false, limit: 255
-      # we can use this to keep track of which subscriptions are new
-      # vs. which ones have been getting regular updates and we can use a selective copy for
-      t.boolean :use_selective_copy, null: false, default: false
-      t.timestamps precision: nil
-      t.references :root_account, foreign_key: { to_table: :accounts }
-
-      t.index [:master_template_id, :child_course_id],
-              unique: true,
-              where: "workflow_state <> 'deleted'",
-              name: "index_mc_child_subscriptions_on_template_id_and_course_id"
-    end
-
-    create_table :master_courses_master_content_tags do |t|
-      t.references :master_template, null: false, foreign_key: { to_table: :master_courses_master_templates }
-      # should we add a workflow state and make this soft-deletable?
-      # maybe someday if we decide to use these to define the template content aets
-      t.references :content, polymorphic: { limit: 255 }, null: false, index: false
-      # when we export an object for a master migration we'll set this column on the tag
-      # when we update the content we'll erase this
-      # so now we'll know what's been updated since the last successful export
-      t.references :current_migration,
-                   foreign_key: { to_table: :master_courses_master_migrations },
-                   index: { where: "current_migration_id IS NOT NULL",
-                            name: "index_master_content_tags_on_current_migration_id" }
-      t.text :restrictions # we might not leave this at settings/content
-      t.string :migration_id, index: { unique: true, name: "index_master_content_tags_on_migration_id" }
-      t.boolean :use_default_restrictions, default: false, null: false
-      t.references :root_account, foreign_key: { to_table: :accounts }
-      t.timestamps null: false, default: -> { "now()" }
-
-      t.index %i[master_template_id content_type content_id],
-              unique: true,
-              name: "index_master_content_tags_on_template_id_and_content"
-    end
-
-    create_table :master_courses_master_migrations do |t|
-      t.references :master_template, null: false, foreign_key: { to_table: :master_courses_master_templates }
-      t.references :user, index: false # exports use a bunch of terrible user-dependent stuff
-      # we can just use serialized columns here to store the rest of the data
-      # instead of a million rows
-      # since we won't really be needing any of it separately
-      t.text :export_results # we can store the initial export details here
-      t.timestamp :exports_started_at
-      t.timestamp :imports_queued_at
-      t.string :workflow_state, null: false, limit: 255
-      t.timestamps precision: nil
-      t.timestamp :imports_completed_at
-      t.text :comment
-      t.boolean :send_notification, default: false, null: false
-      t.text :migration_settings
-      t.references :root_account, foreign_key: { to_table: :accounts }
-    end
-
-    create_table :master_courses_master_templates do |t|
-      t.references :course, null: false, foreign_key: true
-      t.boolean :full_course, null: false, default: true # we may not ever get around to allowing selective collection sets out but just in case
-      t.string :workflow_state, limit: 255
-      t.timestamps precision: nil
-      # due to paranoia about race conditions around trying to make multiple migrations at once
-      # we'll lock the template before we create the migration
-      # and mark this column with the new migration unless there's already a currently running one, in which case we'll abort
-      t.references :active_migration,
-                   foreign_key: { to_table: :master_courses_master_migrations },
-                   index: { where: "active_migration_id IS NOT NULL" }
-      t.text :default_restrictions
-      t.boolean :use_default_restrictions_by_type, default: false, null: false
-      t.text :default_restrictions_by_type
-      t.references :root_account, foreign_key: { to_table: :accounts }
-
-      t.index :course_id,
-              unique: true,
-              where: "full_course AND workflow_state <> 'deleted'",
-              name: "index_master_templates_unique_on_course_and_full"
-    end
-
-    create_table :master_courses_migration_results do |t|
-      t.references :master_migration,
-                   null: false,
-                   foreign_key: { to_table: :master_courses_master_migrations },
-                   index: false
-      t.references :content_migration, null: false, foreign_key: true
-      t.references :child_subscription, null: false, foreign_key: { to_table: :master_courses_child_subscriptions }
-      t.string :import_type, null: false
-      t.string :state, null: false
-      t.text :results
-      t.references :root_account, foreign_key: { to_table: :accounts }
-      t.timestamps null: false, default: -> { "now()" }
-
-      t.index [:master_migration_id, :state],
-              name: "index_mc_migration_results_on_master_mig_id_and_state"
-      t.index [:master_migration_id, :content_migration_id],
-              unique: true,
-              name: "index_mc_migration_results_on_master_and_content_migration_ids"
-    end
-
     create_table :media_objects do |t|
       t.references :user, foreign_key: true, index: { where: "user_id IS NOT NULL" }
       t.bigint :context_id
@@ -2029,46 +1729,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.index %i[context_id context_type notification_name to user_id], name: "existing_undispatched_message"
       t.index %i[user_id to_email dispatch_at], name: "index_messages_user_id_dispatch_at_to_email"
       t.index :created_at
-    end
-
-    create_table :microsoft_sync_groups do |t|
-      t.references :course, foreign_key: true, index: { unique: true }, null: false
-      t.string :workflow_state, null: false, default: "pending"
-      t.string :job_state
-      t.timestamp :last_synced_at
-      t.timestamp :last_manually_synced_at
-      t.text :last_error
-      t.references :root_account, foreign_key: { to_table: :accounts }, index: false, null: false
-      t.timestamps precision: 6
-      t.string :ms_group_id
-      t.references :last_error_report, index: false
-      t.text :debug_info
-
-      t.replica_identity_index
-    end
-
-    create_table :microsoft_sync_partial_sync_changes do |t|
-      t.references :course, null: false, foreign_key: true
-      t.references :user, null: false, foreign_key: true
-      t.references :root_account, foreign_key: { to_table: :accounts }, index: false, null: false
-      t.string :enrollment_type, null: false
-      t.timestamps precision: 6
-
-      t.replica_identity_index
-      t.index %i[course_id user_id enrollment_type],
-              unique: true,
-              name: "index_microsoft_sync_partial_sync_changes_course_user_enroll"
-    end
-
-    create_table :microsoft_sync_user_mappings do |t|
-      t.references :root_account, foreign_key: { to_table: :accounts }, index: false, null: false
-      t.references :user, null: false, foreign_key: true, index: false
-      t.string :aad_id
-      t.timestamps precision: 6
-      t.boolean :needs_updating, default: false, null: false
-
-      t.replica_identity_index
-      t.index [:user_id, :root_account_id], unique: true, name: "index_microsoft_sync_user_mappings_ra_id_user_id"
     end
 
     create_table :migration_issues do |t|
@@ -3230,8 +2890,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.boolean :could_be_locked
       t.references :cloned_item, foreign_key: true, index: { where: "cloned_item_id IS NOT NULL" }
       t.string :migration_id, limit: 255
-      t.references :assignment, foreign_key: true
-      t.references :old_assignment, foreign_key: { to_table: :assignments }
       t.timestamp :todo_date
       t.bigint :context_id, null: false
       t.string :context_type, null: false

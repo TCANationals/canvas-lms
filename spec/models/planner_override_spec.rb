@@ -34,11 +34,6 @@ describe PlannerOverride do
   end
 
   it "links the planner override to its submittable object instead of assignment if it has one" do
-    wiki_page_assignment_model(course: @course)
-    override2 = PlannerOverride.create!(user: @student, plannable: @page.assignment)
-    expect(override2.plannable_type).to eq "WikiPage"
-    expect(override2.plannable_id).to eq @page.id
-
     assignment_model(course: @course, submission_types: "online_quiz", quiz: quiz_model(course: @course))
     override3 = PlannerOverride.create!(user: @student, plannable: @assignment)
     expect(override3.plannable_type).to eq "Quizzes::Quiz"

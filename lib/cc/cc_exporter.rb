@@ -24,7 +24,7 @@ module CC
 
     ZIP_DIR = "zip_dir"
 
-    attr_accessor :course, :user, :export_dir, :manifest, :zip_file, :for_course_copy, :for_master_migration
+    attr_accessor :course, :user, :export_dir, :manifest, :zip_file, :for_course_copy
 
     delegate :add_error, :add_item_to_export, to: :@content_export, allow_nil: true
 
@@ -46,7 +46,6 @@ module CC
       @manifest_opts = opts.slice(:version)
       @deletions = opts[:deletions]
 
-      @for_master_migration = true if @content_export&.for_master_migration?
     end
 
     def self.export(content_export, opts = {})
@@ -56,11 +55,6 @@ module CC
 
     def export
       begin
-        if for_external_migration? && !@content_export.selective_export?
-          # we already know we're exporting all the data so we can begin the external exports now
-          @pending_exports = Canvas::Migration::ExternalContent::Migrator.begin_exports(@course)
-        end
-
         create_export_dir
         create_zip_file
         @manifest = if @qti_only_export
@@ -71,20 +65,8 @@ module CC
         @manifest.create_document
         @manifest.close
 
-        if for_external_migration?
-          if @content_export.selective_export?
-            # if it's selective, we have to wait until we've completed the rest of the export
-            # before we really know what we exported. because magic
-            @pending_exports = Canvas::Migration::ExternalContent::Migrator.begin_exports(@course,
-                                                                                          selective: true,
-                                                                                          exported_assets: @content_export.exported_assets.to_a)
-          end
-          external_content = Canvas::Migration::ExternalContent::Migrator.retrieve_exported_content(@content_export, @pending_exports)
-          write_external_content(external_content)
-        end
-
         @export_dirs = [@export_dir]
-        if @for_master_migration || @content_export&.for_course_template?
+        if @content_export&.for_course_template?
           # for efficiency to the max, short-circuit the usual course copy process (i.e. zip up, save, and then unzip again)
           # and instead go straight to the intermediate json
           converter = CC::Importer::Canvas::Converter.new(
@@ -136,18 +118,6 @@ module CC
       true
     end
 
-    def write_external_content(external_content)
-      return unless external_content.present?
-
-      folder = File.join(@export_dir, CCHelper::EXTERNAL_CONTENT_FOLDER)
-      FileUtils.mkdir_p(folder)
-
-      external_content.each do |service_key, data|
-        path = File.join(folder, "#{service_key}.json")
-        File.write(path, data.to_json)
-      end
-    end
-
     def referenced_files
       @manifest ? @manifest.referenced_files : {}
     end
@@ -172,20 +142,12 @@ module CC
       @content_export ? @content_export.export_object?(obj, asset_type:, ignore_updated_at:) : true
     end
 
-    def add_exported_asset(obj)
-      @content_export&.add_exported_asset(obj)
-    end
-
     def export_symbol?(obj)
       @content_export ? @content_export.export_symbol?(obj) : true
     end
 
     def portable?
       !for_course_copy && !@qti_only_export
-    end
-
-    def for_external_migration?
-      @content_export && !@qti_only_export
     end
 
     private

@@ -19,7 +19,7 @@
 
 module DifferentiableAssignment
   def differentiated_assignments_applies?
-    !differentiable.visible_to_everyone
+    !visible_to_everyone
   end
 
   def visible_to_user?(user)
@@ -28,9 +28,9 @@ module DifferentiableAssignment
 
     is_visible = false
     Shard.with_each_shard(user.associated_shards) do
-      visible_instances = DifferentiableAssignment.filter([differentiable], user, context) do |_, user_ids|
+      visible_instances = DifferentiableAssignment.filter([self], user, context) do |_, user_ids|
         conditions = { user_id: user_ids }
-        conditions[column_name] = differentiable.id
+        conditions[column_name] = id
         conditions[:course_ids] = [context.id] if context.instance_of?(::Course)
         visible(conditions)
       end
@@ -39,16 +39,8 @@ module DifferentiableAssignment
     is_visible
   end
 
-  def differentiable
-    if is_a?(WikiPage) && assignment.present?
-      assignment
-    else
-      self
-    end
-  end
-
   def visible(conditions)
-    case differentiable.class_name
+    case class_name
     when "Assignment"
       AssignmentVisibility::AssignmentVisibilityService.assignments_visible_to_students(user_ids: conditions[:user_id], assignment_ids: conditions[:assignment_id], course_ids: conditions[:course_ids])
     when "ContextModule"
@@ -61,7 +53,7 @@ module DifferentiableAssignment
   end
 
   def column_name
-    case differentiable.class_name
+    case class_name
     when "Assignment"
       :assignment_id
     when "ContextModule"

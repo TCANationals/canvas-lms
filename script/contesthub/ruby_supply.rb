@@ -11,6 +11,9 @@
 # include the other architecture's cache parent in GEM_PATH. Only refresh-online
 # can fetch missing .gem files, and still requires indexed SHA-256 checksums.
 # Review the diff, especially licenseExceptions, before replacing the supply.
+# For omitted notices, review the upstream release and add its exact bytes
+# and provenance under ruby_licenses. Pin both the gem and text SHA-256s in
+# evidence.json. Never carry a grant across releases without rechecking it.
 # Prepare only after bootstrapping the verified bundler-*.gem with gem install
 # --local --no-document. Set BUNDLE_CACHE_PATH to the prepared cache relative
 # to the Gemfile; use BUNDLE_FROZEN=true bundle install --local --no-cache.
@@ -50,6 +53,8 @@ class RubySupply
     @checksums = {}
     @packages = []
     @exceptions = []
+    @evidence_dir = Pathname(__dir__) / "ruby_licenses"
+    @evidence = JSON.parse((@evidence_dir / "evidence.json").read)
     @git_sources = []
   end
 
@@ -60,6 +65,7 @@ class RubySupply
     if @refresh
       Dir.mkdir(@root, 0o700)
       (@root / "archives").mkdir
+      (@root / "licenses").mkdir
     else
       @expected = (@root / "SHA256SUMS").each_line.to_h do |line|
         digest, path = line.chomp.split("  ", 2)
@@ -83,7 +89,7 @@ class RubySupply
     metadata("inventory.json", JSON.pretty_generate(manifest) + "\n")
     metadata("bom.cdx.json", JSON.pretty_generate(cyclonedx) + "\n")
     metadata("SHA256SUMS", @checksums.sort.map { |file, sha| "#{sha}  #{file}\n" }.join)
-    expected = @checksums.keys + ["archives", "SHA256SUMS"]
+    expected = @checksums.keys + ["archives", "licenses", "SHA256SUMS"]
     actual = @root.glob("**/*", File::FNM_DOTMATCH) - [@root]
     abort "Unexpected supply files or symlinks" unless actual.none?(&:symlink?) &&
       actual.map { |file| file.relative_path_from(@root).to_s }.sort == expected.sort
@@ -180,14 +186,48 @@ class RubySupply
     package = Gem::Package.new(path.to_s)
     spec = package.spec
     abort "Unexpected gem identity: #{filename}" unless spec.file_name == filename
-    licenses, notices = license_evidence(path, spec)
-    record(name, version, platform, "#{REGISTRY}gems/#{filename}", licenses, notices, archive: path)
+    evidence = @evidence[filename]
+    licenses, notices = license_evidence(path, spec, evidence&.[]("packagedNotice"))
+    supplement(path, licenses, notices, evidence) if evidence
+    record(name, version, platform, "#{REGISTRY}gems/#{filename}", licenses, notices, archive: path,
+           **(evidence ? { licenseEvidence: evidence } : {}))
+  end
+
+  # These are reviewed inputs, not a network fallback. Copy the notices into
+  # the independently checksummed supply and reproduce them on verification.
+  def supplement(path, licenses, notices, evidence)
+    filename = path.basename.to_s
+    abort "Stale license evidence for #{filename}" unless evidence.fetch("archiveSha256") == @checksums.fetch("archives/#{filename}")
+    declaration = evidence.fetch("license")
+    files = evidence.fetch("files")
+    abort "Missing license text for #{filename}" if files.empty?
+    files.each do |item|
+      name = item.fetch("file")
+      abort "Invalid license filename" unless name.match?(/\A[\w-]+(?:\.[\w-]+)+\z/)
+      file = "licenses/#{name}"
+      notices << file
+      if @checksums.key?(file)
+        abort "Conflicting license checksum: #{name}" unless @checksums.fetch(file) == item.fetch("sha256")
+        next
+      end
+      bytes = (@evidence_dir / name).binread
+      abort "License checksum mismatch: #{name}" unless !bytes.empty? && Digest::SHA256.hexdigest(bytes) == item.fetch("sha256")
+      metadata(file, bytes)
+      # An upstream MIT grant can supply a missing declaration. A generic
+      # license text, unlike the project's own release, cannot establish one.
+      if licenses.empty? && evidence.key?("tag") && bytes.include?("Permission is hereby granted, free of charge") &&
+         bytes.include?("THE SOFTWARE IS PROVIDED")
+        licenses << "MIT"
+      end
+    end
+    abort "License declaration mismatch for #{filename}" unless licenses == [declaration]
+    @exceptions << "#{filename}: #{evidence.fetch("unresolved")}" if evidence.key?("unresolved")
   end
 
   # Read the actual payload rather than trusting a list of files in metadata.
   # Some older gems include the entire license in a README, or omit the
   # gemspec license field. A link or a short declaration alone is not a copy.
-  def license_evidence(path, spec)
+  def license_evidence(path, spec, packaged_notice)
     licenses = spec.licenses.reject { |name| ["", "Nonstandard"].include?(name) }
     notices = []
     File.open(path, "rb") do |io|
@@ -198,10 +238,14 @@ class RubySupply
           if file.match?(NOTICES)
             notices << file
             next if licenses.any? || file.include?("/")
-          elsif !file.match?(%r{\A(?:README(?:\.\w+)?|lib/[^/]+\.rb)\z}i)
+          elsif file != packaged_notice && !file.match?(%r{\A(?:README(?:\.\w+)?|lib/[^/]+\.rb)\z}i)
             next
           end
           text = entry.read(128 * 1024)
+          if file == packaged_notice
+            abort "Missing copyright in #{spec.file_name}: #{file}" unless text.match?(/copyright/i)
+            notices << file
+          end
           if text.include?("Permission is hereby granted, free of charge") && text.include?("THE SOFTWARE IS PROVIDED")
             licenses << "MIT" if licenses.empty?
             notices << file
@@ -218,6 +262,7 @@ class RubySupply
         end
       end
     end
+    abort "Missing packaged notice for #{spec.file_name}" if packaged_notice && !notices.include?(packaged_notice)
     [licenses, notices.uniq]
   end
 

@@ -19,13 +19,6 @@
 import {type Root} from 'react-dom/client'
 import {NEW_ITEM_FIELDS} from '../utils/constants'
 
-export interface MasteryPathsData {
-  isCyoeAble: boolean
-  isTrigger: boolean
-  isReleased: boolean
-  releasedLabel: string | null
-}
-
 export interface StandardizedDateHash {
   id?: string
   dueAt?: string
@@ -103,7 +96,6 @@ export type ModuleItemContent = {
     }>
   }
   url?: string
-  isLockedByMasterCourse?: boolean
   assignmentGroupId?: string
   submissionTypes?: string[]
   displayName?: string
@@ -283,7 +275,6 @@ export interface ModuleItem {
   indent: number
   position: number
   content: ModuleItemContent
-  masterCourseRestrictions: ModuleItemMasterCourseRestrictionType | null
   newTab?: boolean
   published?: boolean
 }
@@ -296,15 +287,6 @@ export interface Folder {
   fullName: string
   id: string
   name: string
-}
-
-export interface ModuleItemMasterCourseRestrictionType {
-  all: boolean | null
-  availabilityDates: boolean | null
-  content: boolean | null
-  dueDates: boolean | null
-  points: boolean | null
-  settings: boolean | null
 }
 
 export interface GraphQLError {

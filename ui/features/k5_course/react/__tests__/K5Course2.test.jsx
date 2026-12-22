@@ -109,9 +109,7 @@ const defaultProps = {
   assignmentsMissing: {},
   assignmentsCompletedForToday: {},
   currentUserRoles: ['user', 'student', 'teacher'],
-  isMasterCourse: false,
 }
-
 const createModulesPartial = () => {
   const modulesContainer = document.createElement('div')
   modulesContainer.id = 'k5-modules-container'

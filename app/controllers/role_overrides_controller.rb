@@ -173,11 +173,8 @@
 class RoleOverridesController < ApplicationController
   before_action :require_context
 
-  include HorizonMode
 
   OVERRIDE_VALUES = %w[checked unchecked].freeze
-
-  before_action :load_canvas_career, only: [:index]
 
   before_action :require_role, only: %i[activate_role remove_role update show]
 
@@ -228,7 +225,7 @@ class RoleOverridesController < ApplicationController
         role_json(@context, role, @current_user, session, preloaded_overrides:)
       end
 
-      permission_groups = Permissions.permission_groups(@context).transform_values do |group_info|
+      permission_groups = Permissions.permission_groups.transform_values do |group_info|
         {
           label: group_info[:label].call,
           subtitle: group_info[:subtitle].call
@@ -385,7 +382,7 @@ class RoleOverridesController < ApplicationController
     # Add base_role_type_label for this role
     json = role_json(@context, role, @current_user, session)
 
-    if (base_role = RoleOverride.enrollment_type_labels(@context).find { |br| br[:base_role_name] == base_role_type })
+    if (base_role = RoleOverride.enrollment_type_labels.find { |br| br[:base_role_name] == base_role_type })
       json["base_role_type_label"] = base_role[:label].call
     end
 

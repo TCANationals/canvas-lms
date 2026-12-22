@@ -351,9 +351,6 @@ export default class Toolbar extends React.Component {
     submissionsFolderSelected =
       submissionsFolderSelected ||
       this.props.selectedItems.some(item => item.get('for_submissions'))
-    const restrictedByMasterCourse = this.props.selectedItems.some(
-      item => item.get('restricted_by_master_course') && item.get('is_master_course_child_content'),
-    )
     const {
       userCanRestrictFilesForContext,
       userCanAddFilesForContext,
@@ -364,9 +361,8 @@ export default class Toolbar extends React.Component {
     const isAccessRestricted = filesEnv.userFileAccessRestricted
 
     const canManage = permission => {
-      return permission && !submissionsFolderSelected && !restrictedByMasterCourse
+      return permission && !submissionsFolderSelected
     }
-
     this.showingButtons = this.props.selectedItems.length
 
     if (this.showingButtons === 1) this.downloadTitle = I18n.t('Download')

@@ -40,7 +40,6 @@ export const ZSubmissionType = z.enum([
   'online_upload',
   'online_url',
   'student_annotation',
-  'wiki_page',
 ])
 
 const ZAssignmentState = z.enum([

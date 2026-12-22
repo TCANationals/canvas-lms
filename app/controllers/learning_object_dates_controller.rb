@@ -58,12 +58,6 @@
 #           "example": true,
 #           "type": "boolean"
 #         },
-#         "blueprint_date_locks": {
-#           "description": "[exclusive to blueprint child content only] list of lock types",
-#           "example": ["due_dates", "availability_dates"],
-#           "type": "array",
-#           "items": {"type": "string"}
-#         },
 #         "visible_to_everyone": {
 #           "description": "whether the learning object is visible to everyone",
 #           "example": true,
@@ -83,7 +77,7 @@ class LearningObjectDatesController < ApplicationController
   include Api::V1::LearningObjectDates
   include Api::V1::Assignment
   include Api::V1::AssignmentOverride
-  include SubmittableHelper
+
   include DifferentiationTag
 
 
@@ -95,13 +89,12 @@ class LearningObjectDatesController < ApplicationController
   # @returns LearningObjectDates
   def show
     route = polymorphic_url([:api_v1, @context, asset, :date_details])
-    overrides = Api.paginate(overridable.all_assignment_overrides.active, self, route)
+    overrides = Api.paginate(asset.all_assignment_overrides.active, self, route)
 
     all_overrides = assignment_overrides_json(overrides, @current_user, include_names: true)
 
     render json: {
-      **learning_object_dates_json(asset, overridable),
-      **blueprint_date_locks_json(asset),
+      **learning_object_dates_json(asset),
       overrides: all_overrides,
     }
   end
@@ -130,7 +123,7 @@ class LearningObjectDatesController < ApplicationController
   #   an ID and will be updated if needed. New overrides will be created for overrides in the list
   #   without an ID. Overrides not included in the list will be deleted. Providing an empty list
   #   will delete all of the object's overrides. Keys for each override object can include: 'id',
-  #   'title', 'student_ids', 'course_section_id', 'course_id', 'noop_id', and 'unassign_item'.
+  #   'title', 'student_ids', 'course_section_id', 'course_id', and 'unassign_item'.
   #   Set assignment and quiz dates on the item itself. Visibility overrides inherit them.
   #
   # @example_request
@@ -155,40 +148,12 @@ class LearningObjectDatesController < ApplicationController
   #           ]
   #         }'
   def update
-    if overridable.try(:is_child_content?)
-      updating_due_dates = false
-      updating_availability_dates = false
-
-      updating_due_dates = true if params.key?(:due_at) || params.key?("due_at")
-      updating_availability_dates = true if params.key?(:unlock_at) || params.key?("unlock_at") || params.key?(:lock_at) || params.key?("lock_at")
-
-      if params[:assignment_overrides].present?
-        params[:assignment_overrides].each do |override|
-          updating_due_dates = true if override.key?(:due_at) || override.key?("due_at")
-          updating_availability_dates = true if override.key?(:unlock_at) || override.key?("unlock_at") || override.key?(:lock_at) || override.key?("lock_at")
-        end
-      end
-
-      if (updating_due_dates && overridable.try(:editing_restricted?, :due_dates)) ||
-         (updating_availability_dates && overridable.try(:editing_restricted?, :availability_dates))
-        return render_unauthorized_action
-      end
-    end
-
     case asset.class_name
     when "Assignment"
       update_assignment(asset, object_update_params)
     when "Quizzes::Quiz"
       update_quiz(asset, object_update_params)
-    when "WikiPage"
-      if wiki_page_needs_assignment?
-        apply_assignment_parameters(object_update_params.merge(set_assignment: true), asset)
-      elsif asset == overridable
-        update_ungraded_object(asset, object_update_params)
-      else
-        update_assignment(overridable, object_update_params)
-      end
-    when "Attachment"
+    when "WikiPage", "Attachment"
       update_ungraded_object(asset, object_update_params)
     end
   end
@@ -228,11 +193,6 @@ class LearningObjectDatesController < ApplicationController
                end
   end
 
-  # this is the object that has the overrides and the base dates (usually the same as the asset, but not always)
-  def overridable
-    # pages might have an assignment if they're "allowed in mastery paths"
-    @overridable ||= (asset.is_a?(WikiPage) && asset.assignment) ? asset.assignment : asset
-  end
 
   def update_assignment(assignment, params)
     assignment.updating_user = @current_user
@@ -298,13 +258,6 @@ class LearningObjectDatesController < ApplicationController
 
   def caches_availability?
     asset.is_a?(Assignment) || asset.is_a?(Quizzes::Quiz) || asset.is_a?(WikiPage)
-  end
-
-  def wiki_page_needs_assignment?
-    asset.is_a?(WikiPage) &&
-      asset.assignment.nil? &&
-      @context.conditional_release? &&
-      params[:assignment_overrides]&.any? { |override| override[:noop_id].present? }
   end
 
   def object_update_params

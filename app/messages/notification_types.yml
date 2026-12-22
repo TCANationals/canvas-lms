@@ -40,13 +40,6 @@
     - name: Announcement Reply
       delay_for: 0
 
-- category: Blueprint
-  notifications:
-    - name: Blueprint Content Added
-      delay_for: 0
-    - name: Blueprint Sync Complete
-      delay_for: 0
-
 - category: Content Link Error
   notifications:
     - name: Content Link Error

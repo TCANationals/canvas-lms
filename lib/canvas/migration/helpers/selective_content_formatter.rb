@@ -19,10 +19,8 @@
 
 module Canvas::Migration::Helpers
   class SelectiveContentFormatter
-    BLUEPRINT_SETTING_TYPE = -> { I18n.t("Blueprint Settings") }
     COURSE_SETTING_TYPE = -> { I18n.t("lib.canvas.migration.course_settings", "Course Settings") }
     COURSE_SYLLABUS_TYPE = -> { I18n.t("lib.canvas.migration.syllabus_body", "Syllabus Body") }
-    COURSE_PACE_TYPE = -> { I18n.t("Course Pace") }
     SELECTIVE_CONTENT_TYPES = [
       ["context_modules", -> { I18n.t("lib.canvas.migration.context_modules", "Modules") }],
       ["assignments", -> { I18n.t("lib.canvas.migration.assignments", "Assignments") }],
@@ -105,9 +103,6 @@ module Canvas::Migration::Helpers
           if course_data["course"]["syllabus_body"]
             content_list << { type: "syllabus_body", property: "#{property_prefix}[all_syllabus_body]", title: COURSE_SYLLABUS_TYPE.call }
           end
-        end
-        if course_data["course_paces"]
-          content_list << { type: "course_paces", property: "#{property_prefix}[all_course_paces]", title: COURSE_PACE_TYPE.call }
         end
         SELECTIVE_CONTENT_TYPES.each do |type2, title|
           next unless course_data[type2] && course_data[type2].count > 0
@@ -203,10 +198,8 @@ module Canvas::Migration::Helpers
       if type == "assignments"
         if (mig_id = item["quiz_migration_id"])
           hash[:linked_resource] = { type: "quizzes", migration_id: mig_id }
-        elsif (mig_id = item["page_migration_id"])
-          hash[:linked_resource] = { type: "wiki_pages", migration_id: mig_id }
         end
-      elsif %w[quizzes wiki_pages].include?(type) &&
+      elsif type == "quizzes" &&
             (mig_id = item["assignment_migration_id"])
         hash[:linked_resource] = { type: "assignments", migration_id: mig_id }
       end
@@ -227,7 +220,7 @@ module Canvas::Migration::Helpers
           when "attachments"
             course_attachments_data(content_list, source)
           when "wiki_pages"
-            source.wiki_pages.not_deleted.select("id, title, assignment_id").each do |item|
+            source.wiki_pages.not_deleted.select("id, title").each do |item|
               content_list << course_item_hash(type, item)
             end
           else
@@ -257,12 +250,6 @@ module Canvas::Migration::Helpers
         else
           content_list << { type: "course_settings", property: "#{property_prefix}[all_course_settings]", title: COURSE_SETTING_TYPE.call }
           content_list << { type: "syllabus_body", property: "#{property_prefix}[all_syllabus_body]", title: COURSE_SYLLABUS_TYPE.call }
-          content_list << { type: "course_paces", property: "#{property_prefix}[all_course_paces]", title: COURSE_PACE_TYPE.call } if source.course_paces.primary.not_deleted.any?
-
-          if @migration && MasterCourses::MasterTemplate.is_master_course?(source) && MasterCourses::MasterTemplate.blueprint_eligible?(@migration.context) &&
-             @migration.context.account.grants_all_rights?(@migration.user, :manage_courses_admin, :manage_master_courses)
-            content_list << { type: "blueprint_settings", property: "#{property_prefix}[all_blueprint_settings]", title: BLUEPRINT_SETTING_TYPE.call }
-          end
 
           SELECTIVE_CONTENT_TYPES.each do |type2, title|
             next if type2 == "groups"
@@ -326,12 +313,8 @@ module Canvas::Migration::Helpers
           lr[:message] = I18n.t("linked_quiz_message",
                                 "linked with Quiz '%{title}'",
                                 title: item.quiz.title)
-        elsif item.wiki_page
-          lr = course_item_hash("wiki_pages", item.wiki_page, include_linked_resource: false)
-          lr[:message] = I18n.t("linked with Wiki Page '%{title}'",
-                                title: item.wiki_page.title)
         end
-      elsif [WikiPage, Quizzes::Quiz].any? { |t| item.is_a?(t) } && item.assignment
+      elsif item.is_a?(Quizzes::Quiz) && item.assignment
         lr = course_item_hash("assignments", item.assignment, include_linked_resource: false)
         lr[:message] = I18n.t("linked_assignment_message",
                               "linked with Assignment '%{title}'",

@@ -111,29 +111,22 @@ module Importers
       item.migration_id = hash[:migration_id]
       migration.add_imported_item(item)
       item.name = hash[:title] || hash[:description]
-      item.mark_as_importing!(migration)
-
-      if item.deleted? && migration.for_master_course_import? &&
-         migration.master_course_subscription.content_tag_for(item)&.downstream_changes&.include?("manually_deleted")
-        return # it's been deleted downstream, just leave it (and any imported items) alone and return
-      end
 
       if hash[:workflow_state] == "unpublished"
-        item.workflow_state = "unpublished" if item.new_record? || item.deleted? || migration.for_master_course_import? # otherwise leave it alone
+        item.workflow_state = "unpublished" if item.new_record? || item.deleted?
       else
         item.workflow_state = "active"
       end
 
       position = (hash[:position] || hash[:order])&.to_i
       # For regular imports, offset new modules to append after existing ones instead of interweaving positions.
-      # For Blueprint/Master Course imports, preserve absolute positions to maintain module order across syncs.
-      if (item.new_record? || item.workflow_state_was == "deleted") && migration.try(:last_module_position) && !migration.for_master_course_import?
+      if (item.new_record? || item.workflow_state_was == "deleted") && migration.try(:last_module_position)
         position = migration.last_module_position + (position || 1)
       end
       item.position = position
       item.context = context
 
-      if hash.key?(:unlock_at) && (migration.for_master_course_import? || hash[:unlock_at].present?)
+      if hash[:unlock_at].present?
         item.unlock_at = Canvas::Migration::MigratorHelper.get_utc_time_from_timestamp(hash[:unlock_at])
       end
 
@@ -148,7 +141,7 @@ module Importers
             preqs << { type: "context_module", name: ref_mod.name, id: ref_mod.id }
           end
         end
-        item.prerequisites = preqs if !preqs.empty? || migration.for_master_course_import?
+        item.prerequisites = preqs if !preqs.empty?
       end
       item.save!
 
@@ -168,7 +161,6 @@ module Importers
 
       item.content_tags.where.not(migration_id: nil)
           .where.not(migration_id: imported_migration_ids).each do |tag|
-        tag.skip_downstream_changes!
         tag.destroy # clear out missing items afterwards
       end
 
@@ -183,7 +175,7 @@ module Importers
           req.delete :item_migration_id
           c_reqs << req
         end
-        if !c_reqs.empty? || migration.for_master_course_import? # allow clearing requirements on sync
+        if !c_reqs.empty?
           item.completion_requirements = c_reqs
           item.save
         end
@@ -201,7 +193,6 @@ module Importers
       existing_item ||= ContentTag.new(context_module:, context:)
 
       existing_item.migration_id = hash[:migration_id]
-      existing_item.mark_as_importing!(migration)
       migration.add_imported_item(existing_item)
 
       hash[:indent] = [hash[:indent] || 0, level].max
@@ -302,11 +293,10 @@ module Importers
         context_module.item_migration_position += 1
         item.position = context_module.item_migration_position
 
-        item.mark_as_importing!(migration)
         if hash[:workflow_state]
           if item.sync_workflow_state_to_asset?
             item.workflow_state = item.asset_workflow_state if item.deleted? && hash[:workflow_state] != "deleted"
-          elsif !["active", "published"].include?(item.workflow_state) || migration.for_master_course_import?
+          elsif !["active", "published"].include?(item.workflow_state)
             item.workflow_state = hash[:workflow_state]
           end
         end

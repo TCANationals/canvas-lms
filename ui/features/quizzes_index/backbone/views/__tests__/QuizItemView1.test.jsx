@@ -16,7 +16,6 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import CyoeHelper from '@canvas/conditional-release-cyoe-helper'
 import PublishIconView from '@canvas/publish-icon-view'
 import Quiz from '@canvas/quizzes/backbone/models/Quiz'
 import fakeENV from '@canvas/test-utils/fakeENV'
@@ -104,21 +103,7 @@ describe('QuizItemView', () => {
 
   beforeEach(() => {
     $fixtures = $('<div id="fixtures" />').appendTo(document.body)
-    fakeENV.setup({
-      CONDITIONAL_RELEASE_ENV: {
-        active_rules: [
-          {
-            trigger_assignment_id: '1',
-            scoring_ranges: [
-              {
-                assignment_sets: [{assignment_set_associations: [{assignment_id: '2'}]}],
-              },
-            ],
-          },
-        ],
-      },
-    })
-    CyoeHelper.reloadEnv()
+    fakeENV.setup({})
   })
 
   afterEach(() => {

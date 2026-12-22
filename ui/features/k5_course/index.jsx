@@ -52,7 +52,6 @@ ready(() => {
           hasSyllabusBody={ENV.COURSE.has_syllabus_body}
           selfEnrollment={ENV.COURSE.self_enrollment}
           tabContentOnly={ENV.TAB_CONTENT_ONLY}
-          isMasterCourse={ENV.BLUEPRINT_COURSES_DATA?.isMasterCourse}
           gradingScheme={ENV.GRADING_SCHEME}
           pointsBasedGradingScheme={ENV.POINTS_BASED}
           restrictQuantitativeData={ENV.RESTRICT_QUANTITATIVE_DATA}

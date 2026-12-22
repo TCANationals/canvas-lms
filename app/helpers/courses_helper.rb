@@ -136,18 +136,6 @@ module CoursesHelper
 
   module_function :user_type
 
-  def why_cant_i_enable_master_course(course)
-    return nil if MasterCourses::MasterTemplate.is_master_course?(course)
-
-    if MasterCourses::ChildSubscription.is_child_course?(course)
-      I18n.t("Course is already associated with a blueprint")
-    elsif course.student_enrollments.not_fake.exists?
-      I18n.t("Cannot have a blueprint course with students")
-    else
-      nil
-    end
-  end
-
   def tab_is?(tab, const_name)
     Api::V1::Tab.tab_is?(tab, @context, const_name)
   end

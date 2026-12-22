@@ -62,36 +62,11 @@ module CC::Importer::Canvas
       convert_quizzes
       set_progress(80)
 
-      read_external_content
-
-      # for master course sync
-      @course[:deletions] = @settings[:deletions] if @settings[:deletions].present?
-
       # close up shop
       save_to_file
       set_progress(90)
       delete_unzipped_archive
       @course
-    end
-
-    def read_external_content
-      folder = @package_root.item_path(EXTERNAL_CONTENT_FOLDER)
-      return unless File.directory?(folder)
-
-      external_content = {}
-      Dir["#{folder}/**/**"].each do |path|
-        next if File.directory?(path)
-
-        service_key = File.basename(path, ".json")
-        json = File.read(path)
-        begin
-          data = JSON.parse(json)
-          external_content[service_key] = data
-        rescue JSON::ParserError => e
-          Canvas::Errors.capture_exception(:external_content_migration, e, :info)
-        end
-      end
-      @course[:external_content] = external_content
     end
   end
 end

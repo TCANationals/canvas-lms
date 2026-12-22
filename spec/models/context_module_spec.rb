@@ -18,7 +18,6 @@
 # with this program. If not, see <http://www.gnu.org/licenses/>.
 #
 
-require_relative "../conditional_release_spec_helper"
 
 describe ContextModule do
   def course_module
@@ -1702,43 +1701,6 @@ describe ContextModule do
       expect(@module.evaluate_for(@student).requirements_met).to include({ id: @tag.id, type: "must_submit" })
     end
 
-    context "with conditional release" do
-      before(:once) do
-        setup_course_with_native_conditional_release
-        student_in_course(course: @course, active_all: true)
-        teacher_in_course(course: @course, active_all: true)
-      end
-
-      it "updates completion status on grading events" do
-        @set1_assmt1.update!(points_possible: 10, submission_types: "online_text_entry")
-        @module = @course.context_modules.create!
-        @trigger_tag = @module.add_item(type: "assignment", id: @trigger_assmt.id)
-        @set1_assmt1_tag = @module.add_item(type: "assignment", id: @set1_assmt1.id)
-        @page = @course.wiki_pages.create!(title: "My Page")
-        @page_tag = @module.add_item(type: "wiki_page", id: @page.id)
-        @module.completion_requirements = [
-          { id: @trigger_tag.id, type: "min_score", min_score: 8 },
-          { id: @set1_assmt1_tag.id, type: "must_submit" },
-        ]
-        @module.require_sequential_progress = true
-        @module.save!
-        @module.reload.relock_progressions
-
-        # the page and the released assignment are both locked behind the trigger assignment
-        expect(@set1_assmt1.reload).to be_locked_for @student
-        expect(@page.reload).to be_locked_for @student
-
-        @trigger_assmt.grade_student(@student, grade: 9, grader: @teacher)
-        run_jobs
-
-        # the released assignment is now available and the page is now locked behind the set assignment
-        expect(@set1_assmt1.reload).not_to be_locked_for @student
-        expect(@page.reload).to be_locked_for @student
-
-        @set1_assmt1.submit_homework(@student, body: "hi")
-        expect(@page.reload).not_to be_locked_for @student
-      end
-    end
   end
 
   context "unpublished completion requirements" do
@@ -1822,8 +1784,8 @@ describe ContextModule do
       end
 
       it "filters differentiated pages" do
-        @page_assignment = wiki_page_assignment_model(course: @course, only_visible_to_overrides: true)
-        create_section_override_for_assignment(@page_assignment, { course_section: @overriden_section })
+        @page = wiki_page_model(course: @course, only_visible_to_overrides: true)
+        @page.assignment_overrides.create!(set: @overriden_section)
         @module.add_item({ id: @page.id, type: "wiki_page" })
         expect(@module.content_tags_visible_to(@teacher).map(&:content).include?(@page)).to be_truthy
         expect(@module.content_tags_visible_to(@student_1).map(&:content).include?(@page)).to be_truthy
@@ -1845,188 +1807,6 @@ describe ContextModule do
         expect(@module.content_tags_visible_to(@teacher).map(&:content).include?(@quiz)).to be_truthy
         expect(@module.content_tags_visible_to(@student_1).map(&:content).include?(@quiz)).to be_truthy
         expect(@module.content_tags_visible_to(@student_2).map(&:content).include?(@quiz)).to be_falsey
-      end
-    end
-  end
-
-  describe "#content_tags_for" do
-    before :once do
-      setup_course_with_native_conditional_release
-      @course.root_account.enable_feature! :mastery_path_unreleased_items_block_progression
-
-      @module1 = @course.context_modules.create!(name: "M1")
-      @module2 = @course.context_modules.create!(name: "M2")
-      @module2.update(prerequisites: "module_#{@module1.id}")
-      @module3 = @course.context_modules.create!(name: "M3")
-      @module3.update(prerequisites: "module_#{@module2.id}")
-    end
-
-    describe "when a module contains only conditionally released items" do
-      before :once do
-        @tag_m1_1 = @module1.add_item(type: "assignment", id: @trigger_assmt.id)
-        @module1.completion_requirements = { id: @tag_m1_1.id, type: "must_submit" }
-        @module1.save
-        @tag_m2_1 = @module2.add_item(type: "assignment", id: @set1_assmt1.id)
-        @tag_m2_2 = @module2.add_item(type: "assignment", id: @set2_assmt1.id)
-        @tag_m2_3 = @module2.add_item(type: "assignment", id: @set2_assmt2.id)
-        @tag_m2_4 = @module2.add_item(type: "assignment", id: @set3a_assmt.id)
-        @tag_m2_5 = @module2.add_item(type: "assignment", id: @set3b_assmt.id)
-        @module2.completion_requirements = [
-          { id: @tag_m2_1.id, type: "must_view" },
-          { id: @tag_m2_2.id, type: "must_view" },
-          { id: @tag_m2_3.id, type: "must_view" },
-          { id: @tag_m2_4.id, type: "must_view" },
-          { id: @tag_m2_5.id, type: "must_view" },
-        ]
-        @module2.save
-        @m3_assmt = @course.assignments.create!
-        @module3.add_item(type: "assignment", id: @m3_assmt.id)
-
-        course_with_student(course: @course)
-        @trigger_assmt.submit_homework(@student, body: "hi")
-      end
-
-      it "includes unreleased items if at least one of them will be released" do
-        expect(@module2.content_tags_for(@student)).to include(@tag_m2_1)
-      end
-    end
-
-    describe "when a module contains a trigger assignment with conditionally released items" do
-      before :once do
-        @tag_m1_1 = @module1.add_item(type: "assignment", id: @trigger_assmt.id)
-        @tag_m1_2 = @module1.add_item(type: "assignment", id: @set1_assmt1.id)
-        @tag_m1_3 = @module1.add_item(type: "assignment", id: @set2_assmt1.id)
-        @tag_m1_4 = @module1.add_item(type: "assignment", id: @set2_assmt2.id)
-        @tag_m1_5 = @module1.add_item(type: "assignment", id: @set3a_assmt.id)
-        @tag_m1_6 = @module1.add_item(type: "assignment", id: @set3b_assmt.id)
-        @module1.completion_requirements = [
-          { id: @tag_m1_1.id, type: "must_submit" },
-          { id: @tag_m1_2.id, type: "must_view" },
-          { id: @tag_m1_3.id, type: "must_view" },
-          { id: @tag_m1_4.id, type: "must_view" },
-          { id: @tag_m1_5.id, type: "must_view" },
-          { id: @tag_m1_6.id, type: "must_view" },
-        ]
-        @module1.save
-        @m2_assmt = @course.assignments.create!
-        @module2.add_item(type: "assignment", id: @m2_assmt.id)
-
-        course_with_student(course: @course)
-        @trigger_assmt.submit_homework(@student, body: "hi")
-      end
-
-      it "includes unreleased items if at least one of them will be released" do
-        expect(@module1.content_tags_for(@student)).to include(@tag_m1_2)
-      end
-    end
-
-    describe "when the trigger assignment is graded and conditional release handler is pending" do
-      before :once do
-        @tag_m1_1 = @module1.add_item(type: "assignment", id: @trigger_assmt.id)
-        @module1.completion_requirements = { id: @tag_m1_1.id, type: "must_submit" }
-        @module1.save
-        @tag_m2_1 = @module2.add_item(type: "assignment", id: @set1_assmt1.id)
-        @tag_m2_2 = @module2.add_item(type: "assignment", id: @set2_assmt1.id)
-        @tag_m2_3 = @module2.add_item(type: "assignment", id: @set2_assmt2.id)
-        @tag_m2_4 = @module2.add_item(type: "assignment", id: @set3a_assmt.id)
-        @tag_m2_5 = @module2.add_item(type: "assignment", id: @set3b_assmt.id)
-        @module2.completion_requirements = [
-          { id: @tag_m2_1.id, type: "must_view" },
-          { id: @tag_m2_2.id, type: "must_view" },
-          { id: @tag_m2_3.id, type: "must_view" },
-          { id: @tag_m2_4.id, type: "must_view" },
-          { id: @tag_m2_5.id, type: "must_view" },
-        ]
-        @module2.save
-        @m3_assmt = @course.assignments.create!
-        @module3.add_item(type: "assignment", id: @m3_assmt.id)
-
-        course_with_student(course: @course)
-
-        @trigger_assmt.submit_homework(@student, body: "hi")
-        @trigger_assmt.grade_student(@student, grade: 0, grader: @teacher)
-      end
-
-      it "includes unreleased items if at least one of them will be released" do
-        expect(@module2.content_tags_for(@student)).to include(@tag_m2_1)
-      end
-    end
-
-    describe "when mastery path has fewer than 3 assignment associations" do
-      before :once do
-        @simple_trigger = @course.assignments.create!(points_possible: 10, submission_types: "online_text_entry")
-        @simple_pass = @course.assignments.create!(only_visible_to_overrides: true)
-        @simple_fail = @course.assignments.create!(only_visible_to_overrides: true)
-
-        ranges = [
-          ConditionalRelease::ScoringRange.new(lower_bound: 0.5, upper_bound: 1.0, assignment_sets: [
-                                                 ConditionalRelease::AssignmentSet.new(assignment_set_associations: [
-                                                                                         ConditionalRelease::AssignmentSetAssociation.new(assignment_id: @simple_pass.id)
-                                                                                       ])
-                                               ]),
-          ConditionalRelease::ScoringRange.new(lower_bound: 0, upper_bound: 0.5, assignment_sets: [
-                                                 ConditionalRelease::AssignmentSet.new(assignment_set_associations: [
-                                                                                         ConditionalRelease::AssignmentSetAssociation.new(assignment_id: @simple_fail.id)
-                                                                                       ])
-                                               ])
-        ]
-        @simple_rule = @course.conditional_release_rules.create!(trigger_assignment: @simple_trigger, scoring_ranges: ranges)
-
-        @tag_m1_trigger = @module1.add_item(type: "assignment", id: @simple_trigger.id)
-        @module1.completion_requirements = { id: @tag_m1_trigger.id, type: "must_submit" }
-        @module1.save
-
-        @tag_m2_pass = @module2.add_item(type: "assignment", id: @simple_pass.id)
-        @tag_m2_fail = @module2.add_item(type: "assignment", id: @simple_fail.id)
-        @module2.completion_requirements = [
-          { id: @tag_m2_pass.id, type: "must_view" },
-          { id: @tag_m2_fail.id, type: "must_view" }
-        ]
-        @module2.requirement_count = 1
-        @module2.save
-
-        @m3_assmt = @course.assignments.create!
-        @tag_m3 = @module3.add_item(type: "assignment", id: @m3_assmt.id)
-
-        course_with_student(course: @course)
-        @simple_trigger.submit_homework(@student, body: "hi")
-      end
-
-      it "includes unreleased items even with only 2 associations" do
-        expect(@module2.content_tags_for(@student)).to include(@tag_m2_pass)
-      end
-
-      it "does not unlock module 3 until module 2 is completed" do
-        @module1_prog = @module1.evaluate_for(@student)
-        expect(@module1_prog).to be_completed
-
-        @module2_prog = @module2.evaluate_for(@student)
-        expect(@module2_prog).not_to be_completed
-        expect(@module2_prog.workflow_state).to eq("unlocked")
-
-        @module3_prog = @module3.evaluate_for(@student)
-        expect(@module3_prog).to be_locked
-      end
-    end
-
-    describe "when a module includes attachments" do
-      def create_attachment(context, opts = {})
-        opts[:uploaded_data] ||= StringIO.new("attachment content")
-        opts[:filename] ||= "content.txt"
-        opts[:display_name] ||= opts[:filename]
-        opts[:folder] ||= Folder.unfiled_folder(context)
-        attachment = context.attachments.build(opts)
-        attachment.save!
-        attachment
-      end
-
-      before :once do
-        attachment = create_attachment(@course)
-        @module1.add_item(type: "attachment", id: attachment.id)
-      end
-
-      it "does not throw" do
-        expect { @module1.content_tags_for(@student) }.not_to raise_error
       end
     end
   end

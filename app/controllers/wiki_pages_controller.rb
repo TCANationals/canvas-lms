@@ -23,10 +23,6 @@ class WikiPagesController < ApplicationController
 
   before_action :require_context
 
-  include HorizonMode
-
-  before_action :load_canvas_career, only: [:index, :show]
-
   before_action :get_wiki_page, except: [:front_page]
   before_action :set_front_page, only: [:front_page]
   before_action :set_pandapub_read_token
@@ -85,7 +81,7 @@ class WikiPagesController < ApplicationController
     GuardRail.activate(:secondary) do
       if authorized_action(@context.wiki, @current_user, :read) && tab_enabled?(@context.class::TAB_PAGES)
         log_asset_access(["pages", @context], "pages", "other")
-        js_env(ConditionalRelease::Service.env_for(@context))
+
         wiki_pages_js_env(@context)
         set_tutorial_js_env
         @padless = true
@@ -95,7 +91,7 @@ class WikiPagesController < ApplicationController
 
   def show
     GuardRail.activate(:secondary) do
-      conditional_release_js_env
+
       if @page.new_record?
         wiki_page = @context.wiki_pages.deleted_last.where(url: @page.url).first
         if @page.grants_any_right?(@current_user, session, :update, :update_content)
@@ -123,7 +119,6 @@ class WikiPagesController < ApplicationController
         add_crumb(@page.title)
         log_asset_access(@page, "wiki", @wiki)
         wiki_pages_js_env(@context)
-        set_master_course_js_env_data(@page, @context)
         @mark_done = MarkDonePresenter.new(self, @context, params["module_item_id"], @current_user, @page)
         @padless = true
       end
@@ -145,9 +140,7 @@ class WikiPagesController < ApplicationController
   end
 
   def edit
-    if @page.grants_any_right?(@current_user, session, :update, :update_content) && !@page.editing_restricted?(:content)
-      set_master_course_js_env_data(@page, @context)
-      js_env(ConditionalRelease::Service.env_for(@context))
+    if @page.grants_any_right?(@current_user, session, :update, :update_content)
       wiki_pages_js_env(@context)
       if enforce_assignment_visible(@page)
         add_crumb(@page.title)

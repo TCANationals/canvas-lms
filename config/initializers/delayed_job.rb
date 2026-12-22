@@ -80,9 +80,6 @@ Delayed::Settings.sleep_delay_stagger        = 2.0
 Delayed::Settings.worker_procname_prefix     = -> { "#{Shard.current(Delayed::Backend::ActiveRecord::AbstractJob).id}~" }
 Delayed::Settings.worker_health_check_type   = Delayed::CLI.instance&.config&.dig("health_check", "type")&.to_sym || :none
 Delayed::Settings.worker_health_check_config = Delayed::CLI.instance&.config&.[]("health_check")
-# this is effectively disabled for now. The following areas of code use stranded jobs with long-delayed run_at:
-# MicrosoftSync::StateMachineJob
-Delayed::Settings.stranded_run_at_grace_period = 1.year
 
 # load our periodic_jobs.yml (cron overrides config file)
 Delayed::Periodic.add_overrides(ConfigFile.load("periodic_jobs").dup || {})

@@ -78,7 +78,6 @@ module CC
     LATE_POLICY = "late_policy.xml"
     MANIFEST = "imsmanifest.xml"
     MODULE_META = "module_meta.xml"
-    COURSE_PACES = "course_paces.xml"
     RUBRICS = "rubrics.xml"
     NAV_MENU_LINKS = "nav_menu_links.xml"
     FILES_META = "files_meta.xml"
@@ -89,8 +88,6 @@ module CC
     CANVAS_EXPORT_FLAG = "canvas_export.txt"
     MEDIA_TRACKS = "media_tracks.xml"
     ASSIGNMENT_XML = "assignment.xml"
-    EXTERNAL_CONTENT_FOLDER = "external_content"
-    BLUEPRINT_SETTINGS = "blueprint.xml"
     CONTEXT_INFO = "context.xml"
 
     REPLACEABLE_MEDIA_TYPES = ["audio", "video"].freeze

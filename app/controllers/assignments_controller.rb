@@ -33,9 +33,7 @@ class AssignmentsController < ApplicationController
 
   before_action :require_context
 
-  include HorizonMode
 
-  before_action :load_canvas_career, only: %i[index show syllabus]
   skip_before_action :require_user, only: %i[index show syllabus]
 
   include K5Mode
@@ -109,7 +107,6 @@ class AssignmentsController < ApplicationController
              points_based: grading_standard.points_based?,
              scaling_factor: grading_standard.scaling_factor,
              enhanced_rubrics_enabled: @context.feature_enabled?(:enhanced_rubrics),
-             course_pacing_enabled: @context.enable_course_paces,
            })
 
     graphql_submission_id = nil
@@ -272,9 +269,7 @@ class AssignmentsController < ApplicationController
 
         if @assignment.quiz?
           return redirect_to named_context_url(@context, :context_quiz_url, @assignment.quiz.id)
-        elsif @context.conditional_release? && @assignment.wiki_page? &&
-              @assignment.wiki_page.grants_right?(@current_user, session, :read)
-          return redirect_to named_context_url(@context, :context_wiki_page_url, @assignment.wiki_page.id)
+
         end
 
         @page_title = if @assignment.new_record?
@@ -334,8 +329,6 @@ class AssignmentsController < ApplicationController
         js_env(hash)
         enhanced_rubrics_assignments_js_env(@assignment) if Rubric.enhanced_rubrics_assignments_enabled?(@context)
 
-        set_master_course_js_env_data(@assignment, @context)
-        conditional_release_js_env(@assignment, includes: :rule)
 
         @can_view_grades = @context.grants_right?(@current_user, session, :view_all_grades)
         @downloadable_submissions = downloadable_submissions?(@current_user, @context, @assignment)
@@ -414,8 +407,6 @@ class AssignmentsController < ApplicationController
     add_crumb(
       if @context.elementary_enabled?
         t("Important Info")
-      elsif @context.horizon_course?
-        t("Overview")
       else
         t("#crumbs.syllabus", "Syllabus")
       end
@@ -492,11 +483,7 @@ class AssignmentsController < ApplicationController
     @assignment ||= @context.assignments.temp_record
     @assignment.workflow_state = "unpublished"
 
-    if @context.conditional_release? && params[:submission_types] == "wiki_page"
-      redirect_to new_polymorphic_url([@context, :wiki_page], index_edit_params)
-    else
-      edit
-    end
+    edit
   end
 
   def edit
@@ -528,9 +515,7 @@ class AssignmentsController < ApplicationController
 
       if @assignment.submission_types == "online_quiz" && @assignment.quiz
         return redirect_to edit_course_quiz_url(@context, @assignment.quiz, index_edit_params)
-      elsif @context.conditional_release? &&
-            @assignment.submission_types == "wiki_page" && @assignment.wiki_page
-        return redirect_to edit_polymorphic_url([@context, @assignment.wiki_page], index_edit_params)
+
       end
 
       assignment_groups = @context.assignment_groups.active
@@ -594,7 +579,6 @@ class AssignmentsController < ApplicationController
       hash[:CAN_CANCEL_TO] = [hash[:CANCEL_TO]]
       hash[:CONTEXT_ID] = @context.id
       hash[:CONTEXT_ACTION_SOURCE] = :assignments
-      hash[:IS_MODULE_ITEM] = !@assignment.context_module_tags.empty?
 
       hash[:SHOW_SPEED_GRADER_LINK] = Account.site_admin.feature_enabled?(:additional_speedgrader_links) && @assignment.published? && @assignment.can_view_speed_grader?(@current_user)
 
@@ -624,8 +608,7 @@ class AssignmentsController < ApplicationController
       hash[:restrict_quantitative_data] = @context.is_a?(Course) ? @context.restrict_quantitative_data?(@current_user) : false
 
       js_env(hash)
-      conditional_release_js_env(@assignment)
-      set_master_course_js_env_data(@assignment, @context)
+
       set_section_list_js_env
       render :edit
     end
@@ -647,7 +630,6 @@ class AssignmentsController < ApplicationController
   def destroy
     @assignment = api_find(@context.assignments.active, params[:id])
     if authorized_action(@assignment, @current_user, :delete)
-      return render_unauthorized_action if editing_restricted?(@assignment)
 
       SubmissionLifecycleManager.with_executing_user(@current_user) do
         @assignment.destroy

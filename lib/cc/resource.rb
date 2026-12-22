@@ -27,7 +27,7 @@ module CC
     include WebResources
     include WebLinks
 
-    delegate :add_error, :set_progress, :export_object?, :export_symbol?, :for_course_copy, :add_item_to_export, :add_exported_asset, :create_key, to: :@manifest
+    delegate :add_error, :set_progress, :export_object?, :export_symbol?, :for_course_copy, :add_item_to_export, :create_key, to: :@manifest
     delegate :referenced_files, to: :@html_exporter
 
     def initialize(manifest, manifest_node, resources = nil)
@@ -69,7 +69,6 @@ module CC
         # these need to go last, to gather up all the references to the files
         run_and_set_progress(:add_course_files, 70, I18n.t("course_exports.errors.files", "Failed to export some files"))
         run_and_set_progress(:add_media_tracks, 80, I18n.t("course_exports.errors.media_tracks", "Failed to export some media captions"))
-        run_and_set_progress(:create_blueprint_settings, 93, I18n.t("Failed to export blueprint course settings"))
       end
     end
 

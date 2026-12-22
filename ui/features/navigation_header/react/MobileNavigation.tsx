@@ -24,12 +24,6 @@ import {Spinner} from '@instructure/ui-spinner'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import {AlertManagerContext} from '@instructure/platform-alerts'
 
-declare global {
-  interface Window {
-    openBPSidebar: () => void
-  }
-}
-
 const I18n = createI18nScope('MobileNavigation')
 
 const MobileContextMenu = React.lazy(() => import('./MobileContextMenu'))
@@ -46,10 +40,6 @@ const MobileNavigation: React.FC<{navIsOpen?: boolean}> = ({navIsOpen = false}) 
     $('.mobile-header-hamburger').on('touchstart click', event => {
       event.preventDefault()
       setGlobalNavIsOpen(true)
-    })
-
-    $('.mobile-header-blueprint-button').on('touchstart click', () => {
-      window.openBPSidebar()
     })
 
     $('.mobile-header-title.expandable, .mobile-header-arrow').on('touchstart click', event => {

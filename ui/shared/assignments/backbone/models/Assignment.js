@@ -29,7 +29,6 @@ import GradingPeriodsHelper from '@canvas/grading/GradingPeriodsHelper'
 import * as tz from '@instructure/moment-utils'
 import numberHelper from '@canvas/i18n/numberHelper'
 import PandaPubPoller from '@canvas/panda-pub-poller'
-import {getUrlWithHorizonParams} from '@canvas/horizon/utils'
 
 const I18n = createI18nScope('models_Assignment')
 
@@ -81,7 +80,6 @@ function Assignment() {
   this.gradingStandardId = this.gradingStandardId.bind(this)
   this.gradingType = this.gradingType.bind(this)
   this.groupCategoryId = this.groupCategoryId.bind(this)
-  this.hasDueDate = this.hasDueDate.bind(this)
   this.hasPointsPossible = this.hasPointsPossible.bind(this)
   this.hasSubmittedSubmissions = this.hasSubmittedSubmissions.bind(this)
   this.hideInGradebook = this.hideInGradebook.bind(this)
@@ -91,16 +89,13 @@ function Assignment() {
   this.iconType = this.iconType.bind(this)
   this.importantDates = this.importantDates.bind(this)
   this.inClosedGradingPeriod = this.inClosedGradingPeriod.bind(this)
-  this.inPacedCourse = this.inPacedCourse.bind(this)
   this.is_quiz_assignment = this.is_quiz_assignment.bind(this)
   this.isDuplicating = this.isDuplicating.bind(this)
   this.isGpaScaled = this.isGpaScaled.bind(this)
   this.isImporting = this.isImporting.bind(this)
   this.isLetterGraded = this.isLetterGraded.bind(this)
-  this.isMasterCourseChildContent = this.isMasterCourseChildContent.bind(this)
   this.isNotGraded = this.isNotGraded.bind(this)
   this.isOnlineSubmission = this.isOnlineSubmission.bind(this)
-  this.isPage = this.isPage.bind(this)
   this.isQuiz = this.isQuiz.bind(this)
   this.isSimple = this.isSimple.bind(this)
   this.labelId = this.labelId.bind(this)
@@ -161,10 +156,6 @@ Assignment.prototype.initialize = function () {
 
 Assignment.prototype.isQuiz = function () {
   return this._hasOnlyType('online_quiz')
-}
-
-Assignment.prototype.isPage = function () {
-  return this._hasOnlyType('wiki_page')
 }
 
 Assignment.prototype.isNotGraded = function () {
@@ -309,10 +300,6 @@ Assignment.prototype.hideInGradebook = function (hideInGradebookBoolean) {
 
 Assignment.prototype.courseID = function () {
   return this.get('course_id')
-}
-
-Assignment.prototype.inPacedCourse = function () {
-  return this.get('in_paced_course')
 }
 
 Assignment.prototype.submissionTypes = function (submissionTypes) {
@@ -492,18 +479,12 @@ Assignment.prototype.iconType = function () {
   if (this.isQuiz()) {
     return 'quiz'
   }
-  if (this.isPage()) {
-    return 'document'
-  }
   return 'assignment'
 }
 
 Assignment.prototype.objectType = function () {
   if (this.isQuiz()) {
     return 'Quiz'
-  }
-  if (this.isPage()) {
-    return 'WikiPage'
   }
   return 'Assignment'
 }
@@ -512,18 +493,15 @@ Assignment.prototype.objectTypeDisplayName = function () {
   if (this.isQuiz()) {
     return I18n.t('Quiz')
   }
-  if (this.isPage()) {
-    return I18n.t('Page')
-  }
   return I18n.t('Assignment')
 }
 
 Assignment.prototype.htmlUrl = function () {
-  return getUrlWithHorizonParams(this.get('html_url'))
+  return this.get('html_url')
 }
 
 Assignment.prototype.htmlEditUrl = function () {
-  return getUrlWithHorizonParams(this.get('html_url') + '/edit')
+  return this.get('html_url') + '/edit'
 }
 
 Assignment.prototype.labelId = function () {
@@ -556,12 +534,8 @@ Assignment.prototype.multipleDueDates = function () {
   }
 }
 
-Assignment.prototype.hasDueDate = function () {
-  return !this.isPage()
-}
-
 Assignment.prototype.hasPointsPossible = function () {
-  return !this.isQuiz() && !this.isPage()
+  return !this.isQuiz()
 }
 
 Assignment.prototype.nonBaseDates = function () {
@@ -617,10 +591,6 @@ Assignment.prototype.canDuplicate = function () {
 
 Assignment.prototype.isDuplicating = function () {
   return this.get('workflow_state') === 'duplicating'
-}
-
-Assignment.prototype.isMasterCourseChildContent = function () {
-  return !!this.get('is_master_course_child_content')
 }
 
 Assignment.prototype.failedToDuplicate = function () {
@@ -687,7 +657,6 @@ Assignment.prototype.toView = function () {
     'gradingStandardId',
     'gradingType',
     'groupCategoryId',
-    'hasDueDate',
     'hasPointsPossible',
     'hideInGradebook',
     'suppressAssignmentAllowed',
@@ -701,7 +670,6 @@ Assignment.prototype.toView = function () {
     'isGpaScaled',
     'isImporting',
     'isLetterGraded',
-    'isMasterCourseChildContent',
     'isNotGraded',
     'isOnlineSubmission',
     'isOnlyVisibleToOverrides',
@@ -724,13 +692,9 @@ Assignment.prototype.toView = function () {
     'submissionTypesFrozen',
     'suppressAssignment',
     'unlockAt',
-    'isHorizonCourse',
   ]
   const hash = {
     id: this.get('id'),
-    is_master_course_child_content: this.get('is_master_course_child_content'),
-    restricted_by_master_course: this.get('restricted_by_master_course'),
-    master_course_restrictions: this.get('master_course_restrictions'),
     restrict_quantitative_data: this.get('restrict_quantitative_data'),
   }
   for (let i = 0, len = fields.length; i < len; i++) {
@@ -742,18 +706,7 @@ Assignment.prototype.toView = function () {
 
 Assignment.prototype.toJSON = function () {
   let data = Assignment.__super__.toJSON.apply(this, arguments)
-  let ref, ref1, ref2
   data = this._filterFrozenAttributes(data)
-  if (
-    ((ref = ENV.MASTER_COURSE_DATA) != null ? ref.is_master_course_child_content : void 0) &&
-    ((ref1 = ENV.MASTER_COURSE_DATA) != null
-      ? (ref2 = ref1.master_course_restrictions) != null
-        ? ref2.content
-        : void 0
-      : void 0)
-  ) {
-    delete data.description
-  }
   if (this.alreadyScoped) {
     return data
   } else {
@@ -826,9 +779,7 @@ Assignment.prototype._hasOnlyType = function (type) {
 
 // @api private
 Assignment.prototype._getAssignmentType = function () {
-  if (this.isPage()) {
-    return 'wiki_page'
-  } else if (this.isQuiz()) {
+  if (this.isQuiz()) {
     return 'online_quiz'
   } else if (this.isNotGraded()) {
     return 'not_graded'
@@ -968,10 +919,6 @@ Assignment.prototype.isOnlyVisibleToOverrides = function (override_flag) {
   return this.set('only_visible_to_overrides', override_flag)
 }
 
-Assignment.prototype.isRestrictedByMasterCourse = function () {
-  return this.get('is_master_course_child_content') && this.get('restricted_by_master_course')
-}
-
 Assignment.prototype.getDateSortGroup = function () {
   if (!this.dueAt()) {
     return 'undated'
@@ -991,10 +938,6 @@ Assignment.prototype.getDateSortGroup = function () {
   }
 
   return 'past'
-}
-
-Assignment.prototype.isHorizonCourse = function () {
-  return ENV.horizon_course
 }
 
 Assignment.prototype.getId = function () {

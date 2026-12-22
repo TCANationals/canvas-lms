@@ -40,9 +40,8 @@ class AbstractAssignment < ApplicationRecord
   ALLOWED_GRADING_TYPES = %w[points percent letter_grade gpa_scale pass_fail not_graded].to_set.freeze
   POINTED_GRADING_TYPES = %w[points percent letter_grade gpa_scale].to_set.freeze
 
-  OFFLINE_SUBMISSION_TYPES = %i[on_paper none not_graded wiki_page].freeze
-  SUBMITTABLE_TYPES = %w[online_quiz wiki_page].freeze
-  HORIZON_SUBMISSION_TYPES = %w[online_text_entry online_upload].freeze
+  OFFLINE_SUBMISSION_TYPES = %i[on_paper none not_graded].freeze
+  SUBMITTABLE_TYPES = %w[online_quiz].freeze
   DEFAULT_POINTS_POSSIBLE = 0
 
   DUPLICATED_IN_CONTEXT = "duplicated_in_context"
@@ -61,12 +60,6 @@ class AbstractAssignment < ApplicationRecord
 
   attr_reader :assignment_changed, :posting_params_for_notifications
 
-  include MasterCourses::Restrictor
-
-  restrict_columns :content, [:title, :description]
-  restrict_assignment_columns
-  restrict_columns :state, [:workflow_state]
-
   has_many :submissions, -> { active.preload(:grading_period) }, inverse_of: :assignment, foreign_key: :assignment_id
   has_many :all_submissions, class_name: "Submission", dependent: :delete_all, inverse_of: :assignment, foreign_key: :assignment_id
   belongs_to :annotatable_attachment, class_name: "Attachment"
@@ -74,7 +67,6 @@ class AbstractAssignment < ApplicationRecord
   has_many :attachment_associations, as: :context, inverse_of: :context
   has_one :quiz, class_name: "Quizzes::Quiz", inverse_of: :assignment, foreign_key: :assignment_id
   belongs_to :assignment_group
-  has_one :wiki_page, inverse_of: :assignment, foreign_key: :assignment_id
   has_one :rubric_association, -> { where(purpose: "grading").order(:created_at).preload(:rubric) }, as: :association, inverse_of: :association_object
   has_one :rubric, -> { merge(RubricAssociation.active) }, through: :rubric_association
   has_one :teacher_enrollment, -> { preload(:user).where(enrollments: { workflow_state: "active", type: "TeacherEnrollment" }) }, class_name: "TeacherEnrollment", foreign_key: "course_id", primary_key: "context_id", inverse_of: false
@@ -101,13 +93,7 @@ class AbstractAssignment < ApplicationRecord
            inverse_of: :assignment,
            foreign_key: :assignment_id
 
-  has_many :conditional_release_rules, class_name: "ConditionalRelease::Rule", dependent: :destroy, foreign_key: "trigger_assignment_id", inverse_of: :trigger_assignment
-  has_many :conditional_release_associations, class_name: "ConditionalRelease::AssignmentSetAssociation", dependent: :destroy, inverse_of: :assignment, foreign_key: :assignment_id
-  has_one :master_content_tag, class_name: "MasterCourses::MasterContentTag", inverse_of: :assignment, foreign_key: :content_id
-
-  has_one :estimated_duration, dependent: :destroy, inverse_of: :assignment
   has_many :comment_bank_items, dependent: :destroy, inverse_of: :assignment
-
   scope :assigned_to_student, ->(student_id) { joins(:submissions).where(submissions: { user_id: student_id }) }
   scope :not_excluded_from_accessibility_scan, lambda {
     where.not(submission_types: "online_quiz")
@@ -130,9 +116,6 @@ class AbstractAssignment < ApplicationRecord
   validates :allowed_attempts, numericality: { greater_than: 0 }, unless: proc { |a| a.allowed_attempts == -1 }, allow_nil: true
   validates :sis_source_id, uniqueness: { scope: :root_account_id }, allow_nil: true
 
-  before_validation :convert_horizon_assignment, if: -> { context.is_a?(Course) && context.horizon_course? }
-
-  accepts_nested_attributes_for :estimated_duration, allow_destroy: true
   before_validation do |assignment|
     assignment.points_possible = nil unless assignment.graded?
     assignment.infer_grading_type
@@ -143,27 +126,10 @@ class AbstractAssignment < ApplicationRecord
   # sis_source_id as sis_assignment_id.
   alias_attribute :sis_assignment_id, :sis_source_id
 
-  def convert_horizon_assignment
-    self.group_category_id = nil
-    self.rubric_association = nil
-    self.submission_types = "online_text_entry" unless (submission_types_array - HORIZON_SUBMISSION_TYPES).empty?
-    self.workflow_state = "unpublished" if workflow_state == "published" && context_module_tags.none? { |t| t.tag_type == "context_module" && t.context_module&.published? }
-  end
-
   def self.html_fields
     %w[description]
   end
 
-  def queue_conditional_release_grade_change_handler?
-    shard.activate do
-      # use request caches to handle n+1's when updating a lot of submissions in the same course in one request
-      return false unless RequestCache.cache("conditional_release_feature_enabled", context_id) do
-        course.conditional_release?
-      end
-
-      ConditionalRelease::Rule.is_trigger_assignment?(self)
-    end
-  end
 
   def context_code
     "#{context_type.downcase}_#{context_id}"
@@ -195,23 +161,10 @@ class AbstractAssignment < ApplicationRecord
   end
 
   def get_potentially_conflicting_titles(title_base)
-    assignment_titles = Assignment.active.for_course(context_id)
-                                  .starting_with_title(title_base).pluck("title").to_set
-    wiki_titles = if wiki_page
-                    wiki_page.get_potentially_conflicting_titles(title_base)
-                  else
-                    [].to_set
-                  end
-    assignment_titles.union(wiki_titles)
+    Assignment.active.for_course(context_id).starting_with_title(title_base).pluck("title").to_set
   end
 
-  # The relevant associations that are copied are:
-  #
-  # rubric_association, wiki_page
-  #
-  # In the case of wiki_page, a new wiki_page will be created.  The underlying
-  # rubric association, however, will simply point to the original rubric
-  # rather than copying the rubric.
+  # A duplicated rubric association points to the original rubric.
   #
   # Other has_ relations are not duplicated for various reasons.
   # These are:
@@ -224,13 +177,6 @@ class AbstractAssignment < ApplicationRecord
 
     # Don't clone a new record
     return self if new_record?
-
-    default_opts = {
-      duplicate_wiki_page: true,
-      copy_title: nil,
-      user: nil
-    }
-    opts_with_default = default_opts.merge(opts)
 
     result = clone
     result.saving_user = opts[:user]
@@ -247,17 +193,7 @@ class AbstractAssignment < ApplicationRecord
     # Default to the last position of all active assignments in the group.  Clients can still
     # override later.  Just helps to avoid duplicate positions.
     result.position = Assignment.active.where(assignment_group:).maximum(:position) + 1 if assignment_group
-    result.title =
-      opts_with_default[:copy_title] || get_copy_title(self, t("Copy"), title)
-
-    if wiki_page && opts_with_default[:duplicate_wiki_page]
-      result.wiki_page = wiki_page.duplicate({
-                                               duplicate_assignment: false,
-                                               copy_title: result.title,
-                                               user: opts_with_default[:user]
-                                             })
-    end
-
+    result.title = opts[:copy_title] || get_copy_title(self, t("Copy"), title)
     if active_rubric_association?
       result.rubric_association = rubric_association.clone
       result.rubric_association.skip_updating_points_possible = true
@@ -267,10 +203,6 @@ class AbstractAssignment < ApplicationRecord
     result.duplicate_of = self
 
     result.workflow_state = "unpublished"
-
-    if context.is_a?(Course) && context.horizon_course? && estimated_duration
-      result.estimated_duration = EstimatedDuration.new({ duration: estimated_duration.duration.iso8601 })
-    end
 
     result
   end
@@ -562,7 +494,6 @@ class AbstractAssignment < ApplicationRecord
   def ensure_assignment_group(save: true)
     return if assignment_group_id
 
-    return if skip_assignment_group_for_wiki_page?
 
     context.require_assignment_group
     self.assignment_group = context.assignment_groups.active.first
@@ -571,22 +502,14 @@ class AbstractAssignment < ApplicationRecord
     end
   end
 
-  def skip_assignment_group_for_wiki_page?
-    Account.site_admin.feature_enabled?(:wiki_page_mastery_path_no_assignment_group) &&
-      submission_types == "wiki_page" && context.conditional_release?
-  end
 
   def due_date
     all_day ? all_day_date : due_at
   end
 
   def delete_empty_abandoned_children
-    if governs_submittable? && saved_change_to_submission_types?
-      each_submission_type do |submittable, type|
-        unless self.submission_types == type.to_s
-          submittable&.unlink!(:assignment)
-        end
-      end
+    if governs_submittable? && saved_change_to_submission_types? && submission_types != "online_quiz"
+      quiz&.unlink!(:assignment)
     end
   end
 
@@ -626,26 +549,10 @@ class AbstractAssignment < ApplicationRecord
       quiz.skip_attachment_association_update = skip_attachment_association_update
       quiz.updating_user = updating_user
       quiz.save if quiz.changed?
-    elsif context.conditional_release? &&
-          self.submission_types == "wiki_page" && @saved_by != :wiki_page
-      page = wiki_page || context.wiki_pages.build(user: updating_user)
-      save_submittable(page)
-      self.wiki_page = page
+
     end
   end
 
-  def save_submittable(submittable)
-    submittable.skip_attachment_association_update = skip_attachment_association_update
-    submittable.updating_user = updating_user
-    submittable.assignment_id = id
-    submittable.title = self.title
-    submittable.saved_by = :assignment
-    submittable.updated_at = Time.zone.now
-    submittable.workflow_state = "active" if submittable.deleted?
-    submittable.workflow_state = published? ? "active" : "unpublished"
-    submittable.save
-  end
-  protected :save_submittable
 
   def update_grading_standard
     grading_standard&.save!
@@ -653,9 +560,7 @@ class AbstractAssignment < ApplicationRecord
 
   def all_context_module_tags
     all_tags = context_module_tags.to_a
-    each_submission_type do |submission, _, short_type|
-      all_tags.concat(submission.context_module_tags) if send(:"#{short_type}?")
-    end
+    all_tags.concat(quiz.context_module_tags) if quiz?
     all_tags
   end
 
@@ -737,9 +642,8 @@ class AbstractAssignment < ApplicationRecord
     rubric_association.destroy if active_rubric_association?
     save!
 
-    each_submission_type { |submission| submission.destroy if submission && !submission.deleted? }
-    conditional_release_rules.destroy_all
-    conditional_release_associations.destroy_all
+    quiz.destroy if quiz && !quiz.deleted?
+
     refresh_course_content_participation_counts
 
     comment_bank_items.destroy_all
@@ -776,9 +680,7 @@ class AbstractAssignment < ApplicationRecord
   def restore(from = nil)
     self.workflow_state = has_student_submissions? ? "published" : "unpublished"
     save
-    each_submission_type do |submission, _, short_type|
-      submission.restore(:assignment) if from != short_type && submission
-    end
+    quiz&.restore(:assignment) unless from == :quiz
     comment_bank_items.where(workflow_state: "deleted").update_all(workflow_state: "active")
   end
 
@@ -824,7 +726,6 @@ class AbstractAssignment < ApplicationRecord
 
   def infer_grading_type
     self.grading_type = nil if grading_type.blank?
-    self.grading_type = "not_graded" if self.submission_types == "wiki_page"
     self.grading_type ||= "points"
   end
 
@@ -1000,8 +901,6 @@ class AbstractAssignment < ApplicationRecord
 
     ActiveRecord::Associations.preload(assignments, [
                                          module_tags_include,
-                                         :context, # necessary while wiki_page assignments behind feature flag
-                                         { wiki_page: :context_module_tags },
                                          { quiz: :context_module_tags }
                                        ])
   end
@@ -1029,37 +928,17 @@ class AbstractAssignment < ApplicationRecord
     RequestCache.cache(locked_request_cache_key(user)) do
       locked = false
       assignment_for_user = overridden_for(user)
-      if assignment_for_user.unlock_at && assignment_for_user.unlock_at > Time.zone.now && !context.enable_course_paces?
+      if assignment_for_user.unlock_at && assignment_for_user.unlock_at > Time.zone.now
         locked = { object: assignment_for_user, unlock_at: assignment_for_user.unlock_at }
       elsif could_be_locked && (item = locked_by_module_item?(user, opts))
         locked = { object: self, module: item.context_module }
-      elsif assignment_for_user.lock_at && assignment_for_user.lock_at < Time.zone.now && !context.enable_course_paces?
+      elsif assignment_for_user.lock_at && assignment_for_user.lock_at < Time.zone.now
         locked = { object: assignment_for_user, lock_at: assignment_for_user.lock_at, can_view: true }
-      else
-        each_submission_type do |submission, _, short_type|
-          next unless send(:"#{short_type}?")
-
-          if (submission_locked = submission.low_level_locked_for?(user, opts.merge(skip_assignment: true)))
-            locked = submission_locked
-          end
-          break
-        end
+      elsif quiz?
+        locked = quiz.low_level_locked_for?(user, opts.merge(skip_assignment: true)) || false
       end
       assignment_for_user.touch_on_unlock_if_necessary
       locked
-    end
-  end
-
-  def self.assignment_type?(type)
-    %w[quiz wiki_page].include? type.to_s
-  end
-
-  def self.get_submission_type(assignment_type)
-    if assignment_type?(assignment_type)
-      type = assignment_type.to_s
-      type = "online_quiz" if type == "quiz"
-      type = type.to_sym if assignment_type.is_a?(Symbol)
-      type
     end
   end
 
@@ -1072,30 +951,13 @@ class AbstractAssignment < ApplicationRecord
       "",
       "none",
       "not_graded",
-      "online_quiz",
-      "wiki_page"
+      "online_quiz"
     ].include?(self.submission_types)
   end
 
   def submittable_object
-    case self.submission_types
-    when "online_quiz"
-      quiz
-    when "wiki_page"
-      wiki_page
-    end
-  end
+    quiz if submission_types == "online_quiz"
 
-  def each_submission_type
-    if block_given?
-      submittable_types = %i[quiz]
-      submittable_types << :wiki_page if context.try(:conditional_release?)
-      # one of these is the submittable_object
-      submittable_types.each do |asg_type|
-        submittable = send(asg_type)
-        yield submittable, Assignment.get_submission_type(asg_type), asg_type
-      end
-    end
   end
 
   def graded_count
@@ -1973,7 +1835,7 @@ class AbstractAssignment < ApplicationRecord
                                  )
                                }
 
-  scope :include_submittables, -> { preload(:quiz, :wiki_page) }
+  scope :include_submittables, -> { preload(:quiz) }
 
   scope :submittable, -> { where.not(submission_types: [nil, *OFFLINE_SUBMISSION_TYPES]) }
   scope :no_submittables, -> { where.not(submission_types: SUBMITTABLE_TYPES) }
@@ -2112,10 +1974,10 @@ class AbstractAssignment < ApplicationRecord
   }
 
   scope :expecting_submission, lambda { |additional_excludes: []|
-    where.not(submission_types: [nil, ""] + Array(additional_excludes) + %w[none not_graded on_paper wiki_page])
+    where.not(submission_types: [nil, ""] + Array(additional_excludes) + %w[none not_graded on_paper])
   }
 
-  scope :gradeable, -> { where.not(submission_types: %w[not_graded wiki_page]) }
+  scope :gradeable, -> { where.not(submission_types: "not_graded") }
 
   scope :active, -> { where.not(workflow_state: "deleted") }
   scope :before, ->(date) { where("assignments.created_at<?", date) }
@@ -2176,8 +2038,6 @@ class AbstractAssignment < ApplicationRecord
       t "submission_types.a_website_url", "a website url"
     when "student_annotation"
       t "student_annotation", "a student annotation"
-    when "wiki_page"
-      t "submission_types.a_content_page", "a content page"
     when "media_recording"
       t "submission_types.a_media_recording", "a media recording"
     when "on_paper"
@@ -2191,7 +2051,7 @@ class AbstractAssignment < ApplicationRecord
   def expects_submission?
     submission_types.present? &&
       !expects_external_submission? &&
-      !%w[none not_graded wiki_page].include?(submission_types)
+      !%w[none not_graded].include?(submission_types)
   end
 
   def expects_external_submission?
@@ -2401,12 +2261,12 @@ class AbstractAssignment < ApplicationRecord
   end
 
   def gradeable?
-    submission_types != "not_graded" && submission_types != "wiki_page"
+    submission_types != "not_graded"
   end
   alias_method :graded?, :gradeable?
 
   def gradeable_was?
-    submission_types_was != "not_graded" && submission_types_was != "wiki_page"
+    submission_types_was != "not_graded"
   end
 
   def active?
@@ -2584,14 +2444,10 @@ class AbstractAssignment < ApplicationRecord
     submission_types == "online_quiz" && quiz.present?
   end
 
-  def wiki_page?
-    submission_types == "wiki_page" && wiki_page.present?
-  end
-
   def run_if_overrides_changed!(student_ids = nil, updating_user = nil)
     relocked_modules = []
     relock_modules!(relocked_modules, student_ids)
-    each_submission_type { |submission| submission&.relock_modules!(relocked_modules, student_ids) }
+    quiz&.relock_modules!(relocked_modules, student_ids)
 
     update_grades = only_visible_to_overrides?
 
@@ -2744,7 +2600,7 @@ class AbstractAssignment < ApplicationRecord
 
   def a2_enabled?
     return false unless course.feature_enabled?(:assignments_2_student)
-    return false if quiz? || wiki_page?
+    return false if quiz?
 
     true
   end

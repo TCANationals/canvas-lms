@@ -143,42 +143,6 @@ describe LearningObjectDatesController do
                                })
     end
 
-    it "returns date details for a page with an assignment" do
-      wiki_page = @course.wiki_pages.create!(title: "My Page",
-                                             # dummy params
-                                             unlock_at: "2022-01-04T00:00:00Z",
-                                             lock_at: "2022-03-04T00:00:00Z",
-                                             only_visible_to_overrides: false)
-      wiki_page.assignment = @course.assignments.create!(
-        name: "My Page",
-        submission_types: ["wiki_page"],
-        unlock_at: "2022-01-05T00:00:00Z",
-        lock_at: "2022-02-05T00:00:00Z",
-        only_visible_to_overrides: true
-      )
-      wiki_page.save!
-      override = wiki_page.assignment.assignment_overrides.create!(set: @course.default_section)
-      get :show, params: { course_id: @course.id, url_or_id: wiki_page.id }
-      expect(response).to be_successful
-      expect(json_parse).to eq({
-                                 "id" => wiki_page.id,
-                                 "due_at" => nil,
-                                 "unlock_at" => "2022-01-05T00:00:00Z",
-                                 "lock_at" => "2022-02-05T00:00:00Z",
-                                 "only_visible_to_overrides" => true,
-                                 "graded" => false,
-                                 "group_category_id" => nil,
-                                 "visible_to_everyone" => false,
-                                 "overrides" => [{
-                                   "id" => override.id,
-                                   "assignment_id" => wiki_page.assignment.id,
-                                   "title" => "Unnamed Course",
-                                   "course_section_id" => @course.default_section.id,
-                                   "unassign_item" => false,
-                                 }]
-                               })
-    end
-
     it "returns date details for a file" do
       attachment = @course.attachments.create!(filename: "coolpdf.pdf",
                                                uploaded_data: StringIO.new("test"),
@@ -474,30 +438,6 @@ describe LearningObjectDatesController do
       end
     end
 
-    context "on blueprint child courses" do
-      before :once do
-        @child_course = @course
-        @child_assignment = @assignment
-        master_template = MasterCourses::MasterTemplate.set_as_master_course(course_model)
-        child_subscription = master_template.add_child_course!(@child_course)
-        MasterCourses::ChildContentTag.create!(child_subscription:, content: @child_assignment)
-        @mct = MasterCourses::MasterContentTag.create!(master_template:, content: assignment_model)
-        @child_assignment.update! migration_id: @mct.migration_id
-      end
-
-      it "returns an empty blueprint_date_locks prop for unlocked child content" do
-        get :show, params: { course_id: @child_course.id, assignment_id: @child_assignment.id }
-        expect(response).to be_successful
-        expect(json_parse).to include({ "blueprint_date_locks" => [] })
-      end
-
-      it "returns the proper blueprint_locks for locked child content" do
-        @mct.update_attribute(:restrictions, { availability_dates: true })
-        get :show, params: { course_id: @child_course.id, assignment_id: @child_assignment.id }
-        expect(response).to be_successful
-        expect(json_parse).to include({ "blueprint_date_locks" => ["availability_dates"] })
-      end
-    end
 
   end
 
@@ -829,61 +769,7 @@ describe LearningObjectDatesController do
         end
       end
 
-      context "on blueprint child courses" do
-        before :once do
-          @child_course = @course
-          @child_assignment = learning_object
-          master_template = MasterCourses::MasterTemplate.set_as_master_course(course_model)
-          child_subscription = master_template.add_child_course!(@child_course)
-          MasterCourses::ChildContentTag.create!(child_subscription:, content: @child_assignment)
-          @mct = MasterCourses::MasterContentTag.create!(master_template:, content: assignment_model)
-          @child_assignment.update! migration_id: @mct.migration_id
-        end
-
-        it "returns unauthorized when due_dates are locked and updating overrides" do
-          @mct.update_attribute(:restrictions, { due_dates: true })
-          put :update, params: { **default_params,
-            assignment_overrides: [{ course_section_id: @course.default_section.id, due_at: "2024-01-02T05:00:00Z" }] }
-          expect(response).to be_unauthorized
-        end
-
-        it "returns unauthorized when availability_dates are locked and updating overrides" do
-          @mct.update_attribute(:restrictions, { availability_dates: true })
-          put :update, params: { **default_params,
-            assignment_overrides: [{ course_section_id: @course.default_section.id, unlock_at: "2024-01-01T05:00:00Z" }] }
-          expect(response).to be_unauthorized
-        end
-
-        it "allows updating due_dates when only availability_dates are locked" do
-          @mct.update_attribute(:restrictions, { availability_dates: true })
-          put :update, params: { **default_params,
-            assignment_overrides: [{ course_section_id: @child_course.default_section.id, due_at: "2024-01-02T05:00:00Z" }] }
-          expect(response).to be_successful
-        end
-
-        it "allows updating availability_dates when only due_dates are locked" do
-          @mct.update_attribute(:restrictions, { due_dates: true })
-          put :update, params: { **default_params,
-            assignment_overrides: [{ course_section_id: @child_course.default_section.id, unlock_at: "2024-01-01T05:00:00Z" }] }
-          expect(response).to be_successful
-        end
-
-        it "returns unauthorized when both are locked and updating due_dates" do
-          @mct.update_attribute(:restrictions, { due_dates: true, availability_dates: true })
-          put :update, params: { **default_params,
-            assignment_overrides: [{ course_section_id: @child_course.default_section.id, due_at: "2024-01-02T05:00:00Z" }] }
-          expect(response).to be_unauthorized
-        end
-
-        it "returns unauthorized when both are locked and updating availability_dates" do
-          @mct.update_attribute(:restrictions, { due_dates: true, availability_dates: true })
-          put :update, params: { **default_params,
-            assignment_overrides: [{ course_section_id: @child_course.default_section.id, unlock_at: "2024-01-01T05:00:00Z" }] }
-          expect(response).to be_unauthorized
-        end
-      end
     end
-
     context "quizzes" do
       let_once(:learning_object) do
         @course.quizzes.create!(
@@ -932,49 +818,6 @@ describe LearningObjectDatesController do
       it_behaves_like "learning object updates", false, true
       it_behaves_like "learning objects without due dates"
 
-      it "creates an assignment if noop override is included and conditional release is enabled" do
-        @course.conditional_release = true
-        @course.save!
-        expect(learning_object.assignment).to be_nil
-        put :update, params: { **default_params, only_visible_to_overrides: true, assignment_overrides: [{ noop_id: 1 }] }
-        expect(response).to be_no_content
-        learning_object.reload
-        expect(learning_object.assignment).to be_present
-        expect(learning_object.assignment.title).to eq "My Page"
-        expect(learning_object.assignment.only_visible_to_overrides).to be true
-        expect(learning_object.assignment.assignment_overrides.active.pluck(:set_type)).to eq ["Noop"]
-      end
-
-      it "does not create an assignment if noop override is included and conditional release is disabled" do
-        expect(learning_object.assignment).to be_nil
-        put :update, params: { **default_params, only_visible_to_overrides: false, assignment_overrides: [{ noop_id: 1 }] }
-        expect(response).to be_no_content
-        learning_object.reload
-        expect(learning_object.assignment).to be_nil
-        expect(learning_object.only_visible_to_overrides).to be false
-      end
-
-      it "does not create an assignment if noop override is not included" do
-        @course.conditional_release = true
-        @course.save!
-        put :update, params: { **default_params, assignment_overrides: [{ course_section_id: @course.default_section.id }] }
-        expect(response).to be_no_content
-        expect(learning_object.reload.assignment).to be_nil
-      end
-
-      it "creates multiple overrides and sets base dates on the new assignment while adding the Noop override" do
-        @course.conditional_release = true
-        @course.save!
-        expect(learning_object.assignment).to be_nil
-        unlock_at = "2021-07-28T16:34:07Z"
-        assignment_overrides = [{ course_section_id: @course.default_section.id }, { noop_id: 1 }]
-        put :update, params: { **default_params, only_visible_to_overrides: false, unlock_at:, assignment_overrides: }
-        expect(response).to be_no_content
-        learning_object.reload
-        expect(learning_object.assignment.unlock_at.iso8601).to eq unlock_at
-        expect(learning_object.assignment.only_visible_to_overrides).to be false
-        expect(learning_object.assignment.assignment_overrides.active.pluck(:set_type)).to contain_exactly("Noop", "CourseSection")
-      end
 
       it "returns unauthorized if user doesn't have manage_wiki_update permission" do
         RoleOverride.create!(context: @course.account, permission: "manage_wiki_update", role: teacher_role, enabled: false)
@@ -1071,59 +914,6 @@ describe LearningObjectDatesController do
         expect(response).to be_no_content
 
         successfully_removes_diff_tag_overrides(page, honors_dates, standard_dates, :lock_at)
-      end
-    end
-
-    context "pages with an assignment" do
-      let_once(:learning_object) do
-        page = @course.wiki_pages.create!(title: "My Page")
-        page.assignment = @course.assignments.create!(
-          name: "My Page",
-          submission_types: ["wiki_page"],
-          **default_availability_dates
-        )
-        page.save!
-        page
-      end
-
-      let_once(:differentiable) do
-        learning_object.assignment
-      end
-
-      let_once(:default_params) do
-        {
-          course_id: @course.id,
-          url_or_id: learning_object.id
-        }
-      end
-
-      it_behaves_like "learning object updates", false
-
-      it "does not remove the assignment if a noop override is removed" do
-        @course.conditional_release = true
-        @course.save!
-        differentiable.assignment_overrides.create!(set_type: "Noop", set_id: 1)
-        put :update, params: { **default_params, assignment_overrides: [] }
-        expect(response).to be_no_content
-        expect(learning_object.reload.assignment).to be_present
-        expect(differentiable.reload.assignment_overrides.active.count).to eq 0
-      end
-
-      it "does not create a new assignment if a noop override is included" do
-        @course.conditional_release = true
-        @course.save!
-        assignment = learning_object.assignment
-        expect(assignment).to be_present
-        put :update, params: { **default_params, assignment_overrides: [{ noop_id: 1 }] }
-        expect(response).to be_no_content
-        expect(learning_object.reload.assignment).to eq assignment
-        expect(differentiable.reload.assignment_overrides.active.pluck(:set_type)).to eq ["Noop"]
-      end
-
-      it "returns unauthorized if user doesn't have manage_wiki_update permission" do
-        RoleOverride.create!(context: @course.account, permission: "manage_wiki_update", role: teacher_role, enabled: false)
-        put :update, params: { **default_params, unlock_at: "2021-01-01T00:00:00Z" }
-        expect(response).to be_unauthorized
       end
     end
 

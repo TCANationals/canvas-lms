@@ -83,7 +83,7 @@ describe('ClearableDateTimeInput', () => {
     expect(getByText('Clear input for 2 students')).toBeInTheDocument()
   })
 
-  it('disables clear button if blueprint-locked', () => {
+  it('disables clear button when the input is disabled', () => {
     const {getByText} = renderComponent({disabled: true})
     expect(getByText('Clear').closest('button')).toBeDisabled()
   })

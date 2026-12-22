@@ -49,9 +49,7 @@ import * as TextHelper from '@canvas/util/TextHelper'
 import QuizFormulaSolution from '../quiz_formula_solution'
 import addAriaDescription from './quiz_labels'
 import RichContentEditor from '@canvas/rce/RichContentEditor'
-import ConditionalRelease from '@canvas/conditional-release-editor'
 import deparam from 'deparam'
-import LockManager from '@canvas/blueprint-courses/react/components/LockManager/index'
 import '@canvas/jquery/jquery.ajaxJSON'
 import {unfudgeDateForProfileTimezone} from '@instructure/moment-utils'
 import {renderDatetimeField} from '@canvas/datetime/jquery/DatetimeField'
@@ -70,7 +68,6 @@ import 'jqueryui/tabs'
 import {underscoreString} from '@canvas/convert-case'
 import replaceTags from '@canvas/util/replaceTags'
 import * as returnToHelper from '@canvas/util/validateReturnToURL'
-import MasteryPathToggleView from '@canvas/mastery-path-toggle/backbone/views/MasteryPathToggle'
 import {renderError, restoreOriginalMessage} from '@canvas/quizzes/jquery/quiz_form_utils'
 import {isChangeMultiFuncBound} from './utils/changeMultiFunc'
 import {RegradeOption} from '../react/QuizRegradeModal.utils'
@@ -84,7 +81,6 @@ const QUESTION_POINTS = 'question_points'
 
 let dueDateList,
   overrideView,
-  masteryPathToggle,
   quizModel,
   sectionList,
   correctAnswerVisibility,
@@ -100,7 +96,7 @@ const isShowingResultsJustOnce = function () {
   return $('#quiz_one_time_results').prop('checked')
 }
 
-const renderDueDates = lockedItems => {
+const renderDueDates = () => {
   if (ENV.QUIZ && ENV.ASSIGNMENT_OVERRIDES != null) {
     ENV.QUIZ.assignment_overrides = ENV.ASSIGNMENT_OVERRIDES
     quizModel = new Quiz(ENV.QUIZ)
@@ -113,27 +109,9 @@ const renderDueDates = lockedItems => {
       el: '.js-assignment-overrides',
       model: dueDateList,
       views: {},
-      dueDatesReadonly: lockedItems.due_dates,
-      availabilityDatesReadonly: lockedItems.availability_dates,
-      inPacedCourse: ENV.QUIZ.in_paced_course,
-      isModuleItem: ENV.IS_MODULE_ITEM,
-      courseId: ENV.COURSE_ID,
     })
 
     overrideView.render()
-
-    if (
-      ENV.IN_PACED_COURSE &&
-      ENV.CONDITIONAL_RELEASE_SERVICE_ENABLED &&
-      ENV.FEATURES.course_pace_pacing_with_mastery_paths
-    ) {
-      masteryPathToggle = window.masteryPathToggle = new MasteryPathToggleView({
-        el: '.js-assignment-overrides-mastery-paths',
-        model: dueDateList,
-      })
-
-      masteryPathToggle.render()
-    }
   }
 }
 
@@ -2074,28 +2052,14 @@ function restoreSavingButtons() {
     .text(I18n.t('buttons.save_and_publish', 'Save & Publish'))
 }
 
-function toggleConditionalReleaseTab(quizType) {
-  if (ENV.CONDITIONAL_RELEASE_SERVICE_ENABLED) {
-    if (quizType === 'assignment') {
-      $('#quiz_tabs').tabs('option', 'disabled', false)
-    } else {
-      $('#quiz_tabs').tabs('option', 'disabled', [2])
-      $('#quiz_tabs').tabs('option', 'active', 0)
-    }
-  }
-}
-
 ready(function () {
-  const lockManager = new LockManager()
-  lockManager.init({itemType: 'quiz', page: 'edit'})
-  const lockedItems = lockManager.isChildContent() ? lockManager.getItemLocks() : {}
 
   quiz.init().updateDisplayComments()
   correctAnswerVisibility.init()
   scoreValidation.init()
   ipFilterValidation.init()
   timeLimitValidation.init()
-  renderDueDates(lockedItems)
+  renderDueDates()
 
   $('#quiz_tabs').tabs()
   $('#editor_tabs').show()
@@ -2467,9 +2431,7 @@ ready(function () {
         $("input[name='quiz[points_possible]']").val(),
       )
 
-      if (!lockedItems.content) {
-        data['quiz[description]'] = RichContentEditor.callOnRCE($('#quiz_description'), 'get_code')
-      }
+      data['quiz[description]'] = RichContentEditor.callOnRCE($('#quiz_description'), 'get_code')
       if ($('#quiz_notify_of_update').is(':checked')) {
         data['quiz[notify_of_update]'] = $('#quiz_notify_of_update').val()
       }
@@ -2514,14 +2476,6 @@ ready(function () {
         }
         data['quiz[assignment_overrides]'] = overrides
       }
-      if (ENV.CONDITIONAL_RELEASE_SERVICE_ENABLED) {
-        const crError = conditionalRelease.editor.validateBeforeSave()
-        if (crError) {
-          $('#quiz_tabs').tabs('option', 'active', 2)
-          conditionalRelease.editor.focusOnError()
-          return false
-        }
-      }
 
       const serializingEvent = $.Event('serializing')
 
@@ -2545,18 +2499,6 @@ ready(function () {
     },
 
     onSubmit(promise) {
-      if (ENV.CONDITIONAL_RELEASE_SERVICE_ENABLED) {
-        promise = promise.pipe(promisedData => {
-          if (promisedData && promisedData.quiz) {
-            conditionalRelease.editor.updateAssignment({
-              id: promisedData.quiz.assignment_id,
-              grading_type: 'points',
-              points_possible: promisedData.quiz.points_possible,
-            })
-          }
-          return conditionalRelease.editor.save().pipe(() => promisedData)
-        })
-      }
       promise.then(success.bind(this), error.bind(this))
 
       function success(data) {
@@ -2701,10 +2643,6 @@ ready(function () {
       const url = $('#quiz_urls .update_quiz_url').attr('href')
       $('#quiz_title_input').val(quiz_title)
       $('#quiz_title_text').text(quiz_title)
-
-      if (ENV.CONDITIONAL_RELEASE_SERVICE_ENABLED) {
-        toggleConditionalReleaseTab(event.target.value)
-      }
     })
     .change()
 
@@ -5141,15 +5079,13 @@ ready(function () {
         })
     })
 
-  if (!lockedItems.content) {
-    RichContentEditor.loadNewEditor($('#quiz_description'), {
-      focus: true,
-      manageParent: true,
-      tinyOptions: {
-        aria_label: I18n.t('label.quiz.instructions', 'Quiz instructions, rich text area'),
-      },
-    })
-  }
+  RichContentEditor.loadNewEditor($('#quiz_description'), {
+    focus: true,
+    manageParent: true,
+    tinyOptions: {
+      aria_label: I18n.t('label.quiz.instructions', 'Quiz instructions, rich text area'),
+    },
+  })
 
   $('#calc_helper_methods').change(function () {
     const method = $(this).val()
@@ -5176,33 +5112,6 @@ ready(function () {
       })
   })
 
-  if (ENV.CONDITIONAL_RELEASE_SERVICE_ENABLED) {
-    var conditionalRelease = (window.conditionalRelease = window.conditionalRelease || {})
-    conditionalRelease.editor = ConditionalRelease.attach(
-      $('#conditional_release_target').get(0),
-      I18n.t('quiz'),
-      ENV.CONDITIONAL_RELEASE_ENV,
-      !!lockedItems.content,
-    )
-
-    $('#questions').on('change DOMNodeRemoved DOMNodeInserted', () => {
-      conditionalRelease.assignmentUpToDate = false
-    })
-    $('#quiz_tabs').on('tabsbeforeactivate', event => {
-      if (!conditionalRelease.assignmentUpToDate) {
-        let id = null
-        if (quizModel) {
-          id = quizModel.attributes.assignment_id
-        }
-        conditionalRelease.editor.updateAssignment({
-          id,
-          grading_type: 'points',
-          points_possible: quiz.calculatePointsPossible(),
-        })
-        conditionalRelease.assignmentUpToDate = true
-      }
-    })
-  }
 })
 
 $.fn.multipleAnswerSetsQuestion = function () {

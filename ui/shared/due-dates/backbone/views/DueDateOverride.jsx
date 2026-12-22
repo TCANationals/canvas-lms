@@ -26,7 +26,6 @@ import AssignmentOverride from '@canvas/assignments/backbone/models/AssignmentOv
 import DateValidator from '@canvas/grading/DateValidator'
 import ValidatedMixin from '@canvas/forms/backbone/views/ValidatedMixin'
 import {useScope as createI18nScope} from '@canvas/i18n'
-import CoursePacingNotice from '../../react/CoursePacingNotice'
 import StudentGroupStore from '../../react/StudentGroupStore'
 import AssignToContent from '../../react/AssignToContent'
 import GradingPeriodsAPI from '@canvas/grading/jquery/gradingPeriodsApi'
@@ -72,14 +71,6 @@ DueDateOverrideView.prototype.render = function () {
   const div = this.$el[0]
   if (!div) {
     return
-  }
-  if (this.options && this.options.inPacedCourse && this.options.isModuleItem) {
-    return legacyRender(
-      React.createElement(CoursePacingNotice, {
-        courseId: this.options.courseId,
-      }),
-      div,
-    )
   }
 
   const type = this.model.assignment.objectType().toLowerCase()
@@ -162,7 +153,7 @@ DueDateOverrideView.prototype.gradingPeriods = GradingPeriodsAPI.deserializePeri
 DueDateOverrideView.prototype.hasGradingPeriods = !!ENV.HAS_GRADING_PERIODS
 
 DueDateOverrideView.prototype.validateBeforeSave = function (data, errors) {
-  if (!data || (this.options && this.options.inPacedCourse && this.options.isModuleItem)) {
+  if (!data) {
     return errors
   }
   data = {

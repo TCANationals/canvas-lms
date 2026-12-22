@@ -20,9 +20,7 @@ import {itemTypeToApiURL} from '@canvas/context-modules/differentiated-modules/u
 import {renderDatetimeField} from '@canvas/datetime/jquery/DatetimeField'
 import DueDateCalendarPicker from '@canvas/due-dates/react/DueDateCalendarPicker'
 import ValidatedFormView from '@canvas/forms/backbone/views/ValidatedFormView'
-import {redirectWithHorizonParams} from '@canvas/horizon/utils'
 import {useScope as createI18nScope} from '@canvas/i18n'
-import MasteryPathToggle from '@canvas/mastery-path-toggle/react/MasteryPathToggle'
 import RichContentEditor from '@canvas/rce/RichContentEditor'
 import {unfudgeDateForProfileTimezone} from '@instructure/moment-utils'
 import $ from 'jquery'
@@ -83,20 +81,14 @@ export default class WikiPageEditView extends ValidatedFormView {
     if (!this.PAGE_RIGHTS) this.PAGE_RIGHTS = {}
     this.queryParams = new URLSearchParams(window.location.search)
     this.enableAssignTo = ENV.COURSE_ID != null && ENV.WIKI_RIGHTS.manage_assign_to
-    this.coursePaceWithMasteryPaths =
-      this.enableAssignTo &&
-      ENV.IN_PACED_COURSE &&
-      ENV.CONDITIONAL_RELEASE_SERVICE_ENABLED &&
-      ENV.FEATURES.course_pace_pacing_with_mastery_paths
     const redirect = () => {
-      redirectWithHorizonParams(this.model.get('html_url'))
+      window.location.href = this.model.get('html_url')
     }
     let callBack = redirect
     if (this.enableAssignTo) {
       callBack = _args => this.handleOverridesSave(_args, redirect)
     }
     this.on('success', callBack)
-    this.lockedItems = options.lockedItems || {}
     const todoDate = this.model.get('todo_date')
     this.overrides = null
     return (this.studentTodoAtDateValue = todoDate ? new Date(todoDate) : '')
@@ -110,21 +102,7 @@ export default class WikiPageEditView extends ValidatedFormView {
       $.flashError(I18n.t("Oops! We weren't able to save your page. Please try again"))
     }
 
-    const data = this.overrides
-
-    if (
-      ENV.FEATURES.course_pace_pacing_with_mastery_paths &&
-      ENV.IN_PACED_COURSE &&
-      ENV.CONDITIONAL_RELEASE_SERVICE_ENABLED
-    ) {
-      data.only_visible_to_overrides = this.overrides.only_visible_to_overrides
-    } else {
-      data.only_visible_to_overrides = ENV.IN_PACED_COURSE
-        ? false
-        : this.overrides.only_visible_to_overrides
-    }
-
-    $.ajaxJSON(url, 'PUT', JSON.stringify(data), redirect, errorCallBack, {
+    $.ajaxJSON(url, 'PUT', JSON.stringify(this.overrides), redirect, errorCallBack, {
       contentType: 'application/json',
     })
   }
@@ -163,16 +141,12 @@ export default class WikiPageEditView extends ValidatedFormView {
       DELETE: !!this.PAGE_RIGHTS.delete,
       EDIT_TITLE: !!this.PAGE_RIGHTS.update || json.new_record,
       EDIT_ROLES: !!this.WIKI_RIGHTS.update,
-      SELECT_ROLES: !ENV?.horizon_course,
     }
     json.SHOW = {COURSE_ROLES: json.contextName === 'courses'}
 
     json.assignment = json.assignment != null ? json.assignment.toView() : undefined
 
-    json.content_is_locked = this.lockedItems.content
     json.show_assign_to = this.enableAssignTo
-    json.course_pace_with_mastery_paths = this.coursePaceWithMasteryPaths
-    json.edit_with_block_editor = this.model.get('editor') === 'block_editor'
 
     if (
       (this.queryParams.get('editor') === 'block_editor' ||
@@ -253,7 +227,6 @@ export default class WikiPageEditView extends ValidatedFormView {
 
     renderWikiPageTitle({
       defaultValue: this.model.get('title'),
-      isContentLocked: !!this.lockedItems.content,
       canEdit: this.toJSON().CAN.EDIT_TITLE,
       viewElement: this.$el,
       validationCallback: this.validateFormData,
@@ -271,27 +244,6 @@ export default class WikiPageEditView extends ValidatedFormView {
         this.overrides = payload
       }
       renderAssignToTray(mountElement, {pageId, onSync, pageName})
-    }
-
-    if (this.coursePaceWithMasteryPaths) {
-      const mountElement = document.getElementById('mastery-paths-toggle-edit-page')
-      const onSync = payload => {
-        this.overrides = {
-          assignment_overrides: payload,
-          only_visible_to_overrides: payload.some(override => override.noop_id == 1),
-        }
-      }
-
-      legacyRender(
-        React.createElement(MasteryPathToggle, {
-          onSync,
-          fetchOwnOverrides: true,
-          courseId: ENV.COURSE_ID,
-          itemType: 'wiki_page',
-          itemContentId: this.model.id,
-        }),
-        mountElement,
-      )
     }
 
     let chose_block_editor =

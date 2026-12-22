@@ -22,10 +22,6 @@ require_relative "../../models/student_visibility/student_visibility_common"
 describe WikiPageVisibility::WikiPageVisibilityService do
   include StudentVisibilityCommon
 
-  def assignment_ids_visible_to_user(user)
-    AssignmentVisibility::AssignmentVisibilityService.assignments_visible_to_students(course_ids: @course.id, user_ids: user.id).map(&:assignment_id)
-  end
-
   before :once do
     course_factory(active_all: true)
     @section1 = @course.default_section
@@ -61,26 +57,17 @@ describe WikiPageVisibility::WikiPageVisibilityService do
     end
   end
 
-  context "wiki page with assignment visibility" do
+  context "module visibility" do
     before :once do
       @module1 = @course.context_modules.create!(name: "Module 1")
-      @module2 = @course.context_modules.create!(name: "Module 2")
       @page1.context_module_tags.create! context_module: @module1, context: @course, tag_type: "context_module"
     end
 
-    it "gives the same visibilities for a wiki page's assignment" do
-      page1_assignment = @course.assignments.create!
-      page2_assignment = @course.assignments.create!
-      @page1.update!(assignment: page1_assignment)
-      @page2.update!(assignment: page2_assignment)
-
+    it "restricts a page to students assigned to its module" do
       override = @module1.assignment_overrides.create!
       override.assignment_override_students.create!(user: @student1)
       expect(ids_visible_to_user(@student1, "wiki_page")).to contain_exactly(@page1.id, @page2.id)
       expect(ids_visible_to_user(@student2, "wiki_page")).to contain_exactly(@page2.id)
-
-      expect(assignment_ids_visible_to_user(@student1)).to contain_exactly(@page1.assignment.id, @page2.assignment.id)
-      expect(assignment_ids_visible_to_user(@student2)).to contain_exactly(@page2.assignment.id)
     end
   end
 

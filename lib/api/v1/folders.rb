@@ -34,10 +34,6 @@ module Api::V1::Folders
                     session,
                     only: %w[id name full_name position parent_folder_id context_type context_id unlock_at lock_at created_at updated_at category])
     if folder
-      if opts[:master_course_restricted_folder_ids]&.include?(folder.id)
-        json["is_master_course_child_content"] = true
-        json["restricted_by_master_course"] = true
-      end
       json["locked"] = !!folder.locked
       json["all_url"] = api_v1_list_folders_and_files_url(folder) if Account.site_admin.feature_enabled?(:files_a11y_rewrite)
       json["folders_url"] = api_v1_list_folders_url(folder)

@@ -216,7 +216,7 @@ class PlannerController < ApplicationController
 
   def assignment_collection(completion_filter: nil)
     viewing = @user.assignments_for_student("viewing", **default_opts)
-                   .preload(:quiz, :wiki_page)
+                   .preload(:quiz)
     viewing = apply_completion_filter(viewing, @user, completion_filter)
     item_collection("viewing",
                     viewing,

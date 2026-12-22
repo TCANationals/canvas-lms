@@ -19,7 +19,6 @@
 #
 
 module Api::V1::Attachment
-  include Api::V1::EstimatedDuration
   include Api::V1::Json
   include Api::V1::Locked
   include Api::V1::Progress
@@ -37,10 +36,6 @@ module Api::V1::Attachment
   end
 
   def attachments_json(files, user, url_options = {}, options = {})
-    if options[:can_view_hidden_files] && options[:context]
-      options[:master_course_status] = setup_master_course_restrictions(files, options[:context])
-    end
-
     ActiveRecord::Associations::Preloader.new(records: files, associations: [:root_account, :last_attachment_upload_status]).call
 
     files.map do |f|
@@ -56,16 +51,6 @@ module Api::V1::Attachment
     end
 
     hash["upload_status"] = AttachmentUploadStatus.upload_status(attachment)
-
-    if options[:can_view_hidden_files] && options[:context] && options[:include]&.include?("blueprint_course_status") && !options[:master_course_status]
-      options[:master_course_status] = setup_master_course_restrictions([attachment], options[:context])
-    end
-
-    if options[:master_course_status]
-      hash.merge!(attachment.master_course_api_restriction_data(options[:master_course_status]))
-    end
-
-    hash["view"] = options[:view] if options[:view]
 
     return hash if options[:only]&.include?("names")
 
@@ -150,10 +135,6 @@ module Api::V1::Attachment
 
     if attachment.supports_visibility?
       hash["visibility_level"] = attachment.visibility_level
-    end
-
-    if attachment.context.try(:horizon_course?) && attachment.estimated_duration&.marked_for_destruction? == false
-      hash["estimated_duration"] = estimated_duration_json(attachment.estimated_duration, user, nil)
     end
 
     if includes.include? "user"
@@ -453,9 +434,6 @@ module Api::V1::Attachment
     attachment.workflow_state = opts[:temporary] ? "unattached_temporary" : "unattached"
     attachment.modified_at = Time.now.utc
     attachment.category = params[:category] if params[:category].present?
-    if context.try(:horizon_course?) && params[:estimated_duration_attributes].present?
-      attachment.estimated_duration_attributes = params[:estimated_duration_attributes].slice(:minutes)
-    end
     attachment.save!
     attachment
   end

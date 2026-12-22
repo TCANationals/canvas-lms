@@ -36,7 +36,7 @@ import moment from 'moment'
 import AssigneeSelector from '../AssigneeSelector'
 import type {FormMessage} from '@instructure/ui-form-field'
 import ContextModuleLink from './ContextModuleLink'
-import type {AssigneeOption, DateLockTypes} from './types'
+import type {AssigneeOption} from './types'
 import {
   arrayEquals,
   generateWrapperStyleProps,
@@ -92,7 +92,6 @@ export type ItemAssignToCardProps = {
   highlightCard?: boolean
   removeDueDateInput?: boolean
   visibilityOnly?: boolean
-  blueprintDateLocks?: DateLockTypes[]
   disabledOptionIdsRef?: React.MutableRefObject<string[]>
   isOpenRef?: React.MutableRefObject<boolean>
   persistEveryoneOption?: boolean
@@ -127,7 +126,6 @@ export default forwardRef(function ItemAssignToCard(
     customIsLoading,
     customSetSearchTerm,
     highlightCard,
-    blueprintDateLocks,
     removeDueDateInput,
     visibilityOnly,
     original_due_at,
@@ -453,9 +451,6 @@ export default forwardRef(function ItemAssignToCard(
               disabledWithGradingPeriod={isInClosedGradingPeriod}
               disabledOptionIdsRef={disabledOptionIdsRef}
               itemType={itemType}
-              disabled={blueprintDateLocks?.some(
-                lock => lock === 'due_dates' || lock === 'availability_dates',
-              )}
             />
           )}
           {!visibilityOnly && (
@@ -467,7 +462,6 @@ export default forwardRef(function ItemAssignToCard(
                     setDueDate,
                     validationErrors,
                     unparsedFieldKeys,
-                    blueprintDateLocks,
                     dateInputRefs: dateInputRefs.current,
                     timeInputRefs: timeInputRefs.current,
                     handleBlur,
@@ -484,7 +478,6 @@ export default forwardRef(function ItemAssignToCard(
                   setAvailableFromDate,
                   validationErrors,
                   unparsedFieldKeys,
-                  blueprintDateLocks,
                   dateInputRefs: dateInputRefs.current,
                   timeInputRefs: timeInputRefs.current,
                   handleBlur,
@@ -502,7 +495,6 @@ export default forwardRef(function ItemAssignToCard(
                   setAvailableToDate,
                   validationErrors,
                   unparsedFieldKeys,
-                  blueprintDateLocks,
                   dateInputRefs: dateInputRefs.current,
                   timeInputRefs: timeInputRefs.current,
                   handleBlur,

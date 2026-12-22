@@ -157,17 +157,5 @@ module Types
 
     field :module_item_url, Types::UrlType, null: true, method: :url
 
-    field :estimated_duration, GraphQL::Types::ISO8601Duration, null: true
-    def estimated_duration
-      Loaders::AssociationLoader.for(ContentTag, :estimated_duration).load(content_tag).then do |estimated_duration|
-        estimated_duration&.duration&.iso8601
-      end
-    end
-
-    field :master_course_restrictions, Types::ModuleItemMasterCourseRestrictionType, null: true, description: "Restrictions from master courses for this module item", camelize: true
-    def master_course_restrictions
-      Loaders::ModuleItemMasterCourseRestrictionsLoader.for(current_user).load(content_tag)
-    end
-
   end
 end

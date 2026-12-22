@@ -25,8 +25,6 @@ import {
 
 const ContextModule = createContext<{
   courseId: string
-  isMasterCourse: boolean
-  isChildCourse: boolean
   permissions: Record<string, boolean>
   teacherViewEnabled: boolean
   studentViewEnabled: boolean
@@ -40,8 +38,6 @@ const ContextModule = createContext<{
 }>(
   {} as {
     courseId: string
-    isMasterCourse: boolean
-    isChildCourse: boolean
     permissions: Record<string, boolean>
     teacherViewEnabled: boolean
     studentViewEnabled: boolean
@@ -60,8 +56,6 @@ const ContextModule = createContext<{
 export const ContextModuleProvider = ({
   children,
   courseId,
-  isMasterCourse,
-  isChildCourse,
   permissions,
   teacherViewEnabled,
   studentViewEnabled,
@@ -71,8 +65,6 @@ export const ContextModuleProvider = ({
 }: {
   children: React.ReactNode
   courseId: string
-  isMasterCourse: boolean
-  isChildCourse: boolean
   permissions:
     | {
         readAsAdmin: boolean
@@ -99,8 +91,6 @@ export const ContextModuleProvider = ({
     <ContextModule.Provider
       value={{
         courseId,
-        isMasterCourse,
-        isChildCourse,
         permissions: permissions ?? {},
         teacherViewEnabled,
         studentViewEnabled,
@@ -124,8 +114,6 @@ export function useContextModule() {
 
 export const contextModuleDefaultProps = {
   courseId: '',
-  isMasterCourse: false,
-  isChildCourse: false,
   permissions: {
     canAdd: true,
     canEdit: true,

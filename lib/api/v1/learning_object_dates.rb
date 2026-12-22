@@ -32,21 +32,14 @@ module Api::V1::LearningObjectDates
     group_category_id
   ].freeze
   GRADED_MODELS = [Assignment, Quizzes::Quiz].freeze
-  LOCKABLE_PSEUDO_COLUMNS = %i[due_dates availability_dates].freeze
 
-  def learning_object_dates_json(learning_object, overridable)
+  def learning_object_dates_json(learning_object)
     hash = learning_object.slice(BASE_FIELDS)
     LEARNING_OBJECT_DATES_FIELDS.each do |field|
-      hash[field] = overridable.send(field) if overridable.respond_to?(field)
+      hash[field] = learning_object.send(field) if learning_object.respond_to?(field)
     end
     hash[:graded] = graded?(learning_object)
     hash
-  end
-
-  def blueprint_date_locks_json(learning_object)
-    return {} unless learning_object.try(:is_child_content?)
-
-    { blueprint_date_locks: learning_object.child_content_restrictions.filter_map { |k, v| k if LOCKABLE_PSEUDO_COLUMNS.include?(k) && v } }
   end
 
   def graded?(learning_object)

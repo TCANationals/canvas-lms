@@ -37,7 +37,6 @@ type CommonMigratorControlsProps = {
   canSelectContent?: boolean
   canOverwriteAssessmentContent?: boolean
   canAdjustDates?: boolean
-  canImportBPSettings?: boolean
   onSubmit: onSubmitMigrationFormCallback
   onCancel: () => void
   fileUploadProgress: number | null
@@ -80,7 +79,6 @@ export const CommonMigratorControls = ({
   canSelectContent = false,
   canOverwriteAssessmentContent = false,
   canAdjustDates = false,
-  canImportBPSettings = false,
   onSubmit,
   onCancel,
   isSubmitting,
@@ -95,7 +93,6 @@ export const CommonMigratorControls = ({
   setStartDate,
 }: CommonMigratorControlsProps) => {
   const [selectiveImport, setSelectiveImport] = useState<null | boolean>(false)
-  const [importBPSettings, setImportBPSettings] = useState<null | boolean>(null)
   const [overwriteAssessmentContent, setOverwriteAssessmentContent] = useState<boolean>(false)
   const [showAdjustDates, setShowAdjustDates] = useState<boolean>(false)
   const [dateAdjustmentConfig, setDateAdjustmentConfig] = useState<DateAdjustmentConfig>({
@@ -131,7 +128,6 @@ export const CommonMigratorControls = ({
     setContentError(selectiveImport === null)
     data.errored = canSelectContent && selectiveImport === null // So the parent form can guard submit and show it's own errors
     canSelectContent && (data.selective_import = selectiveImport)
-    canImportBPSettings && (data.settings.import_blueprint_settings = importBPSettings)
     if (canAdjustDates && dateAdjustmentConfig) {
       dateAdjustmentConfig.adjust_dates && (data.adjust_dates = dateAdjustmentConfig.adjust_dates)
       data.date_shift_options = dateAdjustmentConfig.date_shift_options
@@ -141,8 +137,6 @@ export const CommonMigratorControls = ({
   }, [
     selectiveImport,
     canSelectContent,
-    canImportBPSettings,
-    importBPSettings,
     canAdjustDates,
     dateAdjustmentConfig,
     canOverwriteAssessmentContent,
@@ -232,21 +226,6 @@ export const CommonMigratorControls = ({
               checked={selectiveImport === true}
               disabled={isSubmitting}
             />
-            <>
-              {selectiveImport === false && canImportBPSettings ? (
-                <View as="div" padding="0 medium">
-                  <Checkbox
-                    label={I18n.t('Import Blueprint Course settings')}
-                    value="medium"
-                    disabled={isSubmitting}
-                    onChange={(e: React.SyntheticEvent<Element, Event>) => {
-                      const target = e.target as HTMLInputElement
-                      setImportBPSettings(target.checked)
-                    }}
-                  />
-                </View>
-              ) : null}
-            </>
             <RadioInput
               value="selective"
               label={I18n.t('Select specific content')}

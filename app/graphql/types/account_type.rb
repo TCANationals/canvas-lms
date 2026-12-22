@@ -30,26 +30,11 @@ module Types
     field :name, String, null: true
     field :workflow_state, String, null: false
 
-    field :courses_connection, CourseType.connection_type, null: true do
-      argument :career_learning_library_only,
-               Boolean,
-               "Whether or not to include or exclude Canvas Career learning library only courses",
-               required: false
-    end
-    def courses_connection(career_learning_library_only: nil)
+    field :courses_connection, CourseType.connection_type, null: true
+    def courses_connection
       return unless account.grants_right?(current_user, :read_course_list)
 
-      courses = account.associated_courses
-
-      if account.root_account.feature_enabled?(:horizon_learning_library_ms2) && !career_learning_library_only.nil?
-        courses = if career_learning_library_only
-                    courses.career_learning_library
-                  else
-                    courses.not_career_learning_library
-                  end
-      end
-
-      courses
+      account.associated_courses
     end
 
     field :custom_grade_statuses_connection, CustomGradeStatusType.connection_type, null: true

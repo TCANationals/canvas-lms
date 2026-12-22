@@ -609,26 +609,12 @@ describe ContentTag do
         @tag = @module.add_item({ type: "WikiPage", title: "oh noes!" * 35, id: @page.id })
       end
 
-      it "includes pages without assignment that are assigned" do
+      it "includes pages assigned to everyone" do
         expect(ContentTag.visible_to_students_in_course_with_da([@student.id], [@course.id])).to include(@tag)
       end
 
-      it "includes pages with assignment that are assigned" do
-        @assignment = @course.assignments.create!(title: "some assignment")
-        @page.assignment = @assignment
-        @page.save!
-        expect(ContentTag.visible_to_students_in_course_with_da([@student.id], [@course.id])).to include(@tag)
-      end
-
-      it "does not include pages without assignment that are not assigned" do
+      it "excludes pages not assigned to the student" do
         @page.update!(only_visible_to_overrides: true)
-        expect(ContentTag.visible_to_students_in_course_with_da([@student.id], [@course.id])).not_to include(@tag)
-      end
-
-      it "does not include pages with assignment that are not assigned" do
-        @assignment = @course.assignments.create!(title: "some assignment", only_visible_to_overrides: true)
-        @page.assignment = @assignment
-        @page.save!
         expect(ContentTag.visible_to_students_in_course_with_da([@student.id], [@course.id])).not_to include(@tag)
       end
     end
@@ -769,7 +755,7 @@ describe ContentTag do
       course_factory
       tag = ContentTag.create!(context: @course)
       expect(ContentTag.can_have_assignment).not_to include(tag)
-      ["Assignment", "Quizzes::Quiz", "WikiPage"].each do |content_type|
+      ["Assignment", "Quizzes::Quiz"].each do |content_type|
         tag.update(content_type:)
         expect(ContentTag.can_have_assignment).to include(tag)
       end
@@ -781,57 +767,10 @@ describe ContentTag do
       course_factory
       tag = ContentTag.create!(context: @course)
       expect(tag.can_have_assignment?).to be(false)
-      ["Assignment", "Quizzes::Quiz", "WikiPage"].each do |content_type|
+      ["Assignment", "Quizzes::Quiz"].each do |content_type|
         tag.update(content_type:)
         expect(tag.can_have_assignment?).to be(true)
       end
-    end
-  end
-
-  describe "#update_course_pace_module_items" do
-    before do
-      course_factory
-      @course.enable_course_paces = true
-      @course.save!
-      @context_module = @course.context_modules.create!
-      @assignment = @course.assignments.create!
-      @course_pace = @course.course_paces.create!
-      @course_pace.publish
-      @context_module.add_item(id: @assignment.id, type: "assignment")
-      @tag = @context_module.content_tags.first
-    end
-
-    it "creates a course pace module item if a new content tag is created" do
-      assignment = @course.assignments.create!
-      @context_module.add_item(id: assignment.id, type: "assignment")
-      tag = @context_module.content_tags.find_by(content_id: assignment.id)
-      tag.update_course_pace_module_items
-      expect(@course_pace.course_pace_module_items.where(module_item_id: tag.id).exists?).to be(true)
-    end
-
-    it "deletes a CoursePaceModuleItem if a content tag is deleted" do
-      @tag.update_course_pace_module_items
-      expect(@course_pace.course_pace_module_items.where(module_item_id: @tag.id).exists?).to be(true)
-      @tag.destroy
-      @tag.update_course_pace_module_items
-      expect(@course_pace.course_pace_module_items.where(module_item_id: @tag.id).exists?).to be(false)
-    end
-
-    it "updates all published pace plans with content tags" do
-      section_pace = @course.course_paces.create!(course_section: @course.course_sections.create!)
-      section_pace.publish
-      assignment = @course.assignments.create!
-      @context_module.add_item(id: assignment.id, type: "assignment")
-      tag = @context_module.content_tags.find_by(content_id: assignment.id)
-      tag.update_course_pace_module_items
-      expect(@course_pace.course_pace_module_items.where(module_item_id: tag.id).exists?).to be(true)
-      expect(section_pace.course_pace_module_items.where(module_item_id: tag.id).exists?).to be(true)
-    end
-
-    it "does not make changes if the tag_type is not 'context_module'" do
-      assignment = @course.assignments.create!
-      tag = ContentTag.create!(context: @course, content: assignment, tag_type: "assignment")
-      expect(@course_pace.course_pace_module_items.where(module_item_id: tag.id).exists?).to be(false)
     end
   end
 

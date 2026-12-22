@@ -479,18 +479,7 @@ body:not(.with-left-side) .ic-app-nav-toggle-and-crumbs--files {
 
 // the lock
 .ef-main {
-  .lock-icon {  // align it with the adjacent buttons
-    margin-#{direction(right)}: $ic-sp*0.5;
-    padding-top: $ic-sp*0.5;
-    &.lock-icon button.unlocked {
-      color:  $ic-color-icon-disabled;
-    }
-    &.lock-icon button.locked {
-      color: var(--ic-brand-primary);
-    }
-  }
 }
-
 #files-table {
   user-select: none;
 }

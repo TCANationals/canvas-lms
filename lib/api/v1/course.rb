@@ -51,7 +51,6 @@ module Api::V1::Course
     settings[:course_color] = course.course_color
     settings[:friendly_name] = course.friendly_name
     settings[:default_due_time] = course.default_due_time || "23:59:59"
-    settings[:conditional_release] = course.conditional_release?
 
     settings
   end
@@ -143,7 +142,6 @@ module Api::V1::Course
       hash["image_download_url"] = course.image if includes.include?("course_image")
       hash["banner_image_download_url"] = course.banner_image if includes.include?("banner_image")
       hash["concluded"] = course.concluded? if includes.include?("concluded")
-      apply_master_course_settings(hash, course, user)
       hash["template"] = course.template?
       if course.template? && includes.include?("templated_accounts")
         hash["templated_accounts"] = course.templated_accounts.map { |a| { id: a.id, name: a.name } }
@@ -229,20 +227,6 @@ module Api::V1::Course
       hash["name"] = nickname
     end
     hash
-  end
-
-  def apply_master_course_settings(hash, course, _user)
-    is_mc = MasterCourses::MasterTemplate.is_master_course?(course)
-    hash["blueprint"] = is_mc
-
-    if is_mc
-      template = MasterCourses::MasterTemplate.full_template_for(course)
-      if template&.use_default_restrictions_by_type
-        hash["blueprint_restrictions_by_object_type"] = template.default_restrictions_by_type_for_api
-      else
-        hash["blueprint_restrictions"] = template&.default_restrictions
-      end
-    end
   end
 
   def preload_teachers(courses)

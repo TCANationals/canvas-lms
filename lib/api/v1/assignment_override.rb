@@ -57,8 +57,7 @@ module Api::V1::AssignmentOverride
         json[:title] = override.set.name
       when "Course"
         json[:course_id] = override.set_id
-      when "Noop"
-        json[:noop_id] = override.set_id
+
       end
     end
   end
@@ -222,14 +221,10 @@ module Api::V1::AssignmentOverride
       override_data[:course] = learning_object.context
     end
 
-    if !set_type && data.key?(:noop_id)
-      set_type = "Noop"
-      override_data[:noop_id] = data[:noop_id]
-    end
 
     errors << "one of student_ids, group_id, or course_section_id is required" if !set_type && errors.empty?
 
-    if %w[ADHOC Noop].include?(set_type) && data.key?(:title)
+    if set_type == "ADHOC" && data.key?(:title)
       override_data[:title] = data[:title]
     end
 
@@ -322,12 +317,6 @@ module Api::V1::AssignmentOverride
   end
 
   def update_assignment_override_without_save(override, override_data)
-    if override_data.key?(:noop_id)
-      override.set = nil
-      override.set_type = "Noop"
-      override.set_id = override_data[:noop_id]
-      override.title = override_data[:title]
-    end
 
     if override_data.key?(:students)
       override.set = nil

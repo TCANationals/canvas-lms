@@ -36,7 +36,6 @@ import AssignmentGroupSelector from '@canvas/assignments/backbone/views/Assignme
 import GroupCategorySelector, {
   GROUP_CATEGORY_SELECT,
 } from '@canvas/groups/backbone/views/GroupCategorySelector'
-import ConditionalRelease from '@canvas/conditional-release-editor'
 import deparam from 'deparam'
 import AllowedAttemptsWithState from '../../react/allowed_attempts/AllowedAttemptsWithState'
 import UsageRightsSelectBox from '@canvas/files/react/components/UsageRightsSelectBox'
@@ -49,7 +48,6 @@ import {AnnotatedDocumentSelector} from '../../react/EditAssignment'
 import {queryClient} from '@instructure/platform-query'
 import YAML from 'yaml'
 import FormattedErrorMessage from '@canvas/assignments/react/FormattedErrorMessage'
-import {getUrlWithHorizonParams} from '@canvas/horizon/utils'
 
 const I18n = createI18nScope('assignment_editview')
 
@@ -74,7 +72,6 @@ const GROUP_CATEGORY_SELECTOR = '#group_category_selector'
 const ASSIGNMENT_POINTS_POSSIBLE = '#assignment_points_possible'
 const ASSIGNMENT_POINTS_CHANGE_WARN = '#point_change_warning'
 const GROUP_CATEGORY_BOX = '#has_group_category'
-const CONDITIONAL_RELEASE_TARGET = '#conditional_release_target'
 const SUPPRESS_FROM_GRADEBOOK = '#assignment_suppress_from_gradebook'
 const USAGE_RIGHTS_CONTAINER = '#annotated_document_usage_rights_container'
 const USAGE_RIGHTS_SELECTOR = '#usageRightSelector'
@@ -170,7 +167,6 @@ EditView.prototype.els = {
     els['' + ALLOWED_ATTEMPTS_CONTAINER] = '$allowedAttemptsContainer'
     els['' + ASSIGNMENT_POINTS_POSSIBLE] = '$assignmentPointsPossible'
     els['' + ASSIGNMENT_POINTS_CHANGE_WARN] = '$pointsChangeWarning'
-    els['' + CONDITIONAL_RELEASE_TARGET] = '$conditionalReleaseTarget'
     els['' + SUPPRESS_FROM_GRADEBOOK] = '$suppressAssignment'
     return els
   })(),
@@ -195,9 +191,6 @@ EditView.prototype.events = {
     events['change #assignment_online_submission_types input[type="checkbox"]'] =
       'handleOnlineSubmissionCheckboxToggle'
     events['change #' + GROUP_CATEGORY_SELECT] = 'clearGroupSetErrors'
-    if (ENV.CONDITIONAL_RELEASE_SERVICE_ENABLED) {
-      events.change = 'onChange'
-    }
     return events
   })(),
 }
@@ -214,7 +207,6 @@ EditView.prototype.initialize = function (options) {
   this.assignment = this.model
   this.setDefaultsIfNew()
   this.dueDateOverrideView = options.views['js-assignment-overrides']
-  this.masteryPathToggleView = options.views['js-assignment-overrides-mastery-path']
 
   this.on(
     'success',
@@ -250,10 +242,6 @@ EditView.prototype.initialize = function (options) {
     })(this),
   )
   this.gradingTypeSelector.on('change:gradingType', this.handleGradingTypeChange)
-  if (ENV.CONDITIONAL_RELEASE_SERVICE_ENABLED) {
-    this.gradingTypeSelector.on('change:gradingType', this.onChange)
-  }
-  this.lockedItems = options.lockedItems || {}
   return (this.cannotEditGrades = !options.canEditGrades)
 }
 
@@ -683,14 +671,6 @@ EditView.prototype.afterRender = function () {
   if (this.shouldRenderUsageRights()) {
     this.renderAnnotatedDocumentUsageRightsSelectBox()
   }
-  if (ENV.CONDITIONAL_RELEASE_SERVICE_ENABLED) {
-    this.conditionalReleaseEditor = ConditionalRelease.attach(
-      this.$conditionalReleaseTarget.get(0),
-      I18n.t('assignment'),
-      ENV.CONDITIONAL_RELEASE_ENV,
-      !!this.lockedItems.content,
-    )
-  }
   if (this.assignment.inClosedGradingPeriod()) {
     this.disableFields()
   }
@@ -705,26 +685,11 @@ EditView.prototype.toJSON = function () {
       typeof ENV !== 'undefined' && ENV !== null ? ENV.assignment_attempts_enabled : void 0,
     isLargeRoster:
       (typeof ENV !== 'undefined' && ENV !== null ? ENV.IS_LARGE_ROSTER : void 0) || false,
-    conditionalReleaseServiceEnabled:
-      (typeof ENV !== 'undefined' && ENV !== null
-        ? ENV.CONDITIONAL_RELEASE_SERVICE_ENABLED
-        : void 0) || false,
-    coursePaceWithMasteryPath:
-      (typeof ENV !== 'undefined' && ENV !== null
-        ? ENV.IN_PACED_COURSE &&
-          ENV.CONDITIONAL_RELEASE_SERVICE_ENABLED &&
-          ENV.FEATURES.course_pace_pacing_with_mastery_paths
-        : void 0) || false,
-    lockedItems: this.lockedItems,
     cannotEditGrades: this.cannotEditGrades,
-    is_horizon_course: !!ENV.horizon_course,
   })
 }
 
 EditView.prototype._attachEditorToDescription = function () {
-  if (this.lockedItems.content) {
-    return
-  }
   return RichContentEditor.loadNewEditor(this.$description, {
     focus: true,
     manageParent: true,
@@ -788,13 +753,8 @@ EditView.prototype.getFormData = function () {
     data.unlock_at = null
   }
 
-  if (ENV.COURSE_PACE_ENABLED && ENV.FEATURES.course_pace_pacing_with_mastery_paths) {
-    data.assignment_overrides = this.masteryPathToggleView.getOverrides()
-    data.only_visible_to_overrides = this.masteryPathToggleView.setOnlyVisibleToOverrides()
-  } else {
-    data.assignment_overrides = this.dueDateOverrideView.getOverrides()
-    data.only_visible_to_overrides = this.dueDateOverrideView.setOnlyVisibleToOverrides()
-  }
+  data.assignment_overrides = this.dueDateOverrideView.getOverrides()
+  data.only_visible_to_overrides = this.dueDateOverrideView.setOnlyVisibleToOverrides()
 
   if (this.shouldPublish) {
     data.published = true
@@ -804,28 +764,6 @@ EditView.prototype.getFormData = function () {
   }
 
   return data
-}
-
-EditView.prototype.saveFormData = function () {
-  if (ENV.CONDITIONAL_RELEASE_SERVICE_ENABLED) {
-    return EditView.__super__.saveFormData.apply(this, arguments).pipe(
-      (function (_this) {
-        return function (data, status, xhr) {
-          _this.conditionalReleaseEditor.updateAssignment(data)
-          return _this.conditionalReleaseEditor.save().pipe(
-            function () {
-              return new $.Deferred().resolve(data, status, xhr).promise()
-            },
-            function (err) {
-              return new $.Deferred().reject(xhr, err).promise()
-            },
-          )
-        }
-      })(this),
-    )
-  } else {
-    return EditView.__super__.saveFormData.apply(this, arguments)
-  }
 }
 
 EditView.prototype._ensureMissingDateModal = function () {
@@ -989,12 +927,6 @@ EditView.prototype.showErrors = function (errors) {
   // before calling super
   delete errors.assignmentOverrides
   EditView.__super__.showErrors.call(this, errors)
-  this.trigger('show-errors', errors)
-  if (ENV.CONDITIONAL_RELEASE_SERVICE_ENABLED) {
-    if (errors.conditional_release) {
-      return this.conditionalReleaseEditor.focusOnError()
-    }
-  }
 }
 
 EditView.prototype.sortErrorsByVerticalScreenPosition = function (errors) {
@@ -1057,7 +989,6 @@ EditView.prototype.hideErrors = function (containerId) {
 }
 
 EditView.prototype.validateBeforeSave = function (data, errors) {
-  let crErrors
   errors = this._validateTitle(data, errors)
   errors = this._validateSubmissionTypes(data, errors)
   errors = this._validateAllowedExtensions(data, errors)
@@ -1074,12 +1005,6 @@ EditView.prototype.validateBeforeSave = function (data, errors) {
     assignment_overrides: this.dueDateOverrideView.getAllDates(),
   }
   errors = this.dueDateOverrideView.validateBeforeSave(data2, errors)
-  if (ENV.CONDITIONAL_RELEASE_SERVICE_ENABLED) {
-    crErrors = this.conditionalReleaseEditor.validateBeforeSave()
-    if (crErrors) {
-      errors.conditional_release = crErrors
-    }
-  }
   const sectionViewRef = document.getElementById(
     'manage-assign-to-container',
   )?.reactComponentInstance
@@ -1204,15 +1129,10 @@ EditView.prototype._validateAllowedExtensions = function (data, errors) {
 EditView.prototype._validatePointsPossible = function (data, errors) {
   if (
     includes(this.model.frozenAttributes(), 'points_possible') ||
-    this.lockedItems.points ||
     data.grading_type === 'not_graded'
   ) {
     return errors
   }
-  if (this.lockedItems.points) {
-    return errors
-  }
-
   if ([undefined, '', null].includes(data.points_possible) || data.points_possible < 0) {
     errors.points_possible = [
       {
@@ -1237,9 +1157,6 @@ EditView.prototype._validatePointsPossible = function (data, errors) {
 
 EditView.prototype._validateAllowedAttempts = function (data, errors) {
   if (!(typeof ENV !== 'undefined' && ENV !== null ? ENV.assignment_attempts_enabled : void 0)) {
-    return errors
-  }
-  if (this.lockedItems.settings) {
     return errors
   }
   const value = parseInt(data.allowed_attempts, 10)
@@ -1276,7 +1193,7 @@ EditView.prototype.locationAfterSave = function (params) {
     console.error('Error invalidating query, error:', error)
   }
 
-  return getUrlWithHorizonParams(this.model.get('html_url'))
+  return this.model.get('html_url')
 }
 
 EditView.prototype.redirectAfterCancel = function () {
@@ -1297,21 +1214,6 @@ EditView.prototype.locationAfterCancel = function (params) {
     return ENV.CANCEL_TO
   }
   return null
-}
-
-EditView.prototype.onChange = function () {
-  if (ENV.CONDITIONAL_RELEASE_SERVICE_ENABLED && this.assignmentUpToDate) {
-    return (this.assignmentUpToDate = false)
-  }
-}
-
-EditView.prototype.updateConditionalRelease = function () {
-  let assignmentData
-  if (ENV.CONDITIONAL_RELEASE_SERVICE_ENABLED && !this.assignmentUpToDate) {
-    assignmentData = this.getFormData()
-    this.conditionalReleaseEditor.updateAssignment(assignmentData)
-    return (this.assignmentUpToDate = true)
-  }
 }
 
 EditView.prototype.disableFields = function () {
@@ -1361,7 +1263,6 @@ EditView.prototype.renderAllowedAttempts = function () {
   const props = {
     limited: this.model.get('allowed_attempts') > 0,
     attempts: this.model.get('allowed_attempts'),
-    locked: !!this.lockedItems.settings,
     onHideErrors: clearErrors,
   }
   const element = React.createElement(AllowedAttemptsWithState, props)

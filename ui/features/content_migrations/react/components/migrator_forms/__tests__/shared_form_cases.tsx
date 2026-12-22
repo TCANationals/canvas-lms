@@ -30,7 +30,6 @@ export const sharedMatchingAssessmentCheckboxTests = (InputComponent: React.Comp
   it('disable other optional fields while uploading', async () => {
     const props = {
       canSelectContent: true,
-      canImportBPSettings: true,
       canAdjustDates: true,
       canOverwriteAssessmentContent: true,
     }

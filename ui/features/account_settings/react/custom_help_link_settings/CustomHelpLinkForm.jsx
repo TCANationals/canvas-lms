@@ -24,18 +24,15 @@ import CustomHelpLinkConstants from './CustomHelpLinkConstants'
 import {Text} from '@instructure/ui-text'
 
 const I18n = createI18nScope('custom_help_link')
-const getHiddenStyle = condition => (condition ? {style: {display: 'none'}} : {})
 
 export default class CustomHelpLinkForm extends React.Component {
   static propTypes = {
-    isCareerAccount: PropTypes.bool,
     link: CustomHelpLinkPropTypes.link.isRequired,
     onSave: PropTypes.func,
     onCancel: PropTypes.func,
   }
 
   static defaultProps = {
-    isCareerAccount: false,
     onSave: () => {},
     onCancel: () => {},
   }
@@ -187,7 +184,6 @@ export default class CustomHelpLinkForm extends React.Component {
           <label
             className="ic-Form-control"
             htmlFor="admin_settings_custom_link_subtext"
-            {...getHiddenStyle(this.props.isCareerAccount)}
           >
             <span className="ic-Label">{I18n.t('Link description')}</span>
             <textarea
@@ -218,7 +214,6 @@ export default class CustomHelpLinkForm extends React.Component {
           <input type="hidden" name={`${namePrefix}[type]`} value={this.props.link.type} />
           <fieldset
             className="ic-Fieldset ic-Fieldset--radio-checkbox"
-            {...getHiddenStyle(this.props.isCareerAccount)}
           >
             <legend className="ic-Legend">{I18n.t('Available to')}</legend>
             <div className="ic-Checkbox-group ic-Checkbox-group--inline">
@@ -249,7 +244,6 @@ export default class CustomHelpLinkForm extends React.Component {
           </fieldset>
           <fieldset
             className="ic-Fieldset ic-Fieldset--radio-checkbox"
-            {...getHiddenStyle(this.props.isCareerAccount)}
           >
             <legend className="ic-Legend">
               {I18n.t('Features')}
@@ -294,7 +288,6 @@ export default class CustomHelpLinkForm extends React.Component {
           <label
             className="ic-Form-control"
             htmlFor="admin_settings_custom_link_feature_headline"
-            {...getHiddenStyle(this.props.isCareerAccount)}
           >
             <span className="ic-Label">{I18n.t('Feature headline')}</span>
             <input

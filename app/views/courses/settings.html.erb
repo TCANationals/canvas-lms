@@ -38,18 +38,14 @@
   can_manage_courses = can_do(@context.account, @current_user, :manage_courses_admin)
   can_rename_course = can_manage_courses || (can_manage && !@context.root_account.settings[:prevent_course_renaming_by_teachers])
   can_change_course_availability = can_manage_courses || (can_manage && !@context.root_account.settings[:prevent_course_availability_editing_by_teachers])
-  can_manage_master_courses = can_manage_courses && can_do(@context.account, @current_user, :manage_master_courses)
   show_publish_controls = can_do(@context, @current_user, :manage_courses_publish) && (@context.unpublished? || @context.unpublishable?)
 
-  is_master_course = MasterCourses::MasterTemplate.is_master_course?(@context)
-  blueprint_subscription = @context.master_course_subscriptions.active.first
-  master_course = blueprint_subscription&.master_template&.course
 
   can_see_restrict_quantitative_setting = ((@context&.restrict_quantitative_data || @context&.account&.restrict_quantitative_data[:value]) && @context&.root_account&.feature_enabled?(:restrict_quantitative_data))
 %>
 
 <% provide :right_side do %>
-  <%= render :partial => 'settings_sidebar', :locals => { blueprint_subscription: blueprint_subscription, show_publish_controls: show_publish_controls } %>
+  <%= render :partial => 'settings_sidebar', :locals => { show_publish_controls: show_publish_controls } %>
 <% end %>
 
 <% tabs = [] %>
@@ -59,9 +55,6 @@
 <% end %>
 <% if can_do(@context, @current_user, :view_feature_flags) && !@context.elementary_homeroom_course? %>
   <% tabs << { id: "features", title: t('tabs.feature_options', default: "Feature Options"), contentMount: "tab-features-mount" } %>
-<% end %>
-<% if @context.grants_right?(@current_user, session, :update) && @context.root_account.feature_enabled?(:microsoft_group_enrollments_syncing) %>
-  <% tabs << { id: "integrations", title: t('tabs.integrations', default: "Integrations"), contentMount: "tab-integrations-mount" } %>
 <% end %>
 <% if @context.account.feature_enabled?(:intelligent_insights_modernisation) %>
   <% tabs << { id: "criteria",   title: t('tabs.criteria',    default: "Course Criteria"),       contentMount: "tab-criteria-mount" } %>
@@ -171,25 +164,6 @@
         </div>
       <% end %>
       <div class="form-row">
-        <div class="form-label nobr"><%= f.blabel :blueprint_course, :en => "Blueprint Course" %></div>
-        <div class="nobr">
-          <% if master_course %>
-            <% if master_course.grants_right? @current_user, session, :read %>
-              <a href="<%= course_url(master_course) %>"><%= master_course.nickname_for(@current_user) %></a>
-            <% else %>
-              <%= master_course.nickname_for(@current_user) %>
-            <% end %>
-            (courses/<%= master_course.id %>)
-          <% else %>
-            <% if can_manage_master_courses %>
-              <div id="blueprint_menu"></div>
-            <% else %>
-              <span id="course_blueprint"><%= is_master_course ? t("Yes") : t("No") %></span>
-            <% end %>
-          <% end %>
-        </div>
-      </div>
-      <div class="form-row">
         <div class="form-label nobr"><%= f.blabel :course_template, :en => "Course Template" %></div>
         <div class="nobr">
           <% editable = if @context.template?
@@ -198,7 +172,7 @@
                  @context.can_become_template? && @context.grants_right?(@current_user, session, :add_course_template)
                end
           %>
-          <div id="course_template_details" data-is-editable=<%= editable %> %>></div>
+          <div id="course_template_details" data-is-editable="<%= editable %>"></div>
         </div>
       </div>
       <div class="form-row">
@@ -243,7 +217,7 @@
                 <% if account.root_account? && account.all_accounts.active.count > Setting.get('course_settings_sub_account_dropdown_limit', '500').to_i %>
                   <a href="<%= context_url(account, :context_sub_accounts_url, :format => :json, :include_self => "1") %>" id="course_account_id_url" style="display: none;">&nbsp;</a>
                   <input type="hidden" name="course[account_id]" id="course_account_id" value="<%= @context.account_id %>"/>
-                  <input type="text" name="account[name]" id="course_account_id_lookup" value="<%= @context.account.name %>" style="width: 150px;" data-is-horizon="<%= account.horizon_account? %>"/>
+                  <input type="text" name="account[name]" id="course_account_id_lookup" value="<%= @context.account.name %>" style="width: 150px;"/>
                 <% else %>
                   <select name="course[account_id]" id="course_account_id">
                     <%= render :partial => "shared/account_options", :locals => {:account => account} %>
@@ -452,55 +426,12 @@
           <% end %>
         </div>
       </div>
-      <div class="form-row">
-        <div class="form-label">
-          <label for="conditional_release"><%= before_label('conditional_release', %{Mastery Paths}) %></label>
-        </div>
-        <div id="conditional_release">
-          <div class="checkbox-flex-container">
-            <%= f.check_box :conditional_release, :class => "conditional_release_checkbox", :disabled => !can_manage || @context.account.conditional_release[:locked] %>
-            <%= f.label :conditional_release, t("Enable individual learning paths for students based on assessment") %>
-          </div>
-          <div id="conditional_release_caution_text" class="aside palign caution-text">
-            <i class='icon-warning-borderless'></i>
-            <div>
-              <p>
-                <%= t do %>
-                  Disabling the Mastery Paths feature will release configured assignments and content to all students.
-                  If the feature is re-enabled, these assignments will need to be configured for Mastery Paths again.
-                <% end %>
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
       <% if @context.elementary_enabled? %>
         <div class="form-row">
           <div class="form-label nobr"><%= f.blabel :homeroom_course_header, :en => "Homeroom Course" %></div>
           <div class="nobr">
-            <%= f.check_box :homeroom_course, :disabled => !can_manage || @context.enable_course_paces %>
+            <%= f.check_box :homeroom_course, :disabled => !can_manage %>
             <%= f.label :homeroom_course, :en => "Enable as homeroom course" %>
-            <a class="icon-question disabled-warning"
-              id="homeroom_disabled_tooltip"
-              data-tooltip
-              title= "<%= t("Homeroom Course cannot be used with Course Pacing")%>">
-            </a><br/>
-          </div>
-        </div>
-      <% end %>
-      <% if !@context.root_account.feature_enabled?(:course_pace_enable_from_account_setting) || @context.account.enable_course_paces? || @context.enable_course_paces %>
-        <div class="form-row course-paces-row">
-          <div class="form-label nobr"><%= f.blabel :course_paces, :en => "Course Pacing" %></div>
-          <div class="tall-row">
-            <div class="nobr">
-              <%= f.check_box :enable_course_paces, :disabled => !can_manage || @context.homeroom_course%>
-              <%= f.label :enable_course_paces, :en => "Enable Course Pacing" %>
-              <a class="icon-question disabled-warning"
-                id="pacing_disabled_tooltip"
-                data-tooltip
-                title= "<%= t("Course Pacing cannot be used with Homeroom Course")%>">
-              </a><br/>
-            </div>
           </div>
         </div>
       <% end %>
@@ -598,12 +529,6 @@
     <div id="tab-features-mount"></div>
   <% end %>
 
-  <% if @context.grants_right?(@current_user, session, :update) && @context.root_account.feature_enabled?(:microsoft_group_enrollments_syncing) && !@context.elementary_homeroom_course? %>
-    <div id="tab-integrations-mount"></div>
-  <% end %>
-  <% if @context.account.feature_enabled?(:horizon_course_setting) && can_do(@context, @current_user, :read_as_admin) %>
-    <% js_bundle :horizon_toggle %>
-  <% end %>
 <% end %>
 <% if Account.site_admin.grants_any_right?(@current_user, :manage_courses_admin) %>
   <div id="move_course_dialog" style="display: none;">

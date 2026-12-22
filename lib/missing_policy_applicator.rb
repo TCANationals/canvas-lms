@@ -72,10 +72,6 @@ class MissingPolicyApplicator
         workflow_state: "graded"
       )
 
-      # For items where we need to use the missing values right away to trigger a conditional release rule
-      if !assignment.post_manually? && assignment.queue_conditional_release_grade_change_handler?
-        submissions.each(&:queue_conditional_release_grade_change_handler)
-      end
 
       if Account.site_admin.feature_enabled?(:fix_missing_policy_applicator_gradebook_history)
         Auditors::GradeChange.delay_if_production.bulk_record_submission_events(submissions.reload)

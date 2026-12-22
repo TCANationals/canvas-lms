@@ -100,8 +100,7 @@ module DatesOverridable
     if is_a?(AbstractAssignment) && quiz.present?
       # if it's another learning object's assignment, the context module content tags are attached to the learning object
       ContextModule.not_deleted.where(id: quiz.context_module_tags.select(:context_module_id))
-    elsif is_a?(AbstractAssignment) && wiki_page.present? # wiki pages can have assignments through mastery paths
-      ContextModule.not_deleted.where(id: wiki_page.context_module_tags.select(:context_module_id))
+
     else
       ContextModule.not_deleted.where(id: context_module_tags.select(:context_module_id))
     end
@@ -164,15 +163,13 @@ module DatesOverridable
   end
 
   def self.preload_module_ids(learning_objects)
-    assignments, lo_quizzes, lo_wiki_pages = learning_objects.each_with_object([[], [], []]) do |lo, (a, q, w)|
+    assignments, lo_quizzes, wiki_pages = learning_objects.each_with_object([[], [], []]) do |lo, (a, q, w)|
       a << lo if lo.is_a?(AbstractAssignment)
       q << lo if lo.is_a?(Quizzes::Quiz)
       w << lo if lo.is_a?(WikiPage)
     end
     quizzes_with_assignments = Quizzes::Quiz.where(assignment_id: assignments)
     quizzes = lo_quizzes + quizzes_with_assignments
-    pages_with_assignments = WikiPage.where(assignment_id: assignments)
-    wiki_pages = lo_wiki_pages + pages_with_assignments
     tags_scope = ContentTag.not_deleted.where(tag_type: "context_module")
     module_ids = tags_scope.where(content_type: "Assignment", content_id: assignments.map(&:id))
                            .or(tags_scope.where(content_type: "Quizzes::Quiz", content_id: quizzes.map(&:id)))
@@ -181,7 +178,6 @@ module DatesOverridable
                            .pluck(:content_type, :content_id, :context_module_id)
 
     quiz_ids_by_assignment_ids = quizzes_with_assignments.index_by(&:assignment_id).transform_values(&:id)
-    page_ids_by_assignment_ids = pages_with_assignments.index_by(&:assignment_id).transform_values(&:id)
 
     grouped_mids = module_ids.group_by { |m| [m[0], m[1]] }
     grouped_mids.default = []
@@ -194,8 +190,6 @@ module DatesOverridable
                                   grouped_mids[["WikiPage", lo_id]].map(&:last)
                                 elsif lo.is_a?(AbstractAssignment) && quiz_ids_by_assignment_ids[lo_id]
                                   grouped_mids[["Quizzes::Quiz", quiz_ids_by_assignment_ids[lo_id]]].map(&:last)
-                                elsif lo.is_a?(AbstractAssignment) && page_ids_by_assignment_ids[lo_id]
-                                  grouped_mids[["WikiPage", page_ids_by_assignment_ids[lo_id]]].map(&:last)
                                 else
                                   grouped_mids[["Assignment", lo_id]].map(&:last)
                                 end

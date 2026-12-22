@@ -137,7 +137,7 @@ const ModulePageActionHeaderStudent: React.FC<ModulePageActionHeaderStudentProps
                 disabled,
               },
               renderIconLegend: () => (
-                <ModulesPageLegend is_student={true} is_blueprint_course={false} />
+                <ModulesPageLegend is_student={true} />
               ),
             }}
           />

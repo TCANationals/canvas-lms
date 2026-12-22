@@ -47,13 +47,6 @@ const setUp = (
         handleSendTo={() => {}}
         handleCopyTo={() => {}}
         handleRemove={() => {}}
-        masteryPathsData={{
-          isCyoeAble: false,
-          isTrigger: false,
-          isReleased: false,
-          releasedLabel: null,
-        }}
-        handleMasteryPaths={() => {}}
       />
     </ContextModuleProvider>,
   )
@@ -144,6 +137,7 @@ describe('ModuleItemActionMenu', () => {
         canManageAssignTo: false,
       },
       visibleItems: [
+        'SpeedGrader',
         'Edit',
         'Duplicate',
         'Move to...',
@@ -153,7 +147,7 @@ describe('ModuleItemActionMenu', () => {
         'Copy To...',
         'Remove',
       ],
-      hiddenItems: ['Assign To...', 'SpeedGrader'],
+      hiddenItems: ['Assign To...'],
       published: true,
     })
   })
@@ -169,8 +163,6 @@ describe('ModuleItemActionMenu', () => {
         'Duplicate',
         'Send To...',
         'Copy To...',
-        'Add Mastery Paths',
-        'Edit Mastery Paths',
       ],
     })
   })
@@ -192,8 +184,6 @@ describe('ModuleItemActionMenu', () => {
         'SpeedGrader',
         'Assign To...',
         'Duplicate',
-        'Add Mastery Paths',
-        'Edit Mastery Paths',
       ],
     })
   })

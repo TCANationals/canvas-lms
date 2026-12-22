@@ -21,7 +21,6 @@ import Quiz from '@canvas/quizzes/backbone/models/Quiz'
 import QuizItemView from '../QuizItemView'
 import PublishIconView from '@canvas/publish-icon-view'
 import fakeENV from '@canvas/test-utils/fakeENV'
-import CyoeHelper from '@canvas/conditional-release-cyoe-helper'
 
 // Mock jQuery methods
 $.fn.tooltip = vi.fn()
@@ -73,151 +72,12 @@ describe.skip('QuizItemView', () => {
 
   beforeEach(() => {
     $fixtures = $('<div id="fixtures" />').appendTo(document.body)
-    fakeENV.setup({
-      CONDITIONAL_RELEASE_ENV: {
-        active_rules: [
-          {
-            trigger_assignment_id: '1',
-            scoring_ranges: [
-              {
-                assignment_sets: [{assignment_set_associations: [{assignment_id: '2'}]}],
-              },
-            ],
-          },
-        ],
-      },
-    })
-    CyoeHelper.reloadEnv()
+    fakeENV.setup({})
   })
 
   afterEach(() => {
     $fixtures.remove()
     fakeENV.teardown()
-  })
-
-  describe('mastery paths menu option', () => {
-    it('does not render for quiz if cyoe off', () => {
-      ENV.CONDITIONAL_RELEASE_SERVICE_ENABLED = false
-      const quiz = createQuiz({id: 1, title: 'Foo', can_update: true, quiz_type: 'assignment'})
-      const view = createView(quiz, {canManage: true})
-      expect(view.$('.ig-admin .al-options .icon-mastery-path')).toHaveLength(0)
-    })
-
-    it('renders for assignment quiz if cyoe on', () => {
-      ENV.CONDITIONAL_RELEASE_SERVICE_ENABLED = true
-      const quiz = createQuiz({
-        id: 1,
-        title: 'Foo',
-        can_update: true,
-        quiz_type: 'assignment',
-        assignment_id: '2',
-      })
-      const view = createView(quiz, {canManage: true})
-      expect(view.$('.ig-admin .al-options .icon-mastery-path')).toHaveLength(1)
-    })
-
-    it('does not render for survey quiz if cyoe on', () => {
-      ENV.CONDITIONAL_RELEASE_SERVICE_ENABLED = true
-      const quiz = createQuiz({id: 1, title: 'Foo', can_update: true, quiz_type: 'survey'})
-      const view = createView(quiz, {canManage: true})
-      expect(view.$('.ig-admin .al-options .icon-mastery-path')).toHaveLength(0)
-    })
-
-    it('does not render for graded survey quiz if cyoe on', () => {
-      ENV.CONDITIONAL_RELEASE_SERVICE_ENABLED = true
-      const quiz = createQuiz({id: 1, title: 'Foo', can_update: true, quiz_type: 'graded_survey'})
-      const view = createView(quiz, {canManage: true})
-      expect(view.$('.ig-admin .al-options .icon-mastery-path')).toHaveLength(0)
-    })
-
-    it('does not render for practice quiz if cyoe on', () => {
-      ENV.CONDITIONAL_RELEASE_SERVICE_ENABLED = true
-      const quiz = createQuiz({id: 1, title: 'Foo', can_update: true, quiz_type: 'practice_quiz'})
-      const view = createView(quiz, {canManage: true})
-      expect(view.$('.ig-admin .al-options .icon-mastery-path')).toHaveLength(0)
-    })
-  })
-
-  describe('mastery paths link', () => {
-    it('does not render if cyoe off', () => {
-      ENV.CONDITIONAL_RELEASE_SERVICE_ENABLED = false
-      const quiz = createQuiz({
-        id: 1,
-        assignment_id: '1',
-        title: 'Foo',
-        can_update: true,
-        quiz_type: 'assignment',
-      })
-      const view = createView(quiz, {canManage: true})
-      expect(view.$('.ig-admin > a[href$="#mastery-paths-editor"]')).toHaveLength(0)
-    })
-
-    it('does not render if quiz does not have a rule', () => {
-      ENV.CONDITIONAL_RELEASE_SERVICE_ENABLED = true
-      const quiz = createQuiz({
-        id: 1,
-        assignment_id: '2',
-        title: 'Foo',
-        can_update: true,
-        quiz_type: 'assignment',
-      })
-      const view = createView(quiz, {canManage: true})
-      expect(view.$('.ig-admin > a[href$="#mastery-paths-editor"]')).toHaveLength(0)
-    })
-
-    it('renders if quiz has a rule', () => {
-      ENV.CONDITIONAL_RELEASE_SERVICE_ENABLED = true
-      const quiz = createQuiz({
-        id: 1,
-        assignment_id: '1',
-        title: 'Foo',
-        can_update: true,
-        quiz_type: 'assignment',
-      })
-      const view = createView(quiz, {canManage: true})
-      expect(view.$('.ig-admin > a[href$="#mastery-paths-editor"]')).toHaveLength(1)
-    })
-  })
-
-  describe('mastery paths icon', () => {
-    it('does not render if cyoe off', () => {
-      ENV.CONDITIONAL_RELEASE_SERVICE_ENABLED = false
-      const quiz = createQuiz({
-        id: 1,
-        assignment_id: '1',
-        title: 'Foo',
-        can_update: true,
-        quiz_type: 'assignment',
-      })
-      const view = createView(quiz, {canManage: true})
-      expect(view.$('.mastery-path-icon')).toHaveLength(0)
-    })
-
-    it('does not render if quiz is not released by a rule', () => {
-      ENV.CONDITIONAL_RELEASE_SERVICE_ENABLED = true
-      const quiz = createQuiz({
-        id: 1,
-        assignment_id: '1',
-        title: 'Foo',
-        can_update: true,
-        quiz_type: 'assignment',
-      })
-      const view = createView(quiz, {canManage: true})
-      expect(view.$('.mastery-path-icon')).toHaveLength(0)
-    })
-
-    it('renders if quiz is released by a rule', () => {
-      ENV.CONDITIONAL_RELEASE_SERVICE_ENABLED = true
-      const quiz = createQuiz({
-        id: 1,
-        assignment_id: '2',
-        title: 'Foo',
-        can_update: true,
-        quiz_type: 'assignment',
-      })
-      const view = createView(quiz, {canManage: true})
-      expect(view.$('.mastery-path-icon')).toHaveLength(1)
-    })
   })
 
   describe('quiz duplication', () => {

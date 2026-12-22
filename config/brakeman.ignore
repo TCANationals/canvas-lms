@@ -457,29 +457,6 @@
       "note": ""
     },
     {
-      "warning_type": "SQL Injection",
-      "warning_code": 0,
-      "fingerprint": "689b10c1f76b6025687096dd27fac6c2d7d2bb1490dfc65565cb82f00ce0f7f3",
-      "check_name": "SQL",
-      "message": "Possible SQL injection",
-      "file": "app/models/microsoft_sync/partial_sync_change.rb",
-      "line": 46,
-      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
-      "code": "where(\"(#{columns.map do\n connection.quote_column_name(col)\n end.join(\",\")}) IN (#{values_arrays.map do\n ((\"(\" + arr.map do\n connection.quote(val)\n end.join(\",\")) + \")\")\n end.join(\",\")})\")",
-      "render_path": null,
-      "location": {
-        "type": "method",
-        "class": "MicrosoftSync::PartialSyncChange",
-        "method": null
-      },
-      "user_input": "columns.map do\n connection.quote_column_name(col)\n end.join(\",\")",
-      "confidence": "Medium",
-      "cwe_id": [
-        89
-      ],
-      "note": ""
-    },
-    {
       "warning_type": "Redirect",
       "warning_code": 18,
       "fingerprint": "71b088629b59eb0c66dd0aab5736ecda1061b31aeaaf58fbc71dae0114d91fa5",
@@ -741,29 +718,6 @@
         "method": "DiscussionEntryParticipant.upsert_for_entries"
       },
       "user_input": "[entry_or_topic].map do\n row_values(batch_entry, user.id, entry_or_topic.root_account_id, (new_state or \"unread\"), [connection.quote(forced), connection.quote(rating), connection.quote(:BRAKEMAN_SAFE_LITERAL)])\n end.map do\n \"(#{row.join(\",\")})\"\n end.join(\",\")",
-      "confidence": "Medium",
-      "cwe_id": [
-        89
-      ],
-      "note": ""
-    },
-    {
-      "warning_type": "SQL Injection",
-      "warning_code": 0,
-      "fingerprint": "96ad8f781198eb407e8e108f14a4aa2c4d98bf212125ff66f6cde643bc5bf029",
-      "check_name": "SQL",
-      "message": "Possible SQL injection",
-      "file": "app/models/master_courses/folder_helper.rb",
-      "line": 50,
-      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
-      "code": "Folder.connection.select_values(\"WITH RECURSIVE t AS (\\n  SELECT id, parent_folder_id FROM #{Folder.quoted_table_name} WHERE id IN (#{(Set.new << folder_id).to_a.sort.join(\",\")})\\n  UNION\\n  SELECT folders.id, folders.parent_folder_id FROM #{Folder.quoted_table_name} INNER JOIN t ON folders.id=t.parent_folder_id\\n)\\nSELECT DISTINCT id FROM t\\n\".squish)",
-      "render_path": null,
-      "location": {
-        "type": "method",
-        "class": "MasterCourses::FolderHelper",
-        "method": "MasterCourses::FolderHelper.locked_folder_ids_for_course"
-      },
-      "user_input": "(Set.new << folder_id).to_a.sort.join(\",\")",
       "confidence": "Medium",
       "cwe_id": [
         89

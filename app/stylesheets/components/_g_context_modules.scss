@@ -84,23 +84,6 @@ $context_module_bg_color: $ic-color-light;
           display: none;
         }
       }
-      &.no-estimated-duration {
-        .ig-details__item:nth-last-child(3) {
-          &:after {
-            display: none;
-          }
-        }
-      }
-    }
-
-    &.with-completion-requirements {
-      &.no-estimated-duration {
-        .ig-details__item:nth-last-child(2) {
-          &:after {
-            display: none;
-          }
-        }
-      }
     }
   }
 

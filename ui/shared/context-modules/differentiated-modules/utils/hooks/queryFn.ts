@@ -108,25 +108,6 @@ export const getSections = async ({queryKey}: {queryKey: any}) => {
   return parsedResult || []
 }
 
-export interface CourseSettings {
-  conditional_release?: boolean
-}
-
-export const getCourseSettings = async ({
-  queryKey,
-}: {
-  queryKey: readonly unknown[]
-}): Promise<CourseSettings> => {
-  const [, currentCourseId] = queryKey
-  if (!currentCourseId) {
-    return {}
-  }
-  const {json} = await doFetchApi<CourseSettings>({
-    path: `/api/v1/courses/${currentCourseId}/settings`,
-  })
-  return json || {}
-}
-
 export const getGroups = async ({queryKey}: {queryKey: any}) => {
   const [, currentGroupCategoryId, currentParams] = queryKey
   const result = await doFetchApi({

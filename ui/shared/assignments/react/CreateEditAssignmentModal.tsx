@@ -83,9 +83,7 @@ type AssignmentTypeIndex = {
   [type: string]: string
 }
 
-const assignmentTypeOptions = ENV.horizon_course
-  ? ['none', 'not_graded']
-  : ['none', 'online_quiz', 'not_graded']
+const assignmentTypeOptions = ['none', 'online_quiz', 'not_graded']
 
 const CreateEditAssignmentModal = ({
   assignment,

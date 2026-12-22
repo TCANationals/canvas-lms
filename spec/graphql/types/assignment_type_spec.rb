@@ -740,21 +740,6 @@ describe Types::AssignmentType do
       ).to eq [[student.id.to_s]]
     end
 
-    it "works for Noop tags" do
-      account = course.account
-      account.settings[:conditional_release] = { value: true }
-      account.save!
-      assignment.assignment_overrides.create!(set_type: "Noop", set_id: 555)
-      expect(
-        assignment_type.resolve(<<~GQL, current_user: teacher)
-          assignmentOverrides { edges { node { set {
-            ... on Noop {
-              _id
-            }
-          } } } }
-        GQL
-      ).to eq ["555"]
-    end
 
     it "works for Course tags" do
       assignment.assignment_overrides.create!(set: course)

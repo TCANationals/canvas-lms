@@ -112,7 +112,7 @@ class MediaObjectsController < ApplicationController
 
   def iframe_media_player
     @tracks = @attachment.media_tracks_include_originals
-    @can_edit_captions = !@attachment.editing_restricted?(:content) && @attachment.grants_right?(@current_user, session, :update)
+    @can_edit_captions = @attachment.grants_right?(@current_user, session, :update)
     response.headers["Cache-Control"] = "private, no-store"
     response.headers["Content-Security-Policy"] = "default-src 'none'; media-src 'self'; style-src 'unsafe-inline'; form-action 'self'"
     render "context/media_object_inline", layout: false

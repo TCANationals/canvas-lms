@@ -50,17 +50,7 @@ const generateItems = (count: number, start: number = 0): ModuleItem[] =>
       id: `content-${i + start}`,
       title: `Content ${i + start}`,
     },
-    masterCourseRestrictions: {
-      all: false,
-      availabilityDates: false,
-      content: false,
-      dueDates: false,
-      lockDates: false,
-      points: false,
-      settings: false,
-    },
   }))
-
 const renderList = ({moduleItems}: {moduleItems: ModuleItem[]}) => (
   <ul data-testid="item-list">
     {moduleItems.map(item => (

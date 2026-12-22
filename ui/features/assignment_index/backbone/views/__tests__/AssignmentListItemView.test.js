@@ -27,7 +27,6 @@ import 'jquery-migrate'
 import tzInTest from '@instructure/moment-utils/specHelpers'
 import I18nStubber from '@canvas/test-utils/I18nStubber'
 import fakeENV from '@canvas/test-utils/fakeENV'
-import CyoeHelper from '@canvas/conditional-release-cyoe-helper'
 import '@canvas/jquery/jquery.simulate'
 import {http, HttpResponse} from 'msw'
 import {isAccessible} from '@canvas/test-utils/assertions'
@@ -547,19 +546,7 @@ describe('AssignmentListItemViewSpec', () => {
     expect(view.$el.text()).toContain('Something went wrong with making a copy of "Foo"')
   })
 
-  test('does not display cancel button when assignment failed to duplicate is blueprint', () => {
-    const model = buildAssignment({
-      id: 2,
-      title: 'Foo Copy',
-      original_assignment_name: 'Foo',
-      workflow_state: 'failed_to_duplicate',
-      is_master_course_child_content: true,
-    })
-    const view = createView(model)
-    expect(view.$('button.duplicate-failed-cancel.btn')).toHaveLength(0)
-  })
-
-  test('displays cancel button when assignment failed to duplicate is not blueprint', () => {
+  test('displays cancel button when assignment failed to duplicate', () => {
     const model = buildAssignment({
       id: 2,
       title: 'Foo Copy',
@@ -805,212 +792,6 @@ describe('AssignmentListItemViewSpec - editing assignments', () => {
   })
 })
 
-describe('AssignmentListItemViewSpec - mastery paths menu option', () => {
-  beforeEach(() => {
-    fakeENV.setup({
-      current_user_roles: ['teacher'],
-      CONDITIONAL_RELEASE_SERVICE_ENABLED: true,
-      URLS: {assignment_sort_base_url: 'test'},
-    })
-    CyoeHelper.reloadEnv()
-  })
-
-  afterEach(() => {
-    genTeardown()
-  })
-
-  test('does not render for assignment if cyoe off', () => {
-    ENV.CONDITIONAL_RELEASE_SERVICE_ENABLED = false
-    const model = buildAssignment({
-      id: 1,
-      title: 'Foo',
-      can_update: true,
-      submission_types: ['online_text_entry'],
-    })
-    const view = createView(model)
-    expect(view.$('.ig-admin .al-options .icon-mastery-path')).toHaveLength(0)
-  })
-
-  test('renders for assignment if cyoe on', () => {
-    const model = buildAssignment({
-      id: 1,
-      title: 'Foo',
-      can_update: true,
-      submission_types: ['online_text_entry'],
-    })
-    const view = createView(model)
-    expect(view.$('.ig-admin .al-options .icon-mastery-path')).toHaveLength(1)
-  })
-
-  test('does not render for ungraded assignment if cyoe on', () => {
-    const model = buildAssignment({
-      id: 1,
-      title: 'Foo',
-      can_update: true,
-      submission_types: ['not_graded'],
-    })
-    const view = createView(model)
-    expect(view.$('.ig-admin .al-options .icon-mastery-path')).toHaveLength(0)
-  })
-
-  test('renders for assignment quiz if cyoe on', () => {
-    const model = buildAssignment({
-      id: 1,
-      title: 'Foo',
-      can_update: true,
-      is_quiz_assignment: true,
-      submission_types: ['online_quiz'],
-    })
-    const view = createView(model)
-    expect(view.$('.ig-admin .al-options .icon-mastery-path')).toHaveLength(1)
-  })
-
-  test('does not render for non-assignment quiz if cyoe on', () => {
-    const model = buildAssignment({
-      id: 1,
-      title: 'Foo',
-      can_update: true,
-      is_quiz_assignment: false,
-      submission_types: ['online_quiz'],
-    })
-    const view = createView(model)
-    expect(view.$('.icon-mastery-path')).toHaveLength(0)
-  })
-
-  test('does not render for graded page if cyoe on', () => {
-    const model = buildAssignment({
-      id: 1,
-      title: 'Foo',
-      can_update: true,
-      submission_types: ['wiki_page'],
-    })
-    const view = createView(model)
-    expect(view.$('.ig-admin .al-options .icon-mastery-path')).toHaveLength(0)
-  })
-})
-
-describe('AssignmentListItemViewSpec - mastery paths link', () => {
-  beforeEach(() => {
-    fakeENV.setup({
-      current_user_roles: ['teacher'],
-      CONDITIONAL_RELEASE_SERVICE_ENABLED: true,
-      CONDITIONAL_RELEASE_ENV: {
-        active_rules: [
-          {
-            trigger_assignment_id: '1',
-            scoring_ranges: [
-              {
-                assignment_sets: [{assignment_set_associations: [{assignment_id: '2'}]}],
-              },
-            ],
-          },
-        ],
-      },
-      URLS: {assignment_sort_base_url: 'test'},
-    })
-    CyoeHelper.reloadEnv()
-  })
-
-  afterEach(() => {
-    genTeardown()
-  })
-
-  test('does not render for assignment if cyoe off', () => {
-    ENV.CONDITIONAL_RELEASE_SERVICE_ENABLED = false
-    const model = buildAssignment({
-      id: '1',
-      title: 'Foo',
-      can_update: true,
-      submission_types: ['online_text_entry'],
-    })
-    const view = createView(model)
-    expect(view.$('.ig-admin > a[href$="#mastery-paths-editor"]')).toHaveLength(0)
-  })
-
-  test('does not render for assignment if assignment does not have a rule', () => {
-    const model = buildAssignment({
-      id: '2',
-      title: 'Foo',
-      can_update: true,
-      submission_types: ['online_text_entry'],
-    })
-    const view = createView(model)
-    expect(view.$('.ig-admin > a[href$="#mastery-paths-editor"]')).toHaveLength(0)
-  })
-
-  test('renders for assignment if assignment has a rule', () => {
-    const model = buildAssignment({
-      id: '1',
-      title: 'Foo',
-      can_update: true,
-      submission_types: ['online_text_entry'],
-    })
-    const view = createView(model)
-    expect(view.$('.ig-admin > a[href$="#mastery-paths-editor"]')).toHaveLength(1)
-  })
-})
-
-describe('AssignmentListItemViewSpec - mastery paths icon', () => {
-  beforeEach(() => {
-    fakeENV.setup({
-      current_user_roles: ['teacher'],
-      CONDITIONAL_RELEASE_SERVICE_ENABLED: true,
-      CONDITIONAL_RELEASE_ENV: {
-        active_rules: [
-          {
-            trigger_assignment_id: '1',
-            scoring_ranges: [
-              {
-                assignment_sets: [{assignment_set_associations: [{assignment_id: '2'}]}],
-              },
-            ],
-          },
-        ],
-      },
-      URLS: {assignment_sort_base_url: 'test'},
-    })
-    CyoeHelper.reloadEnv()
-  })
-
-  afterEach(() => {
-    genTeardown()
-  })
-
-  test('does not render for assignment if cyoe off', () => {
-    ENV.CONDITIONAL_RELEASE_SERVICE_ENABLED = false
-    const model = buildAssignment({
-      id: '2',
-      title: 'Foo',
-      can_update: true,
-      submission_types: ['online_text_entry'],
-    })
-    const view = createView(model)
-    expect(view.$('.mastery-path-icon')).toHaveLength(0)
-  })
-
-  test('does not render for assignment if assignment is not released by a rule', () => {
-    const model = buildAssignment({
-      id: '1',
-      title: 'Foo',
-      can_update: true,
-      submission_types: ['online_text_entry'],
-    })
-    const view = createView(model)
-    expect(view.$('.mastery-path-icon')).toHaveLength(0)
-  })
-
-  test('renders for assignment if assignment is released by a rule', () => {
-    const model = buildAssignment({
-      id: '2',
-      title: 'Foo',
-      can_update: true,
-      submission_types: ['online_text_entry'],
-    })
-    const view = createView(model)
-    expect(view.$('.mastery-path-icon')).toHaveLength(1)
-  })
-})
-
 describe('AssignmentListItemViewSpec - assignment icons', () => {
   beforeEach(() => {
     fakeENV.setup({
@@ -1031,16 +812,6 @@ describe('AssignmentListItemViewSpec - assignment icons', () => {
     })
     const view = createView(model)
     expect(view.$('i.icon-quiz')).toHaveLength(1)
-  })
-
-  test('renders page icon for wiki page', () => {
-    const model = buildAssignment({
-      id: 1,
-      title: 'Foo',
-      submission_types: ['wiki_page'],
-    })
-    const view = createView(model)
-    expect(view.$('i.icon-document')).toHaveLength(1)
   })
 
   test('renders assignment icon for other assignments', () => {

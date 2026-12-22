@@ -57,9 +57,6 @@ class PlannerOverride < ApplicationRecord
     if plannable&.quiz?
       self.plannable_type = PlannerHelper::PLANNABLE_TYPES["quiz"]
       self.plannable_id = plannable.quiz.id
-    elsif plannable&.wiki_page?
-      self.plannable_type = PlannerHelper::PLANNABLE_TYPES["wiki_page"]
-      self.plannable_id = plannable.wiki_page.id
     end
   end
 

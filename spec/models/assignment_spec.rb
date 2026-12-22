@@ -440,11 +440,6 @@ describe Assignment do
       expect(Assignment.submittable).to be_empty
     end
 
-    it "excludes submissions for assignments expecting wiki_page submissions" do
-      assignment_model(submission_types: "wiki_page", course: @course)
-      expect(Assignment.submittable).to be_empty
-    end
-
     it "excludes submissions for assignments not expecting submissions" do
       assignment_model(submission_types: "none", course: @course)
       expect(Assignment.submittable).to be_empty
@@ -464,11 +459,6 @@ describe Assignment do
 
     it "excludes submissions for assignments expecting on_paper submissions" do
       assignment_model(submission_types: "on_paper", course: @course)
-      expect(Assignment.expecting_submission).to be_empty
-    end
-
-    it "excludes submissions for assignments expecting wiki_page submissions" do
-      assignment_model(submission_types: "wiki_page", course: @course)
       expect(Assignment.expecting_submission).to be_empty
     end
 
@@ -718,7 +708,7 @@ describe Assignment do
 
   describe "#duplicate" do
     it "duplicates the assignment" do
-      assignment = wiki_page_assignment_model({ title: "Wiki Assignment" })
+      assignment = assignment_model(course: @course, title: "Wiki Assignment")
       rubric = @course.rubrics.create! { |r| r.user = @teacher }
       rubric_association_params = ActiveSupport::HashWithIndifferentAccess.new({
                                                                                  hide_score_total: "0",
@@ -742,7 +732,6 @@ describe Assignment do
       expect(new_assignment.ignores.length).to be(0)
       expect(new_assignment.rubric_association).not_to be_nil
       expect(new_assignment.title).to eq "Wiki Assignment Copy"
-      expect(new_assignment.wiki_page.title).to eq "Wiki Assignment Copy"
       expect(new_assignment.duplicate_of).to eq assignment
       expect(new_assignment.workflow_state).to eq "unpublished"
       new_assignment.save!
@@ -754,51 +743,6 @@ describe Assignment do
       # "Copy"
       new_assignment3 = new_assignment.duplicate
       expect(new_assignment3.title).to eq "Wiki Assignment Copy 3"
-    end
-
-    describe "estimated_duration" do
-      subject { assignment_with_estimated_duration.duplicate }
-
-      let(:estimated_duration) { EstimatedDuration.new({ duration: 30 }) }
-      let(:assignment_with_estimated_duration) do
-        assignment = @course.assignments.new
-        assignment.estimated_duration = estimated_duration
-        assignment.save!
-        assignment
-      end
-
-      context "when course is a horizon_course" do
-        before do
-          assignment_with_estimated_duration.course.account.enable_feature!(:horizon_course_setting)
-          assignment_with_estimated_duration.course.update!(horizon_course: true)
-        end
-
-        it "should set estimated_duration duration on duplication" do
-          expect(subject.estimated_duration.duration.iso8601).to eq("PT30S")
-        end
-
-        it "should not save the estimated_duration to db" do
-          expect(subject.estimated_duration.id).to be_nil
-        end
-
-        context "when estimated_duration not provided" do
-          it "should set estimated_duration on duplication" do
-            assignment_with_estimated_duration.estimated_duration = nil
-            expect(subject.estimated_duration).to be_nil
-          end
-        end
-      end
-
-      context "when course is not a horizon_course" do
-        before do
-          assignment_with_estimated_duration.course.account.disable_feature!(:horizon_course_setting)
-          assignment_with_estimated_duration.course.update!(horizon_course: false)
-        end
-
-        it "should set estimated_duration on duplication" do
-          expect(subject.estimated_duration).to be_nil
-        end
-      end
     end
 
     it "does not duplicate the sis_source_id" do
@@ -1539,52 +1483,6 @@ describe Assignment do
       expect(assignment.all_context_module_tags).to eq([content_tag])
     end
 
-    it "doesn't return the context_module_tags on the wiki page if the " \
-       "assignment is associated with a wiki page" do
-      assignment.submission_types = "wiki_page"
-      wiki_page = assignment.build_wiki_page
-      wiki_page.context_module_tags << content_tag
-      expect(assignment.all_context_module_tags).to eq([])
-    end
-  end
-
-  describe "#submission_type?" do
-    shared_examples_for "submittable" do
-      subject(:assignment) { Assignment.new }
-
-      let(:be_type) { :"be_#{submission_type}" }
-      let(:build_type) { :"build_#{submission_type}" }
-
-      it "returns false if an assignment does not have a submission" \
-         "or matching submission_types" do
-        expect(subject).not_to send(be_type)
-      end
-
-      it "returns true if the assignment has an associated submission, " \
-         "and it has matching submission_types" do
-        assignment.submission_types = submission_type
-        assignment.send(build_type)
-        expect(assignment).to send(be_type)
-      end
-
-      it "returns false if an assignment does not have its submission_types" \
-         "set, even if it has an associated submission" do
-        assignment.send(build_type)
-        expect(assignment).not_to send(be_type)
-      end
-
-      it "returns false if an assignment does not have an associated" \
-         "submission even if it has submission_types set" do
-        assignment.submission_types = submission_type
-        expect(assignment).not_to send(be_type)
-      end
-    end
-
-    context "pages" do
-      it_behaves_like "submittable" do
-        let(:submission_type) { "wiki_page" }
-      end
-    end
   end
 
   it "updates a submission's graded_at when grading it" do
@@ -1753,12 +1651,6 @@ describe Assignment do
       expect(@assignment.grading_type).to eq "letter_grade"
     end
 
-    it "infers not_graded for page assignments" do
-      wiki_page_assignment_model course: @course
-      @assignment.grading_type = "letter_grade"
-      @assignment.infer_grading_type
-      expect(@assignment.grading_type).to eq "not_graded"
-    end
   end
 
   context "needs_grading_count" do
@@ -3440,81 +3332,6 @@ describe Assignment do
     end
   end
 
-  describe "linked submissions" do
-    shared_examples_for "submittable" do
-      before :once do
-        assignment_model(course: @course, submission_types: submission_type, updating_user: @teacher)
-      end
-
-      it "creates a record if none exists and specified" do
-        expect(@a.submission_types).to eql(submission_type)
-        submittable = @a.send(submission_type)
-        expect(submittable).not_to be_nil
-        expect(submittable.assignment_id).to eql(@a.id)
-        expect(submittable.user_id).to eql(@teacher.id)
-        @a.due_at = Time.zone.now
-        @a.save
-        @a.reload
-        submittable = @a.send(submission_type)
-        expect(submittable).not_to be_nil
-        expect(submittable.assignment_id).to eql(@a.id)
-        expect(submittable.user_id).to eql(@teacher.id)
-      end
-
-      it "deletes a record if no longer specified" do
-        expect(@a.submission_types).to eql(submission_type)
-        submittable = @a.send(submission_type)
-        expect(submittable).not_to be_nil
-        expect(submittable.assignment_id).to eql(@a.id)
-        @a.submission_types = "on_paper"
-        @a.save!
-        @a.reload
-        submittable = @a.send(submission_type)
-        expect(submittable).to be_nil
-      end
-
-      it "does not delete the assignment when unlinked" do
-        expect(@a.submission_types).to eql(submission_type)
-        submittable = @a.send(submission_type)
-        expect(submittable).not_to be_nil
-        expect(submittable.state).to be(:active)
-        expect(submittable.assignment_id).to eql(@a.id)
-        @a.submission_types = "on_paper"
-        @a.save!
-        submittable = submission_class.find(submittable.id)
-        expect(submittable.assignment_id).to be_nil
-        expect(submittable.state).to be(:deleted)
-        @a.reload
-        submittable = @a.send(submission_type)
-        expect(submittable).to be_nil
-        expect(@a.state).to be(:published)
-      end
-    end
-
-    context "pages" do
-      let(:submission_type) { "wiki_page" }
-      let(:submission_class) { WikiPage }
-
-      context "feature enabled" do
-        before(:once) do
-          @course.conditional_release = true
-          @course.save!
-        end
-
-        it_behaves_like "submittable"
-      end
-
-      it "does not create a record if feature is disabled" do
-        expect do
-          assignment_model(course: @course, submission_types: "wiki_page", updating_user: @teacher)
-        end.not_to change { WikiPage.count }
-        expect(@a.submission_types).to eql(submission_type)
-        submittable = @a.send(submission_type)
-        expect(submittable).to be_nil
-      end
-    end
-  end
-
   context "participants" do
     before :once do
       setup_differentiated_assignments(ta: true)
@@ -4057,35 +3874,6 @@ describe Assignment do
       expect(a1.locked_for?(@user)).to be_truthy
     end
 
-    it "is locked when associated wiki page is part of a locked module" do
-      @course.conditional_release = true
-      @course.save!
-      a1 = assignment_model(course: @course, submission_types: "wiki_page")
-      a1.reload
-      expect(a1.locked_for?(@user)).to be_falsey
-
-      m = @course.context_modules.create!
-      m.add_item(id: a1.wiki_page.id, type: "wiki_page")
-
-      m.unlock_at = Time.now.in_time_zone + 1.day
-      m.save
-      a1.reload
-      expect(a1.locked_for?(@user)).to be_truthy
-    end
-
-    it "is not locked by wiki page when feature is disabled" do
-      a1 = wiki_page_assignment_model(course: @course)
-      a1.reload
-      expect(a1.locked_for?(@user)).to be_falsey
-
-      m = @course.context_modules.create!
-      m.add_item(id: a1.wiki_page.id, type: "wiki_page")
-
-      m.unlock_at = Time.now.in_time_zone + 1.day
-      m.save
-      a1.reload
-      expect(a1.locked_for?(@user)).to be_falsey
-    end
 
     it "is locked when associated quiz is part of a locked module" do
       a1 = assignment_model(course: @course, submission_types: "online_quiz")
@@ -4430,23 +4218,6 @@ describe Assignment do
   context "destroy" do
     before :once do
       assignment_model
-    end
-
-    it "destroys the associated page if enabled" do
-      course_factory
-      @course.conditional_release = true
-      @course.save!
-      wiki_page_assignment_model course: @course
-      @assignment.destroy
-      expect(@page.reload).to be_deleted
-      expect(@assignment.reload).to be_deleted
-    end
-
-    it "does not destroy the associated page" do
-      wiki_page_assignment_model
-      @assignment.destroy
-      expect(@page.reload).not_to be_deleted
-      expect(@assignment.reload).to be_deleted
     end
 
     it "raises an error on validation error" do
@@ -5603,19 +5374,11 @@ describe Assignment do
       expect(assignment).not_to be_a2_enabled
     end
 
-    %w[
-      online_quiz
-      wiki_page
-    ].each do |type|
-      it "returns false if submission type is set to #{type}" do
-        assignment.build_wiki_page
-        assignment.build_quiz
-        assignment.submission_types = type
-
-        expect(assignment).not_to be_a2_enabled
-      end
+    it "returns false for a quiz assignment" do
+      assignment.build_quiz
+      assignment.submission_types = "online_quiz"
+      expect(assignment).not_to be_a2_enabled
     end
-
     [
       "online_text_entry",
       "online_upload",
@@ -6839,44 +6602,6 @@ describe Assignment do
           expect(@course_assignment.restrict_quantitative_data?(@admin)).to be false
         end
       end
-    end
-  end
-
-  describe "Horizon course assignment" do
-    before :once do
-      @course.account.enable_feature!(:horizon_course_setting)
-      @course.horizon_course = true
-      @course.save!
-    end
-
-    it "skips group assignments" do
-      @assignment = assignment_model(course: @course)
-      group_category = @course.group_categories.create!(name: "Test Group Set")
-      @assignment.group_category = group_category
-      @assignment.save!
-      expect(@assignment.group_category).to be_nil
-    end
-
-    it "converts invalid submission types" do
-      @assignment = assignment_model(submission_types: "online_url", course: @course)
-      expect(@assignment.submission_types).to eql("online_text_entry")
-    end
-
-    it "does not convert valid submission types" do
-      @assignment = assignment_model(submission_types: "online_text_entry,online_upload", course: @course)
-      expect(@assignment.submission_types).to eql("online_text_entry,online_upload")
-    end
-
-    it "converts mixed submission types" do
-      @assignment = assignment_model(submission_types: "online_text_entry,online_upload,on_paper", course: @course)
-      expect(@assignment.submission_types).to eql("online_text_entry")
-    end
-
-    it "allows assignment deletion" do
-      @assignment = assignment_model(course: @course)
-      @assignment.destroy
-      expect(@assignment.workflow_state).to eq("deleted")
-      expect(@assignment.reload.workflow_state).to eq("deleted")
     end
   end
 

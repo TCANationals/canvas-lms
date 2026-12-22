@@ -178,11 +178,6 @@ class FoldersController < ApplicationController
   def lock_options(context, user, session)
     can_view_hidden_files = can_view_hidden_files?(context, user, session)
     opts = { can_view_hidden_files:, context: }
-    if can_view_hidden_files &&
-       context.is_a?(Course) &&
-       MasterCourses::ChildSubscription.is_child_course?(context)
-      opts[:master_course_restricted_folder_ids] = MasterCourses::FolderHelper.locked_folder_ids_for_course(context)
-    end
     opts
   end
 
@@ -203,10 +198,6 @@ class FoldersController < ApplicationController
       base_url,
       { per_page: }
     )
-
-    if opts[:can_view_hidden_files] && opts[:context]
-      opts[:master_course_status] = setup_master_course_restrictions(combined, opts[:context])
-    end
 
     all_item_count = folder_scope.count + file_scope.count
     [combined, opts, all_item_count]
@@ -610,10 +601,6 @@ class FoldersController < ApplicationController
     if authorized_action(@folder, @current_user, :delete)
       if @folder.root_folder?
         render json: { message: t("no_deleting_root", "Can't delete the root folder") }, status: :bad_request
-      elsif @folder.context.is_a?(Course) &&
-            MasterCourses::ChildSubscription.is_child_course?(@folder.context) &&
-            MasterCourses::FolderHelper.locked_folder_ids_for_course(@folder.context).include?(@folder.id)
-        render json: { message: "Can't delete folder containing files locked by Blueprint Course" }, status: :bad_request
       elsif @folder.has_contents? && params[:force] != "true"
         render json: { message: t("no_deleting_folders_with_content", "Can't delete a folder with content") }, status: :bad_request
       else

@@ -103,7 +103,6 @@ describe('IndexView', () => {
         new_quiz_url: '/courses/1/quizzes/new?fresh=1',
         question_banks_url: '/courses/1/question_banks',
       },
-      horizon_course: false,
     })
   })
 

@@ -24,12 +24,10 @@ import EditView from './backbone/views/EditView'
 import SectionCollection from '@canvas/sections/backbone/collections/SectionCollection'
 import DueDateList from '@canvas/due-dates/backbone/models/DueDateList'
 import DueDateOverride from '@canvas/due-dates'
-import MasteryPathToggle from '@canvas/mastery-path-toggle'
 import AssignmentGroupSelector from '@canvas/assignments/backbone/views/AssignmentGroupSelector'
 import GradingTypeSelector from '@canvas/assignments/backbone/views/GradingTypeSelector'
 import GroupCategorySelector from '@canvas/groups/backbone/views/GroupCategorySelector'
 import '@canvas/grading-standards'
-import LockManager from '@canvas/blueprint-courses/react/components/LockManager/index'
 import renderEditAssignmentsApp from './react/index'
 import {renderEnhancedRubrics} from './react/AssignmentRubric'
 
@@ -49,10 +47,6 @@ function loadBackboneComponents() {
     const div = document.createElement('div')
     renderEditAssignmentsApp(document.getElementById('content').appendChild(div))
   } else {
-    const lockManager = new LockManager()
-    lockManager.init({itemType: 'assignment', page: 'edit'})
-    const lockedItems = lockManager.isChildContent() ? lockManager.getItemLocks() : {}
-
     if (ENV.ASSIGNMENT) {
       ENV.ASSIGNMENT.assignment_overrides = ENV.ASSIGNMENT_OVERRIDES
     }
@@ -78,7 +72,6 @@ function loadBackboneComponents() {
     const gradingTypeSelector = new GradingTypeSelector({
       parentModel: assignment,
       preventNotGraded: assignment.submissionTypesFrozen(),
-      lockedItems,
       canEditGrades,
     })
     const groupCategorySelector = new GroupCategorySelector({
@@ -94,23 +87,14 @@ function loadBackboneComponents() {
       model: assignment,
       assignmentGroupSelector,
       gradingTypeSelector,
-      ...(!ENV.horizon_course && {groupCategorySelector}),
+      groupCategorySelector,
       views: {
         'js-assignment-overrides': new DueDateOverride({
           model: dueDateList,
           views: {},
-          dueDatesReadonly: !!lockedItems.due_dates,
-          availabilityDatesReadonly: !!lockedItems.availability_dates,
-          inPacedCourse: assignment.inPacedCourse(),
-          isModuleItem: ENV.IS_MODULE_ITEM,
-          courseId: assignment.courseID(),
-          ...(!ENV.horizon_course && {groupCategorySelector}),
-        }),
-        'js-assignment-overrides-mastery-path': new MasteryPathToggle({
-          model: dueDateList,
+          groupCategorySelector,
         }),
       },
-      lockedItems: assignment.id ? lockedItems : {}, // if no id, creating a new assignment
       canEditGrades: canEditGrades || !assignment.gradedSubmissionsExist(),
     })
 

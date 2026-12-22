@@ -20,7 +20,6 @@ import {extend} from '@canvas/backbone/utils'
 import $ from 'jquery'
 import Backbone from '@canvas/backbone'
 import template from '../../../jst/subviews/SelectContentCheckbox.handlebars'
-import ImportBlueprintSettingsView from './ImportBlueprintSettingsView'
 import {useScope as createI18nScope} from '@canvas/i18n'
 
 const I18n = createI18nScope('select_content_checkbox')
@@ -33,28 +32,12 @@ function SelectContentCheckbox() {
 
 SelectContentCheckbox.prototype.template = template
 
-SelectContentCheckbox.prototype.importBlueprintSettings = new ImportBlueprintSettingsView({
-  model: SelectContentCheckbox.model,
-})
-
-SelectContentCheckbox.child('importBlueprintSettings', '.importBlueprintSettings')
-
 SelectContentCheckbox.prototype.events = {
   'click [name=selective_import]': 'updateModel',
 }
 
-SelectContentCheckbox.prototype.initialize = function () {
-  SelectContentCheckbox.__super__.initialize.apply(this, arguments)
-  return (this.importBlueprintSettings.model = this.model)
-}
-
 SelectContentCheckbox.prototype.updateModel = function (event) {
   this.model.set('selective_import', $(event.currentTarget).val() === 'true')
-  return this.importBlueprintSettings.importTypeSelected($(event.currentTarget).val() === 'true')
-}
-
-SelectContentCheckbox.prototype.courseSelected = function (course) {
-  return this.importBlueprintSettings.courseSelected(course)
 }
 
 // validations this form element. This validates method is a convention used

@@ -55,9 +55,6 @@ class FavoritesController < ApplicationController
   # Retrieve the paginated list of favorite courses for the current user. If the user has not chosen
   # any favorites, then a selection of currently enrolled courses will be returned.
   #
-  # @argument exclude_blueprint_courses [Boolean]
-  #   When set, only return courses that are not configured as blueprint courses.
-  #
   # See the {api:CoursesController#index List courses API} for details on accepted include[] parameters.
   #
   # @returns [Course]
@@ -71,10 +68,6 @@ class FavoritesController < ApplicationController
     opts = {}
 
     courses = @current_user.menu_courses(nil, opts)
-    if courses.any? && value_to_boolean(params[:exclude_blueprint_courses])
-      mc_ids = MasterCourses::MasterTemplate.active.where(course_id: courses).pluck(:course_id)
-      courses.reject! { |c| mc_ids.include?(c.id) }
-    end
 
     if params[:sort] == "nickname"
       courses.sort_by! { |c| [c.primary_enrollment_rank, Canvas::ICU.collation_key(c.nickname_for(@current_user))] }

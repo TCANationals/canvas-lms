@@ -162,7 +162,6 @@
 /ui/shared/loading-image/ @instructure/canvas-frontend
 /ui/shared/loading-indicator/ @instructure/canvas-frontend
 /ui/shared/local-storage/ @instructure/canvas-frontend
-/ui/shared/lock-icon/ @instructure/canvas-frontend
 /ui/shared/make-promise-pool/ @instructure/canvas-frontend
 /ui/shared/mime/ @instructure/canvas-frontend
 /ui/shared/modal/ @instructure/canvas-frontend
@@ -247,14 +246,6 @@
 /packages/query-string-encoding/ @instructure/canvas-frontend
 /packages/react-dnd-test-backend/ @instructure/canvas-frontend
 /packages/ready/ @instructure/canvas-frontend
-
-# =============================================================================
-# CLX Blue
-# Canvas Career, Horizon
-# =============================================================================
-/ui/features/canvas_career/ @instructure/clx-blue
-/ui/features/horizon_toggle/ @instructure/clx-blue
-/ui/shared/horizon/ @instructure/clx-blue
 
 # =============================================================================
 # Engage
@@ -358,7 +349,7 @@
 # =============================================================================
 # Interop
 # LTI Endpoints, Developer Keys, GraphQL Infrastructure, API OAuth2, TurnItIn,
-# MS Teams Sync, Canvas Apps Manage
+# Canvas Apps Manage
 # =============================================================================
 /ui/features/deep_linking_response/ @instructure/interop
 /ui/features/developer_keys_v2/ @instructure/interop
@@ -372,14 +363,13 @@
 /ui/shared/deep-linking/ @instructure/interop
 /ui/shared/external-apps/ @instructure/interop
 /ui/shared/external-tools/ @instructure/interop
-/ui/shared/integrations/ @instructure/interop
 /ui/shared/lti/ @instructure/interop
 /ui/shared/lti-apps/ @instructure/interop
 /ui/shared/lti-asset-processor/ @instructure/interop
 
 # =============================================================================
 # Learning Experience
-# Modules, Syllabus, Course Pacing, Dashboard, Mastery Paths, Assign To/Selective Release,
+# Modules, Syllabus, Dashboard, Mastery Paths, Assign To/Selective Release,
 # Course Navigation
 # =============================================================================
 /ui/features/all_courses/ @instructure/learning-experience
@@ -391,8 +381,6 @@
 /ui/features/context_modules_v2/ @instructure/learning-experience
 /ui/features/course/ @instructure/learning-experience
 /ui/features/course_list/ @instructure/learning-experience
-/ui/features/course_paces/ @instructure/learning-experience
-/ui/features/course_show/ @instructure/learning-experience
 /ui/features/course_show_secondary/ @instructure/learning-experience
 /ui/features/course_statistics/ @instructure/learning-experience
 /ui/features/course_wizard/ @instructure/learning-experience
@@ -415,10 +403,6 @@
 /ui/shared/course-homepage/ @instructure/learning-experience
 /ui/shared/courses/ @instructure/learning-experience
 /ui/shared/create-course-modal/ @instructure/learning-experience
-/ui/shared/dashboard-card/ @instructure/learning-experience
-/ui/shared/easy-student-view/ @instructure/learning-experience
-/ui/shared/k5/ @instructure/learning-experience
-/ui/shared/mastery-path-toggle/ @instructure/learning-experience
 /ui/shared/module-sequence-footer/ @instructure/learning-experience
 /ui/shared/modules/ @instructure/learning-experience
 /ui/shared/relock-modules-dialog/ @instructure/learning-experience
@@ -427,7 +411,6 @@
 
 # =============================================================================
 # Quest
-# Classic Quizzes, New Quizzes, Quiz LTI, Quiz SDK, Quizzes Core API, AMS
 # =============================================================================
 /ui/features/ams/ @instructure/quest
 /ui/features/moderate_quiz/ @instructure/quest
@@ -452,11 +435,9 @@
 # =============================================================================
 # Rich Content Experience (RCX)
 # Rich Content Editor, Pages, Files, Media Uploader, Block Editor, Course Templates,
-# Content Import/Export, Blueprint, Commons
+# Content Import/Export
 # =============================================================================
 /ui/features/block_editor_iframe_content/ @instructure/rich-content-experience
-/ui/features/blueprint_course_child/ @instructure/rich-content-experience
-/ui/features/blueprint_course_master/ @instructure/rich-content-experience
 /ui/features/content_exports/ @instructure/rich-content-experience
 /ui/features/content_migrations/ @instructure/rich-content-experience
 /ui/features/content_notices/ @instructure/rich-content-experience
@@ -480,7 +461,6 @@
 /ui/features/wiki_page_show/ @instructure/rich-content-experience
 /ui/shared/block-content-editor/ @instructure/rich-content-experience
 /ui/shared/block-editor/ @instructure/rich-content-experience
-/ui/shared/blueprint-courses/ @instructure/rich-content-experience
 /ui/shared/content-locks/ @instructure/rich-content-experience
 /ui/shared/content-migrations/ @instructure/rich-content-experience
 /ui/shared/content-sharing/ @instructure/rich-content-experience

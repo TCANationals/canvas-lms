@@ -87,8 +87,7 @@ describe "gradebooks/speed_grader" do
     it "does not include the mount point when the assignment type is not supported by assignment enhancements" do
       @course.enable_feature!(:assignments_2_student)
       @course.enable_feature!(:submission_stickers)
-      @assignment.update!(submission_types: "wiki_page")
-      @course.wiki_pages.create!(title: "Page 1", assignment: @assignment)
+      @assignment.update!(submission_types: "online_quiz")
       render(template: "gradebooks/speed_grader")
       expect(rendered).not_to include '<div id="submission_sticker_mount_point"></div>'
     end

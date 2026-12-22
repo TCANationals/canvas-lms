@@ -94,9 +94,6 @@ export default class CourseEvent extends Backbone.Model {
       case 'api':
         json.event_source_present = I18n.t('event_source.api', 'Api')
         break
-      case 'blueprint_sync':
-        json.event_source_present = I18n.t('Blueprint Sync')
-        break
       default:
         json.event_source_present = json.event_source || I18n.t('blank_placeholder', '-')
     }

@@ -78,16 +78,6 @@ const buildAssignment4 = () =>
     position: 4,
   })
 
-const buildAssignment5 = () =>
-  buildAssignment({
-    id: 6,
-    name: 'Page assignment',
-    submission_types: ['wiki_page'],
-    grading_type: 'not_graded',
-    points_possible: null,
-    position: 5,
-  })
-
 const buildAssignment = (options = {}) => ({
   assignment_group_id: 1,
   due_at: null,
@@ -126,7 +116,7 @@ function createView(model) {
 }
 
 describe('CreateAssignmentView', () => {
-  let assignment1, assignment2, assignment3, assignment4, assignment5, group
+  let assignment1, assignment2, assignment3, assignment4, group
   let fixtures
 
   beforeEach(() => {
@@ -138,7 +128,6 @@ describe('CreateAssignmentView', () => {
     assignment2 = new Assignment(buildAssignment2())
     assignment3 = new Assignment(buildAssignment3())
     assignment4 = new Assignment(buildAssignment4())
-    assignment5 = new Assignment(buildAssignment5())
     group = assignmentGroup()
     I18nStubber.pushFrame()
     fakeENV.setup({
@@ -189,12 +178,6 @@ describe('CreateAssignmentView', () => {
     const view = createView(assignment1)
     expect(view.$('#ag_1_assignment_type')).toHaveLength(0)
     expect(view.$('#assign_1_assignment_type')).toHaveLength(0)
-  })
-
-  it('hides date picker and points_possible for pages', () => {
-    const view = createView(assignment5)
-    expect(view.$('#assignment_due_date_controls')).toHaveLength(0)
-    expect(view.$('#assignment_points_possible')).toHaveLength(0)
   })
 
   describe('name length validation', () => {

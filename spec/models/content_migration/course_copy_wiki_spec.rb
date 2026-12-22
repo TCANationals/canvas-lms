@@ -203,29 +203,6 @@ describe ContentMigration do
       expect(@copy_to.wiki_pages.where(url: "online-unit-pages").first!.body).to eq %(<a href="/courses/#{@copy_to.id}/#{@copy_to.wiki.path}/#{main_page.url}">whoa</a>)
     end
 
-    it "keeps assignment relationship" do
-      @copy_from.conditional_release = true
-      @copy_from.save!
-      vanilla_page_from = @copy_from.wiki_pages.create!(title: "Everyone Sees This Page")
-      title = "conditional page"
-      wiki_page_assignment_model(course: @copy_from, title:)
-
-      run_course_copy
-
-      page_to = @copy_to.wiki_pages.where(migration_id: mig_id(@page)).take!
-      asg_to = @copy_to.assignments.where(migration_id: mig_id(@assignment)).take!
-      expect(asg_to.wiki_page).to eq page_to
-      expect(asg_to.title).to eq page_to.title
-
-      vanilla_page_to = @copy_to.wiki_pages.where(migration_id: mig_id(vanilla_page_from)).take!
-      expect(vanilla_page_to.assignment).to be_nil
-
-      # ensure assignment is unlinked
-      @page.assignment = nil
-      @page.save!
-      run_course_copy
-      expect(page_to.reload.assignment).to be_nil
-    end
 
     it "re-imports updated/deleted page" do
       page = @copy_from.wiki_pages.create!(title: "blah", body: "<p>orig</p>")

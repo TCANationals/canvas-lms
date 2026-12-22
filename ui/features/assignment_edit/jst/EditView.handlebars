@@ -12,29 +12,24 @@
 
 
   <div class="control-group">
-    {{#if lockedItems.content}}
-      <h1 id="assignment_name" class="title">{{name}}</h1>
-      <input type="hidden" name="name" value="{{name}}"></input>
-    {{else}}
-      <div>
-        <label for="assignment_name">{{#t}}Assignment Name{{/t}}
-          <span id="assignment_name_asterisk" aria-hidden="true">*</span>
-        </label>
-        <input id="assignment_name"
-          name="name"
-          placeholder="{{#t "assignment_name"}}Assignment Name{{/t}}"
-          value="{{name}}"
-          type="text"
-          required
-          class="input-block-level"
-          {{#if inClosedGradingPeriod}}
-            readonly
-          {{/if}}
-          {{disabledIfIncludes frozenAttributes "title"}}
-          autofocus></input>
-          <div id="name_errors" aria-live="assertive"></div>
-      </div>
-    {{/if}}
+    <div>
+      <label for="assignment_name">{{#t}}Assignment Name{{/t}}
+        <span id="assignment_name_asterisk" aria-hidden="true">*</span>
+      </label>
+      <input id="assignment_name"
+        name="name"
+        placeholder="{{#t "assignment_name"}}Assignment Name{{/t}}"
+        value="{{name}}"
+        type="text"
+        required
+        class="input-block-level"
+        {{#if inClosedGradingPeriod}}
+          readonly
+        {{/if}}
+        {{disabledIfIncludes frozenAttributes "title"}}
+        autofocus></input>
+        <div id="name_errors" aria-live="assertive"></div>
+    </div>
   </div>
 
   <div class="control-group">
@@ -43,18 +38,12 @@
         {{convertApiUserContent description}}
       </div>
     {{else}}
-      {{#if lockedItems.content}}
-        <div id="assignment_description" class="assignment_description">
-          {{convertApiUserContent description}}
-        </div>
-      {{else}}
-        <textarea id="assignment_description"
-          name="description"
-          aria-label="{{#t "description"}}Description{{/t}}"
-          {{disabledIfIncludes frozenAttributes "description"}}>
-          {{convertApiUserContent description forEditing=1}}
-        </textarea>
-      {{/if}}
+      <textarea id="assignment_description"
+        name="description"
+        aria-label="{{#t "description"}}Description{{/t}}"
+        {{disabledIfIncludes frozenAttributes "description"}}>
+        {{convertApiUserContent description forEditing=1}}
+      </textarea>
     {{/ifIncludes}}
   </div>
 
@@ -73,22 +62,19 @@
           style="width: 374px; margin-bottom: unset;"
           value="{{n pointsPossible}}"
           type="text"
-          {{#ifAny inClosedGradingPeriod lockedItems.points cannotEditGrades}}
+          {{#ifAny inClosedGradingPeriod cannotEditGrades}}
             readonly
           {{/ifAny}}
           {{disabledIfIncludes frozenAttributes "points_possible"}}
         ></input>
       </div>
       <div id="points_possible_errors"></div>
-      {{#unless lockedItems.points}}
-        <div aria-live="polite" role="alert">
-          <div id=point_change_warning class="alert">
-            {{#t}}If you change an assignment's points possible, you must regrade any submissions.{{/t}}
-           </div>
-        </div>
-      {{/unless}}
+      <div aria-live="polite" role="alert">
+        <div id=point_change_warning class="alert">
+          {{#t}}If you change an assignment's points possible, you must regrade any submissions.{{/t}}
+         </div>
+      </div>
     </div>
-
   </div>
 
   <div id="assignment_group_selector" class="control-group"></div>
@@ -179,20 +165,7 @@
     <div class="overrides-column-right js-assignment-overrides overrideFormFlex">
     </div>
   </fieldset>
-  {{#if coursePaceWithMasteryPath}}
-    <div class="form-column-left">
-      {{#t}}Mastery Paths{{/t}}
-    </div>
-    <div class="overrides-column-right js-assignment-overrides-mastery-path overrideFormFlex">
-    </div>
-  {{/if}}
 </div>
-
-{{#if conditionalReleaseServiceEnabled}}
-<div id="mastery-paths-editor" style="display: none">
-  <div id="conditional_release_target"></div>
-</div>
-{{/if}}
 
 <div class="form-actions">
   <div class="pull-left">
@@ -208,11 +181,9 @@
       {{#t "#buttons.cancel"}}Cancel{{/t}}
     </button>
     {{#unless published}}
-      {{#unless is_horizon_course}}
-        <button type="button" class="btn btn-default save_and_publish">
-          {{#t "buttons.save_and_publish"}}Save & Publish{{/t}}
-        </button>
-      {{/unless}}
+      <button type="button" class="btn btn-default save_and_publish">
+        {{#t "buttons.save_and_publish"}}Save & Publish{{/t}}
+      </button>
     {{/unless}}
     <button type="submit" class="btn btn-primary">
       {{#t "buttons.save"}}Save{{/t}}

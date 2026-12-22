@@ -188,17 +188,6 @@ CreateAssignmentView.prototype.toJSON = function () {
     isInClosedPeriod: this.model.inClosedGradingPeriod(),
     small_tablet: isSmallTablet,
   })
-  // # master_course_restrictions only apply if this is a child course
-  // # and is restricted by a master course.
-  // # the handlebars template doesn't do logical combinations conditions,
-  // # so summarize here
-  const doRestrictionsApply =
-    !!json.is_master_course_child_content && !!json.restricted_by_master_course
-  const ref = json.master_course_restrictions
-  for (const k in ref) {
-    const v = ref[k]
-    json.master_course_restrictions[k] = doRestrictionsApply && v
-  }
   return json
 }
 

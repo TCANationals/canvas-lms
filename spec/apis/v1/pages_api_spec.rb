@@ -959,23 +959,6 @@ describe "Pages API", type: :request do
                  { expected_status: 401 })
       end
 
-      describe "should create a linked assignment" do
-        let(:page) do
-          json = api_call(:post,
-                          "/api/v1/courses/#{@course.id}/pages",
-                          { controller: "wiki_pages_api",
-                            action: "create",
-                            format: "json",
-                            course_id: @course.to_param },
-                          { wiki_page: { title: "Assignable Page",
-                                         assignment: { set_assignment: true, only_visible_to_overrides: true } } })
-          @course.wiki_pages.where(url: json["url"]).first!
-        end
-
-        it "unless setting is disabled" do
-          expect(page.assignment).to be_nil
-        end
-      end
     end
 
     describe "update" do
@@ -1310,37 +1293,6 @@ describe "Pages API", type: :request do
         end
       end
 
-      it "does not update a linked assignment" do
-        wiki_page_assignment_model(wiki_page: @hidden_page)
-        json = api_call(:put,
-                        "/api/v1/courses/#{@course.id}/pages/#{@hidden_page.url}",
-                        { controller: "wiki_pages_api",
-                          action: "update",
-                          format: "json",
-                          course_id: @course.to_param,
-                          url_or_id: @hidden_page.url },
-                        { wiki_page: { title: "Can't Change It",
-                                       assignment: { only_visible_to_overrides: true } } })
-        page = @course.wiki_pages.where(url: json["url"]).first!
-        expect(page.assignment.title).to eq "Content Page Assignment"
-        expect(page.assignment.only_visible_to_overrides).to be false
-      end
-
-      it "does not destroy linked assignment" do
-        wiki_page_assignment_model(wiki_page: @hidden_page)
-        api_call(:put,
-                 "/api/v1/courses/#{@course.id}/pages/#{@hidden_page.url}",
-                 { controller: "wiki_pages_api",
-                   action: "update",
-                   format: "json",
-                   course_id: @course.to_param,
-                   url_or_id: @hidden_page.url },
-                 { wiki_page: { assignment: { set_assignment: false } } })
-        @hidden_page.reload
-        expect(@hidden_page.assignment).not_to be_nil
-        expect(@assignment.reload).not_to be_deleted
-        expect(@assignment.wiki_page).not_to be_nil
-      end
     end
 
     describe "delete" do
@@ -1995,20 +1947,6 @@ describe "Pages API", type: :request do
   end
 
   context "differentiated assignments" do
-    def create_page_with_assignment(assignment_opts = {})
-      assignment = @course.assignments.create!(assignment_opts)
-      assignment.submission_types = "wiki_page"
-      assignment.save!
-      page = @course.wiki_pages.build(
-        user: @teacher,
-        editing_roles: "teachers,students",
-        title: assignment_opts[:title]
-      )
-      page.assignment = assignment
-      page.save!
-      [assignment, page]
-    end
-
     def get_index
       raw_api_call(:get,
                    api_v1_course_wiki_pages_path(@course.id, format: :json),
@@ -2099,15 +2037,12 @@ describe "Pages API", type: :request do
         user: @teacher,
         editing_roles: "teachers,students"
       )
-      @assignment_1, @page_assigned_to_override_via_assignment = create_page_with_assignment(
-        title: "assigned to student_with_override via assignment",
+      @page_for_section = @course.wiki_pages.create!(
+        title: "assigned to a section",
+        editing_roles: "teachers,students",
         only_visible_to_overrides: true
       )
-      create_section_override_for_assignment(@assignment_1, course_section: @section)
-      @assignment_2, @page_assigned_to_all_via_assignment = create_page_with_assignment(
-        title: "assigned to all",
-        only_visible_to_overrides: false
-      )
+      @page_for_section.assignment_overrides.create!(set: @section)
       @page_only_visible_to_overrides = @course.wiki_pages.create!(
         title: "only visible to overrides",
         editing_roles: "teachers,students",
@@ -2122,8 +2057,7 @@ describe "Pages API", type: :request do
       ao.assignment_override_students.create!(user: @student_with_override)
 
       @all_pages = [@page_untouched,
-                    @page_assigned_to_override_via_assignment,
-                    @page_assigned_to_all_via_assignment,
+                    @page_for_section,
                     @page_directly_assigned_to_override,
                     @page_only_visible_to_overrides]
     end
@@ -2136,7 +2070,7 @@ describe "Pages API", type: :request do
 
       it "lets students with visibility see pages" do
         @user = @student_with_override
-        [@page_untouched, @page_assigned_to_override_via_assignment, @page_assigned_to_all_via_assignment, @page_directly_assigned_to_override].each do |p|
+        [@page_untouched, @page_for_section, @page_directly_assigned_to_override].each do |p|
           calls_succeed(p, except: [:post_revert])
         end
         calls_fail(@page_only_visible_to_overrides)
@@ -2144,39 +2078,12 @@ describe "Pages API", type: :request do
 
       it "restricts access to students without visibility" do
         @user = @student_without_override
-        [@page_untouched, @page_assigned_to_all_via_assignment].each do |p|
-          calls_succeed(p, except: [:post_revert])
-        end
-        [@page_assigned_to_override_via_assignment, @page_only_visible_to_overrides, @page_directly_assigned_to_override].each do |p|
+        calls_succeed(@page_untouched, except: [:post_revert])
+        [@page_for_section, @page_only_visible_to_overrides, @page_directly_assigned_to_override].each do |p|
           calls_fail(p)
         end
       end
     end
 
-    context "with conditional release enabled" do
-      before :once do
-        @course.update!(conditional_release: true)
-      end
-
-      it "lets the teacher see all pages" do
-        @user = @teacher
-        [@page_untouched, @page_assigned_to_override_via_assignment, @page_assigned_to_all_via_assignment].each { |p| calls_succeed(p) }
-      end
-
-      it "lets students with visibility see pages" do
-        @user = @student_with_override
-        [@page_untouched, @page_assigned_to_override_via_assignment, @page_assigned_to_all_via_assignment].each do |p|
-          calls_succeed(p, except: [:post_revert])
-        end
-      end
-
-      it "restricts access to students without visibility" do
-        @user = @student_without_override
-        [@page_untouched, @page_assigned_to_all_via_assignment].each do |p|
-          calls_succeed(p, except: [:post_revert])
-        end
-        calls_fail(@page_assigned_to_override_via_assignment)
-      end
-    end
   end
 end

@@ -16,7 +16,21 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import {Course} from '../../../features/course_paces/react/shared/types'
+interface Course {
+  readonly id: string
+  readonly name: string
+  readonly start_at: string
+  readonly end_at: string
+  readonly created_at: string
+  readonly time_zone?: string
+  readonly default_view?: 'feed' | 'wiki' | 'modules' | 'assignments' | 'syllabus' | null
+  readonly is_student?: boolean
+  readonly is_instructor?: boolean
+  readonly front_page_title?: string
+  readonly pages_url?: string
+  readonly course_student_count?: string
+  readonly max_variants_per_tag_category?: number
+}
 
 export type EnvCourse = EnvCourseCommon & Partial<EnvCourseCommon>
 
@@ -113,27 +127,8 @@ export interface EnvCourseSettings {
   RESTRICT_STUDENT_FUTURE_VIEW_LOCKED: false
   RESTRICT_QUANTITATIVE_DATA: false
   PREVENT_COURSE_AVAILABILITY_EDITING_BY_TEACHERS: unknown | null
-  MANUAL_MSFT_SYNC_COOLDOWN: number
-  MSFT_SYNC_ENABLED: boolean
-  MSFT_SYNC_CAN_BYPASS_COOLDOWN: boolean
-  MSFT_SYNC_MAX_ENROLLMENT_MEMBERS: number
-  MSFT_SYNC_MAX_ENROLLMENT_OWNERS: number
-  COURSE_PACES_ENABLED: false
 
   NEW_USER_TUTORIALS?: {
     is_enabled: boolean
   }
-
-  IS_MASTER_COURSE: boolean
-  /**
-   * Example: Cannot have a blueprint course with students
-   */
-  DISABLED_BLUEPRINT_MESSAGE: string
-
-  BLUEPRINT_RESTRICTIONS: {
-    content: boolean
-  }
-
-  USE_BLUEPRINT_RESTRICTIONS_BY_OBJECT_TYPE: boolean
-  BLUEPRINT_RESTRICTIONS_BY_OBJECT_TYPE: Record<string, boolean>
 }

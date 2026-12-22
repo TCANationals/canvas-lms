@@ -57,7 +57,6 @@ describe('CourseCopy', () => {
     start_at: '2024-01-01T00:00:00Z',
     end_at: '2024-12-31T23:59:59Z',
     course_code: 'TEST101',
-    blueprint: false,
   }
   const termsData = [{id: '1', name: 'Test Term'}]
 

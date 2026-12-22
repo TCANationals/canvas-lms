@@ -159,62 +159,6 @@ describe "wiki pages show page assign to" do
       expect(element_exists?(assign_to_btn_selector)).to be_falsey
     end
 
-    it "does show mastery paths in the assign to list for pages" do
-      @course.conditional_release = true
-      @course.save!
-
-      visit_wiki_page_view(@course.id, @page.title)
-
-      assign_to_btn.click
-      wait_for_assign_to_tray_spinner
-      keep_trying_until { expect(item_tray_exists?).to be_truthy }
-
-      option_elements = INSTUI_Select_options(module_item_assignee[0])
-      option_names = option_elements.map(&:text)
-      expect(option_names).to include("Mastery Paths")
-    end
-
-    it "allows mastery path to be re-assigned after a previous assignment to mastery paths and removal" do
-      @course.conditional_release = true
-      @course.save!
-
-      visit_wiki_page_view(@course.id, @page.title)
-
-      assign_to_btn.click
-      wait_for_assign_to_tray_spinner
-      keep_trying_until { expect(item_tray_exists?).to be_truthy }
-
-      click_delete_assign_to_item("Remove Everyone", 0)
-      select_module_item_assignee(0, "Mastery Paths")
-      click_save_button
-      keep_trying_until { expect(element_exists?(module_item_edit_tray_selector)).to be_falsey }
-
-      assign_to_btn.click
-      wait_for_assign_to_tray_spinner
-      keep_trying_until { expect(item_tray_exists?).to be_truthy }
-
-      click_delete_assign_to_item("Remove Mastery Paths", 0)
-      select_module_item_assignee(0, @student1.name)
-
-      click_save_button
-      keep_trying_until { expect(element_exists?(module_item_edit_tray_selector)).to be_falsey }
-
-      assign_to_btn.click
-      wait_for_assign_to_tray_spinner
-      keep_trying_until { expect(item_tray_exists?).to be_truthy }
-
-      click_delete_assign_to_item("Remove #{@student1.name}", 0)
-      select_module_item_assignee(0, "Mastery Paths")
-
-      click_save_button
-      keep_trying_until { expect(element_exists?(module_item_edit_tray_selector)).to be_falsey }
-
-      assign_to_btn.click
-      wait_for_assign_to_tray_spinner
-      keep_trying_until { expect(item_tray_exists?).to be_truthy }
-
-      expect(assign_to_in_tray("Remove Mastery Paths")[0]).to be_displayed
-    end
   end
 
   context "as a student" do
@@ -253,26 +197,6 @@ describe "wiki pages show page assign to" do
         ao.assignment_override_students.create!(user: @student)
         visit_wiki_page_view(@course.id, @page.title)
         expect(wiki_page_body).to include_text("This page was locked")
-        expect(wiki_page_body).not_to include_text("a very cool page body")
-      end
-    end
-
-    context "pages with an assignment" do
-      before :once do
-        @page.assignment = @course.assignments.create!(name: "My Page", submission_types: ["wiki_page"])
-        @page.save!
-      end
-
-      it "shows page body for unlocked pages" do
-        @page.assignment.update!(unlock_at: 1.day.ago)
-        visit_wiki_page_view(@course.id, @page.title)
-        expect(wiki_page_body).to include_text("a very cool page body")
-      end
-
-      it "shows lock indication for pages locked by page's assignment's unlock_at date" do
-        @page.assignment.update!(unlock_at: 1.day.from_now)
-        visit_wiki_page_view(@course.id, @page.title)
-        expect(wiki_page_body).to include_text("This page is locked until")
         expect(wiki_page_body).not_to include_text("a very cool page body")
       end
     end

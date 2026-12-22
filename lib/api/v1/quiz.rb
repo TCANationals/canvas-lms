@@ -59,9 +59,6 @@ module Api::V1::Quiz
       options[:description_formatter] = description_formatter(context, user, preloaded_attachments)
     end
     DatesOverridable.preload_override_data_for_objects(quizzes)
-    if context.grants_right?(user, session, :manage_assignments_edit)
-      options[:master_course_status] = setup_master_course_restrictions(quizzes, context)
-    end
 
     quizzes.map do |quiz|
       quiz_json(quiz, context, user, session, options)

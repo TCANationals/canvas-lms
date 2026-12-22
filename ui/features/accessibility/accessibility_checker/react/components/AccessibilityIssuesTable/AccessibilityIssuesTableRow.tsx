@@ -70,7 +70,7 @@ export const AccessibilityIssuesTableRow = ({item, isMobile, isSelected}: Props)
   const cells = (
     <>
       <Table.Cell themeOverride={baseCellThemeOverride} textAlign="start">
-        <Link data-pendo="navigate-to-resource-url" href={item.resourceUrl}>
+        <Link data-testid="navigate-to-resource-url" href={item.resourceUrl}>
           <Text lineHeight="lineHeight150">{item.resourceName}</Text>
         </Link>
       </Table.Cell>

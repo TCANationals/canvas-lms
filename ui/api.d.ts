@@ -311,7 +311,6 @@ export type SubmissionType =
   | 'online_text_entry'
   | 'online_upload'
   | 'online_url'
-  | 'wiki_page'
 
 export type WorkflowState =
   | 'assigned'
@@ -506,7 +505,6 @@ export type Course = Readonly<{
   start_at?: string
   end_at?: string
   time_zone: string
-  blueprint: boolean
   workflow_state: string
   enrollment_term_id: number
   term: {
@@ -521,7 +519,6 @@ export type Course = Readonly<{
     },
   ]
   restrict_enrollments_to_course_dates: boolean
-  horizon_course: boolean
 }>
 
 export type ContentMigration = Readonly<{
@@ -583,15 +580,6 @@ export type ReleaseNote = {
   url: string
   date: string
   new: boolean
-}
-
-export type ExperienceSummary = {
-  current_app: string
-  available_apps: string[]
-}
-
-export type SwitchExperienceResponse = {
-  experience: string
 }
 
 export type YoutubeEmbed = Readonly<{

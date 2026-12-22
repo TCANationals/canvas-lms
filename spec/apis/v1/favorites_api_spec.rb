@@ -208,17 +208,4 @@ describe "Favorites API", type: :request do
     end
   end
 
-  it "ignores master courses if requested" do
-    MasterCourses::MasterTemplate.set_as_master_course(@courses[0])
-    json = api_call(:get, "/api/v1/users/self/favorites/courses", controller: "favorites", action: "list_favorite_courses", format: "json")
-    expect(json.size).to be(6)
-
-    json = api_call(:get,
-                    "/api/v1/users/self/favorites/courses?exclude_blueprint_courses=1",
-                    controller: "favorites",
-                    action: "list_favorite_courses",
-                    format: "json",
-                    exclude_blueprint_courses: "1")
-    expect(json.size).to be(5)
-  end
 end

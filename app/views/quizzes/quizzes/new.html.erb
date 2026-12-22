@@ -21,12 +21,7 @@
   provide :page_title, (@quiz.quiz_title || !@quiz.quiz_title.empty? ? @quiz.quiz_title : t(:default_page_title, 'New Quiz'))
 %>
 
-<% if editing_restricted?(@quiz, :content) %>
-  <% provide_blank :right_side %>
-<% end %>
-
 <h1 class="screenreader-only"><%= @quiz.quiz_title %></h1>
-
 <div id="quiz_edit_wrapper" class="mathjax_ignore">
   <%= render :partial => "quiz_edit" %>
 </div>

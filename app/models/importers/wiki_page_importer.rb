@@ -37,10 +37,6 @@ module Importers
     end
 
     def self.process_migration(data, migration)
-      migration.context.conditional_release? # preload it so we don't try to do it inside a page transaction
-      if migration.for_master_course_import? # make a tag if it doesn't exist
-        migration.context.wiki.load_tag_for_master_course_import!(migration.child_subscription_id)
-      end
 
       wikis = data["wikis"] || []
       wikis.each do |wiki|
@@ -70,7 +66,6 @@ module Importers
       item ||= WikiPage.where(wiki_id: context.wiki, id: hash[:id]).first
       item ||= WikiPage.where(wiki_id: context.wiki, migration_id: hash[:migration_id]).first
       item ||= context.wiki_pages.temp_record(wiki: context.wiki)
-      item.mark_as_importing!(migration)
 
       block_editor = hash["block_editor"]
 
@@ -92,9 +87,7 @@ module Importers
       end
       hide_from_students = hash[:hide_from_students] unless hash[:hide_from_students].nil?
       state = hash[:workflow_state]
-      if state && migration.for_master_course_import?
-        item.workflow_state = state
-      elsif state || !hide_from_students.nil?
+      if state || !hide_from_students.nil?
         if state == "active" && !item.unpublished? && Canvas::Plugin.value_to_boolean(hide_from_students) == false
           item.workflow_state = "active"
         elsif item.new_record? || item.deleted?
@@ -104,15 +97,7 @@ module Importers
         item.workflow_state = "unpublished"
       end
 
-      if migration.for_master_course_import?
-        if context.wiki.can_update_front_page_for_master_courses?
-          if hash[:front_page]
-            context.wiki.set_front_page_url!(item.url) unless item.unpublished?
-          elsif item.persisted? && context.wiki.front_page == item
-            context.wiki.unset_front_page!
-          end
-        end
-      elsif !!hash[:front_page] && context.wiki.has_no_front_page
+      if hash[:front_page] && context.wiki.has_no_front_page
         item.set_as_front_page!
       end
       item.migration_id = hash[:migration_id]
@@ -225,14 +210,6 @@ module Importers
         allow_save = false
       end
       if allow_save && hash[:migration_id]
-        if hash[:assignment].present? && context.conditional_release?
-          hash[:assignment][:title] ||= item.title
-          item.assignment = Importers::AssignmentImporter.import_from_migration(
-            hash[:assignment], context, migration
-          )
-        else
-          item.assignment = nil
-        end
         if item.changed?
           item.user = nil
         end

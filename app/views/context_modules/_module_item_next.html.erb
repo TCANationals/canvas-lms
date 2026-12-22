@@ -23,7 +23,6 @@
   completion_criteria ||= nil
   can_direct_share = can_do(@context, @current_user, :direct_share)
   criterion = completion_criteria && completion_criteria.find{|c| c[:id] == module_item.id}
-  item_restrictions ||= nil
   @module_item_image_tags ||= {
     'indent' => "<i class='icon-arrow-right'></i>".html_safe,
     'outdent' => "<i class='icon-arrow-left'></i>".html_safe,
@@ -49,14 +48,14 @@
     <% end %>
     <%= module_item.content_type_class if module_item %>
     <%= 'also_assignment' if module_item && module_item.graded? %>
-    indent_<%= @context.horizon_course? ? '0' : (module_item.try_rescue(:indent) || '0') %>
+    indent_<%= module_item.try_rescue(:indent) || '0' %>
     <%= 'progression_requirement' if criterion %>
     <%= criterion[:type] if criterion %>_requirement
     <%= module_item.item_class if module_item %>
     <%= 'dupeable' if module_item&.duplicate_able? %>
   "
 >
-  <div class="ig-row <%= 'with-completion-requirements' if criterion %> <%= 'ig-published' if module_item && module_item.published? %> <%= 'student-view' if @is_student %> no-estimated-duration">
+  <div class="ig-row <%= 'with-completion-requirements' if criterion %> <%= 'ig-published' if module_item && module_item.published? %> <%= 'student-view' if @is_student %>">
     <% if @can_edit || module_item.nil? %>
     <div aria-hidden="true" class="ig-handle">
       <span
@@ -108,15 +107,9 @@
               class="ig-title title item_link"
               href="<%= context_url(@context, :context_url) %>/modules/items/<%= module_item ? module_item.id : "{{ id }}" %>"
               aria-describedby="module-item-<%= module_item ? module_item.id : "{{ id }}" %>-details"
-              <% if item_data[:mastery_paths] && item_data[:mastery_paths][:locked] %>
-              aria-describedby="module-item-locked-<%= module_item && module_item.id %>"
-              <% end %>
             >
               <%= title %>
             </a>
-            <% if title && item_restrictions %>
-              🔒
-            <% end %>
           <% end %>
 
           <span title="<%= title %>" class="title locked_title"><%= title %></span>
@@ -126,8 +119,6 @@
           <span class="position" style="display: none;"><%= module_item && module_item.position %></span>
           <span class="url" style="display: none;"><%= module_item.try(:url) if @can_view %></span>
           <span class="new_tab" style="display: none;"><%= module_item.try(:new_tab) ? '1' : '0' if @can_view %></span>
-          <span class="estimated_duration_minutes" style="display: none;"></span>
-          <span class="can_set_estimated_duration" style="display: none;"></span>
         </span>
       </div>
 
@@ -215,7 +206,6 @@
             </span>
           </span>
         </div> <!-- requirement description end -->
-        <div class="estimated_duration_display ig-details__item"></div>
       </div>
       <% if module_item && module_item.content_type == 'ContextModuleSubHeader' %>
         </h3>
@@ -229,13 +219,6 @@
       <div class="ig-admin">
         <% if @can_view || module_item.nil? %>
           <span
-            data-module-item-id="<%= module_item && module_item.id %>"
-            data-module-type="<%= module_item && module_item.content_type_class %>"
-            data-content-id="<%= module_item && module_item.content_id %>"
-            class="lock-icon"
-          >
-          </span>
-          <span
             data-module-item-name="<%= module_item && module_item.title %>"
             data-module-type="<%= module_item && module_item.content_type_class %>"
             data-content-id="<%= module_item && module_item.content_id %>"
@@ -244,9 +227,8 @@
             data-module-id="<%= module_item && module_item.context_module_id %>"
             data-module-item-id="<%= module_item && module_item.id %>"
             data-assignment-id="<%= module_item && module_item.assignment.try(:id) %>"
-            data-is-cyoeable="<%= module_item && cyoe_able?(module_item) %>"
             data-published="<%= module_item && item_data[:published_status] == 'published' %>"
-            data-publishable="<%= module_item_publishable?(module_item) && !(@context.horizon_course? && module_item&.content_type == 'Quizzes::Quiz') %>"
+            data-publishable="<%= module_item_publishable?(module_item) %>"
             data-unpublishable="<%= module_item_unpublishable?(module_item) %>"
             data-publish-at="<%= module_item_publish_at(module_item) %>"
             data-publish-title="<%= module_item && module_item.title ? module_item.title : '' %>"
@@ -302,10 +284,8 @@
                     title="<%= t('Move this item') %>"
                   ><%= @module_item_image_tags["move_to"]%> <%= t("Move to...") %></a>
                 </li>
-                <% unless @context.horizon_course? %>
-                <li role="presentation"><a href="<%= context_url(@context, :context_url) %>/modules/items/<%= module_item ? module_item.id : "{{ id }}" %>" class="outdent_item_link" title="<%= t('Decrease indent') %>"><%= @module_item_image_tags['outdent'] %> <%= t('Decrease indent') %></a></li>
-                <li role="presentation"><a href="<%= context_url(@context, :context_url) %>/modules/items/<%= module_item ? module_item.id : "{{ id }}" %>" class="indent_item_link" title="<%= t('Increase indent') %>"><%= @module_item_image_tags['indent'] %> <%= t('Increase indent') %></a></li>
-                <% end %>
+              <li role="presentation"><a href="<%= context_url(@context, :context_url) %>/modules/items/<%= module_item ? module_item.id : "{{ id }}" %>" class="outdent_item_link" title="<%= t('Decrease indent') %>"><%= @module_item_image_tags['outdent'] %> <%= t('Decrease indent') %></a></li>
+              <li role="presentation"><a href="<%= context_url(@context, :context_url) %>/modules/items/<%= module_item ? module_item.id : "{{ id }}" %>" class="indent_item_link" title="<%= t('Increase indent') %>"><%= @module_item_image_tags['indent'] %> <%= t('Increase indent') %></a></li>
               <%end%>
               <% if can_direct_share && (!module_item || module_item.direct_shareable?) %>
                 <li role="presentation">
@@ -332,9 +312,7 @@
                 </li>
               <% end %>
               <% if @can_delete || module_item.nil? %>
-                <% unless @context.horizon_course? && module_item && module_item.published? %>
-                  <li role="presentation"><a href="<%= context_url(@context, :context_url) %>/modules/items/<%= module_item ? module_item.id : "{{ id }}" %>" class="delete_item_link delete_link" title="<%= t('Remove this item from the module') %>"><i class="icon-trash"></i> <%= t('Remove') %></a></li>
-                <% end %>
+                <li role="presentation"><a href="<%= context_url(@context, :context_url) %>/modules/items/<%= module_item ? module_item.id : "{{ id }}" %>" class="delete_item_link delete_link" title="<%= t('Remove this item from the module') %>"><i class="icon-trash"></i> <%= t('Remove') %></a></li>
               <% end %>
             </ul>
           <% else %>

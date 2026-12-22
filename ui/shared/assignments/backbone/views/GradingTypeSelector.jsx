@@ -68,7 +68,6 @@ GradingTypeSelector.optionProperty('nested')
 
 GradingTypeSelector.optionProperty('preventNotGraded')
 
-GradingTypeSelector.optionProperty('lockedItems')
 
 GradingTypeSelector.optionProperty('canEditGrades')
 
@@ -138,7 +137,6 @@ GradingTypeSelector.prototype.gradingTypeMap = function () {
 }
 
 GradingTypeSelector.prototype.toJSON = function () {
-  let ref, ref1
   return {
     gradingType: this.parentModel.gradingType(),
     isNotGraded: this.parentModel.isNotGraded(),
@@ -150,15 +148,10 @@ GradingTypeSelector.prototype.toJSON = function () {
       (typeof ENV !== 'undefined' && ENV !== null ? ENV.GRADING_SCHEME_UPDATES_ENABLED : void 0) ||
       false,
     nested: this.nested,
-    preventNotGraded:
-      this.preventNotGraded ||
-      (((ref = this.lockedItems) != null ? ref.points : void 0) &&
-        !this.parentModel.isNotGraded()),
+    preventNotGraded: this.preventNotGraded,
     freezeGradingType:
       includes(this.parentModel.frozenAttributes(), 'grading_type') ||
       this.parentModel.inClosedGradingPeriod() ||
-      (((ref1 = this.lockedItems) != null ? ref1.points : void 0) &&
-        this.parentModel.isNotGraded()) ||
       (!this.canEditGrades && this.parentModel.gradedSubmissionsExist()),
     gradingTypeMap: this.gradingTypeMap(),
   }

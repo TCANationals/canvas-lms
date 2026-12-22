@@ -42,8 +42,6 @@ const itemId = 'itm-9'
 const duplicatePath = `/api/v1/courses/${courseId}/modules/items/${itemId}/duplicate`
 const baseProviderProps = {
   courseId: '42',
-  isMasterCourse: false,
-  isChildCourse: false,
   permissions: contextModuleDefaultProps.permissions,
   teacherViewEnabled: true,
   studentViewEnabled: true,
@@ -191,7 +189,6 @@ describe('ModuleItemList duplicate loading banner', () => {
               indent: 0,
               content: {id: 'c-1', _id: 'c-1', published: true, canUnpublish: true} as any,
               position: 0,
-              masterCourseRestrictions: null,
             },
           ]}
         />

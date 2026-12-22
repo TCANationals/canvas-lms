@@ -30,10 +30,6 @@ module CourseSyllabusPage
     "#syllabusContainer"
   end
 
-  def course_pacing_notice_selector
-    "[data-testid='CoursePacingNotice']"
-  end
-
   def immersive_reader_css
     "#immersive_reader_mount_point [type='button']"
   end
@@ -65,10 +61,6 @@ module CourseSyllabusPage
 
   def show_course_summary_checkbox
     f("#course_syllabus_course_summary")
-  end
-
-  def course_pacing_notice
-    f(course_pacing_notice_selector)
   end
 
   def immersive_reader_btn

@@ -165,33 +165,6 @@ describe WikiPagesController do
           expect(response).to have_http_status :ok
         end
       end
-
-      context "pages with an assignment" do
-        before do
-          assignment = @course.assignments.create!(
-            submission_types: "wiki_page",
-            only_visible_to_overrides: true
-          )
-          @page.assignment = assignment
-          @page.save!
-        end
-
-        it "does not allow access if assignment has only_visible_to_overrides=true" do
-          expect(response).to be_redirect
-          expect(response.location).to eq course_wiki_pages_url(@course)
-        end
-
-        it "allows access if assignment has only_visible_to_overrides=true but the user has an override" do
-          override = @page.assignment.assignment_overrides.create!
-          override.assignment_override_students.create!(user: @student)
-          expect(response).to have_http_status :ok
-        end
-
-        it "allows access if assignment has only_visible_to_overrides=false" do
-          @page.assignment.update!(only_visible_to_overrides: false)
-          expect(response).to have_http_status :ok
-        end
-      end
     end
 
     describe "GET 'show_redirect'" do

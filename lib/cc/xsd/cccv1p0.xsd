@@ -84,9 +84,7 @@
         <xs:element name="grading_standard_id" type="optional_integer" minOccurs="0"/>
         <xs:element name="storage_quota" type="optional_float" minOccurs="0"/>
         <xs:element name="lock_all_announcements" type="xs:boolean" minOccurs="0"/>
-        <xs:element name="horizon_course" type="xs:boolean" minOccurs="0"/>
         <xs:element name="content_library" type="xs:boolean" minOccurs="0"/>
-        <xs:element name="career_learning_library_only" type="xs:boolean" minOccurs="0"/>
         <xs:element name="public_syllabus" type="xs:boolean" minOccurs="0"/>
         <xs:element name="files_visibility" type="xs:string" minOccurs="0"/>
         <xs:element name="hide_distribution_graphs" type="xs:boolean" minOccurs="0"/>
@@ -150,7 +148,6 @@
         <xs:element name="root_account_uuid" type="xs:string" minOccurs="0"/>
         <xs:element name="default_post_policy" type="postPolicyType" minOccurs="0"/>
         <xs:element name="late_policy" type="latePolicyType" minOccurs="0"/>
-        <xs:element name="enable_course_paces" type="xs:boolean" minOccurs="0"/>
         <xs:element name="conditional_release" type="xs:boolean" minOccurs="0"/>
       </xs:all>
       <xs:attribute name="identifier" type="xs:ID" use="required"/>
@@ -388,48 +385,6 @@
                           <xs:element name="max_score" type="optional_float" minOccurs="0"/>
                         </xs:all>
                         <xs:attribute name="type" type="xs:string" use="required"/>
-                      </xs:complexType>
-                    </xs:element>
-                  </xs:sequence>
-                </xs:complexType>
-              </xs:element>
-            </xs:all>
-            <xs:attribute name="identifier" type="xs:ID" use="required"/>
-          </xs:complexType>
-        </xs:element>
-      </xs:sequence>
-    </xs:complexType>
-  </xs:element>
-
-  <xs:element name="course_paces">
-    <xs:complexType>
-      <xs:sequence minOccurs="0" maxOccurs="unbounded">
-        <xs:element name="course_pace">
-          <xs:complexType>
-            <xs:all minOccurs="0">
-              <xs:element name="workflow_state" type="xs:string" minOccurs="0"/>
-              <xs:element name="start_date" type="xs:date" minOccurs="0"/>
-              <xs:element name="end_date" type="xs:date" minOccurs="0"/>
-              <xs:element name="published_at" type="xs:dateTime" minOccurs="0"/>
-              <xs:element name="exclude_weekends" type="xs:boolean" minOccurs="0"/>
-              <xs:element name="selected_days_to_skip">
-                <xs:complexType>
-                  <xs:sequence>
-                    <xs:element name="day_of_week" type="xs:string" maxOccurs="7"/>
-                  </xs:sequence>
-                </xs:complexType>
-              </xs:element>
-              <xs:element name="hard_end_dates" type="xs:boolean" minOccurs="0"/>
-              <xs:element name="time_to_complete_calendar_days" type="xs:integer" minOccurs="0"/>
-              <xs:element name="module_items" minOccurs="0">
-                <xs:complexType>
-                  <xs:sequence minOccurs="0" maxOccurs="unbounded">
-                    <xs:element name="module_item">
-                      <xs:complexType>
-                        <xs:all minOccurs="0">
-                          <xs:element name="duration" type="xs:integer" minOccurs="1"/>
-                          <xs:element name="module_item_identifierref" type="xs:string" minOccurs="0"/>
-                        </xs:all>
                       </xs:complexType>
                     </xs:element>
                   </xs:sequence>
@@ -838,45 +793,6 @@
       <xs:element name="late_submission_minimum_percent" type="optional_float" minOccurs="0"/>
     </xs:all>
   </xs:complexType>
-
-  <xs:complexType name="blueprint_restriction">
-    <xs:attribute name="content_type" type="xs:string" use="required"/>
-    <xs:attribute name="content" type="xs:boolean" use="optional"/>
-    <xs:attribute name="points" type="xs:boolean" use="optional"/>
-    <xs:attribute name="due_dates" type="xs:boolean" use="optional"/>
-    <xs:attribute name="availability_dates" type="xs:boolean" use="optional"/>
-    <xs:attribute name="state" type="xs:boolean" use="optional"/>
-  </xs:complexType>
-
-  <xs:element name="blueprint_settings">
-    <xs:complexType>
-      <xs:all>
-        <xs:element name="use_default_restrictions_by_type" type="xs:boolean"/>
-        <xs:element name="restrictions">
-          <xs:complexType>
-            <xs:sequence>
-              <xs:element name="restriction" type="blueprint_restriction" minOccurs="0" maxOccurs="unbounded"/>
-            </xs:sequence>
-          </xs:complexType>
-        </xs:element>
-        <xs:element name="restricted_items">
-          <xs:complexType>
-            <xs:sequence>
-              <xs:element name="item" minOccurs="0" maxOccurs="unbounded">
-                <xs:complexType>
-                  <xs:all>
-                    <xs:element name="use_default_restrictions" type="xs:boolean"/>
-                    <xs:element name="restriction" type="blueprint_restriction"/>
-                  </xs:all>
-                  <xs:attribute name="identifierref" type="xs:ID" use="required"/>
-                </xs:complexType>
-              </xs:element>
-            </xs:sequence>
-          </xs:complexType>
-        </xs:element>
-      </xs:all>
-    </xs:complexType>
-  </xs:element>
 
   <xs:element name="context_info">
     <xs:complexType>

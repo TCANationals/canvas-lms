@@ -292,25 +292,17 @@ class AccountsController < ApplicationController
                                              course_accounts
                                              course_creation_accounts
                                              courses_redirect
-                                             horizon_accounts
                                              manageable_accounts
                                              terms_of_service]
   before_action :reject_student_view_student
   before_action :get_context
   before_action :rce_js_env, only: [:settings]
 
-  include HorizonMode
-
-  before_action :load_canvas_career, only: %i[show users admin_tools settings]
-  around_action :add_career_params, only: [:update]
-
   include Api::V1::Account
   include DefaultDueTimeHelper
   include Api::V1::QuizIpFilter
-  include Api::V1::Progress
 
   INTEGER_REGEX = /\A[+-]?\d+\z/
-  HORIZON_MAX_ACCOUNTS = 100
 
   # @API List accounts
   # A paginated list of accounts that the current user can view or manage.
@@ -344,37 +336,6 @@ class AccountsController < ApplicationController
         render json: @accounts.map { |a| account_json(a, @current_user, session, includes || []) }
       end
     end
-  end
-
-  # @API List horizon accounts
-  # A paginated list of horizon accounts that the current user can view or manage.
-  # Returns all accounts with the horizon_account setting enabled. If there are any
-  # horizon accounts and the user has access to Site Admin, Site Admin will also be
-  # included in the results.
-  #
-  # Typically, students and even teachers will get an empty list in response,
-  # only account admins can view the accounts that they are in.
-  #
-  # @argument include[] [String, "registration_settings"|"services"|"course_count"|"sub_account_count"|"site_admin"]
-  #   Array of additional information to include.
-  #
-  #   "registration_settings":: returns info about the privacy policy and terms of use
-  #   "services":: returns services and whether they are enabled (requires account management permissions)
-  #   "course_count":: returns the number of courses directly under each account
-  #   "sub_account_count":: returns the number of sub-accounts directly under each account
-  #   "site_admin":: returns true if the account is the Site Admin account (only included if true)
-  #
-  # @returns [Account]
-  def horizon_accounts
-    @accounts = if @current_user
-                  Api.paginate(@current_user.all_paginatable_horizon_accounts, self, api_v1_horizon_accounts_url)
-                else
-                  []
-                end
-    ActiveRecord::Associations.preload(@accounts, :root_account)
-
-    includes = params[:include] || params[:includes]
-    render json: @accounts.map { |a| account_json(a, @current_user, session, includes || []) }
   end
 
   # @API Get accounts that admins can manage
@@ -509,19 +470,13 @@ class AccountsController < ApplicationController
   #       -H 'Authorization: Bearer <token>'
   #
   # @example_response
-  #   {"microsoft_sync_enabled": true, "microsoft_sync_login_attribute_suffix": false}
+  #   {}
   def show_settings
     return unless authorized_action(@account, @current_user, :manage_account_settings)
 
-    public_attrs = %i[microsoft_sync_enabled
-                      microsoft_sync_tenant
-                      microsoft_sync_login_attribute
-                      microsoft_sync_login_attribute_suffix
-                      microsoft_sync_remote_attribute
-                      enable_as_k5_account
+    public_attrs = %i[enable_as_k5_account
                       use_classic_font_in_k5
-                      allow_assign_to_differentiation_tags
-                      horizon_account]
+                      allow_assign_to_differentiation_tags]
     settings_hash = public_attrs.index_with { |key| @account.settings[key] }.compact
 
     if @account.password_complexity_enabled? && !@account.site_admin?
@@ -628,7 +583,7 @@ class AccountsController < ApplicationController
 
     ActiveRecord::Associations.preload(@accounts, [:root_account, :parent_account])
 
-    supported_includes = %w[course_count sub_account_count horizon_account]
+    supported_includes = %w[course_count sub_account_count]
     includes = Array(params[:include])
     includes &= supported_includes
 
@@ -717,14 +672,6 @@ class AccountsController < ApplicationController
   #   If true, include only completed courses (these may be in state
   #   'completed', or their enrollment term may have ended).  If false, exclude
   #   completed courses.  If not present, do not filter on completed status.
-  #
-  # @argument blueprint [Boolean]
-  #   If true, include only blueprint courses. If false, exclude them.
-  #   If not present, do not filter on this basis.
-  #
-  # @argument blueprint_associated [Boolean]
-  #   If true, include only courses that inherit content from a blueprint course.
-  #   If false, exclude them. If not present, do not filter on this basis.
   #
   # @argument public [Boolean]
   #   If true, include only public courses. If false, exclude them.
@@ -906,18 +853,6 @@ class AccountsController < ApplicationController
       @courses = @courses.not_completed
     end
 
-    if value_to_boolean(params[:blueprint])
-      @courses = @courses.master_courses
-    elsif !params[:blueprint].nil?
-      @courses = @courses.not_master_courses
-    end
-
-    if value_to_boolean(params[:blueprint_associated])
-      @courses = @courses.associated_courses
-    elsif !params[:blueprint_associated].nil?
-      @courses = @courses.not_associated_courses
-    end
-
     if value_to_boolean(params[:public])
       @courses = @courses.public_courses
     elsif !params[:public].nil?
@@ -926,14 +861,6 @@ class AccountsController < ApplicationController
 
     if value_to_boolean(params[:homeroom])
       @courses = @courses.homeroom
-    end
-
-    if @account.root_account.feature_enabled?(:horizon_learning_library_ms2) && params.key?(:career_learning_library_only)
-      @courses = if value_to_boolean(params[:career_learning_library_only])
-                   @courses.career_learning_library
-                 else
-                   @courses.not_career_learning_library
-                 end
     end
 
     if starts_before || ends_after
@@ -1002,10 +929,6 @@ class AccountsController < ApplicationController
 
         @courses = @courses.merge(or_clause)
       end
-    end
-
-    if params[:copied_asset] && @account.horizon_account?
-      @courses = @courses.copied_asset(params[:copied_asset])
     end
 
     includes = Set.new(Array(params[:include]))
@@ -1164,19 +1087,6 @@ class AccountsController < ApplicationController
             use_classic_font = params.dig(:account, :settings, :use_classic_font_in_k5, :value) || @account.use_classic_font_in_k5?
             K5::EnablementService.new(@account).set_k5_settings(value_to_boolean(enable_k5), value_to_boolean(use_classic_font))
 
-            enable_horizon = params.dig(:account, :settings, :horizon_account, :value)
-            unless enable_horizon.nil?
-              horizon_enabled = value_to_boolean(enable_horizon)
-              existing_account_ids = @account.root_account.settings[:horizon_account_ids] || []
-
-              if horizon_enabled && existing_account_ids.length + 1 > HORIZON_MAX_ACCOUNTS
-                @account.errors.add(:horizon_account, t("You cannot enable horizon_account on more than %{max_accounts} accounts", max_accounts: HORIZON_MAX_ACCOUNTS))
-              else
-                @account.horizon_account = horizon_enabled
-
-              end
-            end
-
             account_settings[:settings].slice!(*permitted_api_account_settings)
             account_settings[:settings][:password_policy] = policy_settings if policy_settings
           end
@@ -1187,10 +1097,6 @@ class AccountsController < ApplicationController
           unauthorized = true
         end
       end
-
-      param_settings = params.dig(:account, :settings)
-      microsoft_sync_settings = param_settings&.permit(*MicrosoftSync::SettingsValidator::SYNC_SETTINGS)
-      MicrosoftSync::SettingsValidator.new(microsoft_sync_settings, @account).validate_and_save
 
       # quotas (:manage_account_quotas)
       quota_settings = account_params.slice(:default_storage_quota_mb,
@@ -1273,31 +1179,6 @@ class AccountsController < ApplicationController
   # @argument account[settings][restrict_student_future_view][value] [Boolean]
   #   Restrict students from viewing courses before start date
   #
-  # @argument account[settings][microsoft_sync_enabled] [Boolean]
-  #   Determines whether this account has Microsoft Teams Sync enabled or not.
-  #
-  #   Note that if you are altering Microsoft Teams sync settings you must enable
-  #   the Microsoft Group enrollment syncing feature flag. In addition, if you are enabling
-  #   Microsoft Teams sync, you must also specify a tenant, login attribute, and a remote attribute.
-  #   Specifying a suffix to use is optional.
-  #
-  # @argument account[settings][microsoft_sync_tenant]
-  #   The tenant this account should use when using Microsoft Teams Sync.
-  #   This should be an Azure Active Directory domain name.
-  #
-  # @argument account[settings][microsoft_sync_login_attribute]
-  #   The attribute this account should use to lookup users when using Microsoft Teams Sync.
-  #   Must be one of "sub", "email", "oid", "preferred_username", or "integration_id".
-  #
-  # @argument account[settings][microsoft_sync_login_attribute_suffix]
-  #   A suffix that will be appended to the result of the login attribute when associating
-  #   Canvas users with Microsoft users. Must be under 255 characters and contain no whitespace.
-  #   This field is optional.
-  #
-  # @argument account[settings][microsoft_sync_remote_attribute]
-  #   The Active Directory attribute to use when associating Canvas users with Microsoft users.
-  #   Must be one of "mail", "mailNickname", or "userPrincipalName".
-  #
   # @argument account[settings][restrict_student_future_view][locked] [Boolean]
   #   Lock this setting for sub-accounts and courses
   #
@@ -1311,18 +1192,6 @@ class AccountsController < ApplicationController
   #   Restrict students from viewing future enrollments in course list
   #
   # @argument account[settings][restrict_student_future_listing][locked] [Boolean]
-  #   Lock this setting for sub-accounts and courses
-  #
-  # @argument account[settings][conditional_release][value] [Boolean]
-  #   Enable or disable individual learning paths for students based on assessment
-  #
-  # @argument account[settings][conditional_release][locked] [Boolean]
-  #   Lock this setting for sub-accounts and courses
-  #
-  # @argument account[settings][enable_course_paces][value] [Boolean]
-  #   Enable or disable course pacing
-  #
-  # @argument account[settings][enable_course_paces][locked] [Boolean]
   #   Lock this setting for sub-accounts and courses
   #
   # @argument account[settings][password_policy] [Hash]
@@ -1346,9 +1215,6 @@ class AccountsController < ApplicationController
   #
   # @argument account[settings][use_classic_font_in_k5][value] [Boolean]
   #   Whether or not the classic font is used on the dashboard. Only applies if enable_as_k5_account is true.
-  #
-  # @argument account[settings][horizon_account][value] [Boolean]
-  #   Enable or disable Canvas Career for this account
   #
   # @argument override_sis_stickiness [boolean]
   #   Default is true. If false, any fields containing “sticky” changes will not be updated.
@@ -1460,7 +1326,6 @@ class AccountsController < ApplicationController
           # locking rules apply, so don't remove it from the update params here
           next if K5::EnablementService::K5_SETTINGS.include? setting
           # also has special locking rules
-          next if setting == :horizon_account
           next unless params.dig(:account, :settings)
           next if !Account.account_settings_options[setting].key?(:boolean) && params.dig(:account, :settings, setting) != @account.parent_account&.send(setting)
           next if value_to_boolean(params.dig(:account, :settings, setting, :locked))
@@ -1590,11 +1455,6 @@ class AccountsController < ApplicationController
                  inherited: @account.csp_inherited?,
                  settings_locked: @account.csp_locked?,
                },
-               MICROSOFT_SYNC: {
-                 CLIENT_ID: MicrosoftSync::LoginService.client_id,
-                 REDIRECT_URI: MicrosoftSync::LoginService::REDIRECT_URI,
-                 BASE_URL: MicrosoftSync::LoginService::BASE_URL
-               },
                COURSE_CREATION_SETTINGS: course_creation_settings,
                EMOJI_DENY_LIST: @account.root_account.settings[:emoji_deny_list],
              })
@@ -1705,79 +1565,6 @@ class AccountsController < ApplicationController
     else
       render_unauthorized_action
     end
-  end
-
-  # @API Delete multiple users from the root account
-  #
-  # Delete multiple users from a Canvas root account. If a user is associated
-  # with multiple root accounts (in a multi-tenant instance of Canvas), this
-  # action will NOT remove them from the other accounts.
-  #
-  # WARNING: This API will allow a user to remove themselves from the account.
-  # If they do this, they won't be able to make API calls or log into Canvas at
-  # that account.
-  #
-  # @example_request
-  #     curl https://<canvas>/api/v1/accounts/3/users \
-  #       -H 'Authorization: Bearer <ACCESS_TOKEN>' \
-  #       -X DELETE
-  #       -d 'user_ids[]=1' \
-  #       -d 'user_ids[]=2'
-  #
-  # @returns Progress
-  def remove_users
-    return render_unauthorized_action unless @account.grants_right?(@current_user, :manage_users_in_bulk)
-
-    user_ids = params[:user_ids]
-    if !user_ids.empty? && user_ids.size > 100
-      return render json: { errors: "Too many users to update at once." }, status: :bad_request
-    end
-
-    progress = Progress.create!(context: @context, user: @current_user, tag: :remove_users_from_account)
-    process_params = {
-      user_ids:
-    }
-
-    progress.process_job(Account::BulkUpdate.new(@account, @current_user), :remove_users, { run_at: Time.zone.now, priority: Delayed::NORMAL_PRIORITY }, **process_params)
-
-    render json: progress_json(progress, @current_user, session)
-  end
-
-  # @API Update multiple users
-  # Updates multiple users in bulk.
-  #
-  # @argument user_ids [Array<Integer>]
-  #   The IDs of the users to update.
-  # @argument user [Hash]
-  #   The attributes to update for each user.
-  #
-  # @example_request
-  #   curl https://<canvas>/api/v1/accounts/3/users/bulk_update \
-  #     -X PUT \
-  #     -H 'Authorization: Bearer <token>' \
-  #     -d 'user_ids[]=1' \
-  #     -d 'user_ids[]=2' \
-  #     -d 'user[event]=suspend'
-  #
-  # @returns Progress
-  def update_users
-    return render_unauthorized_action unless @account.grants_right?(@current_user, :manage_users_in_bulk)
-
-    allowed_attributes = [:event] # currently only used for suspend/unsuspend
-    user_ids = params[:user_ids]
-
-    if !user_ids.empty? && user_ids.size > 100
-      return render json: { errors: "Too many users to update at once." }, status: :bad_request
-    end
-
-    user_params = (params[:user] || {}).permit(*allowed_attributes).to_h
-    progress = Progress.create!(context: @context, user: @current_user, tag: :update_multiple_users)
-    process_params = {
-      user_ids:,
-      user_params:,
-    }
-    progress.process_job(Account::BulkUpdate.new(@account, @current_user), :update_users, { run_at: Time.zone.now, priority: Delayed::NORMAL_PRIORITY }, **process_params)
-    render json: progress_json(progress, @current_user, session)
   end
 
   # @API Restore a deleted user from a root account
@@ -1940,22 +1727,13 @@ class AccountsController < ApplicationController
   end
 
   def build_course_stats
-    courses_to_fetch_users_for = @courses
-
-    templates = MasterCourses::MasterTemplate.active.for_full_course.where(course_id: @courses).to_a
-    if templates.any?
-      MasterCourses::MasterTemplate.preload_index_data(templates)
-      @master_template_index = templates.index_by(&:course_id)
-      courses_to_fetch_users_for = courses_to_fetch_users_for.reject { |c| @master_template_index[c.id] } # don't fetch the counts for the master/blueprint courses
-    end
-
-    teachers = TeacherEnrollment.for_courses_with_user_name(courses_to_fetch_users_for).where.not(enrollments: { workflow_state: %w[rejected deleted] })
-    course_to_student_counts = StudentEnrollment.student_in_claimed_or_available.where(course_id: courses_to_fetch_users_for).group(:course_id).distinct.count(:user_id)
+    teachers = TeacherEnrollment.for_courses_with_user_name(@courses).where.not(enrollments: { workflow_state: %w[rejected deleted] })
+    course_to_student_counts = StudentEnrollment.student_in_claimed_or_available.where(course_id: @courses).group(:course_id).distinct.count(:user_id)
     courses_to_teachers = teachers.each_with_object({}) do |teacher, result|
       result[teacher.course_id] ||= []
       result[teacher.course_id] << teacher
     end
-    courses_to_fetch_users_for.each do |course|
+    @courses.each do |course|
       course.student_count = course_to_student_counts[course.id] || 0
       course_teachers = courses_to_teachers[course.id] || []
       course.teacher_names = course_teachers.uniq(&:user_id).map(&:user_name)
@@ -2111,7 +1889,6 @@ class AccountsController < ApplicationController
                                    :enable_profiles,
                                    :enable_gravatar,
                                    :global_includes,
-                                   :has_underage_users,
                                    :help_link_icon,
                                    :help_link_name,
                                    :include_integration_ids_in_gradebook_exports,
@@ -2121,11 +1898,6 @@ class AccountsController < ApplicationController
                                    :login_handle_name,
                                    :mfa_settings,
                                    :no_enrollments_can_create_courses,
-                                   :microsoft_sync_enabled,
-                                   :microsoft_sync_tenant,
-                                   :microsoft_sync_login_attribute,
-                                   :microsoft_sync_login_attribute_suffix,
-                                   :microsoft_sync_remote_attribute,
                                    :open_registration,
                                    { password_policy: %i[allow_login_suspension
                                                          minimum_character_length
@@ -2162,8 +1934,6 @@ class AccountsController < ApplicationController
                                    :teachers_can_create_courses_anywhere,
                                    :students_can_create_courses_anywhere,
                                    { default_due_time: [:value] }.freeze,
-                                   { conditional_release: [:value, :locked] }.freeze,
-                                   { enable_course_paces: [:value, :locked] }.freeze,
                                    :enable_name_pronunciation,
                                    :enable_limited_access_for_students,
                                    :enable_as_k5_account,
@@ -2190,9 +1960,7 @@ class AccountsController < ApplicationController
     %i[restrict_student_past_view
        restrict_student_future_view
        restrict_student_future_listing
-       restrict_quantitative_data
-       conditional_release
-       enable_course_paces]
+       restrict_quantitative_data]
   end
 
   def permitted_password_policy_settings

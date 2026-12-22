@@ -24,8 +24,6 @@ module ApplicationHelper
   include HtmlTextHelper
   include LocaleSelection
   include Canvas::LockExplanation
-  include DatadogRumHelper
-  include UsageMetricsHelper
 
   BYTE_UNITS = %w[B KB MB GB TB PB EB ZB YB].freeze
 
@@ -1100,12 +1098,7 @@ module ApplicationHelper
       if ix < tag_ids.size - 1
         hash[:next] = module_item_json(needed_tags[tag_ids[ix + 1]], @current_user, session, nil, nil, [], opts)
       end
-      if cyoe_enabled?(@context)
-        is_student = @context.grants_right?(@current_user, session, :participate_as_student)
-        opts = { context: @context, user: @current_user, session:, is_student: }
-        hash[:mastery_path] =
-          conditional_release_rule_for_module_item(needed_tags[tag_ids[ix]], opts)
-      end
+
       result[:items] << hash
     end
     modules = needed_tags.values.map(&:context_module).uniq
@@ -1223,12 +1216,5 @@ module ApplicationHelper
     formatted_number ||= number.truncate(options[:precision] || 2)
 
     "#{formatted_number} #{BYTE_UNITS[exponent]}"
-  end
-
-  def microfrontend_overrides
-    return nil unless Setting.get("allow_microfrontend_release_tag_override", "false") == "true"
-
-    service = MicrofrontendsReleaseTagOverrideService.new(session)
-    service.overrides_summary if service.overrides_active?
   end
 end

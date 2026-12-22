@@ -16,41 +16,23 @@
 # with this program. If not, see <http://www.gnu.org/licenses/>.
 %>
 
-<%
-content_is_locked = !!js_env.dig(:MASTER_COURSE_DATA, "is_master_course_child_content") &&
-                    !!js_env.dig(:MASTER_COURSE_DATA, "restricted_by_master_course") &&
-                      js_env.dig(:MASTER_COURSE_DATA, "master_course_restrictions", :content)
-%>
 <div id="options_tab">
   <%= form_tag context_url(@context, :context_quiz_url, @quiz.id), {:method => :put, :id => "quiz_options_form", :class => 'form-horizontal-quiz'} do %>
     <div style="position: relative;">
       <div class="form-control title" id="quiz-title-container">
-        <% if content_is_locked %>
-          <h1 id="quiz_title" class="title"><%= @quiz.title %></h1>
-          <input type="hidden" name="quiz[title]" value="<%=@quiz.title%>"/>
-        <% else %>
-          <label for="quiz_title" class="bold form-control__label"><%= t('Quiz Title') %><span aria-hidden="true" class="asterisk"> *</span></label>
-          <%= text_field :quiz, :title, :maxlength => "254", :autofocus => true, :required => true,
-                         :class => "form-control__input", "aria-describedby" => "quiz_title_message" %>
-          <div class="form-control__message input-message__container hidden">
-            <i class="input-message__icon icon-warning icon-Solid" aria-hidden="true"></i>
-            <span id="quiz_title_message" class="input-message__text"></span>
-          </div>
-        <% end %>
+        <label for="quiz_title" class="bold form-control__label"><%= t('Quiz Title') %><span aria-hidden="true" class="asterisk"> *</span></label>
+        <%= text_field :quiz, :title, :maxlength => "254", :autofocus => true, :required => true,
+                       :class => "form-control__input", "aria-describedby" => "quiz_title_message" %>
+        <div class="form-control__message input-message__container hidden">
+          <i class="input-message__icon icon-warning icon-Solid" aria-hidden="true"></i>
+          <span id="quiz_title_message" class="input-message__text"></span>
+        </div>
       </div>
 
       <div style="margin: 15px 0 25px;">
-        <% if content_is_locked %>
-          <div id="quiz_description" class="quiz_description">
-            <%= @quiz.description.html_safe %>
-          </div>
-          <input type="hidden" name="description" value="<%=@quiz.description%>"/>
-        <% else %>
-          <label for="quiz_description" class="bold"><%= t("Quiz Instructions") %></label>
-          <textarea id="quiz_description" style="display: none;width: 100%;margin: 0px auto;height: 125px"><%= @quiz.description %></textarea>
-        <% end %>
+        <label for="quiz_description" class="bold"><%= t("Quiz Instructions") %></label>
+        <textarea id="quiz_description" style="display: none;width: 100%;margin: 0px auto;height: 125px"><%= @quiz.description %></textarea>
       </div>
-
       <fieldset>
         <div class="control-group">
           <label class="control-label" for="quiz_assignment_id"><%= t("Quiz Type") %></label>
@@ -357,19 +339,6 @@ content_is_locked = !!js_env.dig(:MASTER_COURSE_DATA, "is_master_course_child_co
         <div class="quiz-overrides-column-right js-assignment-overrides overrideFormFlex">
         </div>
       </div>
-      <% if (
-        @context.root_account.feature_enabled?(:course_pace_pacing_with_mastery_paths) &&
-        ConditionalRelease::Service.enabled_in_context?(@context) &&
-        @context.is_a?(Course) && @context.enable_course_paces?
-      ) %>
-        <div>
-          <label class="control-label">
-            <%= t("Mastery Paths") %>
-          </label>
-          <div class="quiz-overrides-column-right js-assignment-overrides-mastery-paths overrideFormFlex">
-          </div>
-        </div>
-      <% end %>
     </div>
   <% end %>
 </div>

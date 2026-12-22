@@ -77,14 +77,12 @@
             <td><label for="content_tag_create_title"><%= before_label :page_name, "Page Name" %></label></td>
             <td><input type="text" name="title" id="content_tag_create_title" style="width: 120px;"/></td>
           </tr>
-          <% unless @context.horizon_course? %>
           <tr>
             <td colspan="2">
               <input type="checkbox" name="new_tab" id="external_url_create_new_tab" <%= "checked" if module_links_default_new_tab %> />
               <label for="external_url_create_new_tab"><%= t :new_tab, "Load in a new tab" %></label>
             </td>
           </tr>
-          <% end %>
         </table>
       </div>
       <% end %>
@@ -134,7 +132,6 @@
                 <div id="module_attachment_upload_progress" style="display: none"></div>
               </td>
             </tr>
-            <% unless @context.horizon_course? %>
             <tr>
               <td>
                 <a href="<%= context_url(@context, :context_files_url, :format => :text) %>" style="display: none;" class="add_item_url">&nbsp;</a>
@@ -149,7 +146,6 @@
                 </select>
               </td>
             </tr>
-            <% end %>
           </table>
         </div>
       </div>
@@ -227,7 +223,7 @@
         </div>
       </div>
       <% end %>
-      <% if (!only || only.include?(:indentation)) && !@context.horizon_course? %>
+      <% if (!only || only.include?(:indentation)) %>
       <div class="context_module_content">
         <%= before_label :indentation, "Indentation" %>
         <select name="content_tag[indent]" id="content_tag_indent" aria-label="<%= before_label :indentation, "Indentation" %>">

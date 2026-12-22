@@ -267,7 +267,6 @@ const TableBody: React.FC<TableBodyProps> = ({
           const actionColumns: ColumnID[] = [
             'name',
             'actions',
-            'blueprint',
             'permissions',
             'rights',
           ]

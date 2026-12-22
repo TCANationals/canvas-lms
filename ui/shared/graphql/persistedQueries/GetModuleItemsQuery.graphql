@@ -14,14 +14,6 @@ query GetModuleItemsQuery($moduleId: ID!, $cursor: String, $first: Int) {
             indent
             newTab
             position
-            masterCourseRestrictions {
-              content
-              points
-              availabilityDates
-              settings
-              dueDates
-              all
-            }
             content {
               ... on Assignment {
                 _id
@@ -34,7 +26,6 @@ query GetModuleItemsQuery($moduleId: ID!, $cursor: String, $first: Int) {
                 lockAt(applyOverrides: false)
                 unlockAt(applyOverrides: false)
                 canUnpublish
-                isLockedByMasterCourse
                 canDuplicate
                 canManageAssignTo
                 assignmentOverrides(first: 100) {
@@ -94,7 +85,6 @@ query GetModuleItemsQuery($moduleId: ID!, $cursor: String, $first: Int) {
                 thumbnailUrl
                 url
                 canUnpublish
-                isLockedByMasterCourse
                 canDuplicate
                 fileState
                 locked
@@ -108,7 +98,6 @@ query GetModuleItemsQuery($moduleId: ID!, $cursor: String, $first: Int) {
                 title
                 canUnpublish
                 type: __typename
-                isLockedByMasterCourse
                 canDuplicate
                 canManageAssignTo
                 graded
@@ -120,7 +109,6 @@ query GetModuleItemsQuery($moduleId: ID!, $cursor: String, $first: Int) {
                 type: __typename
                 pointsPossible
                 canUnpublish
-                isLockedByMasterCourse
                 canDuplicate
                 canManageAssignTo
                 graded

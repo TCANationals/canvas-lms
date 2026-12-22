@@ -75,10 +75,6 @@ class Enrollment < ApplicationRecord
   after_create :needs_grading_count_updated, if: :active_student?
   after_update :needs_grading_count_updated, if: :active_student_changed?
 
-  after_commit :sync_microsoft_group
-  scope :microsoft_sync_relevant, -> { active_or_pending.accepted.not_fake }
-  scope :microsoft_sync_irrelevant_but_not_fake, -> { not_fake.where("enrollments.workflow_state IN ('rejected', 'completed', 'inactive', 'invited')") }
-
   attr_accessor :already_enrolled, :need_touch_user, :skip_touch_user
 
   scope :current, -> { joins(:course).where(QueryBuilder.new(:active).conditions).readonly(false) }
@@ -86,10 +82,6 @@ class Enrollment < ApplicationRecord
   scope :current_and_future, -> { joins(:course).where(QueryBuilder.new(:current_and_future).conditions).readonly(false) }
   scope :concluded, -> { joins(:course).where(QueryBuilder.new(:completed).conditions).readonly(false) }
   scope :current_and_concluded, -> { joins(:course).where(QueryBuilder.new(:current_and_concluded).conditions).readonly(false) }
-  scope :horizon, -> { joins(:course).where(courses: { horizon_course: true }) }
-  scope :not_horizon, -> { joins(:course).where(courses: { horizon_course: false }) }
-  scope :career_learning_library, -> { joins(:course).where(courses: { career_learning_library_only: true }) }
-  scope :not_career_learning_library, -> { joins(:course).where(courses: { career_learning_library_only: false }) }
 
   def ensure_role_id
     self.role_id ||= role.id
@@ -1396,31 +1388,6 @@ class Enrollment < ApplicationRecord
       end
     end
 
-    if being_accepted?
-      return unless ConditionalRelease::Service.enabled_in_context?(course)
-
-      # Deleted student overrides associated with assignments with a Mastery Path override
-      releases = override_scope.where(workflow_state: "deleted")
-                               .where(assignment: assignment_scope)
-                               .joins(assignment: :assignment_overrides)
-                               .where(assignment_overrides: {
-                                        set_type: AssignmentOverride::SET_TYPE_NOOP,
-                                        set_id: AssignmentOverride::NOOP_MASTERY_PATHS,
-                                        workflow_state: "active"
-                                      }).distinct
-      return unless releases.exists?
-
-      # Add parent join to reduce duplication, which are used in both cases below
-      releases = releases
-                 .joins("INNER JOIN #{AssignmentOverride.quoted_table_name} parent ON assignment_override_students.assignment_override_id = parent.id")
-      # Restore student overrides associated with an active assignment override
-      releases.where("parent.workflow_state = 'active'").update(workflow_state: "active")
-      # Restore student overrides and assignment overrides if assignment override is deleted
-      releases.preload(:assignment_override).where("parent.workflow_state = 'deleted'").find_each do |release|
-        release.update(workflow_state: "active")
-        release.assignment_override.update(workflow_state: "active")
-      end
-    end
   end
 
   def section_or_course_date_in_past?
@@ -1477,9 +1444,6 @@ class Enrollment < ApplicationRecord
       (student? && context.grants_right?(user, session, :remove_student_from_course))
   end
 
-  def being_accepted?
-    saved_change_to_workflow_state? && workflow_state == "active" && workflow_state_before_last_save == "invited"
-  end
 
   def being_restored?(to_state: workflow_state)
     saved_change_to_workflow_state? && workflow_state_before_last_save == "deleted" && workflow_state == to_state
@@ -1495,13 +1459,5 @@ class Enrollment < ApplicationRecord
 
   def being_deleted?
     workflow_state == "deleted" && workflow_state_before_last_save != "deleted"
-  end
-
-  def sync_microsoft_group
-    return if type == "StudentViewEnrollment"
-    return unless root_account.feature_enabled?(:microsoft_group_enrollments_syncing)
-    return unless root_account.settings[:microsoft_sync_enabled]
-
-    MicrosoftSync::Group.not_deleted.find_by(course_id:)&.enqueue_future_partial_sync self
   end
 end

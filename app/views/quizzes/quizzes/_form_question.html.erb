@@ -17,9 +17,6 @@
 %>
 
 <% question_bank_id ||= ""
-  object_is_locked = !!js_env.dig(:MASTER_COURSE_DATA, "is_master_course_child_content") &&
-                     !!js_env.dig(:MASTER_COURSE_DATA, "restricted_by_master_course")
-  points_are_locked = object_is_locked && js_env.dig(:MASTER_COURSE_DATA, "master_course_restrictions", :points)
 %>
 
 <form id="question_form_template" class="question_form" style="display: none;">
@@ -45,9 +42,8 @@
     <div class="question_points_holder form-control form-control--right-aligned">
       <div class="form-control__wrapper">
         <label for="question_points" class="form-control__label" style="padding-<%= direction('left') %>: 20px;"><%= before_label :points, 'pts' %></label>
-        <input aria-describedby="question_points_message" class="float_value form-control__input" id="question_points" type="text" style="width: 25px; min-width: 0;" name="question_points" aria-label="<%= t "label.question.points", "Question point value" %>" <%= 'readonly' if points_are_locked %>/>
+        <input aria-describedby="question_points_message" class="float_value form-control__input" id="question_points" type="text" style="width: 25px; min-width: 0;" name="question_points" aria-label="<%= t "label.question.points", "Question point value" %>"/>
       </div>
-
       <div class="form-control__message input-message__container hidden" style="padding-<%= direction('left') %>: 20px;">
         <i class="input-message__icon icon-warning icon-Solid" aria-hidden="true"></i>
         <span id="question_points_message" class="input-message__text"></span>

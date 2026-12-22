@@ -206,11 +206,7 @@
 #           "description": "The next ModuleItem in the sequence",
 #           "$ref": "ModuleItem",
 #           "example": {"id": 769, "module_id": 127, "title": "Project 1", "type": "Assignment"}
-#         },
-#         "mastery_path": {
-#           "type": "object",
-#           "description": "The conditional release rule for the module item, if applicable",
-#           "example": {"locked": true, "assignment_sets": [], "selected_set_id": null, "awaiting_choice": false, "still_processing": false, "modules_url": "/courses/11/modules", "choose_url": "/courses/11/modules/items/9/choose", "modules_tab_disabled": false}
+
 #         }
 #       }
 #     }
@@ -224,8 +220,7 @@
 #           "description": "an array containing one ModuleItemSequenceNode for each appearence of the asset in the module sequence (up to 10 total)",
 #           "example": [{"prev": null,
 #                        "current": {"id": 768, "module_id": 123, "title": "A lonely page", "type": "Page"},
-#                        "next": {"id": 769, "module_id": 127, "title": "Project 1", "type": "Assignment"},
-#                        "mastery_path": {"locked": true, "assignment_sets": [], "selected_set_id": null, "awaiting_choice": false, "still_processing": false, "modules_url": "/courses/11/modules", "choose_url": "/courses/11/modules/items/9/choose", "modules_tab_disabled": false}}],
+#                        "next": {"id": 769, "module_id": 127, "title": "Project 1", "type": "Assignment"}}],
 #           "type": "array",
 #           "items": { "$ref": "ModuleItemSequenceNode" }
 #         },
@@ -241,7 +236,7 @@
 class ContextModuleItemsApiController < ApplicationController
   before_action :require_context
   skip_before_action :require_user, only: %i[index item_sequence show]
-  before_action :find_student, only: %i[index show select_mastery_path]
+  before_action :find_student, only: %i[index show]
   include Api::V1::ContextModule
   include PlannerApiHelper
 
@@ -283,13 +278,8 @@ class ContextModuleItemsApiController < ApplicationController
       includes = Array(params[:include])
       opts = {}
 
-      # Get conditionally released objects if requested
-      # TODO: Document in API when out of beta
-      if includes.include?("mastery_paths")
-        opts[:conditional_release_rules] = ConditionalRelease::Service.rules_for(@context, @student, session)
-      end
+
       opts[:can_view_published] = @context.grants_right?(@student || @current_user, session, :read_as_admin)
-      opts[:can_have_estimated_time] = @context.horizon_course?
       render json: items.map { |item| module_item_json(item, @student || @current_user, session, mod, prog, includes, opts) }
     end
   end
@@ -316,10 +306,6 @@ class ContextModuleItemsApiController < ApplicationController
     if authorized_action(@context, @current_user, :read)
       get_module_item
       opts = { can_view_published: @context.grants_right?(@student || @current_user, session, :read_as_admin) }
-      if @context.horizon_course?
-        opts[:can_have_estimated_time] = true
-        @item.context_module_action(@current_user, :read) if @current_user
-      end
       prog = @student ? @module.evaluate_for(@student) : nil
       render json: module_item_json(@item, @student || @current_user, session, @module, prog, Array(params[:include]), opts)
     end
@@ -562,58 +548,6 @@ class ContextModuleItemsApiController < ApplicationController
     end
   end
 
-  # @API Select a mastery path
-  #
-  # Select a mastery path when module item includes several possible paths.
-  # Requires Mastery Paths feature to be enabled.  Returns a compound document
-  # with the assignments included in the given path and any module items
-  # related to those assignments
-  #
-  # @argument assignment_set_id
-  #   Assignment set chosen, as specified in the mastery_paths portion of the
-  #   context module item response
-  #
-  # @argument student_id
-  #   Which student the selection applies to.  If not specified, current user is
-  #   implied.
-  #
-  # @example_request
-  #
-  #     curl https://<canvas>/api/v1/courses/<course_id>/modules/<module_id>/items/<item_id>/select_master_path \
-  #       -X POST \
-  #       -H 'Authorization: Bearer <token>' \
-  #       -d 'assignment_set_id=2992'
-  #
-  def select_mastery_path
-    return unless authorized_action(@context, @current_user, :read)
-    return unless @student == @current_user || authorized_action(@context, @current_user, :manage_assignments_edit)
-    return render json: { message: "mastery paths not enabled" }, status: :bad_request unless cyoe_enabled?(@context)
-    return render json: { message: "assignment_set_id required" }, status: :bad_request unless params[:assignment_set_id]
-
-    get_module_item
-    assignment = @item.assignment
-    return render json: { message: "requested item is not an assignment" }, status: :bad_request unless assignment
-
-    assignment_ids = ConditionalRelease::OverrideHandler.handle_assignment_set_selection(@student, assignment, params[:assignment_set_id])
-
-    # assignment occurs in delayed job, may not be fully visible to user until job completes
-    assignments = @context.assignments.published.where(id: assignment_ids)
-                          .preload(Api::V1::Assignment::PRELOADS)
-
-    Assignment.preload_context_module_tags(assignments)
-
-    # match cyoe order, omit unpublished or deleted assignments
-    assignments = assignments.index_by(&:id).values_at(*assignment_ids).compact
-
-    # grab locally relevant module items
-    items = assignments.map(&:all_context_module_tags).flatten.select { |a| a.context_module_id == @module.id }
-
-    render json: {
-      meta: { primaryCollection: "assignments" },
-      items: items.map { |item| module_item_json(item, @student || @current_user, session, @module) },
-      assignments: assignments_json(assignments, @current_user, session)
-    }
-  end
 
   # @API Delete module item
   #
@@ -677,7 +611,7 @@ class ContextModuleItemsApiController < ApplicationController
   # @API Get module item sequence
   #
   # Given an asset in a course, find the ModuleItem it belongs to, the previous and next Module Items
-  # in the course sequence, and also any applicable mastery path rules
+  # in the course sequence.
   #
   # @argument asset_type [String, "ModuleItem"|"File"|"Page"|"Assignment"|"Quiz"]
   #   The type of asset to find module sequence information for. Use the ModuleItem if it is known

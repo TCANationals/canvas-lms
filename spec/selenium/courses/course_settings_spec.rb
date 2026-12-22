@@ -116,19 +116,6 @@ describe "course settings" do
     end
   end
 
-  describe("Integrations tab") do
-    let(:course) { @course }
-
-    context "with the MSFT sync flag on" do
-      before { course.root_account.enable_feature!(:microsoft_group_enrollments_syncing) }
-
-      it "displays the course settings tab" do
-        get "/courses/#{course.id}/settings"
-        expect(f("#tab-integrations")).to be_displayed
-      end
-    end
-  end
-
   describe "course details" do
     def test_select_standard_for(context)
       grading_standard_for context
@@ -299,16 +286,6 @@ describe "course settings" do
       expect(message).not_to include_text("self_enrollment_code")
     end
 
-    it "does not show the self enrollment code and url for blueprint templates even if enabled" do
-      a = Account.default
-      a.courses << @course
-      a.settings[:self_enrollment] = "manually_created"
-      a.save!
-      @course.update(self_enrollment: true)
-      MasterCourses::MasterTemplate.set_as_master_course(@course)
-      get "/courses/#{@course.id}/settings"
-      expect(f(".self_enrollment_message")).not_to be_displayed
-    end
 
     it "shows participation by default" do
       get "/courses/#{@course.id}/settings"
@@ -374,15 +351,6 @@ describe "course settings" do
     it "does not show cog menu for disabling or moving on home nav item" do
       get "/courses/#{@course.id}/settings#tab-navigation"
       expect(admin_cog("#nav_edit_tab_id_0")).to be_falsey
-    end
-
-    it "does not show Home tab when in a horizon course" do
-      @course.account.enable_feature!(:horizon_course_setting)
-      @course.update!(horizon_course: true)
-      @course.save!
-      get "/courses/#{@course.id}/settings#tab-navigation"
-      # The Home tab always has this ID
-      expect(element_exists?("#nav_edit_tab_id_0")).to be_falsey
     end
 
     it "changes course details" do

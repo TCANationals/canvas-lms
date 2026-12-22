@@ -689,18 +689,6 @@ describe PlannerController do
             expect(response_json.pluck("plannable_id")).to eq([@planner_note1.id, assignment1.id, @planner_note2.id, assignment2.id])
           end
 
-          it "orders mastery path wiki_pages by todo date if applied" do
-            page1 = wiki_page_model(course: @course, todo_date: 2.days.ago)
-            wiki_page_assignment_model(course: @course)
-            @page.todo_date = Time.zone.now
-            @page.save!
-            SubmissionLifecycleManager.recompute_course(@course, run_immediately: true)
-
-            get :index, params: { start_date: 2.weeks.ago.iso8601, end_date: 2.weeks.from_now.iso8601 }
-            response_json = json_parse(response.body)
-            expect(response_json.length).to eq 4
-            expect(response_json.pluck("plannable_id")).to eq([page1.id, @planner_note1.id, @page.id, @planner_note2.id])
-          end
         end
       end
 

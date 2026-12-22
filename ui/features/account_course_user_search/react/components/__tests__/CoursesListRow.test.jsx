@@ -53,25 +53,12 @@ const props = {
   concluded: false,
 }
 
-it('does not indicate a course is not blueprint course', () => {
-  const {queryByText} = renderRow(<CoursesListRow {...props} />)
-
-  expect(queryByText('This is a blueprint course')).toBeNull()
-})
-
-it('indicates if a course is a blueprint course', () => {
-  const {getAllByText} = renderRow(<CoursesListRow {...props} blueprint={true} />)
-
-  expect(getAllByText('This is a blueprint course').length).toBeGreaterThan(0)
-})
-
-it('filters addable roles by blueprint and permissions', () => {
+it('filters addable roles by permissions', () => {
   const ref = React.createRef()
   renderRow(
     <CoursesListRow
       ref={ref}
       {...props}
-      blueprint={true}
       can_create_enrollments={true}
       concluded={false}
       roles={[
@@ -86,9 +73,8 @@ it('filters addable roles by blueprint and permissions', () => {
     .getAvailableRoles()
     .map(role => role.id)
     .sort()
-  expect(role_ids).toEqual(['1', '2'])
+  expect(role_ids).toEqual(['1', '2', '3'])
 })
-
 it('does not indicate a course is a course template if it is not', () => {
   const {queryByText} = renderRow(<CoursesListRow {...props} />)
   expect(queryByText('This is a course template')).toBeNull()

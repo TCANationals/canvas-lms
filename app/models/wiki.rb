@@ -24,7 +24,6 @@ class Wiki < ApplicationRecord
   belongs_to :root_account, class_name: "Account"
 
   before_save :set_has_no_front_page_default
-  after_update :set_downstream_change_for_master_courses
   after_save :update_contexts
 
   DEFAULT_FRONT_PAGE_URL = "front-page"
@@ -35,26 +34,6 @@ class Wiki < ApplicationRecord
     end
   end
   private :set_has_no_front_page_default
-
-  # some hacked up stuff similar to what's in MasterCourses::Restrictor
-  def load_tag_for_master_course_import!(child_subscription_id)
-    @child_tag_for_import = MasterCourses::ChildContentTag.where(content: self).first ||
-                            MasterCourses::ChildContentTag.create(content: self, child_subscription_id:)
-  end
-
-  def can_update_front_page_for_master_courses?
-    !@child_tag_for_import.downstream_changes.include?("front_page_url")
-  end
-
-  def set_downstream_change_for_master_courses
-    if saved_change_to_front_page_url? && !@child_tag_for_import
-      child_tag = MasterCourses::ChildContentTag.where(content: self).first
-      if child_tag
-        child_tag.downstream_changes = ["front_page_url"]
-        child_tag.save! if child_tag.changed?
-      end
-    end
-  end
 
   def update_contexts
     context.try(:touch)

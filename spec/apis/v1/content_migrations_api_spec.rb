@@ -132,16 +132,6 @@ describe ContentMigrationsController, type: :request do
       expect(json[0]["attachment"]).to be_nil
     end
 
-    it "does not return a blank page when master_course_import migrations exist" do
-      template = MasterCourses::MasterTemplate.set_as_master_course(Course.create!)
-      sub = template.add_child_course!(@course)
-      mm = @course.content_migrations.create migration_type: "master_course_import", child_subscription_id: sub.id
-      mm.migration_settings[:hide_from_index] = true
-      mm.save!
-      json = api_call(:get, @migration_url + "?per_page=1", @params.merge(per_page: "1"))
-      expect(json.length).to eq 1
-      expect(json.first["id"]).to eq @migration.id
-    end
   end
 
   describe "show" do
@@ -497,41 +487,16 @@ describe ContentMigrationsController, type: :request do
       expect(migration.migration_settings[:source_course_id]).to eql @course.id
     end
 
-    context "in a horizon course" do
-      before do
-        @course.account.enable_feature!(:horizon_course_setting)
-        @course.update!(horizon_course: true)
-      end
-
-      it "queues immediately with copy and import_immediately params" do
-        p = Canvas::Plugin.new("hi")
-        allow(p).to receive(:default_settings).and_return({ "worker" => "CCWorker", "valid_contexts" => ["Course"] }.with_indifferent_access)
-        allow(Canvas::Plugin).to receive(:find).and_return(p)
-        @post_params.delete :pre_attachment
-        @post_params[:import_immediately] = true
-        @post_params[:copy] = { all_module_items: true }
-        json = api_call(:post, @migration_url, @params, @post_params)
-        migration = ContentMigration.find json["id"]
-        expect(migration.import_immediately?).to be true
-      end
-    end
-
-    context "not in a horizon course" do
-      before do
-        @course.update!(horizon_course: false)
-      end
-
-      it "ignores import_immediately param" do
-        p = Canvas::Plugin.new("hi")
-        allow(p).to receive(:default_settings).and_return({ "worker" => "CCWorker", "valid_contexts" => ["Course"] }.with_indifferent_access)
-        allow(Canvas::Plugin).to receive(:find).and_return(p)
-        @post_params.delete :pre_attachment
-        @post_params[:import_immediately] = true
-        @post_params[:copy] = { all_module_items: true }
-        json = api_call(:post, @migration_url, @params, @post_params)
-        migration = ContentMigration.find json["id"]
-        expect(migration.import_immediately?).to be false
-      end
+    it "ignores import_immediately param" do
+      p = Canvas::Plugin.new("hi")
+      allow(p).to receive(:default_settings).and_return({ "worker" => "CCWorker", "valid_contexts" => ["Course"] }.with_indifferent_access)
+      allow(Canvas::Plugin).to receive(:find).and_return(p)
+      @post_params.delete :pre_attachment
+      @post_params[:import_immediately] = true
+      @post_params[:copy] = { all_module_items: true }
+      json = api_call(:post, @migration_url, @params, @post_params)
+      migration = ContentMigration.find json["id"]
+      expect(migration.import_immediately?).to be false
     end
 
     context "sharding" do
@@ -1211,92 +1176,5 @@ describe ContentMigrationsController, type: :request do
       end
     end
 
-    describe "blueprint course" do
-      before :once do
-        @template = MasterCourses::MasterTemplate.set_as_master_course(@src)
-        @template.add_child_course!(@dst)
-        @mm = MasterCourses::MasterMigration.start_new_migration!(@template, nil)
-        run_jobs
-        @mm.reload
-        @migration = @mm.migration_results.first.content_migration
-
-        @master_content_tags = @template.master_content_tags.select(:content_id, :migration_id, :content_type)
-      end
-
-      def migration_id(asset)
-        if asset.instance_of?(ContentTag)
-          global_asset_string = asset.class.asset_string(Shard.global_id_for(asset.id, @src.shard))
-          @template.migration_id_for(global_asset_string)
-        elsif asset.instance_of?(Assignment) && asset.submission_types == "discussion_topic"
-          dt = DiscussionTopic.where(assignment_id: asset.id).first
-          mct = @master_content_tags.find do |t|
-            t.content_type == "DiscussionTopic" && t.content_id == dt.id
-          end
-
-          mct&.migration_id
-        else
-          mct = @master_content_tags.find do |t|
-            asset_type = asset.class.name
-            content_type = (asset_type == "Announcement") ? "DiscussionTopic" : asset_type
-            t.content_type == content_type && t.content_id == asset.id
-          end
-
-          mct&.migration_id
-        end
-      end
-
-      it "maps ids" do
-        json = api_call(:get,
-                        "/api/v1/courses/#{@dst.to_param}/content_migrations/#{@migration.to_param}/asset_id_mapping",
-                        { controller: "content_migrations",
-                          action: "asset_id_mapping",
-                          format: "json",
-                          course_id: @dst.to_param,
-                          id: @migration.to_param })
-        test_asset_id_mapping(json)
-      end
-
-      it "doesn't add verifiers to the asset map if the file_verifiers_for_quiz_links flag is off" do
-        @dst.root_account.disable_feature!(:file_verifiers_for_quiz_links)
-        json = api_call(:get,
-                        "/api/v1/courses/#{@dst.to_param}/content_migrations/#{@migration.to_param}/asset_id_mapping",
-                        { controller: "content_migrations",
-                          action: "asset_id_mapping",
-                          format: "json",
-                          course_id: @dst.to_param,
-                          id: @migration.to_param })
-        test_asset_id_mapping(json, verifiers: false)
-        @dst.root_account.enable_feature!(:file_verifiers_for_quiz_links)
-      end
-
-      it "maps migration_ids to a hash containing the destination id" do
-        json = api_call(:get,
-                        "/api/v1/courses/#{@dst.to_param}/content_migrations/#{@migration.to_param}/asset_id_mapping",
-                        { controller: "content_migrations",
-                          action: "asset_id_mapping",
-                          format: "json",
-                          course_id: @dst.to_param,
-                          id: @migration.to_param })
-        test_asset_migration_id_mapping(json) do |asset|
-          migration_id(asset)
-        end
-      end
-
-      it "includes assets from previous syncs" do
-        new_assignment = @src.assignments.create! name: "booga"
-        mm = MasterCourses::MasterMigration.start_new_migration!(@template, nil)
-        run_jobs
-        migration = mm.reload.migration_results.first.content_migration
-        json = api_call(:get,
-                        "/api/v1/courses/#{@dst.to_param}/content_migrations/#{migration.to_param}/asset_id_mapping",
-                        { controller: "content_migrations",
-                          action: "asset_id_mapping",
-                          format: "json",
-                          course_id: @dst.to_param,
-                          id: migration.to_param })
-        test_asset_id_mapping(json)
-        expect(@dst.assignments.find(json["assignments"][new_assignment.id.to_s]).name).to eq "booga"
-      end
-    end
   end
 end

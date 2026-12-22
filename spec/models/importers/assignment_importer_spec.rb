@@ -55,7 +55,7 @@ describe "Importing assignments" do
   it "rejects a divergent deadline before importing the assignment" do
     course_model
     migration = @course.content_migrations.create!
-    data = default_input_assignment_hash.merge(assignment_overrides: [{ set_type: "Noop", set_id: 1, due_at: "2027-02-01T12:00:00Z" }])
+    data = default_input_assignment_hash.merge(assignment_overrides: [{ set_type: "CourseSection", set_id: @course.default_section.id, due_at: "2027-02-01T12:00:00Z" }])
     expect do
       Importers::AssignmentImporter.import_from_migration(data, @course, migration)
     end.to raise_error(ArgumentError, /custom due_at/)
@@ -590,14 +590,13 @@ describe "Importing assignments" do
     let(:assignment_hash) do
       {
         migration_id:,
-        title: "wiki page assignment",
-        submission_types: "wiki_page",
-        assignment_group_migration_id: nil,
-        wiki_page_migration_id: "mig"
+        title: "Ungraded assignment",
+        submission_types: "not_graded",
+        assignment_group_migration_id: nil
       }
     end
 
-    it "hidden assignment for wiki page has default assignment group" do
+    it "uses a default assignment group when the archive has no group reference" do
       Importers::AssignmentImporter.import_from_migration(assignment_hash, course, migration)
 
       assignment = course.assignments.where(migration_id:).first
@@ -605,83 +604,6 @@ describe "Importing assignments" do
     end
   end
 
-  describe "assignment group association on wiki page assignment and conditional release course" do
-    let(:course) { Course.create! }
-    let(:migration) { course.content_migrations.create! }
-    let(:assignment_migration_id) { "assignment_migration_id" }
-    let(:assignment_group_migration_id) { "assignment_group_migration_id" }
-    let(:assignment_group) { course.assignment_groups.create!(migration_id: assignment_group_migration_id) }
-    let(:assignment) do
-      course.assignments.create!(
-        assignment_group:,
-        submission_types: "wiki_page",
-        migration_id: assignment_migration_id
-      )
-    end
-    let(:assignment_hash) do
-      {
-        migration_id: assignment_migration_id,
-        title: "wiki page assignment",
-        submission_types: "wiki_page",
-        assignment_group_migration_id:,
-        wiki_page_migration_id: "mig"
-      }
-    end
-
-    before do
-      allow_any_instance_of(Course).to receive(:conditional_release?).and_return(true)
-    end
-
-    context "when wiki_page_mastery_path_no_assignment_group FF is disabled" do
-      before do
-        Account.site_admin.disable_feature!(:wiki_page_mastery_path_no_assignment_group)
-      end
-
-      it "should not nil the assignment_group" do
-        imported_assignment = Importers::AssignmentImporter.import_from_migration(assignment_hash, course, migration, assignment)
-
-        expect(imported_assignment.assignment_group).to eq(assignment_group)
-      end
-    end
-
-    context "when wiki_page_mastery_path_no_assignment_group FF is enabled" do
-      before do
-        Account.site_admin.enable_feature!(:wiki_page_mastery_path_no_assignment_group)
-      end
-
-      context "when submission_types is not wiki_page" do
-        it "should not nil the assignment_group" do
-          assignment
-          assignment_hash[:submission_types] = "online_upload"
-
-          imported_assignment = Importers::AssignmentImporter.import_from_migration(assignment_hash, course, migration)
-
-          expect(imported_assignment.assignment_group).to eq(assignment_group)
-        end
-      end
-
-      context "when not conditional_release?" do
-        it "should not nil the assignment_group" do
-          allow_any_instance_of(Course).to receive(:conditional_release?).and_return(false)
-          assignment
-
-          imported_assignment = Importers::AssignmentImporter.import_from_migration(assignment_hash, course, migration)
-
-          expect(imported_assignment.assignment_group).to eq(assignment_group)
-        end
-      end
-
-      context "when conditional_release? and submission_types" do
-        it "should set nil the assignment_group" do
-          assignment
-
-          imported_assignment = Importers::AssignmentImporter.import_from_migration(assignment_hash, course, migration)
-
-          expect(imported_assignment.assignment_group).to be_nil
-        end
-      end
-    end
-  end
 
   describe "#associate_assignment_group" do
     let(:course) { Course.create! }

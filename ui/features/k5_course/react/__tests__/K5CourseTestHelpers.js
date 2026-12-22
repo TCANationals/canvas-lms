@@ -102,9 +102,7 @@ export const defaultProps = {
   assignmentsMissing: {},
   assignmentsCompletedForToday: {},
   currentUserRoles: ['user', 'student', 'teacher'],
-  isMasterCourse: false,
 }
-
 // API URLs
 export const FETCH_IMPORTANT_INFO_URL = encodeURI('/api/v1/courses/30?include[]=syllabus_body')
 export const FETCH_TABS_URL = '/api/v1/courses/30/tabs'

@@ -51,8 +51,6 @@ class Quizzes::Quiz < ApplicationRecord
   belongs_to :assignment_group
   belongs_to :root_account, class_name: "Account"
   has_many :ignores, as: :asset
-  has_one :master_content_tag, class_name: "MasterCourses::MasterContentTag", inverse_of: :quiz
-  has_one :estimated_duration, dependent: :destroy, inverse_of: :quiz
 
   validates :description, length: { maximum: maximum_long_text_length, allow_blank: true }
   validates :title, length: { maximum: maximum_string_length, allow_nil: true }
@@ -69,7 +67,6 @@ class Quizzes::Quiz < ApplicationRecord
   }
   sanitize_field :description, CanvasSanitize::SANITIZE
   copy_authorized_links(:description) { [context, nil] }
-  validates_with HorizonValidators::QuizzesValidator, if: -> { context.is_a?(Course) && context.horizon_course? }
 
   before_save :generate_quiz_data_on_publish, if: :workflow_state_changed?
   before_save :build_assignment
@@ -93,32 +90,6 @@ class Quizzes::Quiz < ApplicationRecord
   after_save :link_assignment_overrides, if: :new_assignment_id?
 
   resolves_root_account through: :context
-
-  include MasterCourses::Restrictor
-
-  restrict_columns :content, [:title, :description]
-  restrict_columns :settings, %i[
-    quiz_type
-    assignment_group_id
-    shuffle_answers
-    time_limit
-    disable_timer_autosubmission
-    anonymous_submissions
-    scoring_policy
-    allowed_attempts
-    hide_results
-    one_time_results
-    show_correct_answers
-    show_correct_answers_last_attempt
-    show_correct_answers_at
-    hide_correct_answers_at
-    one_question_at_a_time
-    cant_go_back
-    access_code
-    ip_filter
-  ]
-  restrict_assignment_columns
-  restrict_columns :state, [:workflow_state]
 
   has_many :attachment_associations, as: :context, inverse_of: :context
   def self.html_fields
@@ -310,7 +281,6 @@ class Quizzes::Quiz < ApplicationRecord
     self.deleted_at = Time.now.utc
     res = save!
     if for_assignment? && !assignment.deleted?
-      assignment.skip_downstream_changes! if @skip_downstream_changes
       assignment.destroy
     end
     res
@@ -449,10 +419,7 @@ class Quizzes::Quiz < ApplicationRecord
   def update_assignment
     delay_if_production.set_unpublished_question_count if id
     if !assignment_id && @old_assignment_id
-      context_module_tags.preload(context_module: :content_tags).find_each do |cmt|
-        cmt.confirm_valid_module_requirements
-        cmt.update_course_pace_module_items
-      end
+      context_module_tags.preload(context_module: :content_tags).find_each(&:confirm_valid_module_requirements)
     end
     if !graded? && (@old_assignment_id || last_assignment_id)
       ::Assignment.where(
@@ -494,13 +461,11 @@ class Quizzes::Quiz < ApplicationRecord
       end
       @notify_of_update = a.will_save_change_to_workflow_state? && a.published? unless defined?(@notify_of_update)
       a.notify_of_update = @notify_of_update
-      a.mark_as_importing!(@importing_migration) if @importing_migration
       a.without_versioning do
         @notify_of_update ? a.save : a.save_without_broadcasting!
       end
       self.assignment_id = a.id
       Quizzes::Quiz.where(id: self).update_all(assignment_id: a.id)
-      context_module_tags.find_each(&:update_course_pace_module_items)
     end
   end
 
@@ -834,8 +799,8 @@ class Quizzes::Quiz < ApplicationRecord
 
       quiz_for_user = overridden_for(user)
 
-      unlock_time_not_yet_reached = quiz_for_user.unlock_at && quiz_for_user.unlock_at > Time.zone.now && !context.enable_course_paces?
-      lock_time_already_occurred = quiz_for_user.lock_at && quiz_for_user.lock_at <= Time.zone.now && !context.enable_course_paces?
+      unlock_time_not_yet_reached = quiz_for_user.unlock_at && quiz_for_user.unlock_at > Time.zone.now
+      lock_time_already_occurred = quiz_for_user.lock_at && quiz_for_user.lock_at <= Time.zone.now
       locked = false
       lock_info = { object: quiz_for_user }
       if unlock_time_not_yet_reached
@@ -1386,10 +1351,6 @@ class Quizzes::Quiz < ApplicationRecord
 
   def excused_for_student?(student)
     assignment&.submission_for_student(student)&.excused?
-  end
-
-  def is_module_item?
-    context_module_tags.present?
   end
 
   def due_for_any_student_in_closed_grading_period?(periods = nil)

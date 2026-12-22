@@ -189,35 +189,13 @@ const getFrozenFields = assignment => {
   const assignmentJSON = assignment.toView()
   const fields = []
 
-  // Check if assignment is a child of blueprint course
-  if (assignmentJSON.is_master_course_child_content && assignmentJSON.master_course_restrictions) {
-    const restrictions = assignmentJSON.master_course_restrictions
-    Object.keys(restrictions).forEach(r => {
-      switch (r) {
-        case 'content':
-          if (restrictions[r]) addFrozenField(fields, 'name')
-          break
-        case 'points':
-          if (restrictions[r]) addFrozenField(fields, 'points')
-          break
-        case 'due_dates':
-          if (restrictions[r]) addFrozenField(fields, 'due_at')
-          break
-      }
-    })
-  }
-
   // Assignment name
   if (assignmentJSON.frozenAttributes.includes('title')) {
     addFrozenField(fields, 'name')
   }
 
   // Due Date
-  if (
-    !assignmentJSON.hasDueDate ||
-    assignmentJSON.nonBaseDates ||
-    assignmentJSON.isOnlyVisibleToOverrides
-  ) {
+  if (assignmentJSON.nonBaseDates || assignmentJSON.isOnlyVisibleToOverrides) {
     addFrozenField(fields, 'due_at')
   }
 

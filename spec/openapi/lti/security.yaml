@@ -392,7 +392,6 @@ paths:
                   - com.instructure.Course.canvas_resource_type
                   - com.instructure.Course.allow_canvas_resource_selection
                   - com.instructure.Course.available_canvas_resources
-                  - com.instructure.Account.usage_metrics_enabled
                   - Canvas.environment.test
                   https://canvas.instructure.com/lti/account_name: Default Account
                   https://canvas.instructure.com/lti/account_lti_guid: JXBxpVe9M3CG080A1FZNYCpsejKZaZjCS1nMKNx4:canvas-lms

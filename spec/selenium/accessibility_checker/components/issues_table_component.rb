@@ -43,7 +43,7 @@ class IssuesTableComponent
   end
 
   def resource_name_link_selector
-    "[data-pendo='navigate-to-resource-url']"
+    "[data-testid='navigate-to-resource-url']"
   end
 
   def table
@@ -178,7 +178,7 @@ class IssuesTableComponent
     end
 
     def click_resource_name_link
-      f("[data-pendo='navigate-to-resource-url']", @row).click
+      f("[data-testid='navigate-to-resource-url']", @row).click
       wait_for_ajaximations
     end
 

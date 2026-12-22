@@ -2489,13 +2489,6 @@ describe Course do
         end
       end
 
-      context "when noop overrides apply" do
-        it "ignores noop overrides" do
-          @assignment1.assignment_overrides.create!(set_type: "Noop")
-          edd = EffectiveDueDates.for_course(@test_course, @assignment1)
-          expect(edd.to_hash).to eq({})
-        end
-      end
 
       context "with grading periods" do
         before(:once) do

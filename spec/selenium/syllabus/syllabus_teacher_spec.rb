@@ -103,35 +103,6 @@ describe "course syllabus" do
       expect(page_main_content).to contain_css(syllabus_container_css)
     end
 
-    it "hides course summary and misc. elements for horizon courses", :ignore_js_errors do
-      @course1.account.enable_feature!(:horizon_course_setting)
-      @course1.horizon_course = true
-      @course1.save!
-      visit_syllabus_page(@course1.id)
-      expect(element_exists?(syllabus_container_css)).to be_falsey
-
-      edit_syllabus_button.click
-      wait_for_dom_ready
-      expect(element_exists?(show_summary_chkbox_css)).to be_falsey
-    end
-
-    context "in a paced course" do
-      before do
-        @course1.enable_course_paces = true
-        @course1.save!
-      end
-
-      after do
-        @course1.enable_course_paces = false
-        @course1.save!
-      end
-
-      it "shows the course pacing notice instead of the course summary table" do
-        visit_syllabus_page(@course1.id)
-        expect(course_pacing_notice).to be_displayed
-      end
-    end
-
     context "timezone information accessibility" do
       it "displays timezone information in InstUI tooltip" do
         @course1.time_zone = "America/Denver"

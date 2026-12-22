@@ -268,7 +268,7 @@ class Submission < ApplicationRecord
             AND submission_type IS NULL
             /* we expect a digital submission */
             AND NOT (
-              assignments.submission_types IN ('', 'none', 'not_graded', 'on_paper', 'wiki_page')
+              assignments.submission_types IN ('', 'none', 'not_graded', 'on_paper')
             )
             AND assignments.submission_types IS NOT NULL
             AND NOT (
@@ -616,10 +616,7 @@ class Submission < ApplicationRecord
         end
       end
 
-      unless ConditionalRelease::Rule.is_trigger_assignment?(assignment)
-        # trigger assignments have to wait for ConditionalRelease::OverrideHandler#handle_grade_change
-        assignment&.delay_if_production&.multiple_module_actions([user_id], :scored, score)
-      end
+      assignment&.delay_if_production&.multiple_module_actions([user_id], :scored, score)
     end
     true
   end
@@ -1337,48 +1334,11 @@ class Submission < ApplicationRecord
       end
       self.class.connection.after_transaction_commit do
         Auditors::GradeChange.record(submission: self, skip_insert: !grade_changed)
-        maybe_queue_conditional_release_grade_change_handler if grade_changed || (force_audit && posted_at.present?)
+
       end
     end
   end
 
-  def queue_conditional_release_grade_change_handler
-    strand = "conditional_release_grade_change:#{global_assignment_id}"
-
-    progress = Progress.create!(context: self, tag: "conditional_release_handler")
-    priority = case Canvas::Plugin.find("conditional_release_tuning").settings[:priority]
-               when "high"
-                 Delayed::HIGH_PRIORITY
-               when "normal"
-                 Delayed::NORMAL_PRIORITY
-               else
-                 Delayed::LOW_PRIORITY
-               end
-
-    progress.process_job(ConditionalRelease::OverrideHandler,
-                         :handle_grade_change,
-                         { priority:, strand: },
-                         self)
-
-    assignment&.delay_if_production(strand:)&.multiple_module_actions([user_id], :scored, score)
-  end
-
-  def maybe_queue_conditional_release_grade_change_handler
-    shard.activate do
-      if Account.site_admin.feature_enabled? :mastery_path_submission_trigger_reloaded_evaluation
-        reloaded = Submission.find(id)
-        return unless reloaded.graded? && reloaded.posted?
-      else
-        return unless graded? && posted?
-      end
-
-      if assignment.present? && assignment.queue_conditional_release_grade_change_handler?
-        queue_conditional_release_grade_change_handler
-      elsif assignment.blank?
-        logger.warn("No assignment present for submission #{id}; skipping conditional release handler")
-      end
-    end
-  end
 
   scope :with_assignment, -> { joins(:assignment).merge(Assignment.active) }
 

@@ -44,7 +44,6 @@ const TextCancelLabel = () => <Text>Clear</Text>
 describe('CommonMigratorControls', () => {
   afterEach(() => vi.clearAllMocks())
   beforeAll(() => {
-    window.ENV.SHOW_BP_SETTINGS_IMPORT_OPTION = true
   })
 
   afterEach(() => vi.clearAllMocks())
@@ -90,20 +89,6 @@ describe('CommonMigratorControls', () => {
     await userEvent.click(screen.getByRole('button', {name: 'Add to Import Queue'}))
 
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({selective_import: true}))
-  })
-
-  it('calls onSubmit with import_blueprint_settings', async () => {
-    renderComponent({canSelectContent: true, canImportBPSettings: true})
-    await userEvent.click(
-      await screen.getByRole('checkbox', {name: 'Import Blueprint Course settings'}),
-    )
-    await userEvent.click(screen.getByRole('button', {name: 'Add to Import Queue'}))
-
-    expect(onSubmit).toHaveBeenCalledWith(
-      expect.objectContaining({
-        settings: expect.objectContaining({import_blueprint_settings: true}),
-      }),
-    )
   })
 
   it('calls onSubmit with all data', async () => {
@@ -152,7 +137,6 @@ describe('CommonMigratorControls', () => {
   it('disable "events and due" dates optional fields while uploading', async () => {
     const props = {
       canSelectContent: true,
-      canImportBPSettings: true,
       canAdjustDates: true,
       canOverwriteAssessmentContent: true,
       canImportAsNewQuizzes: true,
@@ -187,7 +171,6 @@ describe('CommonMigratorControls', () => {
   it('disable other optional fields while uploading', async () => {
     const props = {
       canSelectContent: true,
-      canImportBPSettings: true,
       canAdjustDates: true,
       canOverwriteAssessmentContent: true,
       canImportAsNewQuizzes: true,
@@ -198,7 +181,6 @@ describe('CommonMigratorControls', () => {
     }
     const {rerender, getByLabelText, getByRole} = renderComponent(props)
     await userEvent.click(getByLabelText(/All content/))
-    await userEvent.click(getByRole('checkbox', {name: 'Import Blueprint Course settings'}))
     rerender(
       <CommonMigratorControls
         onSubmit={onSubmit}
@@ -211,7 +193,6 @@ describe('CommonMigratorControls', () => {
         CancelLabel={TextCancelLabel}
       />,
     )
-    expect(getByRole('checkbox', {name: 'Import Blueprint Course settings'})).toBeDisabled()
     expect(
       getByRole('checkbox', {name: /Overwrite assessment content with matching IDs/}),
     ).toBeDisabled()

@@ -54,11 +54,6 @@ export interface EnvContextModules {
       }
     | undefined
 
-  MASTER_COURSE_SETTINGS?: {
-    IS_MASTER_COURSE: boolean
-    IS_CHILD_COURSE: boolean
-    MASTER_COURSE_DATA_URL: string
-  }
   HAS_GRADING_PERIODS?: boolean
   VALID_DATE_RANGE: {
     start_at: {date: string; date_context: string}

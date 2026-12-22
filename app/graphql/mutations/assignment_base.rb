@@ -30,7 +30,7 @@ class Mutations::AssignmentBase::AssignmentOverrideCreateOrUpdate < GraphQL::Sch
   argument :course_id, ID, required: false
   argument :course_section_id, ID, required: false
   argument :group_id, ID, required: false
-  argument :noop_id, ID, required: false
+
   argument :student_ids, [ID], required: false
   argument :title, String, required: false
 end

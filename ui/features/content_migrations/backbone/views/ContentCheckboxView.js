@@ -111,9 +111,7 @@ ContentCheckboxView.prototype.iconClasses = {
   attachments: 'icon-document',
   assignment_groups: 'icon-folder',
   folders: 'icon-folder',
-  blueprint_settings: 'icon-settings',
 }
-
 ContentCheckboxView.prototype.getIconClass = function () {
   return this.iconClasses[this.model.get('type')]
 }

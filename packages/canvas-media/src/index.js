@@ -53,4 +53,3 @@ export {
   CONSTANTS,
   AUDIO_PLAYER_SIZE,
 }
-export {trackPendoEvent} from './utils/trackPendoEvent'

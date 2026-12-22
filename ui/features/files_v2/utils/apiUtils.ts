@@ -21,7 +21,7 @@ import {windowPathname} from '@canvas/util/globalUtils'
 import doFetchApi, {type DoFetchApiOpts, type DoFetchApiResults} from '@canvas/do-fetch-api-effect'
 
 const getQueryParams = (perPage: number) =>
-  `per_page=${perPage}&include[]=user&include[]=usage_rights&include[]=enhanced_preview_url&include[]=context_asset_string&include[]=blueprint_course_status`
+  `per_page=${perPage}&include[]=user&include[]=usage_rights&include[]=enhanced_preview_url&include[]=context_asset_string`
 interface TableUrlParams {
   searchTerm: string
   contextType: string

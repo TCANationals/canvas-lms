@@ -68,27 +68,13 @@ module CC::Importer::Canvas
       wiki[:front_page] = meta["front_page"] == "true"
       wiki[:text] = body if body
       wiki[:url_name] = wiki_name
-      wiki[:assignment] = nil
       wiki[:todo_date] = meta["todo_date"]
       wiki[:publish_at] = meta["publish_at"]
       wiki[:unlock_at] = meta["unlock_at"]
       wiki[:lock_at] = meta["lock_at"]
       wiki[:block_editor] = block_editor if block_editor
-      if (asg_id = meta["assignment_identifier"])
-        wiki[:assignment] = {
-          migration_id: asg_id,
-          submission_types: "wiki_page",
-          only_visible_to_overrides: meta["only_visible_to_overrides"] == "true",
-          assignment_overrides: wiki_assignment_overrides(meta)
-        }
-      end
+      wiki[:assignment_identifier] = meta["assignment_identifier"] if meta["assignment_identifier"].present?
       wiki
-    end
-
-    def wiki_assignment_overrides(meta)
-      return [] unless meta["assignment_overrides"]
-
-      JSON.parse(meta["assignment_overrides"])
     end
   end
 end

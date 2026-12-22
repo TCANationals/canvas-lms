@@ -1222,7 +1222,6 @@ describe AssignmentsApiController, type: :request do
         @assignment = @course.assignments.create(name: "differentiated assignment")
         section = @course.course_sections.create!(name: "second test section")
         create_section_override_for_assignment(@assignment, { course_section: section })
-        assignment_override_model(assignment: @assignment, set_type: "Noop", title: "Just a Tag")
       end
 
       before do
@@ -1230,7 +1229,6 @@ describe AssignmentsApiController, type: :request do
       end
 
       it "includes overrides if overrides flag is included in the params" do
-        allow(ConditionalRelease::Service).to receive(:enabled_in_context?).and_return(true)
         assignments_json = api_call(:get,
                                     "/api/v1/courses/#{@course.id}/assignments",
                                     {
@@ -1241,7 +1239,7 @@ describe AssignmentsApiController, type: :request do
                                     },
                                     include: ["overrides"])
         expect(assignments_json[0].keys).to include("overrides")
-        expect(assignments_json[0]["overrides"].length).to eq 2
+        expect(assignments_json[0]["overrides"].length).to eq 1
       end
 
       it "includes the only_visible_to_overrides flag if differentiated assignments is on" do
@@ -1736,23 +1734,6 @@ describe AssignmentsApiController, type: :request do
                        { expected_status: 400 })
     end
 
-    it "duplicates wiki page assignment" do
-      assignment = wiki_page_assignment_model({ title: "Wiki Page Assignment" })
-      assignment.save!
-      json = api_call_as_user(@teacher,
-                              :post,
-                              "/api/v1/courses/#{@course.id}/assignments/#{assignment.id}/duplicate.json",
-                              { controller: "assignments_api",
-                                action: "duplicate",
-                                format: "json",
-                                course_id: @course.id.to_s,
-                                assignment_id: assignment.id.to_s },
-                              {},
-                              {},
-                              { expected_status: 200 })
-      expect(json["name"]).to eq "Wiki Page Assignment Copy"
-    end
-
     it "requires non-deleted assignment" do
       assignment = @course.assignments.create(
         title: "some assignment",
@@ -2034,10 +2015,6 @@ describe AssignmentsApiController, type: :request do
             },
             "1" => {
               "course_section_id" => @course.default_section.id
-            },
-            "2" => {
-              "title" => "Helpful Tag",
-              "noop_id" => 999
             }
           }
         }
@@ -2080,10 +2057,6 @@ describe AssignmentsApiController, type: :request do
             },
             "1" => {
               "course_section_id" => @course.default_section.id
-            },
-            "2" => {
-              "title" => "Helpful Tag",
-              "noop_id" => 999
             }
           }
         }
@@ -2105,7 +2078,7 @@ describe AssignmentsApiController, type: :request do
 
       @assignment = Assignment.find @json["id"]
       expect(@assignment.due_at.to_i).to eq common_date.to_i
-      expect(@assignment.assignment_overrides.count).to eq 3
+      expect(@assignment.assignment_overrides.count).to eq 2
 
       @adhoc_override = @assignment.assignment_overrides.where(set_type: "ADHOC").first
       expect(@adhoc_override).not_to be_nil
@@ -2117,14 +2090,6 @@ describe AssignmentsApiController, type: :request do
       expect(@section_override).not_to be_nil
       expect(@section_override.set).to eq @course.default_section
       expect(@section_override).not_to be_due_at_overridden
-
-      @noop_override = @assignment.assignment_overrides.where(set_type: "Noop").first
-      expect(@noop_override).not_to be_nil
-      expect(@noop_override.set).to be_nil
-      expect(@noop_override.set_type).to eq "Noop"
-      expect(@noop_override.set_id).to eq 999
-      expect(@noop_override.title).to eq "Helpful Tag"
-      expect(@noop_override.due_at_overridden).to be_falsey
     end
 
     it "accepts configuration argument to split needs grading by section" do
@@ -3044,29 +3009,6 @@ describe AssignmentsApiController, type: :request do
                { expected_status: 404 })
     end
 
-    it "allows trying to update points (that get ignored) on an ungraded assignment when locked" do
-      other_course = Account.default.courses.create!
-      template = MasterCourses::MasterTemplate.set_as_master_course(other_course)
-      original_assmt = other_course.assignments.create!(title: "blah", description: "bloo")
-      tag = template.create_content_tag_for!(original_assmt, restrictions: { points: true })
-
-      course_with_teacher(active_all: true)
-      @assignment = @course.assignments.create!(name: "something", migration_id: tag.migration_id, submission_types: "not_graded")
-
-      api_call(:put,
-               "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}.json",
-               {
-                 controller: "assignments_api",
-                 action: "update",
-                 format: "json",
-                 course_id: @course.id.to_s,
-                 id: @assignment.id.to_s
-               },
-               { assignment: { points_possible: 0 } },
-               {},
-               { expected_status: 200 })
-    end
-
     context "without overrides or frozen attributes" do
       before :once do
         @start_group = @course.assignment_groups.create!({ name: "start group" })
@@ -3237,10 +3179,6 @@ describe AssignmentsApiController, type: :request do
                                            "title" => "Group override",
                                            "set_id" => @group_category.id,
                                            "group_id" => @group.id
-                                         },
-                                         "3" => {
-                                           "title" => "Helpful Tag",
-                                           "noop_id" => 999
                                          }
                                        }
                                      })
@@ -3263,10 +3201,6 @@ describe AssignmentsApiController, type: :request do
                                            "title" => "Group override",
                                            "set_id" => @group_category.id,
                                            "group_id" => @group.id
-                                         },
-                                         "3" => {
-                                           "title" => "Helpful Tag",
-                                           "noop_id" => 999
                                          }
                                        }
                                      })
@@ -3308,7 +3242,7 @@ describe AssignmentsApiController, type: :request do
 
         it "updates any ADHOC overrides" do
           update_assignment
-          expect(@assignment.assignment_overrides.count).to eq 4
+          expect(@assignment.assignment_overrides.count).to eq 3
           @adhoc_override = @assignment.assignment_overrides.where(set_type: "ADHOC").first
           expect(@adhoc_override).not_to be_nil
           expect(@adhoc_override.set).to eq [@student]
@@ -3331,17 +3265,6 @@ describe AssignmentsApiController, type: :request do
           expect(@group_override).not_to be_due_at_overridden
         end
 
-        it "updates any Noop overrides" do
-          update_assignment
-          @noop_override = @assignment.assignment_overrides.where(set_type: "Noop").first
-          expect(@noop_override).not_to be_nil
-          expect(@noop_override.set).to be_nil
-          expect(@noop_override.set_type).to eq "Noop"
-          expect(@noop_override.set_id).to eq 999
-          expect(@noop_override.title).to eq "Helpful Tag"
-          expect(@noop_override.due_at_overridden).to be_falsey
-        end
-
         it "returns the common date for a restricted audience" do
           @assignment.update!(due_at: 1.day.from_now)
           response = api_update_assignment_call(@course,
@@ -3357,7 +3280,7 @@ describe AssignmentsApiController, type: :request do
         it "updates overrides for inactive students" do
           @enrollment.deactivate
           update_assignment
-          expect(@assignment.assignment_overrides.count).to eq 4
+          expect(@assignment.assignment_overrides.count).to eq 3
           @adhoc_override = @assignment.assignment_overrides.where(set_type: "ADHOC").first
           expect(@adhoc_override).not_to be_nil
           expect(@adhoc_override.set).to eq [@student]
@@ -3367,7 +3290,7 @@ describe AssignmentsApiController, type: :request do
         it "updates overrides for concluded students" do
           @enrollment.conclude
           update_assignment
-          expect(@assignment.assignment_overrides.count).to eq 4
+          expect(@assignment.assignment_overrides.count).to eq 3
           @adhoc_override = @assignment.assignment_overrides.where(set_type: "ADHOC").first
           expect(@adhoc_override).not_to be_nil
           expect(@adhoc_override.set).to eq [@student]
@@ -3400,36 +3323,6 @@ describe AssignmentsApiController, type: :request do
           expect(response["due_at"]).to eq(@assignment.due_at.iso8601)
         end
 
-        it "does not override the assignment if restricted by master course" do
-          other_course = Account.default.courses.create!
-          template = MasterCourses::MasterTemplate.set_as_master_course(other_course)
-          original_assmt = other_course.assignments.create!(title: "blah", description: "bloo")
-          tag = template.create_content_tag_for!(original_assmt, restrictions: { content: true, due_dates: true })
-
-          @assignment.update_attribute(:migration_id, tag.migration_id)
-
-          api_call(:put,
-                   "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}.json",
-                   {
-                     controller: "assignments_api",
-                     action: "update",
-                     format: "json",
-                     course_id: @course.id.to_s,
-                     id: @assignment.id.to_s
-                   },
-                   { assignment: { assignment_overrides: { 0 => { course_section_id: @course.default_section.id, due_at: @section_due_at.iso8601 } } } },
-                   {},
-                   { expected_status: 403 })
-          expect(@assignment.assignment_overrides).not_to be_exists
-
-          tag.update_attribute(:restrictions, { content: true }) # unrestrict due_dates
-
-          api_update_assignment_call(@course,
-                                     @assignment,
-                                     due_at: @section_due_at.iso8601,
-                                     assignment_overrides: { 0 => { course_section_id: @course.default_section.id } })
-          expect(@assignment.assignment_overrides).to be_exists
-        end
       end
 
       describe "deleting all CourseSection overrides from assignment" do
@@ -3934,77 +3827,7 @@ describe AssignmentsApiController, type: :request do
       end
     end
 
-    describe "skipping downstream changes" do
-      it "skips the mark downstream changes callback when the skip_downstream_changes param is passed and true" do
-        other_course = Account.default.courses.create!
-        template = MasterCourses::MasterTemplate.set_as_master_course(other_course)
-        original_assmt = other_course.assignments.create!(title: "blah", description: "bloo")
-        tag = template.create_content_tag_for!(original_assmt)
-
-        course_with_teacher(active_all: true)
-        subscription = MasterCourses::ChildSubscription.create!(master_template: template, child_course: @course)
-        @assignment = @course.assignments.create!(
-          name: "something",
-          migration_id: tag.migration_id
-        )
-        child_content_tag = MasterCourses::ChildContentTag.create!(
-          child_subscription: subscription,
-          content: @assignment
-        )
-
-        api_call(:put,
-                 "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}.json",
-                 {
-                   controller: "assignments_api",
-                   action: "update",
-                   format: "json",
-                   course_id: @course.id.to_s,
-                   id: @assignment.id.to_s
-                 },
-                 { assignment: { points_possible: 50 }, skip_downstream_changes: true },
-                 {},
-                 { expected_status: 200 })
-
-        expect(@assignment.reload.points_possible).to eq 50
-        expect(child_content_tag.reload.downstream_changes).to be_empty
-      end
-
-      it "marks downstream changes when the skip_downstream_changes is not passed" do
-        other_course = Account.default.courses.create!
-        template = MasterCourses::MasterTemplate.set_as_master_course(other_course)
-        original_assmt = other_course.assignments.create!(title: "blah", description: "bloo")
-        tag = template.create_content_tag_for!(original_assmt)
-
-        course_with_teacher(active_all: true)
-        subscription = MasterCourses::ChildSubscription.create!(master_template: template, child_course: @course)
-        @assignment = @course.assignments.create!(
-          name: "something",
-          migration_id: tag.migration_id
-        )
-        child_content_tag = MasterCourses::ChildContentTag.create!(
-          child_subscription: subscription,
-          content: @assignment
-        )
-
-        api_call(:put,
-                 "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}.json",
-                 {
-                   controller: "assignments_api",
-                   action: "update",
-                   format: "json",
-                   course_id: @course.id.to_s,
-                   id: @assignment.id.to_s
-                 },
-                 { assignment: { points_possible: 50 } },
-                 {},
-                 { expected_status: 200 })
-
-        expect(@assignment.reload.points_possible).to eq 50
-        expect(child_content_tag.reload.downstream_changes).not_to be_empty
-      end
-    end
   end
-
   describe "DELETE /courses/:course_id/assignments/:id (#delete)" do
     before :once do
       course_with_student(active_all: true)
@@ -4420,7 +4243,6 @@ describe AssignmentsApiController, type: :request do
         student_in_section(section2, user: @student3)
         create_section_override_for_assignment(@assignment1, { course_section: section1 })
         create_section_override_for_assignment(@assignment2, { course_section: section2 })
-        assignment_override_model(assignment: @assignment1, set_type: "Noop", title: "Just a Tag")
       end
 
       def visibility_api_request(assignment)
@@ -4437,7 +4259,6 @@ describe AssignmentsApiController, type: :request do
       end
 
       it "includes overrides if overrides flag is included in the params" do
-        allow(ConditionalRelease::Service).to receive(:enabled_in_context?).and_return(true)
         assignments_json = api_call(:get,
                                     "/api/v1/courses/#{@course.id}/assignments/#{@assignment1.id}.json",
                                     {
@@ -4449,7 +4270,7 @@ describe AssignmentsApiController, type: :request do
                                     },
                                     include: ["overrides"])
         expect(assignments_json.keys).to include("overrides")
-        expect(assignments_json["overrides"].length).to eq 2
+        expect(assignments_json["overrides"].length).to eq 1
       end
 
       it "returns any assignment" do

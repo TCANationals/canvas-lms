@@ -30,7 +30,6 @@ import IndentSelector from './AddItemModalComponents/IndentSelector'
 import {ScreenReaderContent} from '@instructure/ui-a11y-content'
 import {submiEditItem, prepareItemData} from '../handlers/editItemHandlers'
 import {queryClient} from '@instructure/platform-query'
-import {ModuleItemMasterCourseRestrictionType} from '../utils/types'
 import {MODULE_ITEMS, MODULE_ITEMS_ALL} from '../utils/constants'
 
 const I18n = createI18nScope('context_modules_v2')
@@ -46,7 +45,6 @@ export interface EditItemModalProps {
   moduleId: string
   itemId: string
   itemType?: string
-  masterCourseRestrictions?: ModuleItemMasterCourseRestrictionType | null
 }
 
 const EditItemModal = (props: EditItemModalProps) => {
@@ -61,7 +59,6 @@ const EditItemModal = (props: EditItemModalProps) => {
     courseId,
     moduleId,
     itemType,
-    masterCourseRestrictions,
   } = props
 
   const [title, setTitle] = useState(itemName)
@@ -178,11 +175,6 @@ const EditItemModal = (props: EditItemModalProps) => {
                 display="inline-block"
                 width="12.5rem"
                 data-testid="edit-modal-title"
-                interaction={
-                  masterCourseRestrictions?.all || masterCourseRestrictions?.content
-                    ? 'disabled'
-                    : 'enabled'
-                }
                 messages={nameError ? [{text: I18n.t('Name is required'), type: 'newError'}] : []}
               />
             </Grid.Col>

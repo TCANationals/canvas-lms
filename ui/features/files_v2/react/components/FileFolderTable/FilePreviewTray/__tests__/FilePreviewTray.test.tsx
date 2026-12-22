@@ -29,7 +29,6 @@ const defaultProps: FilePreviewTrayProps = {
     id: '1',
     display_name: 'Sample File',
     type: 'document',
-    restricted_by_master_course: false,
   } as unknown as File,
   onDismiss: vi.fn(),
 }

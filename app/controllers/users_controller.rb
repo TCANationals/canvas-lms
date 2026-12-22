@@ -63,14 +63,12 @@ class UsersController < ApplicationController
   include CustomColorHelper
   include DashboardHelper
   include Api::V1::Submission
-  include HorizonMode
 
   skip_before_action :require_user, only: %i[avatar_image
                                              report_avatar_image]
   before_action :reject_student_view_student, only: %i[user_dashboard masquerade]
   before_action :require_login_management, only: :create
   before_action :check_limited_access_for_students, only: %i[create_file set_custom_color]
-  before_action :load_canvas_career, only: %i[user_dashboard]
 
   MAX_UUIDS_IN_FILTER = 100
 
@@ -420,7 +418,6 @@ class UsersController < ApplicationController
     @stream_items = @user.cached_recent_stream_items
 
     if stale?(etag: @stream_items)
-      @stream_items = @stream_items.reject { |i| i&.course&.horizon_course? && !i.course.grants_right?(@user, :read_as_admin) }
       render partial: "shared/recent_activity", layout: false
     end
   end
@@ -625,7 +622,6 @@ class UsersController < ApplicationController
     end
 
     current_course = Course.find_by(id: params[:current_course_id]) if params[:current_course_id].present?
-    MasterCourses::MasterTemplate.preload_is_master_course(@courses)
 
     render json: @courses.map { |c|
       {
@@ -638,8 +634,7 @@ class UsersController < ApplicationController
         account_name: c.enrollment_term.root_account.name,
         account_id: c.enrollment_term.root_account.id,
         start_at: datetime_string(c.start_at, :verbose, nil, shorten_midnight: true),
-        end_at: datetime_string(c.conclude_at, :verbose, nil, shorten_midnight: true),
-        blueprint: MasterCourses::MasterTemplate.is_master_course?(c)
+        end_at: datetime_string(c.conclude_at, :verbose, nil, shorten_midnight: true)
       }.merge(locale_dates_for(c, current_course))
     }
   end
@@ -1234,13 +1229,6 @@ class UsersController < ApplicationController
       return unless authorized_action(user, @current_user, :read)
 
       results = BOOLEAN_PREFS.index_with { |pref| !!user.preferences[pref] }
-
-      if params.key?(:include) && params[:include].include?("mobile_settings")
-        results[:pendo_mobile_teacher_api_key] = DynamicSettings.find(tree: :private)[:pendo_mobile_api_key_teacher, failsafe: nil]
-        results[:pendo_mobile_parent_api_key] = DynamicSettings.find(tree: :private)[:pendo_mobile_api_key_parent, failsafe: nil]
-        results[:pendo_mobile_student_api_key] = DynamicSettings.find(tree: :private)[:pendo_mobile_api_key_student, failsafe: nil]
-        results[:usage_metrics] = should_track_usage
-      end
 
       render json: results
     when request.put?
@@ -2246,60 +2234,6 @@ class UsersController < ApplicationController
       end
     end
     render json: { invited_users:, errored_users: }
-  end
-
-  # @API Get a Pandata Events jwt token and its expiration date
-  #
-  # Returns a jwt auth and props token that can be used to send events to
-  # Pandata.
-  #
-  # NOTE: This is currently only available to the mobile developer keys.
-  #
-  # @argument app_key [String]
-  #   The pandata events appKey for this mobile app
-  #
-  # @example_request
-  #     curl https://<canvas>/api/v1/users/self/pandata_events_token \
-  #          -X POST \
-  #          -H 'Authorization: Bearer <token>'
-  #          -F 'app_key=MOBILE_APPS_KEY' \
-  #
-  # @example_response
-  #   {
-  #     "url": "https://example.com/pandata/events"
-  #     "auth_token": "wek23klsdnsoieioeoi3of9deeo8r8eo8fdn",
-  #     "props_token": "paowinefopwienpfiownepfiownepfownef",
-  #     "expires_at": 1521667783000,
-  #   }
-  def pandata_events_token
-    dk_ids = Setting.get("pandata_events_token_allowed_developer_key_ids", "").split(",")
-    token_prefixes = Setting.get("pandata_events_token_prefixes", "ios,android").split(",")
-
-    unless @access_token
-      return render json: { message: "Access token required" }, status: :bad_request
-    end
-
-    unless dk_ids.include?(@access_token.global_developer_key_id.to_s)
-      return render json: { message: "Developer key not authorized" }, status: :forbidden
-    end
-
-    service = PandataEvents::CredentialService.new(app_key: params[:app_key], valid_prefixes: token_prefixes)
-    props_body = {
-      user_id: @current_user.global_id,
-      shard: @domain_root_account.shard.id,
-      root_account_id: @domain_root_account.local_id,
-      root_account_uuid: @domain_root_account.uuid
-    }
-
-    expires_at = 1.day.from_now
-    render json: {
-      url: PandataEvents.endpoint,
-      auth_token: service.auth_token(@current_user.global_id, expires_at:, cache: false),
-      props_token: service.token(props_body),
-      expires_at: expires_at.to_f * 1000
-    }
-  rescue PandataEvents::Errors::InvalidAppKey
-    render json: { message: "Invalid app key" }, status: :bad_request
   end
 
   # @API Get a users most recently graded submissions

@@ -20,7 +20,7 @@
 module Importers
   class AssignmentImporter < Importer
     SUBMISSION_TYPES = %w[none not_graded on_paper online_quiz online_text_entry online_upload online_url
-                          media_recording student_annotation wiki_page].freeze
+                          media_recording student_annotation].freeze
     ATTRIBUTES_FOR_DATE_SHIFT = %i[due_at lock_at unlock_at needs_update_cached_due_dates].freeze
 
     self.item_class = Assignment
@@ -97,15 +97,13 @@ module Importers
 
       item.updating_user = migration.user
       item.saved_by = :migration
-      item.mark_as_importing!(migration)
-      master_migration = migration&.for_master_course_import? # propagate null dates only for blueprint syncs
       new_record = item.new_record?
 
       item.title = hash[:title]
       item.title = I18n.t("untitled assignment") if item.title.blank?
       item.time_zone_edited = hash[:time_zone_edited] if hash.key?(:time_zone_edited)
       item.migration_id = hash[:migration_id]
-      if new_record || item.deleted? || master_migration
+      if new_record || item.deleted?
         item.workflow_state = if item.can_unpublish?
                                 hash[:workflow_state] || "published"
                               else
@@ -143,12 +141,7 @@ module Importers
       elsif ["online_quiz"].include?(hash[:submission_format])
         item.submission_types = "online_quiz"
       end
-      case item.submission_types
-      when "online_quiz"
-        item.saved_by = :quiz
-      when "wiki_page"
-        item.saved_by = :wiki_page
-      end
+      item.saved_by = :quiz if item.submission_types == "online_quiz"
 
       if hash[:grading_type]
         item.grading_type = hash[:grading_type]
@@ -169,15 +162,7 @@ module Importers
         end
       end
 
-      if Account.site_admin.feature_enabled?(:wiki_page_mastery_path_no_assignment_group)
-        if hash[:submission_types] == "wiki_page" && context.conditional_release?
-          item.assignment_group = nil
-        else
-          associate_assignment_group(hash, context, item)
-        end
-      else
-        associate_assignment_group(hash, context, item)
-      end
+      associate_assignment_group(hash, context, item)
 
       if item.points_possible.to_i < 0
         item.points_possible = 0
@@ -185,10 +170,6 @@ module Importers
 
       item.allowed_attempts = hash[:allowed_attempts] if hash[:allowed_attempts]
 
-      if !new_record && item.is_child_content? && (item.editing_restricted?(:due_dates) || item.editing_restricted?(:availability_dates))
-        # is a date-restricted master course item - clear their old overrides because we're mean
-        item.assignment_overrides.where.not(set_type: AssignmentOverride::SET_TYPE_NOOP).destroy_all
-      end
       item.needs_update_cached_due_dates = true if new_record || item.update_cached_due_dates?
 
       if migration.send_item_notifications?
@@ -202,38 +183,29 @@ module Importers
       # workflow_state) that it did
       item.reload
 
-
-      unless master_migration && migration.master_course_subscription.content_tag_for(item)&.downstream_changes&.include?("rubric")
-        rubric = nil
-        rubric = context.rubrics.where(migration_id: hash[:rubric_migration_id]).first if hash[:rubric_migration_id]
-        rubric ||= context.available_rubric(hash[:rubric_id]) if hash[:rubric_id]
-        if rubric
-          assoc = rubric.associate_with(item, context, purpose: "grading", skip_updating_points_possible: true, skip_updating_rubric_association_count: true)
-          assoc.use_for_grading = !!hash[:rubric_use_for_grading] if hash.key?(:rubric_use_for_grading)
-          assoc.hide_score_total = !!hash[:rubric_hide_score_total] if hash.key?(:rubric_hide_score_total)
-          assoc.hide_points = !!hash[:rubric_hide_points] if hash.key?(:rubric_hide_points)
-          if hash[:saved_rubric_comments]
-            assoc.summary_data ||= {}
-            assoc.summary_data[:saved_comments] ||= {}
-            assoc.summary_data[:saved_comments] = hash[:saved_rubric_comments]
-          end
-          assoc.skip_updating_points_possible = true
-          assoc.skip_updating_rubric_association_count = true
-          assoc.save
-
-          item.points_possible ||= rubric.points_possible if item.infer_grading_type == "points"
-        elsif master_migration && item.rubric
-          item.rubric_association.destroy
+      rubric = nil
+      rubric = context.rubrics.where(migration_id: hash[:rubric_migration_id]).first if hash[:rubric_migration_id]
+      rubric ||= context.available_rubric(hash[:rubric_id]) if hash[:rubric_id]
+      if rubric
+        assoc = rubric.associate_with(item, context, purpose: "grading", skip_updating_points_possible: true, skip_updating_rubric_association_count: true)
+        assoc.use_for_grading = !!hash[:rubric_use_for_grading] if hash.key?(:rubric_use_for_grading)
+        assoc.hide_score_total = !!hash[:rubric_hide_score_total] if hash.key?(:rubric_hide_score_total)
+        assoc.hide_points = !!hash[:rubric_hide_points] if hash.key?(:rubric_hide_points)
+        if hash[:saved_rubric_comments]
+          assoc.summary_data ||= {}
+          assoc.summary_data[:saved_comments] ||= {}
+          assoc.summary_data[:saved_comments] = hash[:saved_rubric_comments]
         end
+        assoc.skip_updating_points_possible = true
+        assoc.skip_updating_rubric_association_count = true
+        assoc.save
+
+        item.points_possible ||= rubric.points_possible if item.infer_grading_type == "points"
       end
 
       if hash[:assignment_overrides]
         added_overrides = false
         hash[:assignment_overrides].each do |o|
-          next if o[:set_id].to_i == AssignmentOverride::NOOP_MASTERY_PATHS &&
-                  o[:set_type] == AssignmentOverride::SET_TYPE_NOOP &&
-                  !context.conditional_release?
-
           override = item.assignment_overrides.where(o.slice(:set_type, :set_id)).first
           override ||= item.assignment_overrides.build
           override.set_type = o[:set_type]
@@ -244,8 +216,7 @@ module Importers
           migration.add_imported_item(override,
                                       key: [item.migration_id, override.set_type, override.set_id].join("/"))
         end
-        can_restrict = added_overrides || (item.submission_types == "wiki_page" && context.conditional_release?)
-        if hash.key?(:only_visible_to_overrides) && can_restrict
+        if hash.key?(:only_visible_to_overrides) && added_overrides
           item.only_visible_to_overrides = hash[:only_visible_to_overrides]
         end
       end
@@ -280,7 +251,7 @@ module Importers
       hash[:due_at] ||= hash[:due_date] if hash.key?(:due_date)
 
       %i[due_at lock_at unlock_at].each do |key|
-        if hash.key?(key) && (master_migration || hash[key].present?)
+        if hash[key].present?
           item.send :"#{key}=", Canvas::Migration::MigratorHelper.get_utc_time_from_timestamp(hash[key])
         end
       end

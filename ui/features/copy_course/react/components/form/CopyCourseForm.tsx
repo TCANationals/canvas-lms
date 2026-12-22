@@ -166,7 +166,6 @@ export const CopyCourseForm = ({
   const isoOldCourseStartDate = parseDateToISOString(dateOrNullStartAt)
   const isoOldCourseEndDate = parseDateToISOString(dateOrNullEndAt)
 
-  const canImportBpSettings = course.blueprint || false
   const invalidNewCourseEndDateMessage = invalidForm.elements.newCourseEndDateErrorMsg
   const invalidNewCourseStartDateMessage = invalidForm.elements.newCourseStartDateErrorMsg
   const invalidCourseNameMessage = invalidForm.elements.courseNameErrorMsg
@@ -246,7 +245,6 @@ export const CopyCourseForm = ({
       <CommonMigratorControls
         canAdjustDates={true}
         canSelectContent={true}
-        canImportBPSettings={canImportBpSettings}
         newStartDate={isoNewCourseStartDate}
         newEndDate={isoNewCourseEndDate}
         setEndDate={setNewCourseEndDate}

@@ -31,7 +31,6 @@ class ContentExport < ApplicationRecord
   has_many :received_content_shares
   serialize :settings
 
-  attr_writer :master_migration
 
   validates :context_id, :workflow_state, presence: true
 
@@ -42,12 +41,11 @@ class ContentExport < ApplicationRecord
   # export types
   COMMON_CARTRIDGE = "common_cartridge"
   COURSE_COPY = "course_copy"
-  MASTER_COURSE_COPY = "master_course_copy"
   COURSE_TEMPLATE_COPY = "course_template_copy"
   QTI = "qti"
   USER_DATA = "user_data"
   ZIP = "zip"
-  CC_EXPORT_TYPES = [COMMON_CARTRIDGE, COURSE_COPY, MASTER_COURSE_COPY, QTI].freeze
+  CC_EXPORT_TYPES = [COMMON_CARTRIDGE, COURSE_COPY, QTI].freeze
 
   workflow do
     state :created
@@ -231,19 +229,11 @@ class ContentExport < ApplicationRecord
   end
 
   def for_course_copy?
-    export_type == COURSE_COPY || export_type == MASTER_COURSE_COPY || export_type == COURSE_TEMPLATE_COPY
-  end
-
-  def for_master_migration?
-    export_type == MASTER_COURSE_COPY
+    export_type == COURSE_COPY || export_type == COURSE_TEMPLATE_COPY
   end
 
   def for_course_template?
     export_type == COURSE_TEMPLATE_COPY
-  end
-
-  def master_migration
-    @master_migration ||= MasterCourses::MasterMigration.find(settings[:master_migration_id])
   end
 
   def common_cartridge?
@@ -284,16 +274,8 @@ class ContentExport < ApplicationRecord
 
   def create_key(obj, prepend = "")
     shard.activate do
-      if for_master_migration? && !is_external_object?(obj)
-        master_migration.master_template.migration_id_for(obj, prepend) # because i'm too scared to use normal migration ids
-      else
-        CC::CCHelper.create_key(obj, prepend, global: global_identifiers?)
-      end
+      CC::CCHelper.create_key(obj, prepend, global: global_identifiers?)
     end
-  end
-
-  def is_external_object?(obj)
-    obj.is_a?(NavMenuLink) && obj.course_id.nil?
   end
 
   # Method Summary
@@ -305,25 +287,6 @@ class ContentExport < ApplicationRecord
     return false unless obj
     return true unless selective_export?
 
-    return true if for_master_migration? && master_migration.export_object?(obj, ignore_updated_at:) # fallback to selected_content otherwise
-
-    if obj.is_a?(ContentTag) &&
-       Account.site_admin.feature_enabled?(:selective_content_tag_export) &&
-       context.try(:horizon_course?) &&
-       obj.context_module.present? &&
-       export_object?(obj.context_module)
-      if settings[:selective_content_tag_export]
-        # Selective mode: EXCLUDE content tags even when parent module is selected,
-        # unless the content tag is explicitly selected. This allows exporting individual
-        # module items (like ExternalUrls) without exporting all items in the module.
-        return false unless selected_content["content_tags"]
-
-        return is_set?(selected_content["content_tags"][select_content_key(obj)])
-      end
-
-      # parent module is being exported, export this content tag
-      return true
-    end
 
     asset_type ||= obj.class.table_name
     return true if is_set?(selected_content["all_#{asset_type}"])
@@ -356,34 +319,9 @@ class ContentExport < ApplicationRecord
 
   def selective_export?
     if @selective_export.nil?
-      @selective_export = if for_master_migration?
-                            (settings[:master_migration_type] == :selective)
-                          else
-                            !(selected_content.empty? || is_set?(selected_content[:everything]))
-                          end
+      @selective_export = !(selected_content.empty? || is_set?(selected_content[:everything]))
     end
     @selective_export
-  end
-
-  def exported_assets
-    @exported_assets ||= Set.new
-  end
-
-  def add_exported_asset(obj)
-    if for_master_migration? && settings[:primary_master_migration]
-      master_migration.master_template.ensure_tag_on_export(obj)
-      master_migration.add_exported_asset(obj)
-    end
-    return unless selective_export?
-    return if qti_export?
-
-    # for integrating selective exports with external content
-    if (type = Canvas::Migration::ExternalContent::Translator::CLASSES_TO_TYPES[obj.class])
-      exported_assets << "#{type}_#{obj.id}"
-      if obj.respond_to?(:for_assignment?) && obj.for_assignment?
-        exported_assets << "assignment_#{obj.assignment_id}"
-      end
-    end
   end
 
   def add_error(user_message, exception_or_info = nil)
@@ -442,7 +380,7 @@ class ContentExport < ApplicationRecord
   end
 
   scope :active, -> { where("content_exports.workflow_state<>'deleted'") }
-  scope :not_for_copy, -> { where.not(content_exports: { export_type: [COURSE_COPY, MASTER_COURSE_COPY] }) }
+  scope :not_for_copy, -> { where.not(content_exports: { export_type: COURSE_COPY }) }
   scope :common_cartridge, -> { where(export_type: COMMON_CARTRIDGE) }
   scope :qti, -> { where(export_type: QTI) }
   scope :course_copy, -> { where(export_type: COURSE_COPY) }

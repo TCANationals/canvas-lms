@@ -63,8 +63,6 @@ ready(() => {
         <QueryClientProvider client={queryClient}>
           <ContextModuleProvider
             courseId={ENV.course_id}
-            isMasterCourse={ENV.MASTER_COURSE_SETTINGS?.IS_MASTER_COURSE ?? false}
-            isChildCourse={ENV.MASTER_COURSE_SETTINGS?.IS_CHILD_COURSE ?? false}
             permissions={ENV.MODULES_PERMISSIONS}
             teacherViewEnabled={!!ENV?.MODULE_FEATURES?.TEACHER_MODULE_SELECTION}
             studentViewEnabled={!!ENV?.MODULE_FEATURES?.STUDENT_MODULE_SELECTION}

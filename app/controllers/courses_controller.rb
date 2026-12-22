@@ -289,21 +289,6 @@
 #           "example": "America/Denver",
 #           "type": "string"
 #         },
-#         "blueprint": {
-#           "description": "optional: whether the course is set as a Blueprint Course (blueprint fields require the Blueprint Courses feature)",
-#           "example": true,
-#           "type": "boolean"
-#         },
-#         "blueprint_restrictions": {
-#           "description": "optional: Set of restrictions applied to all locked course objects",
-#           "example": {"content": true, "points": true, "due_dates": false, "availability_dates": false},
-#           "type": "object"
-#         },
-#         "blueprint_restrictions_by_object_type": {
-#           "description": "optional: Sets of restrictions differentiated by object type applied to locked course objects",
-#           "example": {"assignment": {"content": true, "points": true}, "wiki_page": {"content": true}},
-#           "type": "object"
-#         },
 #         "template": {
 #           "description": "optional: whether the course is set as a template (requires the Course Templates feature)",
 #           "example": true,
@@ -341,10 +326,6 @@ class CoursesController < ApplicationController
   skip_after_action :update_enrollment_last_activity_at, only: [:enrollment_invitation, :activity_stream_summary]
   before_action :check_limited_access_for_students, only: %i[create_file]
 
-  include HorizonMode
-
-  before_action :load_canvas_career, only: %i[settings index]
-
   include Api::V1::Course
   include Api::V1::Progress
   include K5Mode
@@ -374,9 +355,6 @@ class CoursesController < ApplicationController
   # @argument enrollment_state [String, "active"|"invited_or_pending"|"completed"]
   #   When set, only return courses where the user has an enrollment with the given state.
   #   This will respect section/course/term date overrides.
-  #
-  # @argument exclude_blueprint_courses [Boolean]
-  #   When set, only return courses that are not configured as blueprint courses.
   #
   # @argument include[] [String, "needs_grading_count"|"syllabus_body"|"public_description"|"total_scores"|"current_grading_period_scores"|"grading_periods"|"term"|"account"|"course_progress"|"sections"|"storage_quota_used_mb"|"total_students"|"favorites"|"teachers"|"course_image"|"banner_image"|"concluded"|"post_manually"]
   #   - "needs_grading_count": Optional information to include with each Course.
@@ -517,7 +495,7 @@ class CoursesController < ApplicationController
   def load_enrollments_for_index
     all_enrollments = _load_enrollments_for_index
     if @current_user.roles(@domain_root_account).all? { |role| role == "student" || role == "user" }
-      all_enrollments = all_enrollments.reject { |e| e.course.elementary_homeroom_course? || e.course.horizon_course? }
+      all_enrollments = all_enrollments.reject { |e| e.course.elementary_homeroom_course? }
     end
     @past_enrollments = []
     @current_enrollments = []
@@ -1506,8 +1484,7 @@ class CoursesController < ApplicationController
   #     "hide_sections_on_course_users_page": false,
   #     "usage_rights_required": false,
   #     "homeroom_course": false,
-  #     "default_due_time": "23:59:59",
-  #     "conditional_release": false
+  #     "default_due_time": "23:59:59"
   #   }
   def api_settings
     get_context
@@ -1570,12 +1547,6 @@ class CoursesController < ApplicationController
                RESTRICT_STUDENT_FUTURE_VIEW_LOCKED: @context.account.restrict_student_future_view[:locked],
                CAN_EDIT_RESTRICT_QUANTITATIVE_DATA: @context.restrict_quantitative_data_setting_changeable?,
                PREVENT_COURSE_AVAILABILITY_EDITING_BY_TEACHERS: @context.root_account.settings[:prevent_course_availability_editing_by_teachers],
-               MANUAL_MSFT_SYNC_COOLDOWN: MicrosoftSync::Group.manual_sync_cooldown,
-               MSFT_SYNC_ENABLED: !!@context.root_account.settings[:microsoft_sync_enabled],
-               MSFT_SYNC_CAN_BYPASS_COOLDOWN: Account.site_admin.account_users_for(@current_user).present?,
-               MSFT_SYNC_MAX_ENROLLMENT_MEMBERS: MicrosoftSync::MembershipDiff::MAX_ENROLLMENT_MEMBERS,
-               MSFT_SYNC_MAX_ENROLLMENT_OWNERS: MicrosoftSync::MembershipDiff::MAX_ENROLLMENT_OWNERS,
-               COURSE_PACES_ENABLED: @context.enable_course_paces?,
                ARCHIVED_GRADING_SCHEMES_ENABLED: Account.site_admin.feature_enabled?(:archived_grading_schemes),
                COURSE_PUBLISHED: @context.published?,
              })
@@ -1600,18 +1571,6 @@ class CoursesController < ApplicationController
       end
 
       set_tutorial_js_env
-
-      master_template = @context.master_course_templates.for_full_course.first
-      restrictions_by_object_type = master_template&.default_restrictions_by_type_for_api || {}
-      message = !MasterCourses::MasterTemplate.is_master_course?(@context) && why_cant_i_enable_master_course(@context)
-      message ||= ""
-      js_env({
-               IS_MASTER_COURSE: MasterCourses::MasterTemplate.is_master_course?(@context),
-               DISABLED_BLUEPRINT_MESSAGE: message,
-               BLUEPRINT_RESTRICTIONS: master_template&.default_restrictions || { content: true },
-               USE_BLUEPRINT_RESTRICTIONS_BY_OBJECT_TYPE: master_template&.use_default_restrictions_by_type || false,
-               BLUEPRINT_RESTRICTIONS_BY_OBJECT_TYPE: restrictions_by_object_type
-             })
     end
   end
 
@@ -1650,9 +1609,6 @@ class CoursesController < ApplicationController
   #   when setting a due date for an assignment. It does not change when any existing assignment is due. It should be
   #   given in 24-hour HH:MM:SS format. The default is "23:59:59". Use "inherit" to inherit the account setting.
   #
-  # @argument conditional_release [Boolean]
-  #   Enable or disable individual learning paths for students based on assessment
-  #
   # @example_request
   #   curl https://<canvas>/api/v1/courses/<course_id>/settings \
   #     -X PUT \
@@ -1670,8 +1626,6 @@ class CoursesController < ApplicationController
       @course.default_due_time = normalize_due_time(default_due_time)
     end
 
-    # Remove the conditional release param if the account is locking the feature
-    params[:conditional_release] = nil if params.key?(:conditional_release) && @course.account.conditional_release[:locked]
 
     @course.attributes = params.permit(
       :allow_final_grade_override,
@@ -1690,18 +1644,13 @@ class CoursesController < ApplicationController
       :homeroom_course_id,
       :course_color,
       :friendly_name,
-      :enable_course_paces,
-      :conditional_release,
       :show_student_only_module_id,
-      :show_teacher_only_module_id,
-      :horizon_course
+      :show_teacher_only_module_id
     )
     changes = changed_settings(@course.changes, @course.settings, old_settings)
 
     @course.delay_if_production(priority: Delayed::LOW_PRIORITY)
            .touch_content_if_public_visibility_changed(changes)
-
-    disable_conditional_release if changes[:conditional_release]&.last == false
 
     SubmissionLifecycleManager.with_executing_user(@current_user) do
       if @course.save
@@ -2072,7 +2021,6 @@ class CoursesController < ApplicationController
       @context ||= api_find(Course.active, params[:id])
 
       # can't run in before_action because it needs @context
-      return if load_canvas_career
 
       assign_localizer
       if request.xhr?
@@ -2299,8 +2247,7 @@ class CoursesController < ApplicationController
             )
 
             js_env({
-                     CONTEXT_MODULE_ASSIGNMENT_INFO_URL: context_url(@context, :context_context_modules_assignment_info_url),
-                     CONTEXT_MODULE_ESTIMATED_DURATION_INFO_URL: context_url(@context, :context_context_modules_estimated_duration_info_url)
+                     CONTEXT_MODULE_ASSIGNMENT_INFO_URL: context_url(@context, :context_context_modules_assignment_info_url)
                    })
 
             js_bundle :context_modules
@@ -2321,7 +2268,6 @@ class CoursesController < ApplicationController
           grading_standard = @context.grading_standard_or_default
           js_env({
                    CONTEXT_MODULE_ASSIGNMENT_INFO_URL: context_url(@context, :context_context_modules_assignment_info_url),
-                   CONTEXT_MODULE_ESTIMATED_DURATION_INFO_URL: context_url(@context, :context_context_modules_estimated_duration_info_url),
                    PERMISSIONS: {
                      manage: @context.grants_right?(@current_user, session, :manage),
                      manage_groups: @context.grants_any_right?(@current_user,
@@ -2346,7 +2292,7 @@ class CoursesController < ApplicationController
                                         course_overview: {
                                           body: @context.wiki&.front_page&.body,
                                           url: @context.wiki&.front_page_url,
-                                          canEdit: @context.wiki&.front_page&.grants_any_right?(@current_user, session, :update, :update_content) && !@context.wiki&.front_page&.editing_restricted?(:content)
+                                          canEdit: @context.wiki&.front_page&.grants_any_right?(@current_user, session, :update, :update_content)
                                         },
                                         hide_final_grades: @context.hide_final_grades?,
                                         show_student_view: can_do(@context, @current_user, :use_student_view),
@@ -2499,7 +2445,6 @@ class CoursesController < ApplicationController
         end
       if !@context.concluded? && (@enrollments = EnrollmentsFromUserList.process(list, @context, enrollment_options))
         ActiveRecord::Associations.preload(@enrollments, [:course_section, { user: [:communication_channel, :pseudonym] }])
-        InstStatsd::Statsd.count("course.#{@context.enable_course_paces ? "paced" : "unpaced"}.student_enrollment_count", @context.student_enrollments.count)
         json = @enrollments.map do |e|
           { "enrollment" =>
             { "communication_channel_id" => e.user.communication_channel.try(:id),
@@ -2625,7 +2570,6 @@ class CoursesController < ApplicationController
                           end
       )
       @content_migration.migration_settings[:source_course_id] = @context.id
-      @content_migration.migration_settings[:import_blueprint_settings] = true if params.dig(:settings, :import_blueprint_settings)
       @content_migration.workflow_state = "created"
       if (adjust_dates = params[:adjust_dates]) && Canvas::Plugin.value_to_boolean(adjust_dates[:enabled])
         params[:date_shift_options][adjust_dates[:operation]] = "1"
@@ -2788,25 +2732,6 @@ class CoursesController < ApplicationController
   #   If this option is set to true, the course banner image url and course
   #   banner image ID are both set to nil
   #
-  # @argument course[blueprint] [Boolean]
-  #   Sets the course as a blueprint course.
-  #
-  # @argument course[blueprint_restrictions] [BlueprintRestriction]
-  #   Sets a default set to apply to blueprint course objects when restricted,
-  #   unless _use_blueprint_restrictions_by_object_type_ is enabled.
-  #   See the {api:Blueprint_Courses:BlueprintRestriction Blueprint Restriction} documentation
-  #
-  # @argument course[use_blueprint_restrictions_by_object_type] [Boolean]
-  #   When enabled, the _blueprint_restrictions_ parameter will be ignored in favor of
-  #   the _blueprint_restrictions_by_object_type_ parameter
-  #
-  # @argument course[blueprint_restrictions_by_object_type] [multiple BlueprintRestrictions]
-  #   Allows setting multiple {api:Blueprint_Courses:BlueprintRestriction Blueprint Restriction}
-  #   to apply to blueprint course objects of the matching type when restricted.
-  #   The possible object types are "assignment", "attachment", "quiz" and "wiki_page".
-  #   Example usage:
-  #     course[blueprint_restrictions_by_object_type][assignment][content]=1
-  #
   # @argument course[homeroom_course] [Boolean]
   #   Sets the course as a homeroom course. The setting takes effect only when the course is associated
   #   with a Canvas for Elementary-enabled account.
@@ -2830,13 +2755,6 @@ class CoursesController < ApplicationController
   #   Set a friendly name for the course. If this is provided and the course is associated with a Canvas for
   #   Elementary account, it will be shown instead of the course name. This setting takes priority over
   #   course nicknames defined by individual users.
-  #
-  # @argument course[enable_course_paces] [Boolean]
-  #   Enable or disable Course Pacing for the course. This setting only has an effect when the Course Pacing feature flag is
-  #   enabled for the sub-account. Otherwise, Course Pacing are always disabled.
-  #
-  # @argument course[conditional_release] [Boolean]
-  #   Enable or disable individual learning paths for students based on assessment
   #
   # @argument course[post_manually] [Boolean]
   #   When true, all grades in the course will be posted manually.
@@ -2938,7 +2856,6 @@ class CoursesController < ApplicationController
         return render_unauthorized_action
       end
 
-      term_id_param_was_sent = params[:course][:term_id] || params[:course][:enrollment_term_id]
       term_id = params[:course].delete(:term_id)
       enrollment_term_id = params[:course].delete(:enrollment_term_id) || term_id
       if enrollment_term_id && @course.account.grants_right?(@current_user, session, :manage_courses_admin)
@@ -3061,79 +2978,16 @@ class CoursesController < ApplicationController
 
       @default_wiki_editing_roles_was = @course.default_wiki_editing_roles || "teachers"
 
-      # Saving master course setting for statsd logging later
-      @old_save_master_course = false
-      @new_save_master_course = false
-      if params[:course].key?(:blueprint)
-        @old_save_master_course = MasterCourses::MasterTemplate.is_master_course?(@course)
-        master_course = value_to_boolean(params[:course].delete(:blueprint))
-        if master_course != MasterCourses::MasterTemplate.is_master_course?(@course)
-          return unless authorized_action(@course.account, @current_user, :manage_master_courses)
-
-          message = master_course && why_cant_i_enable_master_course(@course)
-          if message
-            @course.errors.add(:master_course, message)
-          else
-            action = master_course ? "set" : "remove"
-            MasterCourses::MasterTemplate.send(:"#{action}_as_master_course", @course)
-            @new_save_master_course = master_course
-          end
-        end
-      end
-      blueprint_keys = %i[blueprint_restrictions use_blueprint_restrictions_by_object_type blueprint_restrictions_by_object_type]
-      if blueprint_keys.any? { |k| params[:course].key?(k) } && MasterCourses::MasterTemplate.is_master_course?(@course)
-        template = MasterCourses::MasterTemplate.full_template_for(@course)
-
-        if params[:course].key?(:use_blueprint_restrictions_by_object_type)
-          template.use_default_restrictions_by_type = value_to_boolean(params[:course][:use_blueprint_restrictions_by_object_type])
-        end
-
-        if (mc_restrictions = params[:course][:blueprint_restrictions])
-          template.default_restrictions = mc_restrictions.to_unsafe_h.to_h { |k, v| [k.to_sym, value_to_boolean(v)] }
-        end
-
-        if (mc_restrictions_by_type = params[:course][:blueprint_restrictions_by_object_type])
-          parsed_restrictions_by_type = {}
-          mc_restrictions_by_type.to_unsafe_h.each do |type, restrictions|
-            class_name = (type == "quiz") ? "Quizzes::Quiz" : type.camelcase
-            parsed_restrictions_by_type[class_name] = restrictions.to_h { |k, v| [k.to_sym, value_to_boolean(v)] }
-          end
-          template.default_restrictions_by_type = parsed_restrictions_by_type
-        end
-
-        if template.changed?
-          return unless authorized_action(@course.account, @current_user, :manage_master_courses)
-
-          @course.errors.add(:master_course_restrictions, t("Invalid restrictions")) unless template.save
-        end
-      end
-
       if params.key?(:override_sis_stickiness) && !value_to_boolean(params[:override_sis_stickiness])
         params_for_update = params_for_update.except(*@course.stuck_sis_fields)
       end
 
       @course.attributes = params_for_update
 
-      if params[:course][:homeroom_course].present? && value_to_boolean(params[:course][:homeroom_course]) && @course.enable_course_paces
-        homeroom_message = t("Homeroom Course cannot be used with Course Pacing")
-        @course.errors.add(:homeroom_course, homeroom_message)
-      end
-
-      if params[:course][:enable_course_paces].present? && value_to_boolean(params[:course][:enable_course_paces]) && @course.homeroom_course
-        pacing_message = t("Course Pacing cannot be used with Homeroom Course")
-        @course.errors.add(:enable_course_paces, pacing_message)
-      end
-
-      if params[:course][:horizon_course].present? && !@course.account.feature_enabled?(:horizon_course_setting)
-        horizon_message = t("Canvas Career cannot be set without the feature flag enabled")
-        @course.errors.add(:horizon_course, horizon_message)
-      end
-
       changes = changed_settings(@course.changes, @course.settings, old_settings)
       changes.delete(:start_at) if changes.dig(:start_at, 0)&.to_s == changes.dig(:start_at, 1)&.to_s
       changes.delete(:conclude_at) if changes.dig(:conclude_at, 0)&.to_s == changes.dig(:conclude_at, 1)&.to_s
       availability_changes = changes.keys & %w[start_at conclude_at restrict_enrollments_to_course_dates]
-      course_availability_changed = availability_changes.present?
       # allow dates to be dropped if using term dates, even if update is done by someone without permission
       unless @course.restrict_enrollments_to_course_dates
         availability_changes -= ["start_at"] if @course.start_at.nil?
@@ -3141,12 +2995,6 @@ class CoursesController < ApplicationController
       end
       return if availability_changes.present? && !authorized_action(@course, @current_user, :edit_course_availability)
 
-      # Republish course paces if the course dates have been changed
-      term_changed = (@course.enrollment_term_id != enrollment_term_id) && term_id_param_was_sent
-      if course_availability_changed || term_changed
-        @course.course_paces.find_each(&:create_publish_progress)
-      end
-      disable_conditional_release if changes[:conditional_release]&.last == false
 
       @course.delay_if_production(priority: Delayed::LOW_PRIORITY).touch_content_if_public_visibility_changed(changes)
       @course.saving_user = @current_user
@@ -3166,17 +3014,6 @@ class CoursesController < ApplicationController
           # specific fields, delegating that to a job will cause the controller to return the old values, which will
           # force the user to refresh the page after the job finishes to see the changes
           @course.sync_homeroom_participation
-        end
-
-        # Increment a log if both master course and course pacing are on
-        if @old_save_master_course == @new_save_master_course
-          if !changes[:enable_course_paces].nil? && changes[:enable_course_paces][1] && MasterCourses::MasterTemplate.is_master_course?(@course)
-            InstStatsd::Statsd.distributed_increment("course.paced.blueprint_course")
-          end
-        elsif @old_save_master_course == false && @new_save_master_course == true
-          if @course.enable_course_paces == true
-            InstStatsd::Statsd.distributed_increment("course.paced.blueprint_course")
-          end
         end
 
         render_update_success
@@ -3363,9 +3200,9 @@ class CoursesController < ApplicationController
     get_context
     return unless authorized_action(@context, @current_user, :reset_content)
 
-    if MasterCourses::MasterTemplate.is_master_course?(@context) || @context.template?
+    if @context.template?
       return render json: {
-                      message: "cannot reset_content on a blueprint or template course"
+                      message: "cannot reset_content on a template course"
                     },
                     status: :bad_request
     end
@@ -3556,8 +3393,7 @@ class CoursesController < ApplicationController
     session.delete(:masquerade_return_to)
 
     if value_to_boolean(params[:redirect_to_referer])
-      referer_url = remove_horizon_params(request.referer)
-      return return_to(referer_url, return_url || dashboard_url)
+      return return_to(request.referer, return_url || dashboard_url)
     end
 
     return_to(return_url, request.referer || dashboard_url)
@@ -3731,11 +3567,6 @@ class CoursesController < ApplicationController
 
     hash = []
 
-    if enrollments.any? && value_to_boolean(params[:exclude_blueprint_courses])
-      mc_ids = MasterCourses::MasterTemplate.active.where(course_id: enrollments.map(&:course_id)).pluck(:course_id)
-      enrollments.reject! { |e| mc_ids.include?(e.course_id) }
-    end
-
     if value_to_boolean(params[:homeroom])
       homeroom_ids = Course.homeroom.where(id: enrollments.map(&:course_id)).pluck(:id)
       enrollments.reject! { |e| homeroom_ids.exclude?(e.course_id) }
@@ -3765,7 +3596,6 @@ class CoursesController < ApplicationController
     preloads << { context_modules: :content_tags } if includes.include?("course_progress")
     preloads << :enrollment_term if includes.include?("term") || includes.include?("concluded")
     ActiveRecord::Associations.preload(courses, preloads)
-    MasterCourses::MasterTemplate.preload_is_master_course(courses)
 
     preloads = []
     preloads << :course_section if includes.include?("sections")
@@ -3924,19 +3754,9 @@ class CoursesController < ApplicationController
       :homeroom_course_id,
       :sync_enrollments_from_homeroom,
       :friendly_name,
-      :enable_course_paces,
       :default_due_time,
-      :conditional_release,
       :post_manually,
-      :horizon_course,
-      :career_learning_library_only,
       :disable_csp
     )
-  end
-
-  def disable_conditional_release
-    ConditionalRelease::Service.delay_if_production(priority: Delayed::LOW_PRIORITY,
-                                                    n_strand: ["conditional_release_unassignment", @course.global_root_account_id])
-                               .release_mastery_paths_content_in_course(@course)
   end
 end

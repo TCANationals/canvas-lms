@@ -27,7 +27,6 @@ const I18n = createI18nScope('differentiated_modules')
 
 export interface FooterProps {
   saveButtonLabel: string
-  disableSave?: boolean
   onDismiss: () => void
   onUpdate: () => void
   hasErrors?: boolean
@@ -35,7 +34,6 @@ export interface FooterProps {
 
 export default function Footer({
   saveButtonLabel,
-  disableSave = false,
   onDismiss,
   onUpdate,
   hasErrors = false,
@@ -59,7 +57,6 @@ export default function Footer({
     } else {
       return (
         <Button
-          interaction={disableSave ? 'disabled' : 'enabled'}
           color="primary"
           onClick={onUpdate}
           data-testid="differentiated_modules_save_button"

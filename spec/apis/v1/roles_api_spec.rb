@@ -348,7 +348,7 @@ describe "Roles API", type: :request do
 
     it "does not create an override for course role for account-only permissions" do
       api_call_with_settings(
-        permission: "manage_master_courses",
+        permission: "manage_courses_admin",
         base_role_type: "TeacherEnrollment",
         explicit: "1",
         enabled: "1"
@@ -749,11 +749,10 @@ describe "Roles API", type: :request do
             :put,
             "/api/v1/accounts/#{@account.id}/roles/#{admin_role.id}",
             @path_options.merge(id: admin_role.id),
-            { permissions: { manage_master_courses: { explicit: 1, enabled: 0 } } }
+            { permissions: { manage_courses_admin: { explicit: 1, enabled: 0 } } }
           )
-        expect(json["permissions"]["manage_master_courses"]["enabled"]).to be false
+        expect(json["permissions"]["manage_courses_admin"]["enabled"]).to be false
       end
-
       it "is not able to add an unavailable permission for a base role" do
         @path = "/api/v1/accounts/#{@account.id}/roles/#{student_role.id}"
         @path_options[:id] = student_role.id

@@ -44,15 +44,12 @@ describe Course do
       allow(migration).to receive(:canvas_import?).and_return(true)
 
       params = { copy: {
-        topics: { "1864019689002" => true, "1865116155002" => true },
-        announcements: { "4488523052421" => true },
         files: { "1865116527002" => true, "1865116044002" => true, "1864019880002" => true, "1864019921002" => true },
         rubrics: { "4469882249231" => true },
         events: {},
         modules: { "1864019977002" => true, "1865116190002" => true },
         assignments: {
           "1865116014002" => true,
-          "1865116155002" => true,
           "4407365899221" => true,
           "4469882339231" => true
         },
@@ -73,19 +70,6 @@ describe Course do
 
       expect(@course.attachment_associations.count).to eq 1
       expect(@course.attachment_associations.first.attachment_id).to eq aa_test_data.attachment1.id
-
-      # discussion topic tests
-      expect(@course.discussion_topics.length).to eq(3)
-      migration_ids = %w[1864019689002 1865116155002 4488523052421].sort
-      added_migration_ids = @course.discussion_topics.map(&:migration_id).uniq.sort
-      expect(added_migration_ids).to eq(migration_ids)
-      topic = @course.discussion_topics.where(migration_id: "1864019689002").first
-      expect(topic).not_to be_nil
-      expect(topic.title).to eq("Post here for group events, etc.")
-      expect(topic.discussion_entries).to be_empty
-      topic = @course.discussion_topics.where(migration_id: "1865116155002").first
-      expect(topic).not_to be_nil
-      expect(topic.assignment).not_to be_nil
 
       # quizzes
       expect(@course.quizzes.length).to eq(1)
@@ -114,10 +98,8 @@ describe Course do
       # assignment tests
       @course.reload
 
-      @course.assignments.pluck(:migration_id)
-      expect(@course.assignments.length).to eq 4
       expect(@course.assignments.map(&:migration_id).sort).to(
-        eq(%w[1865116155002 1865116014002 4407365899221 4469882339231].sort)
+        eq(%w[1865116014002 4407365899221 4469882339231].sort)
       )
       # assignment with due date
       assignment = @course.assignments.where(migration_id: "1865116014002").first
@@ -126,16 +108,6 @@ describe Course do
       expect(assignment.description).to match(Regexp.new("USE THE TEXT BOX!  DO NOT ATTACH YOUR ASSIGNMENT!!"))
       # The old due date (Fri Mar 27 23:55:00 -0600 2009) should have been adjusted to new time frame
       expect(assignment.due_at.year).to eq 2011
-      # overrides
-      expect(assignment.assignment_overrides.count).to eq 1
-      expect(assignment.assignment_overrides.first.due_at.year).to eq 2011
-
-      # discussion topic assignment
-      assignment = @course.assignments.where(migration_id: "1865116155002").first
-      expect(assignment).not_to be_nil
-      expect(assignment.title).to eq("Introduce yourself!")
-      expect(assignment.points_possible).to eq(10.0)
-      expect(assignment.discussion_topic).not_to be_nil
       # assignment with rubric
       assignment = @course.assignments.where(migration_id: "4469882339231").first
       expect(assignment).not_to be_nil
@@ -274,28 +246,6 @@ describe Course do
       expect(migration.workflow_state).to eq("imported")
     end
 
-    it "locks announcements if 'lock_all_annoucements' setting is true" do
-      @course.update_attribute(:lock_all_announcements, true)
-      params = { "copy" => { "announcements" => { "4488523052421" => true } } }
-      migration = build_migration(@course, params, all_course_settings: true)
-      setup_import(@course, "announcements.json", migration)
-
-      ann = @course.announcements.first
-      expect(ann).to be_locked
-      expect(migration.workflow_state).to eq("imported")
-    end
-
-    it "does not lock announcements if 'lock_all_annoucements' setting is false" do
-      @course.update_attribute(:lock_all_announcements, false)
-      params = { "copy" => { "announcements" => { "4488523052421" => true } } }
-      migration = build_migration(@course, params, all_course_settings: true)
-      setup_import(@course, "announcements.json", migration)
-
-      ann = @course.announcements.first
-      expect(ann).not_to be_locked
-      expect(migration.workflow_state).to eq("imported")
-    end
-
     it "runs SubmissionLifecycleManager never if no assignments are imported" do
       params = { copy: { "everything" => true } }
       migration = build_migration(@course, params)
@@ -320,23 +270,6 @@ describe Course do
       expect(migration.workflow_state).to eq("imported")
     end
 
-    it "automatically restores assignment groups for object assignment types (i.e. topics/quizzes)" do
-      params = { copy: { "assignments" => { "gf455e2add230724ba190bb20c1491aa9" => true } } }
-      migration = build_migration(@course, params)
-      setup_import(@course, "discussion_assignments.json", migration)
-      a1 = @course.assignments.find_by(migration_id: "gf455e2add230724ba190bb20c1491aa9")
-      a1.assignment_group.destroy!
-
-      # import again but just the discus
-      params = { copy: { "discussion_topics" => { "g8bacee869e70bf19cd6784db3efade7e" => true } } }
-      migration = build_migration(@course, params)
-      setup_import(@course, "discussion_assignments.json", migration)
-      dt = @course.discussion_topics.find_by(migration_id: "g8bacee869e70bf19cd6784db3efade7e")
-      expect(dt.reply_to_entry_required_count).to eq 2
-      expect(dt.assignment.assignment_group).to eq a1.assignment_group
-      expect(dt.assignment.assignment_group).not_to be_deleted
-      expect(a1.reload).to be_deleted # didn't restore the previously deleted assignment too
-    end
 
     describe "content migration workflow_state" do
       subject { setup_import(@course, "assessments.json", migration) }
@@ -419,55 +352,6 @@ describe Course do
         expect(@course.allow_final_grade_override).to eq "false"
       end
     end
-
-    describe "enable_course_paces" do
-      let(:migration) { build_migration(@course, {}, all_course_settings: true) }
-
-      it "is set to true when originally true" do
-        import_data = { course: { enable_course_paces: "true" } }.with_indifferent_access
-        Importers::CourseContentImporter.import_content(@course, import_data, nil, migration)
-        expect(@course.enable_course_paces).to be true
-      end
-
-      it "is set to false when originally false" do
-        import_data = { course: { enable_course_paces: "false" } }.with_indifferent_access
-        Importers::CourseContentImporter.import_content(@course, import_data, nil, migration)
-        expect(@course.enable_course_paces).to be false
-      end
-    end
-
-    describe "import_blueprint_settings" do
-      it "runs blueprint importer if set to do so" do
-        migration = ContentMigration.create!(context: @course, user: account_admin_user, source_course: @course, migration_settings: { import_blueprint_settings: true })
-        expect(Importers::BlueprintSettingsImporter).to receive(:process_migration).once
-        Importers::CourseContentImporter.import_content(@course, {}, nil, migration)
-      end
-
-      it "skips the blueprint importer if the user lacks proper permission" do
-        usr = account_admin_user_with_role_changes(role_changes: { manage_master_courses: false })
-        migration = ContentMigration.create!(context: @course, user: usr, source_course: @course, migration_settings: { import_blueprint_settings: true })
-        expect(Importers::BlueprintSettingsImporter).not_to receive(:process_migration)
-        Importers::CourseContentImporter.import_content(@course, {}, nil, migration)
-      end
-    end
-
-    describe "conditional_release" do
-      let(:migration) { build_migration(@course, {}, all_course_settings: true) }
-
-      it "is set to true when originally true" do
-        import_data = { course: { conditional_release: "true" } }.with_indifferent_access
-        Importers::CourseContentImporter.import_content(@course, import_data, nil, migration)
-        expect(@course.conditional_release).to be true
-      end
-
-      it "is set to false when originally false" do
-        import_data = { course: { conditional_release: "false" } }.with_indifferent_access
-        Importers::CourseContentImporter.import_content(@course, import_data, nil, migration)
-
-        expect(@course.conditional_release).to be false
-      end
-    end
-
     describe "default_due_time" do
       let(:migration) { build_migration(@course, {}, all_course_settings: true) }
 
@@ -535,70 +419,6 @@ describe Course do
       expect(new_lock_at).to   eq Time.zone.local(2014, 6, 10, 23, 59)
     end
 
-    describe "delayed post scheduling for announcements" do
-      let(:course) { course_model }
-
-      def build_stuck_announcement(course, delayed_post_at)
-        ann = course.announcements.create!(
-          title: "test",
-          message: "body",
-          workflow_state: "post_delayed",
-          delayed_post_at:
-        )
-        ann.update_column(:posted_at, nil)
-        ann
-      end
-
-      context "with date_shift_options and identity day substitutions (trigger 1)" do
-        it "creates a delayed job for a post_delayed announcement when the date does not change" do
-          future_date = 1.week.from_now
-          ann = build_stuck_announcement(course, future_date)
-
-          migration = course.content_migrations.create!(
-            migration_settings: {
-              date_shift_options: {
-                old_start_date: future_date.to_date.to_s,
-                old_end_date: future_date.to_date.to_s,
-                new_start_date: future_date.to_date.to_s,
-                new_end_date: future_date.to_date.to_s,
-                day_substitutions: { future_date.wday.to_s => future_date.wday.to_s }
-              }
-            }
-          )
-          migration.add_imported_item(ann)
-
-          expect do
-            Importers::CourseContentImporter.adjust_dates(course, migration)
-          end.to change { Delayed::Job.where("handler LIKE ?", "%update_based_on_date%").count }.by(1)
-
-          ann.reload
-          expect(ann.workflow_state).to eq "post_delayed"
-        end
-      end
-
-      context "with date_shift_options and missing start/end dates (trigger 2)" do
-        it "creates a delayed job for a post_delayed announcement when shift_date returns original value" do
-          future_date = 1.week.from_now
-          ann = build_stuck_announcement(course, future_date)
-
-          migration = course.content_migrations.create!(
-            migration_settings: {
-              date_shift_options: {
-                day_substitutions: { future_date.wday.to_s => future_date.wday.to_s }
-              }
-            }
-          )
-          migration.add_imported_item(ann)
-
-          allow(course).to receive_messages(real_start_date: nil, real_end_date: nil)
-
-          expect do
-            Importers::CourseContentImporter.adjust_dates(course, migration)
-          end.to change { Delayed::Job.where("handler LIKE ?", "%update_based_on_date%").count }.by(1)
-        end
-      end
-    end
-
     describe "pre_date_shift_for_assignment_importing FF" do
       subject { Importers::CourseContentImporter.adjust_dates(course, migration) }
 
@@ -639,8 +459,6 @@ describe Course do
           allow(migration).to receive(:imported_migration_items_by_class).with(WikiPage).and_call_original
           allow(migration).to receive(:imported_migration_items_by_class).with(Attachment).and_call_original
           allow(migration).to receive(:imported_migration_items_by_class).with(Folder).and_call_original
-          allow(migration).to receive(:imported_migration_items_by_class).with(Announcement).and_call_original
-          allow(migration).to receive(:imported_migration_items_by_class).with(DiscussionTopic).and_call_original
           allow(migration).to receive(:imported_migration_items_by_class).with(Assignment).and_call_original
           allow(migration).to receive(:imported_migration_items_by_class).with(Quizzes::Quiz).and_call_original
         end
@@ -763,14 +581,6 @@ describe Course do
       end
     end
 
-    context "with allow_student_discussion_reporting" do
-      it_behaves_like "setting set correctly", :allow_student_discussion_reporting
-    end
-
-    context "with allow_student_anonymous_discussion_topics" do
-      it_behaves_like "setting set correctly", :allow_student_anonymous_discussion_topics
-    end
-
     context "when course settings are not restricted" do
       before { allow(Importers::CourseContentImporter).to receive(:course_settings_restricted?).and_return(false) }
 
@@ -865,7 +675,6 @@ describe Course do
     end
 
     it "respects insert_into_module_type" do
-      @params["copy"]["discussion_topics"] = { "1864019689002" => true }
       migration = @course.content_migrations.build
       migration.migration_settings[:migration_ids_to_import] = @params
       migration.migration_settings[:insert_into_module_id] = @module.id
@@ -1048,97 +857,6 @@ describe Course do
       it "returns false when migration has no user" do
         migration_without_user = instance_double(ContentMigration, user: nil)
         expect(Importers::CourseContentImporter.course_settings_restricted?(course, migration_without_user)).to be false
-      end
-    end
-  end
-
-  describe ".discussion_settings_restricted?" do
-    let(:course) { course_model }
-    let(:user) { user_model }
-    let(:migration) { instance_double(ContentMigration, user:) }
-
-    context "when the default_discussion_options feature is disabled" do
-      it "returns false" do
-        expect(Importers::CourseContentImporter.discussion_settings_restricted?(course, migration)).to be false
-      end
-    end
-
-    context "when the default_discussion_options feature is enabled" do
-      before { course.root_account.enable_feature!(:default_discussion_options) }
-
-      it "returns false when the user has all of the relevant permissions enabled" do
-        allow(course).to receive(:grants_all_rights?).with(user, *RoleOverride::GRANULAR_EDIT_DISCUSSION_TOPIC_PERMISSIONS).and_return(true)
-        expect(Importers::CourseContentImporter.discussion_settings_restricted?(course, migration)).to be false
-      end
-
-      it "returns true when the user lacks at least one of the relevant permissions" do
-        allow(course).to receive(:grants_all_rights?).with(user, *RoleOverride::GRANULAR_EDIT_DISCUSSION_TOPIC_PERMISSIONS).and_return(false)
-        expect(Importers::CourseContentImporter.discussion_settings_restricted?(course, migration)).to be true
-      end
-
-      it "returns false when migration has no user" do
-        migration_without_user = instance_double(ContentMigration, user: nil)
-        expect(Importers::CourseContentImporter.discussion_settings_restricted?(course, migration_without_user)).to be false
-      end
-    end
-  end
-
-  describe ".import_discussion_topics_with_permission_check" do
-    let(:course) { course_model }
-    let(:user) { user_model }
-    let(:migration) { course.content_migrations.create!(user:, copy_options: { everything: "1" }) }
-    let(:data) do
-      {
-        "discussion_topics" => [{ "migration_id" => "abc123", "title" => "A Topic" }],
-        "announcements" => [{ "migration_id" => "ann001", "title" => "An Announcement" }]
-      }.with_indifferent_access
-    end
-
-    context "when discussion settings are not restricted" do
-      before { allow(Importers::CourseContentImporter).to receive(:discussion_settings_restricted?).and_return(false) }
-
-      it "calls the full process_migration on DiscussionTopicImporter" do
-        expect(Importers::DiscussionTopicImporter).to receive(:process_migration).with(data, migration)
-        Importers::CourseContentImporter.import_discussion_topics_with_permission_check(course, data, migration)
-      end
-
-      it "does not add any migration warnings" do
-        allow(Importers::DiscussionTopicImporter).to receive(:process_migration)
-        Importers::CourseContentImporter.import_discussion_topics_with_permission_check(course, data, migration)
-        expect(migration.migration_issues.count).to be 0
-      end
-    end
-
-    context "when discussion settings are restricted" do
-      before { allow(Importers::CourseContentImporter).to receive(:discussion_settings_restricted?).and_return(true) }
-
-      it "does not call process_migration for discussion topics" do
-        expect(Importers::DiscussionTopicImporter).not_to receive(:process_migration)
-        allow(Importers::DiscussionTopicImporter).to receive(:process_announcements_migration)
-        Importers::CourseContentImporter.import_discussion_topics_with_permission_check(course, data, migration)
-      end
-
-      it "still imports announcements" do
-        expect(Importers::DiscussionTopicImporter).to receive(:process_announcements_migration)
-          .with(data["announcements"], migration)
-        Importers::CourseContentImporter.import_discussion_topics_with_permission_check(course, data, migration)
-      end
-
-      it "adds a warning about skipped topics" do
-        allow(Importers::DiscussionTopicImporter).to receive(:process_announcements_migration)
-        Importers::CourseContentImporter.import_discussion_topics_with_permission_check(course, data, migration)
-        expect(migration.migration_issues.count).to be 1
-        expect(migration.migration_issues.first.description).to include("Discussion Topics were not imported")
-      end
-
-      context "when discussion topics are not selected in copy options" do
-        let(:migration) { course.content_migrations.create!(user:, copy_options: { all_course_settings: "1" }) }
-
-        it "does not add a warning" do
-          allow(Importers::DiscussionTopicImporter).to receive(:process_announcements_migration)
-          Importers::CourseContentImporter.import_discussion_topics_with_permission_check(course, data, migration)
-          expect(migration.migration_issues.count).to be 0
-        end
       end
     end
   end
@@ -1364,41 +1082,6 @@ describe Course do
     end
   end
 
-  describe ".clear_assignment_and_quiz_caches" do
-    it "passes sub_assignments along with parent assignments to SubmissionLifecycleManager so cached_due_date is computed for checkpoints" do
-      course_with_student(active_all: true)
-      @course.account.enable_feature!(:discussion_checkpoints)
-
-      topic = DiscussionTopic.create_graded_topic!(course: @course, title: "checkpoint discussion")
-      reply_to_topic = Checkpoints::DiscussionCheckpointCreatorService.call(
-        discussion_topic: topic,
-        checkpoint_label: CheckpointLabels::REPLY_TO_TOPIC,
-        dates: [{ type: "everyone", due_at: 1.week.from_now }],
-        points_possible: 5
-      )
-      reply_to_entry = Checkpoints::DiscussionCheckpointCreatorService.call(
-        discussion_topic: topic,
-        checkpoint_label: CheckpointLabels::REPLY_TO_ENTRY,
-        dates: [{ type: "everyone", due_at: 2.weeks.from_now }],
-        points_possible: 10,
-        replies_required: 2
-      )
-      parent = topic.assignment
-      parent.needs_update_cached_due_dates = true
-
-      migration = @course.content_migrations.create!
-      migration.add_imported_item(parent)
-
-      passed_assignments = nil
-      allow(SubmissionLifecycleManager).to receive(:recompute_course) do |_course, **opts|
-        passed_assignments = opts[:assignments]
-      end
-
-      Importers::CourseContentImporter.clear_assignment_and_quiz_caches(migration)
-
-      expect(passed_assignments).to include(parent, reply_to_topic, reply_to_entry)
-    end
-  end
 end
 
 def from_file_path(path, course)

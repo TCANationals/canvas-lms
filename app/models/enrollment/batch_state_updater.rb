@@ -40,7 +40,6 @@ class Enrollment::BatchStateUpdater
   # after_commit :update_cached_due_dates - handled in update_cached_due_dates
   # after_save :update_assignment_overrides_if_needed - handled in update_assignment_overrides
   # after_save :needs_grading_count_updated -handled in needs_grading_count_updated
-  # after_commit :sync_microsoft_group - handled in sync_microsoft_group
   #
   # ignore_due_date_caching_for: optional hash of (course_id => user_ids_array) of users to _not_
   # re-cache their scores for (presumably the caller already queued one of their own)
@@ -58,7 +57,6 @@ class Enrollment::BatchStateUpdater
       @user_course_tuples = Enrollment.where(id: batch).active.select(%i[user_id course_id]).distinct.to_a
       @user_ids = Enrollment.where(id: batch).order(:user_id).distinct.pluck(:user_id)
       @courses = Course.where(id: Enrollment.where(id: batch).select(:course_id).distinct).to_a
-      @root_account = @courses.first.root_account
       mark_enrollments_as_deleted(batch)
       remove_group_memberships(batch, @courses, @user_ids)
       disassociate_cross_shard_users(@user_ids)
@@ -71,7 +69,6 @@ class Enrollment::BatchStateUpdater
     update_cached_due_dates(@students, ignore_due_date_caching_for)
     reset_notifications_cache(@user_course_tuples)
     touch_all_graders_if_needed(@students)
-    sync_microsoft_group(@courses, @root_account)
     batch.count
   end
 
@@ -176,12 +173,5 @@ class Enrollment::BatchStateUpdater
         course
       )
     end
-  end
-
-  def self.sync_microsoft_group(courses, root_account)
-    return unless root_account.feature_enabled?(:microsoft_group_enrollments_syncing)
-    return unless root_account.settings[:microsoft_sync_enabled]
-
-    MicrosoftSync::Group.not_deleted.where(course: courses).each(&:enqueue_future_sync)
   end
 end

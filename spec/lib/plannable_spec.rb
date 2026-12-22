@@ -103,14 +103,6 @@ describe Plannable do
       expect(Assignment.published.complete_for_planner(@student)).to include(assignment)
     end
 
-    it "includes wiki page assignment with planner override marked complete" do
-      assignment = wiki_page_assignment_model(course: @course)
-      wiki_page = assignment.wiki_page
-      wiki_page.planner_overrides.create!(user: @student, marked_complete: true)
-
-      expect(Assignment.published.complete_for_planner(@student)).to include(assignment)
-    end
-
     it "includes regular assignment with planner override marked complete" do
       assignment = assignment_model(course: @course)
       assignment.planner_overrides.create!(user: @student, marked_complete: true)
@@ -176,19 +168,6 @@ describe Plannable do
     it "includes graded discussion with planner override marked_complete: false" do
       assignment = assignment_model(course: @course, submission_types: "discussion_topic")
       assignment.discussion_topic.planner_overrides.create!(user: @student, marked_complete: false)
-
-      expect(Assignment.published.incomplete_for_planner(@student)).to include(assignment)
-    end
-
-    it "includes wiki page assignment without a planner override" do
-      assignment = wiki_page_assignment_model(course: @course)
-
-      expect(Assignment.published.incomplete_for_planner(@student)).to include(assignment)
-    end
-
-    it "includes wiki page assignment with planner override marked_complete: false" do
-      assignment = wiki_page_assignment_model(course: @course)
-      assignment.wiki_page.planner_overrides.create!(user: @student, marked_complete: false)
 
       expect(Assignment.published.incomplete_for_planner(@student)).to include(assignment)
     end

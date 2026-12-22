@@ -46,7 +46,6 @@ export interface exportedOverride {
   non_collaborative?: boolean
   name: string
   type: string
-  noop_id: string
   unassign_item: boolean
 }
 
@@ -67,7 +66,6 @@ export interface DateDetailsOverride {
   all_day_date?: string | null
   context_module_id?: string | null
   context_module_name?: string | null
-  noop_id?: number
   unassign_item: boolean
   non_collaborative?: boolean
 }
@@ -91,11 +89,8 @@ export interface ItemAssignToCardSpec {
   [key: string]: any // Define an index signature to allow string indexing (for dynamic date field)
 }
 
-export type DateLockTypes = 'due_dates' | 'availability_dates'
-
 export interface DateDetails extends BaseDateDetails {
   overrides?: DateDetailsOverride[]
-  blueprint_date_locks?: DateLockTypes[]
 }
 
 export interface DateDetailsPayload extends BaseDateDetails {
@@ -110,7 +105,6 @@ export interface FetchDueDatesResponse {
 export type CustomDateTimeInputProps = {
   validationErrors: Record<string, string>
   unparsedFieldKeys: Set<string>
-  blueprintDateLocks?: DateLockTypes[]
   dateInputRefs: Record<string, HTMLInputElement | null>
   timeInputRefs: Record<string, HTMLInputElement | null>
   handleBlur: (unparsedFieldKey: string) => (e: SyntheticEvent) => void

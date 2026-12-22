@@ -31,14 +31,10 @@ class SetReplicaIdentities < ActiveRecord::Migration[7.0]
     set_replica_identity :accounts
     set_replica_identity :asset_user_accesses
     set_replica_identity :auditor_account_user_records
-    set_replica_identity :blackout_dates
     set_replica_identity :block_editors
     set_replica_identity :comment_bank_items
     set_replica_identity :content_tags
     set_replica_identity :course_account_associations
-    set_replica_identity :course_pace_module_items
-    set_replica_identity :course_paces
-    set_replica_identity :course_reports
     set_replica_identity :course_sections
     set_replica_identity :courses
     set_replica_identity :custom_grade_statuses
@@ -48,16 +44,12 @@ class SetReplicaIdentities < ActiveRecord::Migration[7.0]
     set_replica_identity :enrollment_states
     set_replica_identity :enrollment_terms
     set_replica_identity :enrollments
-    set_replica_identity :estimated_durations
     set_replica_identity :favorites
     set_replica_identity :folders
     set_replica_identity :group_categories
     set_replica_identity :group_memberships
     set_replica_identity :groups
     set_replica_identity :inbox_settings
-    set_replica_identity :microsoft_sync_groups
-    set_replica_identity :microsoft_sync_partial_sync_changes
-    set_replica_identity :microsoft_sync_user_mappings
     set_replica_identity :oauth_client_configs
     set_replica_identity :pseudonyms
     set_replica_identity :role_overrides

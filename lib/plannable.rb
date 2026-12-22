@@ -27,13 +27,11 @@ module Plannable
     scopes.flat_map { |s| s.is_a?(Array) ? s : [s] }.map(&:arel).reduce { |acc, a| Arel::Nodes::Union.new(acc, a) }
   end
 
-  def self.submittable_override_assignment_scopes(user, marked_complete:)
-    [Quizzes::Quiz, WikiPage].map do |klass|
-      klass.joins(:planner_overrides)
-           .merge(PlannerOverride.where(user_id: user.id, marked_complete:))
-           .where.not(assignment_id: nil)
-           .select(:assignment_id)
-    end
+  def self.quiz_assignment_ids(user, marked_complete:)
+    Quizzes::Quiz.joins(:planner_overrides)
+                 .merge(PlannerOverride.where(user_id: user.id, marked_complete:))
+                 .where.not(assignment_id: nil)
+                 .select(:assignment_id)
   end
 
   def self.included(base)
@@ -53,10 +51,7 @@ module Plannable
 
         if klass == Assignment
           if Account.site_admin.feature_enabled?(:planner_submittable_completion_filter)
-            # Exclude assignments whose submittable (quiz, wiki page) is marked complete.
-            Plannable.submittable_override_assignment_scopes(user, marked_complete: true).each do |subquery|
-              scope = scope.where.not(id: subquery)
-            end
+            scope = scope.where.not(id: Plannable.quiz_assignment_ids(user, marked_complete: true))
           end
 
           submission_scope = Submission.where(user:)
@@ -69,9 +64,7 @@ module Plannable
                                                AND planner_overrides.user_id = #{user.id}")
                                        .where("planner_overrides.marked_complete IS NOT FALSE")
           if Account.site_admin.feature_enabled?(:planner_submittable_completion_filter)
-            Plannable.submittable_override_assignment_scopes(user, marked_complete: false).each do |subquery|
-              submission_scope = submission_scope.where.not(assignment_id: subquery)
-            end
+            submission_scope = submission_scope.where.not(assignment_id: Plannable.quiz_assignment_ids(user, marked_complete: false))
           end
           scope = scope.where.not(submission_scope.arel.exists)
         end
@@ -85,7 +78,7 @@ module Plannable
       #    AND (no redo_request OR redo_request is false)
       #    AND (no PlannerOverride OR PlannerOverride.marked_complete is not explicitly false)
       #    AND its submittable object (if any) does not have PlannerOverride.marked_complete: false
-      # 3. For Assignments: it has an associated submittable object (quiz, wiki_page)
+      # 3. For Assignments: it has an associated quiz
       #    with a PlannerOverride marked_complete: true
       #
       # In other words: PlannerOverride.marked_complete: false (on either the assignment or its
@@ -112,12 +105,9 @@ module Plannable
                           .where("planner_overrides.marked_complete IS NOT FALSE")
                           .select("#{klass.table_name}.id")
           if Account.site_admin.feature_enabled?(:planner_submittable_completion_filter)
-            Plannable.submittable_override_assignment_scopes(user, marked_complete: false).each do |subquery|
-              submitted_ids = submitted_ids.where.not(id: subquery)
-            end
-
-            submittable_scopes = Plannable.submittable_override_assignment_scopes(user, marked_complete: true)
-            where(klass.arel_table[:id].in(Plannable.union_arel(overridden_complete_ids, submitted_ids, submittable_scopes)))
+            submitted_ids = submitted_ids.where.not(id: Plannable.quiz_assignment_ids(user, marked_complete: false))
+            completed_quiz_ids = Plannable.quiz_assignment_ids(user, marked_complete: true)
+            where(klass.arel_table[:id].in(Plannable.union_arel(overridden_complete_ids, submitted_ids, completed_quiz_ids)))
           else
             where(klass.arel_table[:id].in(Plannable.union_arel(overridden_complete_ids, submitted_ids)))
           end

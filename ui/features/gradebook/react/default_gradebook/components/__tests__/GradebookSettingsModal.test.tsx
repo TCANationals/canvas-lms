@@ -201,7 +201,6 @@ describe('GradebookSettingsModal', () => {
         course_color: null,
         friendly_name: null,
         default_due_time: '23:59:59',
-        conditional_release: false,
       }
 
       let capturedSettings: any

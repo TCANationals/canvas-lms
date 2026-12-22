@@ -25,18 +25,12 @@ class ContextModule < ApplicationRecord
   include LockedFor
   include DifferentiableAssignment
 
-  include MasterCourses::Restrictor
-
-  restrict_columns :state, [:workflow_state]
-  restrict_columns :settings, %i[prerequisites completion_requirements requirement_count require_sequential_progress]
-
   belongs_to :context, polymorphic: [:course]
   belongs_to :root_account, class_name: "Account"
   has_many :context_module_progressions, dependent: :destroy
   has_many :content_tags, -> { order("content_tags.position, content_tags.title") }, dependent: :destroy
   has_many :assignment_overrides, dependent: :destroy, inverse_of: :context_module
   has_many :assignment_override_students, dependent: :destroy
-  has_one :master_content_tag, class_name: "MasterCourses::MasterContentTag", inverse_of: :context_module
   acts_as_list scope: { context: self, workflow_state: ["active", "unpublished"] }
 
   serialize :prerequisites
@@ -572,47 +566,6 @@ class ContextModule < ApplicationRecord
     end
   end
 
-  def content_tags_for(user, opts = {})
-    is_teacher = opts[:is_teacher] != false && grants_right?(user, :read_as_admin)
-    mastery_path_unreleased_items_block_progression = context.root_account.feature_enabled?(:mastery_path_unreleased_items_block_progression)
-
-    return content_tags_visible_to(user, opts) if !context.conditional_release || is_teacher || !mastery_path_unreleased_items_block_progression
-
-    user_graded_submissions = user.submissions.active.for_course(context).graded
-    pending_submission_ids = Progress.where(tag: "conditional_release_handler", context: user_graded_submissions).is_pending.pluck(:context_id)
-    cyoe_pending_assignment_ids = Submission.where(id: pending_submission_ids).pluck(:assignment_id)
-
-    user_ungraded_assignment_ids = user.submissions.active.for_course(context).ungraded.having_submission.pluck(:assignment_id)
-
-    course_trigger_assignments_ids = context.conditional_release_rules
-                                            .active
-                                            .joins(assignment_sets: :assignment_set_associations)
-                                            .group("conditional_release_rules.trigger_assignment_id")
-                                            .having("count(conditional_release_assignment_set_associations.id) >= 1")
-                                            .pluck(:trigger_assignment_id)
-                                            .uniq
-
-    trigger_assignment_ids = course_trigger_assignments_ids & (user_ungraded_assignment_ids + cyoe_pending_assignment_ids)
-
-    target_assignment_ids = context.conditional_release_rules
-                                   .active
-                                   .where(trigger_assignment_id: trigger_assignment_ids)
-                                   .preload(assignment_sets: :assignment_set_associations)
-                                   .flat_map(&:assignment_sets)
-                                   .flat_map(&:assignment_set_associations)
-                                   .map(&:assignment_id)
-                                   .uniq
-
-    tags = cached_active_tags.filter do |tag|
-      if tag.content_type == "Assignment"
-        target_assignment_ids.include? tag.content_id
-      else
-        target_assignment_ids.include? tag.content&.try(:assignment_id)
-      end
-    end
-
-    (tags + content_tags_visible_to(user, opts)).uniq
-  end
 
   def visibility_for_user(user, session = nil)
     opts = {}

@@ -267,9 +267,7 @@ export const handleOpeningEditItemModal = (
     moduleId: moduleId,
     itemId: moduleItem._id,
     itemType: moduleItem.content?.type?.toLowerCase(),
-    masterCourseRestrictions: moduleItem.masterCourseRestrictions,
   }
-
   const mountPoint = document.getElementById('module-item-mount-point') as HTMLElementWithRoot
   let root = mountPoint.reactRoot
 

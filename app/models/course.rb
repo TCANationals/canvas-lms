@@ -29,15 +29,10 @@ class Course < ApplicationRecord
   include Courses::ItemVisibilityHelper
   include Courses::ExportWarnings
   include MaterialChanges
-  include CopiedAssets
   include LinkedAttachmentHandler
 
-  include MasterCourses::Restrictor
-
-  restrict_columns :content, [:syllabus_body]
-
-  attr_accessor :teacher_names, :master_course, :primary_enrollment_role, :saved_by, :saving_user
-  attr_writer :student_count, :teacher_count, :primary_enrollment_type, :primary_enrollment_role_id, :primary_enrollment_rank, :primary_enrollment_state, :primary_enrollment_date, :invitation, :master_migration
+  attr_accessor :teacher_names, :primary_enrollment_role, :saved_by, :saving_user
+  attr_writer :student_count, :teacher_count, :primary_enrollment_type, :primary_enrollment_role_id, :primary_enrollment_rank, :primary_enrollment_state, :primary_enrollment_date, :invitation
 
   alias_attribute :short_name, :course_code
 
@@ -64,7 +59,6 @@ class Course < ApplicationRecord
     storage_quota
     created_at
     updated_at
-    career_learning_library_only
   ].freeze
 
   time_zone_attribute :time_zone
@@ -216,7 +210,6 @@ class Course < ApplicationRecord
   has_many :role_overrides, as: :context, inverse_of: :context
   has_many :content_migrations, as: :context, inverse_of: :context
   has_many :content_exports, as: :context, inverse_of: :context
-  has_many :course_reports, dependent: :destroy
 
   has_many :gradebook_filters, inverse_of: :course, dependent: :destroy
 
@@ -231,11 +224,6 @@ class Course < ApplicationRecord
   has_many :progresses, as: :context, inverse_of: :context
   has_many :gradebook_csvs, inverse_of: :course, class_name: "GradebookCSV"
 
-  has_many :master_course_templates, class_name: "MasterCourses::MasterTemplate"
-  # only valid if non-nil
-  attr_accessor :is_master_course
-
-  has_many :master_course_subscriptions, class_name: "MasterCourses::ChildSubscription", foreign_key: "child_course_id", inverse_of: :child_course
   has_one :late_policy, dependent: :destroy, inverse_of: :course
 
   has_many :post_policies, dependent: :destroy, inverse_of: :course
@@ -253,15 +241,10 @@ class Course < ApplicationRecord
            class_name: "Auditors::ActiveRecord::GradeChangeRecord",
            dependent: :destroy
 
-  has_many :conditional_release_rules, inverse_of: :course, class_name: "ConditionalRelease::Rule", dependent: :destroy
 
-  has_one :microsoft_sync_group, class_name: "MicrosoftSync::Group", dependent: :destroy, inverse_of: :course
-  has_many :microsoft_sync_partial_sync_changes, class_name: "MicrosoftSync::PartialSyncChange", dependent: :destroy, inverse_of: :course
 
   has_many :comment_bank_items, inverse_of: :course
 
-  has_many :course_paces
-  has_many :blackout_dates, as: :context, inverse_of: :context
   has_many :favorites, as: :context, inverse_of: :context, dependent: :destroy
   has_many :group_and_membership_importers, dependent: :destroy, inverse_of: :course
 
@@ -279,28 +262,18 @@ class Course < ApplicationRecord
   before_save :update_enrollments_later
   before_save :update_show_total_grade_as_on_weighting_scheme_change
   before_save :validate_license
-  before_save :set_career_learning_library_only, if: -> { account_id_changed? || new_record? || career_learning_library_only_changed? }
-  before_save :set_horizon_course, if: -> { account_id_changed? || new_record? }
   before_save :update_syllabus_timestamp
-  before_save :handle_syllabus_master_template_tracking
   before_save :touch_root_folder_if_necessary
   after_save :update_final_scores_on_weighting_scheme_change
   after_save :update_account_associations_if_changed
   after_save :update_enrollment_states_if_necessary
   after_save :clear_caches_if_necessary
-  after_save :log_published_assignment_count
-  after_save :remove_course_pacing_overrides_if_disabled
   after_commit :update_cached_due_dates
 
   after_create :set_default_post_policy
   after_create :copy_from_course_template
 
   after_update :clear_cached_short_name, if: :saved_change_to_course_code?
-  after_update :log_create_to_publish_time, if: :saved_change_to_workflow_state?
-  after_update :track_end_date_stats
-  after_update :log_course_pacing_publish_update, if: :saved_change_to_workflow_state?
-  after_update :log_course_format_publish_update, if: :saved_change_to_workflow_state?
-  after_update :log_course_pacing_settings_update, if: :change_to_logged_settings?
   after_update :log_rqd_setting_enable_or_disable
   after_update :queue_remap_enrollment_roles
 
@@ -501,37 +474,6 @@ class Course < ApplicationRecord
     end
 
     @changed_settings = nil
-  end
-
-  def track_end_date_stats
-    return unless saved_changes.keys.intersect?(%w[restrict_enrollments_to_course_dates conclude_at enrollment_term_id settings workflow_state]) && published?
-
-    just_published = saved_change_to_workflow_state && workflow_state == "available"
-    has_end_date = restrict_enrollments_to_course_dates ? conclude_at.present? : enrollment_term&.end_at.present?
-    had_end_date = restrict_enrollments_to_course_dates_before_last_save ? conclude_at_before_last_save.present? : EnrollmentTerm.find(enrollment_term_id_before_last_save)&.end_at&.present?
-
-    return unless just_published || (has_end_date != had_end_date) || (settings_before_last_save[:enable_course_paces] != settings[:enable_course_paces])
-
-    InstStatsd::Statsd.increment(enable_course_paces ? "course.paced.has_end_date" : "course.unpaced.has_end_date") if has_end_date
-
-    return if just_published # Don't decrement on publish
-
-    InstStatsd::Statsd.decrement(settings_before_last_save[:enable_course_paces] ? "course.paced.has_end_date" : "course.unpaced.has_end_date") if had_end_date
-  end
-
-  def remove_course_pacing_overrides_if_disabled
-    return unless root_account&.feature_enabled?(:course_pace_remove_overrides_on_disable)
-    return unless saved_changes[:settings]
-
-    old_settings = saved_changes[:settings][0] || {}
-    new_settings = saved_changes[:settings][1] || {}
-
-    return unless old_settings[:enable_course_paces] == true && new_settings[:enable_course_paces] == false
-
-    CoursePacing::RemoveOverridesService.delay_if_production(
-      priority: Delayed::LOW_PRIORITY,
-      n_strand: ["course_pacing_remove_overrides", global_root_account_id]
-    ).call(id)
   end
 
   def module_based?
@@ -1105,12 +1047,6 @@ class Course < ApplicationRecord
   scope :deleted, -> { where(workflow_state: "deleted") }
   scope :archived, -> { deleted.where.not(archived_at: nil) }
 
-  scope :master_courses, -> { joins(:master_course_templates).where.not(MasterCourses::MasterTemplate.table_name => { workflow_state: "deleted" }) }
-  scope :not_master_courses, -> { left_joins(:master_course_templates).where("master_courses_master_templates.id IS NULL OR master_courses_master_templates.workflow_state = 'deleted'") }
-
-  scope :associated_courses, -> { joins(:master_course_subscriptions).where.not(MasterCourses::ChildSubscription.table_name => { workflow_state: "deleted" }) }
-  scope :not_associated_courses, -> { left_joins(:master_course_subscriptions).where("master_courses_child_subscriptions.id IS NULL OR master_courses_child_subscriptions.workflow_state = 'deleted'") }
-
   scope :public_courses, -> { where(is_public: true) }
   scope :not_public_courses, -> { where(is_public: false) }
 
@@ -1118,12 +1054,6 @@ class Course < ApplicationRecord
 
   scope :homeroom, -> { where(homeroom_course: true) }
   scope :syncing_subjects, -> { joins("INNER JOIN #{Course.quoted_table_name} AS homeroom ON homeroom.id = courses.homeroom_course_id").where("homeroom.homeroom_course = true AND homeroom.workflow_state <> 'deleted'").where(sync_enrollments_from_homeroom: true).where.not(workflow_state: "deleted") }
-
-  scope :horizon, -> { where(horizon_course: true) }
-  scope :not_horizon, -> { where(horizon_course: false) }
-
-  scope :career_learning_library, -> { where(career_learning_library_only: true) }
-  scope :not_career_learning_library, -> { where(career_learning_library_only: false) }
 
   def broadcast_data
     { course_id: id, root_account_id: }
@@ -1454,26 +1384,6 @@ class Course < ApplicationRecord
     end
   end
 
-  def set_career_learning_library_only
-    return if dummy?
-
-    new_account = Account.find(account_id)
-    return unless new_account
-
-    unless root_account.feature_enabled?(:horizon_learning_library_ms2) && new_account.horizon_account?
-      self.career_learning_library_only = false
-    end
-  end
-
-  def set_horizon_course
-    return if dummy?
-
-    new_account = Account.find(account_id)
-    return unless new_account
-
-    self.horizon_course = new_account.horizon_account?
-  end
-
   # to ensure permissions on the root folder are updated after hiding or showing the files tab
   def touch_root_folder_if_necessary
     if tab_configuration_changed?
@@ -1549,37 +1459,9 @@ class Course < ApplicationRecord
     %w[syllabus_body].freeze
   end
 
-  # rubocop:disable Naming/PredicatePrefix
-  # Method name matches existing convention used across master courses
-  # Course uses cached lookup since it doesn't have migration_id column
-  def is_child_content?
-    MasterCourses::ChildSubscription.is_child_course?(id)
-  end
-  # rubocop:enable Naming/PredicatePrefix
-
-  def find_child_content_restrictions
-    {}
-  end
-
   def update_syllabus_timestamp
     if syllabus_body_changed?
       self.syllabus_updated_at = Time.now.utc
-    end
-  end
-
-  def handle_syllabus_master_template_tracking
-    return unless syllabus_body_changed?
-
-    migration = @importing_migration || @master_migration
-    if migration
-      updating_master_template_id = migration.master_course_subscription.master_template_id
-      self.syllabus_master_template_id ||= updating_master_template_id if syllabus_body_was.blank?
-      if self.syllabus_master_template_id.to_i != updating_master_template_id
-        restore_syllabus_body!
-        migration.add_skipped_item(:syllabus)
-      end
-    elsif self.syllabus_master_template_id
-      self.syllabus_master_template_id = nil
     end
   end
 
@@ -2213,28 +2095,6 @@ class Course < ApplicationRecord
     end
   end
 
-  def run_bulk_assign_enrollment_paces_delayed_job(enrollment_ids, pace_create_params)
-    progress = Progress.create!(context: self, tag: "bulk_assign_paces")
-    progress.process_job(self,
-                         :bulk_assign_enrollment_paces,
-                         { priority: Delayed::HIGH_PRIORITY },
-                         enrollment_ids,
-                         pace_create_params.to_h)
-  end
-
-  def bulk_assign_enrollment_paces(_, enrollment_ids, pace_create_params)
-    Enrollment.where(id: enrollment_ids).find_each do |enrollment|
-      pace_create_params[:user_id] = enrollment.user_id
-      pace_create_params[:workflow_state] = "active"
-      pace_create_params[:course_id] = enrollment.course_id
-      pace = enrollment.course_paces.new(pace_create_params)
-
-      if pace.save
-        pace.create_publish_progress(run_at: Time.zone.now)
-      end
-    end
-  end
-
   def gradebook_to_csv_in_background(filename, user, options = {})
     progress = progresses.build(tag: "gradebook_to_csv", user:)
     progress.save!
@@ -2564,9 +2424,7 @@ class Course < ApplicationRecord
        course_color
        alt_name
        restrict_quantitative_data
-       horizon_course
-       career_learning_library_only
-       conditional_release
+
        default_due_time
        content_library]
   end
@@ -2858,12 +2716,10 @@ class Course < ApplicationRecord
   TAB_SETTINGS = 13
   TAB_RUBRICS = 18
   TAB_SCHEDULE = 19
-  TAB_COURSE_PACES = 20
   TAB_ACCESSIBILITY = 22
 
   CANVAS_K6_TAB_IDS = [TAB_HOME, TAB_GRADES, TAB_MODULES].freeze
   COURSE_SUBJECT_TAB_IDS = [TAB_HOME, TAB_SCHEDULE, TAB_MODULES, TAB_GRADES, TAB_GROUPS].freeze
-  HORIZON_HIDDEN_TABS = [TAB_HOME, TAB_RUBRICS].freeze
 
   def self.default_tabs
     [{
@@ -2967,14 +2823,6 @@ class Course < ApplicationRecord
     course_tabs.sort_by { |tab| COURSE_SUBJECT_TAB_IDS.index tab[:id] }
   end
 
-  def self.horizon_course_nav_tabs
-    tabs = Course.default_tabs.reject do |tab|
-      HORIZON_HIDDEN_TABS.include?(tab[:id])
-    end
-    tabs.find { |tab| tab[:id] == TAB_SYLLABUS }[:label] = t("Overview")
-    tabs
-  end
-
   def self.elementary_course_nav_tabs
     tabs = Course.default_tabs.reject { |tab| tab[:id] == TAB_HOME }
     tabs.find { |tab| tab[:id] == TAB_SYLLABUS }[:label] = t("Important Info")
@@ -3007,20 +2855,9 @@ class Course < ApplicationRecord
                      Course.course_subject_tabs
                    elsif elementary_subject_course?
                      Course.elementary_course_nav_tabs
-                   elsif horizon_course?
-                     Course.horizon_course_nav_tabs
                    else
                      Course.default_tabs
                    end
-
-    if enable_course_paces && grants_any_right?(user, *RoleOverride::GRANULAR_MANAGE_COURSE_CONTENT_PERMISSIONS)
-      default_tabs.insert(default_tabs.index { |t| t[:id] == TAB_MODULES } + 1, {
-                            id: TAB_COURSE_PACES,
-                            label: t("#tabs.course_paces", "Course Pacing"),
-                            css_class: "course_paces",
-                            href: :course_course_pacing_path
-                          })
-    end
 
     if a11y_checker_enabled? && grants_any_right?(user, *RoleOverride::GRANULAR_MANAGE_COURSE_CONTENT_PERMISSIONS)
       default_tabs.push({
@@ -3029,13 +2866,6 @@ class Course < ApplicationRecord
                           css_class: "accessibility",
                           href: :course_accessibility_index_path
                         })
-    end
-
-    # Remove already cached tabs for Horizon courses
-    if horizon_course?
-      default_tabs.delete_if do |tab|
-        HORIZON_HIDDEN_TABS.include?(tab[:id])
-      end
     end
 
     opts[:include_external] = false if elementary_homeroom_course?
@@ -3296,11 +3126,9 @@ class Course < ApplicationRecord
   add_setting :restrict_student_past_view, boolean: true, inherited: true
 
   add_setting :timetable_data, arbitrary: true
-  add_setting :syllabus_master_template_id
   add_setting :syllabus_course_summary, boolean: true, default: true
   add_setting :syllabus_updated_at
 
-  add_setting :enable_course_paces, boolean: true, default: false
 
   add_setting :usage_rights_required, boolean: true, default: false, inherited: true
 
@@ -3308,7 +3136,7 @@ class Course < ApplicationRecord
   add_setting :alt_name
 
   add_setting :default_due_time, inherited: true
-  add_setting :conditional_release, default: false, boolean: true, inherited: true
+
 
   add_setting :show_student_only_module_id
   add_setting :show_teacher_only_module_id
@@ -3943,18 +3771,6 @@ class Course < ApplicationRecord
     completed_ids
   end
 
-  def horizon_course?
-    horizon_course && account&.feature_enabled?(:horizon_course_setting)
-  end
-
-  def horizon_back_to_units_enabled?
-    horizon_course?
-  end
-
-  def requirement_count_api_enabled?
-    horizon_course?
-  end
-
   def use_modules_rewrite_view?(user, session)
     if grants_right?(user, session, :read_as_admin)
       return root_account.feature_enabled?(:modules_page_rewrite)
@@ -4021,110 +3837,6 @@ class Course < ApplicationRecord
        account.restrict_quantitative_data[:locked] == true
       self.restrict_quantitative_data = true
     end
-  end
-  def log_create_to_publish_time
-    return unless publishing?
-
-    publish_time = ((updated_at - created_at) * 1000).round
-    statsd_bucket = enable_course_paces? ? "paced" : "unpaced"
-    InstStatsd::Statsd.timing("course.#{statsd_bucket}.create_to_publish_time", publish_time)
-  end
-
-  def log_published_assignment_count
-    return unless publishing?
-
-    statsd_bucket = enable_course_paces? ? "paced" : "unpaced"
-    InstStatsd::Statsd.count("course.#{statsd_bucket}.assignment_count", assignments.published.size)
-  end
-
-  def publishing?
-    valid_workflow_states = %w[created claimed]
-    available? && valid_workflow_states.include?(workflow_state_before_last_save)
-  end
-
-  def log_course_pacing_publish_update
-    if publishing?
-      statsd_bucket = enable_course_paces? ? "paced" : "unpaced"
-      InstStatsd::Statsd.distributed_increment("course.#{statsd_bucket}.paced_courses")
-    end
-  end
-
-  def log_course_format_publish_update
-    if publishing?
-      statsd_bucket = enable_course_paces? ? "paced" : "unpaced"
-      course_format_value = course_format.nil? ? "unset" : course_format
-      InstStatsd::Statsd.distributed_increment("course.#{statsd_bucket}.#{course_format_value}")
-    end
-  end
-
-  def change_to_logged_settings?
-    return false unless saved_change_to_settings? && available? && !publishing?
-
-    @enable_paces_change = change_to_enable_paces?
-    @course_format_change = changes_to_course_format?
-
-    @enable_paces_change || @course_format_change
-  end
-
-  def change_to_enable_paces?
-    # Get the settings changes into a parameter
-    setting_changes = saved_changes[:settings]
-    old_enable_paces_setting = setting_changes[0][:enable_course_paces]
-    new_enable_paces_setting = setting_changes[1][:enable_course_paces]
-
-    # Check to see if enable_course_paces is in list of updated items
-    return false if new_enable_paces_setting.nil?
-
-    # If enable_course_paces IS in the list, then check to see if the original value is present or if it's nil
-    # It can be nil when a course is initially created and published without other settings present.
-    # In this case, then, it's going from nil to a value we care about one way or the other.
-    if old_enable_paces_setting.nil?
-      return true
-    end
-
-    # Finally this is the case where the list of settings may include enable_course_paces, but it didn't change --
-    # another setting changed.
-    old_enable_paces_setting != new_enable_paces_setting
-  end
-
-  def changes_to_course_format?
-    # Get the settings changes into a parameter
-    setting_changes = saved_changes[:settings]
-    old_course_format_setting = setting_changes[0][:course_format]
-    new_course_format_setting = setting_changes[1][:course_format]
-
-    old_course_format_setting != new_course_format_setting
-  end
-
-  def log_course_pacing_settings_update
-    if @enable_paces_change
-      log_enable_pacing_update
-    end
-
-    if @course_format_change
-      log_course_format_update
-    end
-  end
-
-  def log_enable_pacing_update
-    setting_changes = saved_changes[:settings]
-    new_enable_paces_setting = setting_changes[1][:enable_course_paces]
-
-    statsd_bucket = new_enable_paces_setting ? "paced" : "unpaced"
-
-    InstStatsd::Statsd.distributed_increment("course.#{statsd_bucket}.paced_courses")
-
-    log_course_format_update unless @course_format_change
-  end
-
-  def log_course_format_update
-    setting_changes = saved_changes[:settings]
-    new_enable_paces_setting = setting_changes[1][:enable_course_paces]
-
-    new_stats_course_format = setting_changes[1][:course_format].nil? ? "unset" : setting_changes[1][:course_format]
-
-    statsd_bucket = new_enable_paces_setting ? "paced" : "unpaced"
-    InstStatsd::Statsd.distributed_increment("course.#{statsd_bucket}.#{new_stats_course_format}")
   end
 
   def log_rqd_setting_enable_or_disable

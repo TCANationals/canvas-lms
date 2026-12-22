@@ -302,8 +302,6 @@ export const CourseHeaderOptions = forwardRef(
       canReadAsAdmin,
       courseContext,
       showingMobileNav,
-      isMasterCourse,
-      windowWidth,
     },
     ref,
   ) => {
@@ -335,16 +333,6 @@ export const CourseHeaderOptions = forwardRef(
       </Button>
     )
 
-    const isFullWidthBody = document.body.classList?.contains('full-width')
-    let rightOptionsMargin = '0'
-    if (isMasterCourse) {
-      if (isFullWidthBody || windowWidth < 1480) {
-        rightOptionsMargin = 'x-large'
-      } else if (windowWidth < 1500) {
-        rightOptionsMargin = 'small'
-      }
-    }
-
     const showManageButton = canReadAsAdmin
     const showStudentViewButton = showStudentView && !showingMobileNav
     return showManageButton || showStudentViewButton ? (
@@ -358,7 +346,7 @@ export const CourseHeaderOptions = forwardRef(
         >
           <Flex alignItems="center" justifyItems="space-between">
             <Flex.Item>{showManageButton && <ManageButton />}</Flex.Item>
-            <Flex.Item textAlign="end" shouldGrow={true} margin={`0 ${rightOptionsMargin} 0 0`}>
+            <Flex.Item textAlign="end" shouldGrow={true}>
               {showStudentViewButton && <StudentViewButton />}
             </Flex.Item>
           </Flex>
@@ -375,8 +363,6 @@ CourseHeaderOptions.propTypes = {
   canReadAsAdmin: PropTypes.bool.isRequired,
   courseContext: PropTypes.string.isRequired,
   showingMobileNav: PropTypes.bool.isRequired,
-  isMasterCourse: PropTypes.bool.isRequired,
-  windowWidth: PropTypes.number.isRequired,
 }
 
 export function K5Course({
@@ -408,7 +394,6 @@ export function K5Course({
   hasSyllabusBody,
   selfEnrollment,
   tabContentOnly,
-  isMasterCourse,
   gradingScheme,
   pointsBasedGradingScheme,
   restrictQuantitativeData,
@@ -564,8 +549,6 @@ export function K5Course({
           courseContext={name}
           showingMobileNav={showingMobileNav}
           ref={headerOptionsRef}
-          isMasterCourse={isMasterCourse}
-          windowWidth={windowSize?.width}
         />
         {!tabContentOnly && courseTabs}
         {!renderTabs?.length && <EmptyCourse name={name} id={id} canManage={canManage} />}
@@ -662,7 +645,6 @@ K5Course.propTypes = {
   hasSyllabusBody: PropTypes.bool.isRequired,
   selfEnrollment: PropTypes.object,
   tabContentOnly: PropTypes.bool,
-  isMasterCourse: PropTypes.bool.isRequired,
   gradingScheme: PropTypes.array,
   pointsBasedGradingScheme: PropTypes.bool,
   restrictQuantitativeData: PropTypes.bool,

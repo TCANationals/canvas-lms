@@ -71,10 +71,6 @@ module FeatureFlags
       true
     end
 
-    def self.usage_metrics_allowed_hook(context)
-      UsageMetricsPredicate.new(context, Shard.current.database_server.config[:region]).call
-    end
-
     def self.k6_theme_hook(_user, _context, _from_state, transitions)
       transitions["on"] ||= {}
       transitions["on"]["message"] =

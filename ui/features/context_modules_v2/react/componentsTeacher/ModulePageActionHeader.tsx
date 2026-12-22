@@ -75,7 +75,6 @@ const ModulePageActionHeader: React.FC<ModulePageActionHeaderProps> = ({
         renderIconLegend: () => (
           <ModulesPageLegend
             is_student={false}
-            is_blueprint_course={!!ENV.MASTER_COURSE_SETTINGS}
           />
         ),
       }}

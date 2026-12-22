@@ -63,8 +63,6 @@ const server = setupServer(
 // Context module default props
 const contextModuleDefaultProps = {
   courseId: '1',
-  isMasterCourse: false,
-  isChildCourse: false,
   permissions: {
     readAsAdmin: false,
     canAdd: false,

@@ -40,8 +40,6 @@ module CC
         @course.assignment_groups.active.each do |group|
           next unless export_object?(group)
 
-          add_exported_asset(group)
-
           migration_id = create_key(group)
           groups_node.assignmentGroup(identifier: migration_id) do |group_node|
             group_node.title group.name

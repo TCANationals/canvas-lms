@@ -28,8 +28,6 @@ class Progress < ApplicationRecord
     :assignment,
     :submission,
     :attachment,
-    :course_pace,
-    :course_report,
     { context_user: "User", quiz_statistics: "Quizzes::QuizStatistics" },
   ] + (defined?(DsrRequest) ? [:dsr_request] : [])
 

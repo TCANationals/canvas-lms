@@ -49,7 +49,6 @@ type CourseCopyImporterProps = {
 export const CourseCopyImporter = ({onSubmit, onCancel, isSubmitting}: CourseCopyImporterProps) => {
   const isShowSelect = ENV.SHOW_SELECT
   const currentUser = ENV.current_user.id
-  const showBpSettingImport = ENV.SHOW_BP_SETTINGS_IMPORT_OPTION
   const newStartDate = ENV.OLD_START_DATE
   const newEndDate = ENV.OLD_END_DATE
 
@@ -414,9 +413,6 @@ export const CourseCopyImporter = ({onSubmit, onCancel, isSubmitting}: CourseCop
         isSubmitting={isSubmitting}
         canAdjustDates={true}
         fileUploadProgress={null}
-        canImportBPSettings={
-          selectedCourse && showBpSettingImport ? selectedCourse.blueprint : false
-        }
         oldStartDate={parseDateToISOString(oldStartDate)}
         oldEndDate={parseDateToISOString(oldEndDate)}
         newStartDate={parseDateToISOString(newStartDate)}

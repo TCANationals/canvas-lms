@@ -321,13 +321,6 @@ describe Role do
         end
       end
 
-      it "sets addable_by_user correctly in a blueprint course" do
-        @admin = account_admin_user(account: @course.account)
-        MasterCourses::MasterTemplate.set_as_master_course(@course)
-        roles = Role.role_data(@course, @admin)
-        expect(roles.find { |r| r[:name] == "TeacherEnrollment" }[:addable_by_user]).to be_truthy
-        expect(roles.find { |r| r[:name] == "StudentEnrollment" }[:addable_by_user]).to be_falsey
-      end
     end
   end
   describe "cross-shard built-in role translation" do
@@ -340,25 +333,6 @@ describe Role do
         ro = account.role_overrides.create!(role: built_in_role, enabled: false, permission: :allow_course_admin_actions)
         expect(ro.role).to eq Role.get_built_in_role("AccountAdmin", root_account_id: account.id)
       end
-    end
-  end
-
-  describe "enrollment_type_labels context passing" do
-    before :once do
-      account_model
-    end
-
-    it "passes the account as context to RoleOverride.enrollment_type_labels in .all_enrollment_roles_for_account" do
-      allow(RoleOverride).to receive(:enrollment_type_labels).and_call_original
-      Role.all_enrollment_roles_for_account(@account)
-      expect(RoleOverride).to have_received(:enrollment_type_labels).with(@account)
-    end
-
-    it "passes the account as context to RoleOverride.enrollment_type_labels in #label for course roles" do
-      allow(RoleOverride).to receive(:enrollment_type_labels).and_call_original
-      role = @account.roles.create!(name: "StudentEnrollment", base_role_type: "StudentEnrollment", workflow_state: "built_in", root_account_id: @account.resolved_root_account_id)
-      role.label
-      expect(RoleOverride).to have_received(:enrollment_type_labels).with(@account)
     end
   end
 end

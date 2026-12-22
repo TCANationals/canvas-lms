@@ -692,7 +692,6 @@ describe('TreeSelector', () => {
     const typeIconPair = [
       {type: 'course_settings', iconName: 'IconSettings'},
       {type: 'syllabus_body', iconName: 'IconSyllabus'},
-      {type: 'course_paces', iconName: 'IconHourGlass'},
       {type: 'context_modules', iconName: 'IconModule'},
       {type: 'assignments', iconName: 'IconAssignment'},
       {type: 'quizzes', iconName: 'IconQuiz'},
@@ -705,7 +704,6 @@ describe('TreeSelector', () => {
       {type: 'attachments', iconName: 'IconDocument'},
       {type: 'assignment_groups', iconName: 'IconFolder'},
       {type: 'folders', iconName: 'IconFolder'},
-      {type: 'blueprint_settings', iconName: 'IconSettings'},
       {type: 'unknown', iconName: 'IconFolder'},
     ]
 

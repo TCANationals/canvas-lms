@@ -133,185 +133,6 @@ describe AccountsController do
       end
     end
 
-    describe "bulk user removal" do
-      before :once do
-        @account.enable_feature!(:horizon_bulk_api_permission)
-      end
-
-      it "removes multiple users from the account" do
-        course_factory(active_all: true)
-
-        account_admin_user
-        user_session(@admin)
-
-        @u1 = User.create!(name: "Alice")
-        @u2 = User.create!(name: "Bob")
-        @u3 = User.create!(name: "Clement")
-        @account.account_users.create(user: @u1)
-        @account.account_users.create(user: @u2)
-        @account.account_users.create(user: @u3)
-
-        delete "remove_users", params: { account_id: @account.id, user_ids: [@u1.id, @u2.id] }
-
-        expect(response).to be_successful
-        response_body = json_parse(response.body)
-
-        progress = Progress.find(response_body["id"])
-        expect(progress.workflow_state).to eq "queued"
-        expect(@account.users.size).to eq 5
-        run_jobs
-        expect(@account.users.size).to eq 3
-        expect(progress.reload.workflow_state).to eq "completed"
-      end
-
-      it "return 403 if feature flag is turned off" do
-        @account.disable_feature!(:horizon_bulk_api_permission)
-        user_session(@admin)
-
-        delete "remove_users", params: { account_id: @account.id, user_ids: [5, 6] }
-
-        expect(response).to be_unauthorized
-      end
-
-      it "blocks role without correct permissions" do
-        course_with_teacher_logged_in(active_all: true)
-
-        delete "remove_users", params: { account_id: @account.id, user_ids: [5, 6] }
-
-        expect(response).to be_unauthorized
-      end
-
-      it "explicitly removes user permission for admin" do
-        account_admin_user_with_role_changes(account: @account, role_changes: { manage_users_in_bulk: false })
-
-        delete "remove_users", params: { account_id: @account.id, user_ids: [5, 6] }
-
-        expect(response).to be_unauthorized
-      end
-
-      it "collects errors for nonexistent users" do
-        course_factory(active_all: true)
-
-        account_admin_user
-        user_session(@admin)
-
-        @u1 = User.create!(name: "Alice")
-        @u2 = User.create!(name: "Bob")
-        @u3 = User.create!(name: "Clement")
-        @account.account_users.create(user: @u1)
-        @account.account_users.create(user: @u2)
-        @account.account_users.create(user: @u3)
-
-        delete "remove_users", params: { account_id: @account.id, user_ids: [@u1.id, 9999] }
-
-        expect(response).to be_successful
-        response_body = json_parse(response.body)
-
-        progress = Progress.find(response_body["id"])
-        expect(progress.workflow_state).to eq "queued"
-        run_jobs
-        expect(progress.reload.workflow_state).to eq "completed"
-        expect(progress.results[:errors]).to have_key("9999")
-        expect(@account.reload.users.find_by(name: "Alice")).to be_nil
-        expect(@account.reload.users.find_by(name: "Bob")).not_to be_nil
-      end
-
-      it "returns bad request if user_ids are over the limit" do
-        user_session(@admin)
-
-        delete "remove_users", params: { account_id: @account.id, user_ids: (1..101).to_a }
-
-        expect(response).to be_bad_request
-      end
-    end
-
-    describe "user bulk edit" do
-      before :once do
-        @account.enable_feature!(:horizon_bulk_api_permission)
-        @u1 = user_with_pseudonym(account: @account, name: "Alice", workflow_state: "active")
-        @u2 = user_with_pseudonym(account: @account, name: "Bob", workflow_state: "active")
-        @u3 = user_with_pseudonym(account: @account, name: "Clement", workflow_state: "active")
-        @account.account_users.create(user: @u1)
-        @account.account_users.create(user: @u2)
-        @account.account_users.create(user: @u3)
-        @account = Account.default
-      end
-
-      it "return 403 if feature flag is turned off" do
-        @account.disable_feature!(:horizon_bulk_api_permission)
-        user_session(@admin)
-        put :update_users, params: { account_id: @account.id, user_ids: [@u1.id, @u2.id], user: { event: "suspend" } }, format: :json
-        expect(response).to be_forbidden
-      end
-
-      it "suspends multiple users" do
-        user_session(@admin)
-        put :update_users, params: { account_id: @account.id, user_ids: [@u1.id, @u2.id], user: { event: "suspend" } }, format: :json
-        expect(response).to be_successful
-        response_body = json_parse(response.body)
-        progress = Progress.find(response_body["id"])
-        expect(progress.workflow_state).to eq "queued"
-        run_jobs
-        progress.reload
-        expect(progress.workflow_state).to eq "completed"
-        expect(@u1.pseudonym.reload).to be_suspended
-        expect(@u2.pseudonym.reload).to be_suspended
-      end
-
-      it "unsuspends multiple users" do
-        user_session(@admin)
-        put :update_users, params: { account_id: @account.id, user_ids: [@u1.id, @u2.id], user: { event: "suspend" } }, format: :json
-        expect(response).to be_successful
-        response_body = json_parse(response.body)
-        progress = Progress.find(response_body["id"])
-        expect(progress.workflow_state).to eq "queued"
-        run_jobs
-        progress.reload
-        expect(progress.workflow_state).to eq "completed"
-        expect(@u1.pseudonym.reload).to be_suspended
-        expect(@u2.pseudonym.reload).to be_suspended
-
-        put :update_users, params: { account_id: @account.id, user_ids: [@u1.id, @u2.id], user: { event: "unsuspend" } }, format: :json
-        run_jobs
-        expect(@u1.pseudonym.reload).to be_active
-        expect(@u2.pseudonym.reload).to be_active
-      end
-
-      it "returns an error for non-existent users" do
-        user_session(@admin)
-        put :update_users, params: { account_id: @account.id, user_ids: [@u1.id, 9999], user: { event: "suspend" } }, format: :json
-        expect(response).to be_successful
-        response_body = json_parse(response.body)
-        progress = Progress.find(response_body["id"])
-        expect(progress.workflow_state).to eq "queued"
-        run_jobs
-        progress.reload
-        expect(progress.workflow_state).to eq "completed"
-        expect(progress.results[:errors]).to have_key("9999")
-        expect(@u1.pseudonym.reload).to be_suspended
-      end
-
-      it "does not fail if one of the users are not found" do
-        user_session(@admin)
-        put :update_users, params: { account_id: @account.id, user_ids: [@u1, 9999, @u3], user: { event: "suspend" } }, format: :json
-        expect(response).to be_successful
-        response_body = json_parse(response.body)
-        progress = Progress.find(response_body["id"])
-        expect(progress.workflow_state).to eq "queued"
-        run_jobs
-        progress.reload
-        expect(progress.workflow_state).to eq "completed"
-        expect(progress.results[:errors]).to have_key("9999")
-        expect(@u1.pseudonym.reload).to be_suspended
-        expect(@u3.pseudonym.reload).to be_suspended
-      end
-
-      it "returns bad request if enrollments are over the limit" do
-        user_session(@admin)
-        put :update_users, params: { account_id: @account.id, user_ids: [@u1.id] * 101, user: { event: "suspend" } }, format: :json
-        expect(response).to be_bad_request
-      end
-    end
   end
 
   context "restore_user" do
@@ -1167,32 +988,7 @@ describe AccountsController do
       end
     end
 
-    context "when the account is a horizon account" do
-      before :once do
-        account_with_admin
-
-        @root_account = @account
-        @root_account.enable_feature!(:horizon_course_setting)
-
-        @career_subaccount = @root_account.sub_accounts.create!
-        @career_subaccount.horizon_account = true
-        @career_subaccount.save!
-        @root_account.reload
-      end
-
-      before do
-        user_session(@admin)
-      end
-
-      it "redirects to settings with horizon-specific query parameters" do
-        post "update", params: { id: @career_subaccount.id, account: { settings: { default_due_time: { value: "22:00" } } } }
-
-        expected_params = { content_only: "true", instui_theme: "career", force_classic: "true", hide_global_nav: "true" }
-        expect(response).to redirect_to(account_settings_url(@career_subaccount, expected_params))
-      end
-    end
-
-    context "when the account is NOT a horizon account" do
+    context "when updating sub-account settings" do
       before do
         account_with_admin
         @root = @account
@@ -1252,23 +1048,6 @@ describe AccountsController do
   end
 
   describe "#settings" do
-    describe "js_env" do
-      let(:account) do
-        account_with_admin_logged_in
-        @account
-      end
-
-      it "sets microsoft sync values" do
-        allow(MicrosoftSync::LoginService).to receive(:client_id).and_return("1234")
-        get "settings", params: { account_id: account.id }
-        expect(assigns.dig(:js_env, :MICROSOFT_SYNC)).to include(
-          CLIENT_ID: "1234",
-          REDIRECT_URI: "https://www.instructure.com/",
-          BASE_URL: "https://login.microsoftonline.com"
-        )
-      end
-    end
-
     it "is not accessible to teachers" do
       course_with_teacher
       user_session(@teacher)
@@ -1762,12 +1541,7 @@ describe AccountsController do
         expect(response.body).to match(/"name":"apple".+"name":"bar".+"name":"foo"/)
       end
 
-      it "works in conjunction with the blueprint option" do
-        get "courses_api", params: { account_id: @account.id, sort: "course_status", order: "desc", blueprint: false }
-        expect(response).to be_successful
-      end
     end
-
     it "is able to sort courses by name ascending" do
       @c3 = course_factory(account: @account, course_name: "apple", sis_source_id: 30)
       @c4 = course_factory(account: @account, course_name: "xylophone", sis_source_id: 52)
@@ -2453,43 +2227,6 @@ describe AccountsController do
       end
     end
 
-    context "copied assets" do
-      it "is able to filter courses by a copied page" do
-        @c1 = course_factory(account: @account, course_name: "source course")
-        asset = @c1.wiki_pages.create!(title: "My Asset")
-        @c2 = course_factory(account: @account, course_name: "copied course")
-        migration_id = CC::CCHelper.create_key(asset, global: true)
-        @c2.wiki_pages.create!(title: "My Page", migration_id:)
-        admin_logged_in(@account)
-
-        get "courses_api", params: { account_id: @account.id, copied_asset: "page_#{asset.id}" }
-        expect(response.body).to match(/"name":"copied course"/)
-      end
-
-      it "is able to filter courses by a copied assignment" do
-        @c1 = course_factory(account: @account, course_name: "source course")
-        asset = @c1.assignments.create!(title: "My Asset")
-        @c2 = course_factory(account: @account, course_name: "copied course")
-        migration_id = CC::CCHelper.create_key(asset, global: true)
-        @c2.assignments.create!(title: "My Page", migration_id:)
-        admin_logged_in(@account)
-
-        get "courses_api", params: { account_id: @account.id, copied_asset: "assignment_#{asset.id}" }
-        expect(response.body).to match(/"name":"copied course"/)
-      end
-
-      it "is able to filter courses by a copied attachment" do
-        @c1 = course_factory(account: @account, course_name: "source course")
-        asset = @c1.attachments.create!(filename: "coolpdf.pdf", uploaded_data: StringIO.new("test"))
-        @c2 = course_factory(account: @account, course_name: "copied course")
-        migration_id = CC::CCHelper.create_key(asset, global: true)
-        @c2.attachments.create!(filename: "coolpdf.pdf", uploaded_data: StringIO.new("test"), migration_id:)
-        admin_logged_in(@account)
-
-        get "courses_api", params: { account_id: @account.id, copied_asset: "file_#{asset.id}" }
-        expect(response.body).to match(/"name":"copied course"/)
-      end
-    end
   end
 
   describe("manageable_accounts") do

@@ -29,13 +29,6 @@ feature_flag_ui_sorting:
       state: allowed_on
     ci:
       state: allowed_on
-microsoft_group_enrollments_syncing:
-  state: hidden
-  display_name: Microsoft Group enrollment syncing
-  description: |-
-    If enabled, syncing course enrollments to Microsoft Groups will be
-    available. Account admins may enable this in account settings.
-  applies_to: RootAccount
 nav_menu_links:
   state: hidden
   shadow: true

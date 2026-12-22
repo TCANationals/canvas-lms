@@ -1177,47 +1177,6 @@ describe ContentMigration do
       expect(qq2.question_data["neutral_comments"]).to eq data["neutral_comments"]
     end
 
-    describe "assignment overrides" do
-      before :once do
-        @quiz_plain = @copy_from.quizzes.create!(title: "my quiz")
-        @quiz_assigned = @copy_from.quizzes.create!(title: "assignment quiz")
-        @quiz_assigned.did_edit
-        @quiz_assigned.offer!
-      end
-
-      it "copies only noop overrides" do
-        @copy_from.conditional_release = true
-        @copy_from.save!
-        due_at = 1.hour.from_now.round
-        @quiz_assigned.update!(due_at:)
-        assignment_override_model(quiz: @quiz_plain, set_type: "Noop", set_id: 1, title: "Tag 3")
-        assignment_override_model(quiz: @quiz_assigned, set_type: "Noop", set_id: 1, title: "Tag 4", due_at:)
-        run_course_copy
-        to_quiz_plain = @copy_to.quizzes.where(migration_id: mig_id(@quiz_plain)).first
-        to_quiz_assigned = @copy_to.quizzes.where(migration_id: mig_id(@quiz_assigned)).first
-        expect(to_quiz_plain.assignment_overrides.pluck(:title)).to eq ["Tag 3"]
-        expect(to_quiz_assigned.assignment_overrides.pluck(:title)).to eq ["Tag 4"]
-        expect(to_quiz_assigned.due_at).to eq(due_at)
-        expect(to_quiz_assigned.assignment_overrides.sole.due_at).to be_nil
-      end
-
-      it "ignores conditional release noop overrides if feature is not enabled in destination" do
-        assignment_override_model(quiz: @quiz_assigned, set_type: "Noop", set_id: 1, title: "ignore me")
-        @quiz_assigned.update_attribute(:only_visible_to_overrides, true)
-
-        assignment_override_model(quiz: @quiz_plain, set_type: "Noop", set_id: 9001, title: "should keep this")
-        @quiz_plain.update_attribute(:only_visible_to_overrides, true)
-
-        run_course_copy
-        to_quiz_plain = @copy_to.quizzes.where(migration_id: mig_id(@quiz_plain)).first
-        to_quiz_assigned = @copy_to.quizzes.where(migration_id: mig_id(@quiz_assigned)).first
-        expect(to_quiz_assigned.assignment_overrides.count).to eq 0
-        expect(to_quiz_assigned.only_visible_to_overrides).to be false
-        expect(to_quiz_plain.assignment_overrides.count).to eq 1
-        expect(to_quiz_plain.only_visible_to_overrides).to be true
-      end
-    end
-
     it "does not destroy assessment questions when copying twice" do
       bank1 = @copy_from.assessment_question_banks.create!(title: "bank")
       data = {

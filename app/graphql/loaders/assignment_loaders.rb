@@ -58,7 +58,7 @@ module Loaders
     class GradedSubmissionsExistLoader < GraphQL::Batch::Loader
       def perform(assignment_ids)
         gradeable_assignment_ids = Assignment.active.where(id: assignment_ids)
-                                             .where.not(submission_types: ["not_graded", "wiki_page"])
+                                             .where.not(submission_types: "not_graded")
                                              .select(:id)
         graded_ids = Submission.where(assignment_id: gradeable_assignment_ids)
                                .graded

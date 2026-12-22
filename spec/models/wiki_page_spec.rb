@@ -114,121 +114,16 @@ describe WikiPage do
   end
 
   describe "duplicate manages titles properly" do
-    it "works on assignment" do
-      course_with_teacher(active_all: true)
-      old_wiki = wiki_page_assignment_model({ title: "Wiki Assignment" }).wiki_page
-      old_wiki.workflow_state = "published"
-      old_wiki.save!
-      new_wiki = old_wiki.duplicate
-      expect(new_wiki.new_record?).to be true
-      expect(new_wiki.assignment).not_to be_nil
-      expect(new_wiki.assignment.new_record?).to be true
-      expect(new_wiki.title).to eq "Wiki Assignment Copy"
-      expect(new_wiki.assignment.title).to eq "Wiki Assignment Copy"
-      expect(new_wiki.workflow_state).to eq "unpublished"
-      new_wiki.save!
-      new_wiki2 = old_wiki.duplicate
-      expect(new_wiki2.title).to eq "Wiki Assignment Copy 2"
-      expect(new_wiki2.assignment.title).to eq "Wiki Assignment Copy 2"
-      new_wiki2.save!
-      new_wiki3 = new_wiki.duplicate
-      expect(new_wiki3.title).to eq "Wiki Assignment Copy 3"
-      expect(new_wiki3.assignment.title).to eq "Wiki Assignment Copy 3"
-      new_wiki4 = new_wiki.duplicate({ copy_title: "Stupid title" })
-      expect(new_wiki4.title).to eq "Stupid title"
-      expect(new_wiki4.assignment.title).to eq "Stupid title"
-    end
 
-    context "with mastery path wiki page" do
-      before do
-        Account.site_admin.enable_feature!(:wiki_page_mastery_path_no_assignment_group)
-      end
-
-      it "works on assignment without assignment group" do
-        course_with_teacher(active_all: true)
-        @course.conditional_release = true
-        @course.save
-
-        old_wiki = wiki_page_assignment_model({ title: "Wiki Assignment" }).wiki_page
-        old_wiki.workflow_state = "published"
-        old_wiki.save!
-
-        new_wiki = old_wiki.duplicate
-        expect(new_wiki.new_record?).to be true
-        expect(new_wiki.assignment).not_to be_nil
-        expect(new_wiki.assignment.new_record?).to be true
-        expect(new_wiki.title).to eq "Wiki Assignment Copy"
-        expect(new_wiki.assignment.title).to eq "Wiki Assignment Copy"
-        expect(new_wiki.workflow_state).to eq "unpublished"
-        new_wiki.save!
-        new_wiki2 = old_wiki.duplicate
-        expect(new_wiki2.title).to eq "Wiki Assignment Copy 2"
-        expect(new_wiki2.assignment.title).to eq "Wiki Assignment Copy 2"
-        new_wiki2.save!
-        new_wiki3 = new_wiki.duplicate
-        expect(new_wiki3.title).to eq "Wiki Assignment Copy 3"
-        expect(new_wiki3.assignment.title).to eq "Wiki Assignment Copy 3"
-        new_wiki4 = new_wiki.duplicate({ copy_title: "Stupid title" })
-        expect(new_wiki4.title).to eq "Stupid title"
-        expect(new_wiki4.assignment.title).to eq "Stupid title"
-      end
-    end
-
-    it "works on non-assignment" do
+    it "duplicates the page as unpublished" do
       course_with_teacher(active_all: true)
       old_wiki = wiki_page_model({ title: "Wiki Page" })
       old_wiki.workflow_state = "published"
       old_wiki.save!
       new_wiki = old_wiki.duplicate
       expect(new_wiki.new_record?).to be true
-      expect(new_wiki.assignment).to be_nil
       expect(new_wiki.title).to eq "Wiki Page Copy"
       expect(new_wiki.workflow_state).to eq "unpublished"
-    end
-  end
-
-  describe "estimated_duration" do
-    subject { assignment_with_estimated_duration.duplicate }
-
-    let(:estimated_duration) { EstimatedDuration.new({ duration: 30 }) }
-    let(:assignment_with_estimated_duration) do
-      assignment = wiki_page_assignment_model({ title: "Wiki Assignment" })
-      assignment.estimated_duration = estimated_duration
-      assignment.save!
-      assignment
-    end
-
-    context "when course is a horizon_course" do
-      before do
-        assignment_with_estimated_duration.course.account.enable_feature!(:horizon_course_setting)
-        assignment_with_estimated_duration.course.update!(horizon_course: true)
-      end
-
-      it "should set estimated_duration duration on duplication" do
-        expect(subject.estimated_duration.duration.iso8601).to eq("PT30S")
-      end
-
-      it "should not save the estimated_duration to db" do
-        expect(subject.estimated_duration.id).to be_nil
-      end
-
-      context "when estimated_duration not provided" do
-        it "should set estimated_duration on duplication" do
-          assignment_with_estimated_duration.estimated_duration = nil
-          expect(subject.estimated_duration).to be_nil
-        end
-      end
-    end
-
-    context "when course is not a horizon_course" do
-      before do
-        assignment_with_estimated_duration.course.account.disable_feature!(:horizon_course_setting)
-        assignment_with_estimated_duration.course.update!(horizon_course: false)
-      end
-
-      it "should set estimated_duration on duplication" do
-        expect(subject.estimated_duration).to be_nil
-      end
     end
   end
 
@@ -565,9 +460,6 @@ describe WikiPage do
   end
 
   describe "#effective_group_category_id" do
-    # if and when a wiki page is allowed to be configured as a group page, this method
-    # will need to be updated to return the group category id associated with the page object
-    # or with an assignment that is created for the page.  However, it will be designed in the future.
     it "returns nil" do
       course_with_teacher
       @page = @course.wiki_pages.create(title: "unpublished page", workflow_state: "unpublished")
@@ -957,21 +849,6 @@ describe WikiPage do
   describe "destroy" do
     before(:once) { course_factory }
 
-    it "destroys its assignment if enabled" do
-      @course.conditional_release = true
-      @course.save!
-      wiki_page_assignment_model course: @course
-      @page.destroy
-      expect(@page.reload).to be_deleted
-      expect(@assignment.reload).to be_deleted
-    end
-
-    it "does not destroy its assignment" do
-      wiki_page_assignment_model course: @course
-      @page.destroy
-      expect(@page.reload).to be_deleted
-      expect(@assignment.reload).not_to be_deleted
-    end
 
     it "destroys its content tags" do
       @page = @course.wiki_pages.create! title: "destroy me"
@@ -993,24 +870,6 @@ describe WikiPage do
       expect(@page.reload).to be_unpublished
     end
 
-    it "restores a linked assignment if enabled" do
-      @course.conditional_release = true
-      @course.save!
-      wiki_page_assignment_model course: @course
-      @page.workflow_state = "deleted"
-      @page.save!
-      expect(@assignment.reload).to be_deleted
-      @page.restore
-      expect(@page.reload).to be_unpublished
-      expect(@page.assignment).to be_unpublished
-    end
-
-    it "does not restore a linked assignment" do
-      wiki_page_assignment_model course: @course
-      @page.workflow_state = "deleted"
-      expect { @page.save! }.not_to change { @assignment.workflow_state }
-      expect { @page.restore }.not_to change { @assignment.workflow_state }
-    end
 
     it "does not restore its content tags" do
       @page = @course.wiki_pages.create! title: "dot dot dot"
@@ -1154,24 +1013,10 @@ describe WikiPage do
         end
       end
 
-      context "pages without an assignment" do
-        let(:learning_object) { @page }
-        let(:differentiable) { @page }
+      let(:learning_object) { @page }
+      let(:differentiable) { @page }
 
-        it_behaves_like "locking pages"
-      end
-
-      context "pages with an assignment" do
-        before :once do
-          @page.assignment = @course.assignments.create!(name: "My Page", submission_types: ["wiki_page"])
-          @page.save!
-        end
-
-        let(:learning_object) { @page }
-        let(:differentiable) { @page.assignment }
-
-        it_behaves_like "locking pages"
-      end
+      it_behaves_like "locking pages"
     end
   end
 
@@ -1215,34 +1060,28 @@ describe WikiPage do
     before :once do
       @course = course_factory(active_course: true)
       @page_unassigned = wiki_page_model(title: "plain old page", course: @course)
-      @page_assigned = wiki_page_model(title: "page with assignment", course: @course)
+      @page_assigned = wiki_page_model(title: "restricted page", course: @course, only_visible_to_overrides: true)
       @student1, @student2 = create_users(2, return_type: :record)
-
-      @assignment = @course.assignments.create!(title: "page assignment", only_visible_to_overrides: true)
-      @assignment.submission_types = "wiki_page"
-      @assignment.save!
-      @page_assigned.assignment_id = @assignment.id
-      @page_assigned.save!
 
       @section = @course.course_sections.create!(name: "test section")
       student_in_section(@section, user: @student1)
-      create_section_override_for_assignment(@assignment, { course_section: @section })
+      @page_assigned.assignment_overrides.create!(set: @section)
 
       @course.enroll_student(@student2, enrollment_state: "active")
       @course.reload
     end
 
-    it "returns pages with no assignment" do
+    it "returns pages assigned to everyone" do
       expect(WikiPage.visible_to_students_in_course_with_da([@student2.id], [@course.id]))
         .to include @page_unassigned
     end
 
-    it "does not return pages with assignment and no visibility" do
+    it "excludes pages restricted to another section" do
       expect(WikiPage.visible_to_students_in_course_with_da([@student2.id], [@course.id]))
         .not_to include @page_assigned
     end
 
-    it "returns pages with assignment and student visibility" do
+    it "returns pages assigned to the student’s section" do
       expect(WikiPage.visible_to_students_in_course_with_da([@student1.id], [@course.id]))
         .to include @page_assigned, @page_unassigned
     end
@@ -1395,9 +1234,7 @@ describe WikiPage do
     before :once do
       @course1 = course_factory(active_all: true)
       @page1 = @course1.wiki_pages.create!(title: "page1")
-      @page2 = @course1.wiki_pages.create!(title: "page2")
-      @assignment = @course1.assignments.create!(title: "assignment", only_visible_to_overrides: true)
-      @page2.update!(assignment_id: @assignment.id)
+      @page2 = @course1.wiki_pages.create!(title: "page2", only_visible_to_overrides: true)
       @student1 = student_in_course(active_all: true).user
       @student2 = student_in_course(active_all: true).user
     end
@@ -1409,7 +1246,7 @@ describe WikiPage do
       expect(visible_to_user).to contain_exactly(*pages.map(&:id))
     end
 
-    it "includes pages with no assignment by default" do
+    it "includes unrestricted pages by default" do
       assert_visible(@student1, [@page1])
       assert_visible(@student2, [@page1])
     end
@@ -1422,15 +1259,15 @@ describe WikiPage do
       expect(visible_ids_by_user[@student2.id]).to contain_exactly(*pages_result)
     end
 
-    it "includes pages with assignment if the user has an override" do
-      override = @assignment.assignment_overrides.create!
+    it "includes restricted pages if the user has an override" do
+      override = @page2.assignment_overrides.create!
       override.assignment_override_students.create!(user: @student1)
       assert_visible(@student1, [@page1, @page2])
       assert_visible(@student2, [@page1])
     end
 
-    it "includes pages with an assignment if the assignment has only_visible_to_overrides set to false" do
-      @assignment.update!(only_visible_to_overrides: false)
+    it "includes pages after removing restrictions" do
+      @page2.update!(only_visible_to_overrides: false)
       assert_visible(@student1, [@page1, @page2])
       assert_visible(@student2, [@page1, @page2])
     end
@@ -1444,13 +1281,13 @@ describe WikiPage do
     end
 
     context "differentiated modules" do
-      it "does not include pages if the page does not have an assignment but has only_visible_to_overrides set to true" do
+      it "excludes restricted pages without an override" do
         @page1.update!(only_visible_to_overrides: true)
         assert_visible(@student1, [])
         assert_visible(@student2, [])
       end
 
-      it "includes pages if the page does not have an assignment but the user has an override" do
+      it "includes restricted pages when the user has an override" do
         @page1.update!(only_visible_to_overrides: true)
         override = @page1.assignment_overrides.create!
         override.assignment_override_students.create!(user: @student1)
@@ -1463,28 +1300,16 @@ describe WikiPage do
         page_override = @page1.assignment_overrides.create!
         page_override.assignment_override_students.create!(user: @student1)
         page_override.assignment_override_students.create!(user: @student2)
-        assignment_override = @assignment.assignment_overrides.create!
+        assignment_override = @page2.assignment_overrides.create!
         assignment_override.assignment_override_students.create!(user: @student1)
         assert_visible(@student1, [@page1, @page2])
         assert_visible(@student2, [@page1])
-      end
-
-      it "does not include pages where the user has a page override if the page has an assignment" do
-        page_override = @page1.assignment_overrides.create!
-        page_override.assignment_override_students.create!(user: @student1)
-        assignment = @course1.assignments.create!(title: "assignment", only_visible_to_overrides: true)
-        @page1.update!(assignment_id: assignment.id)
-        assert_visible(@student1, [])
-        assert_visible(@student2, [])
       end
 
       it "does not include pages from another course" do
         course2 = course_factory(active_all: true)
         course2.wiki_pages.create!(title: "page3")
         student_in_course(course: course2, user: @student1, active_all: true)
-        page4 = course2.wiki_pages.create!(title: "page2")
-        assignment = course2.assignments.create!(title: "assignment")
-        page4.update!(assignment_id: assignment.id)
         assert_visible(@student1, [@page1])
       end
     end
@@ -1497,182 +1322,4 @@ describe WikiPage do
     let(:irrelevant_attributes_for_scan) { { could_be_locked: true } }
   end
 
-  describe "ContentService methods" do
-    let(:wiki_page) { wiki_page_model(title: "Test Page") }
-
-    let(:user_uuid) { "user-uuid-1234" }
-    let(:data) { { "content" => "block data" } }
-    let(:external_content_id) { "ext-uuid-5678" }
-
-    before do
-      stub_const("ContentServiceClient", Class.new do
-        def self.create_content(**) = nil
-        def self.update_content(**) = nil
-        def self.get_content(**) = nil
-      end)
-
-      allow(Canvas).to receive(:retriable).and_yield
-    end
-
-    describe "#create_block_editor_data" do
-      before do
-        allow(ContentServiceClient).to receive(:create_content)
-          .and_return(double(external_content_id:))
-      end
-
-      it "passes correct params to ContentServiceClient" do
-        wiki_page.create_block_editor_data(user_uuid:, data:)
-
-        expect(ContentServiceClient).to have_received(:create_content).with(
-          root_account_uuid: wiki_page.context.root_account.uuid,
-          user_uuid:,
-          context_type: "WikiPage",
-          context_id: wiki_page.id,
-          data:
-        )
-      end
-
-      it "stores the returned external_content_id" do
-        wiki_page.create_block_editor_data(user_uuid:, data:)
-
-        expect(wiki_page.external_content_reference).to be_present
-        expect(wiki_page.external_content_reference.content_id).to eql external_content_id
-      end
-
-      context "when data is nil" do
-        it "passes nil data to ContentServiceClient" do
-          wiki_page.create_block_editor_data(user_uuid:, data: nil)
-
-          expect(ContentServiceClient).to have_received(:create_content).with(
-            hash_including(data: nil)
-          )
-        end
-      end
-    end
-
-    describe "#update_block_editor_data" do
-      before do
-        wiki_page.create_external_content_reference!(content_id: external_content_id)
-        allow(ContentServiceClient).to receive(:update_content).and_return(nil)
-      end
-
-      it "passes correct params to ContentServiceClient" do
-        wiki_page.update_block_editor_data(user_uuid:, data:)
-
-        expect(ContentServiceClient).to have_received(:update_content).with(
-          root_account_uuid: wiki_page.context.root_account.uuid,
-          user_uuid:,
-          external_content_id:,
-          data:
-        )
-      end
-
-      context "when the page has no ExternalContentReference" do
-        let(:page_without_ref) { wiki_page_model(title: "No Ref Page") }
-
-        before do
-          allow(ContentServiceClient).to receive(:create_content)
-            .and_return(double(external_content_id:))
-        end
-
-        it "does not call ContentServiceClient.update_content" do
-          page_without_ref.update_block_editor_data(user_uuid:, data:)
-
-          expect(ContentServiceClient).not_to have_received(:update_content)
-        end
-
-        it "falls back to create_block_editor_data" do
-          page_without_ref.update_block_editor_data(user_uuid:, data:)
-
-          expect(ContentServiceClient).to have_received(:create_content).with(
-            root_account_uuid: page_without_ref.context.root_account.uuid,
-            user_uuid:,
-            context_type: "WikiPage",
-            context_id: page_without_ref.id,
-            data:
-          )
-        end
-
-        it "creates an ExternalContentReference" do
-          page_without_ref.update_block_editor_data(user_uuid:, data:)
-
-          expect(page_without_ref.external_content_reference).to be_present
-          expect(page_without_ref.external_content_reference.content_id).to eql external_content_id
-        end
-      end
-    end
-
-    describe "#get_block_editor_data" do
-      let(:block_editor_data) { { "type" => "doc", "content" => [] } }
-
-      before do
-        wiki_page.create_external_content_reference!(content_id: external_content_id)
-        allow(ContentServiceClient).to receive(:get_content)
-          .and_return(double(data: block_editor_data))
-      end
-
-      it "passes correct params to ContentServiceClient" do
-        wiki_page.get_block_editor_data(user_uuid:)
-
-        expect(ContentServiceClient).to have_received(:get_content).with(
-          root_account_uuid: wiki_page.context.root_account.uuid,
-          user_uuid:,
-          external_content_id:
-        )
-      end
-
-      it "returns the block_editor_data data" do
-        result = wiki_page.get_block_editor_data(user_uuid:)
-
-        expect(result).to eql block_editor_data
-      end
-
-      context "when the page has no ExternalContentReference" do
-        let(:page_without_ref) { wiki_page_model(title: "No Ref Page") }
-
-        it "returns nil without calling ContentServiceClient" do
-          result = page_without_ref.get_block_editor_data(user_uuid:)
-
-          expect(result).to be_nil
-          expect(ContentServiceClient).not_to have_received(:get_content)
-        end
-      end
-
-      context "when ContentServiceClient raises" do
-        let(:client_error) do
-          InstructureMiscPlugin::Extensions::ContentServiceClient::ClientError.new("service failure")
-        end
-
-        before do
-          allow(Canvas).to receive(:retriable).and_raise(client_error)
-        end
-
-        it "propagates the error" do
-          expect { wiki_page.get_block_editor_data(user_uuid:) }
-            .to raise_error(InstructureMiscPlugin::Extensions::ContentServiceClient::ClientError)
-        end
-      end
-    end
-
-    describe "retry configuration" do
-      it "defaults to 3" do
-        allow(ContentServiceClient).to receive(:create_content).and_return(double(external_content_id:))
-
-        wiki_page.create_block_editor_data(user_uuid:, data:)
-
-        expect(Canvas).to have_received(:retriable).with(hash_including(tries: 3))
-      end
-
-      it "reads the value from Setting" do
-        Setting.set("content_service_client_max_retries", "5")
-        allow(ContentServiceClient).to receive(:create_content).and_return(double(external_content_id:))
-
-        wiki_page.create_block_editor_data(user_uuid:, data:)
-
-        expect(Canvas).to have_received(:retriable).with(hash_including(tries: 5))
-      ensure
-        Setting.remove("content_service_client_max_retries")
-      end
-    end
-  end
 end

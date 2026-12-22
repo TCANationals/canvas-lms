@@ -1261,13 +1261,7 @@ rubricEditing.init = function () {
 
       if (!validForm($rubric, data)) return false
 
-      if (
-        !$rubric.find('.criterion:not(.blank):not(.ignore_criterion_for_scoring)').length ||
-        (ENV.MASTER_COURSE_DATA &&
-          ENV.MASTER_COURSE_DATA.restricted_by_master_course &&
-          ENV.MASTER_COURSE_DATA.is_master_course_child_content &&
-          ENV.MASTER_COURSE_DATA.master_course_restrictions.points)
-      ) {
+      if (!$rubric.find('.criterion:not(.blank):not(.ignore_criterion_for_scoring)').length) {
         skipPointsUpdate = true
       } else if (data['rubric_association[use_for_grading]'] === '1') {
         const assignmentPoints = numberHelper.parse(

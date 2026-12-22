@@ -20,8 +20,6 @@ import {useScope as createI18nScope} from '@canvas/i18n'
 import DateAvailable from '@canvas/assignments/react/DateAvailable'
 import DateDue from '@canvas/assignments/react/DateDue'
 import Backbone from '@canvas/backbone'
-import CyoeHelper from '@canvas/conditional-release-cyoe-helper'
-import LockIconView from '@canvas/lock-icon'
 import PublishIconView from '@canvas/publish-icon-view'
 import $ from 'jquery'
 import {extend} from 'es-toolkit/compat'
@@ -46,7 +44,6 @@ export default class ItemView extends Backbone.View {
     this.prototype.className = 'quiz'
 
     this.child('publishIconView', '[data-view=publish-icon]')
-    this.child('lockIconView', '[data-view=lock-icon]')
 
     this.prototype.events = {
       click: 'clickRow',
@@ -81,22 +78,11 @@ export default class ItemView extends Backbone.View {
 
   initializeChildViews() {
     this.publishIconView = false
-    this.lockIconView = false
 
     if (this.canManage()) {
       this.publishIconView = new PublishIconView({
         model: this.model,
         title: this.model.get('title'),
-      })
-      this.lockIconView = new LockIconView({
-        model: this.model,
-        unlockedText: I18n.t('%{name} is unlocked. Click to lock.', {
-          name: this.model.get('title'),
-        }),
-        lockedText: I18n.t('%{name} is locked. Click to unlock', {name: this.model.get('title')}),
-        course_id: ENV.COURSE_ID,
-        content_id: this.model.get('id'),
-        content_type: 'quiz',
       })
     }
   }
@@ -164,9 +150,6 @@ export default class ItemView extends Backbone.View {
   }
 
   afterRender() {
-    if (ENV.horizon_course) {
-      this.publishIconView.$el.addClass('disabled')
-    }
     this.cleanupDateAvailableColumn()
     this.cleanupDateDueColumn()
     this.renderDateDueColumn()
@@ -376,8 +359,6 @@ export default class ItemView extends Backbone.View {
 
   toJSON() {
     const base = extend(this.model.toJSON(), this.options)
-    base.cyoe = CyoeHelper.getItemData(base.assignment_id, base.quiz_type === 'assignment')
-    base.return_to = encodeURIComponent(window.location.pathname)
 
     if (this.model.get('multiple_due_dates')) {
       base.selector = this.model.get('id')
@@ -390,18 +371,9 @@ export default class ItemView extends Backbone.View {
     base.failedToDuplicate = this.model.get('workflow_state') === 'failed_to_duplicate'
     base.isImporting = this.model.get('workflow_state') === 'importing'
     base.failedToImport = this.model.get('workflow_state') === 'fail_to_import'
-    base.isMasterCourseChildContent = this.model.isMasterCourseChildContent()
-    base.showAvailability =
-      !this.model.get('in_paced_course') &&
-      (this.model.multipleDueDates() || !this.model.defaultDates().available())
-    base.showDueDate =
-      !(this.model.get('in_paced_course') && this.canManage()) &&
-      (this.model.multipleDueDates() || this.model.singleSectionDueDate())
+    base.showAvailability = this.model.multipleDueDates() || !this.model.defaultDates().available()
+    base.showDueDate = this.model.multipleDueDates() || this.model.singleSectionDueDate()
     base.name = this.model.name()
-    base.is_locked =
-      this.model.get('is_master_course_child_content') &&
-      this.model.get('restricted_by_master_course')
-
     base.courseId = ENV.context_asset_string.split('_')[1]
     base.showSpeedGraderLinkFlag = ENV.FLAGS?.show_additional_speed_grader_link
     base.showSpeedGraderLink = ENV.SHOW_SPEED_GRADER_LINK

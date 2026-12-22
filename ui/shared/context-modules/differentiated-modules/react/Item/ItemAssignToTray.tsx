@@ -38,13 +38,11 @@ import {
 } from '@instructure/ui-icons'
 import {showFlashAlert} from '@instructure/platform-alerts'
 import {getLiveRegion} from '@instructure/platform-instui-bindings'
-import {lockLabels} from '@canvas/blueprint-courses/react/labels'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import doFetchApi from '@canvas/do-fetch-api-effect'
 import type {
   DateDetailsOverride,
   DateDetailsPayload,
-  DateLockTypes,
   exportedOverride,
   ItemAssignToCardSpec,
 } from './types'
@@ -57,11 +55,8 @@ import {Text} from '@instructure/ui-text'
 import {Alert} from '@instructure/ui-alerts'
 import type {IconType, ItemType} from '../types'
 import ItemAssignToTrayContent from './ItemAssignToTrayContent'
-import CoursePacingNotice from '@canvas/due-dates/react/CoursePacingNotice'
 import useFetchAssignees from '../../utils/hooks/useFetchAssignees'
 import {calculateMasqueradeHeight} from '../../utils/miscHelpers'
-import MasteryPathToggle from '@canvas/mastery-path-toggle/react/MasteryPathToggle'
-import {FormField} from '@instructure/ui-form-field'
 import {
   CONVERT_DIFF_TAGS_MESSAGE,
   CONVERT_DIFF_TAGS_BUTTON,
@@ -207,10 +202,6 @@ export default function ItemAssignToTray({
   isTray = true,
   setOverrides,
 }: ItemAssignToTrayProps) {
-  const isPacedCourse = ENV?.IN_PACED_COURSE ?? false
-  const isMasteryPathCourse =
-    !!ENV?.CONDITIONAL_RELEASE_SERVICE_ENABLED &&
-    ENV?.FEATURES?.course_pace_pacing_with_mastery_paths
   const initialLoadRef = useRef(false)
   const cardsRefs = useRef<{[cardId: string]: RefObject<ItemAssignToCardRef>}>({})
   const [isLoading, setIsLoading] = useState(false)
@@ -232,17 +223,6 @@ export default function ItemAssignToTray({
   const [showGroupCategoryDeletedAlert, setShowGroupCategoryDeletedAlert] = useState(false)
   const [overridesFetched, setOverridesFetched] = useState(
     defaultCards !== undefined && defaultCards.length > 0,
-  )
-  const [blueprintDateLocks, setBlueprintDateLocks] = useState<DateLockTypes[] | undefined>(
-    // On the edit pages, the ENV will contain this data, so we can initialize the lock info here. We'll fall back to
-    // fetching it via the date details API in other cases.
-    ENV?.MASTER_COURSE_DATA?.is_master_course_child_content &&
-      ENV?.MASTER_COURSE_DATA?.restricted_by_master_course
-      ? (Object.entries(ENV?.MASTER_COURSE_DATA?.master_course_restrictions ?? {})
-          .filter(([_lockType, locked]) => locked)
-          .filter(([lockType]) => ['due_dates', 'availability_dates'].includes(lockType))
-          .map(([lockType]) => lockType) as DateLockTypes[])
-      : undefined,
   )
   const assignToCardsRef = useRef(assignToCards)
   const disabledOptionIdsRef = useRef(defaultDisabledOptionIds)
@@ -318,9 +298,8 @@ export default function ItemAssignToTray({
   } = useFetchAssignees({
     courseId,
     groupCategoryId,
-    disableFetch: !overridesFetched || isPacedCourse,
+    disableFetch: !overridesFetched,
     everyoneOption,
-    checkMasteryPaths: true,
     defaultValues: [],
     onError: handleDismiss,
     onGroupCategoryNotFound: () => {
@@ -461,23 +440,13 @@ export default function ItemAssignToTray({
         <View data-testid="item-type-text" as="div" margin="medium 0 0 0">
           {renderItemType()} {pointsPossible != null && `| ${renderPointsPossible()}`}
         </View>
-        {(blueprintDateLocks?.length ?? 0) < 2 ? (
-          <Alert liveRegion={getLiveRegion} variant="info" margin="small 0 0">
-            <Text size="small">
-              {I18n.t(
-                'Select who should be assigned and use the drop-down menus or manually enter your date and time.',
-              )}
-            </Text>
-          </Alert>
-        ) : null}
-        {blueprintDateLocks && blueprintDateLocks.length > 0 ? (
-          <Alert liveRegion={getLiveRegion} variant="info" margin="small 0 0">
-            <Text weight="bold" size="small">
-              {I18n.t('Locked: ')}
-            </Text>
-            <Text size="small">{blueprintDateLocks.map(i => lockLabels[i]).join(' & ')}</Text>
-          </Alert>
-        ) : null}
+        <Alert liveRegion={getLiveRegion} variant="info" margin="small 0 0">
+          <Text size="small">
+            {I18n.t(
+              'Select who should be assigned and use the drop-down menus or manually enter your date and time.',
+            )}
+          </Text>
+        </Alert>
       </Flex.Item>
     )
   }
@@ -502,7 +471,6 @@ export default function ItemAssignToTray({
     return (
       <Flex.Item data-testid="module-item-edit-tray-footer" width="100%" padding={padding}>
         <TrayFooter
-          disableSave={isPacedCourse && !isMasteryPathCourse}
           saveButtonLabel={useApplyButton ? I18n.t('Apply') : I18n.t('Save')}
           onDismiss={handleDismiss}
           onUpdate={handleUpdate}
@@ -528,24 +496,6 @@ export default function ItemAssignToTray({
       >
         <Flex direction="column" height="100vh" width="100%">
           {Header()}
-          {isPacedCourse ? (
-            <Flex.Item padding="large medium small medium" shouldGrow={true} shouldShrink={true}>
-              <CoursePacingNotice courseId={courseId} />
-              {isMasteryPathCourse && (
-                <FormField id="mastery-path-toggle" label={I18n.t('Mastery Paths')}>
-                  <MasteryPathToggle
-                    overrides={assignToCards}
-                    onSync={setAssignToCards}
-                    courseId={courseId}
-                    itemType={itemType}
-                    itemContentId={itemContentId}
-                    useCards
-                    fetchOwnOverrides={false}
-                  />
-                </FormField>
-              )}
-            </Flex.Item>
-          ) : (
             <ItemAssignToTrayContent
               open={open}
               initialLoadRef={initialLoadRef}
@@ -570,8 +520,6 @@ export default function ItemAssignToTray({
               setShowGroupCategoryDeletedAlert={setShowGroupCategoryDeletedAlert}
               onCardRemove={onCardRemove}
               setAssignToCards={setAssignToCards}
-              blueprintDateLocks={blueprintDateLocks}
-              setBlueprintDateLocks={setBlueprintDateLocks}
               handleDismiss={handleDismiss}
               hasModuleOverrides={hasModuleOverrides}
               setHasModuleOverrides={setHasModuleOverrides}
@@ -593,7 +541,6 @@ export default function ItemAssignToTray({
               disabledOptionIdsRef={disabledOptionIdsRef}
               isTray={isTray}
             />
-          )}
           {Footer()}
         </Flex>
       </Tray>
@@ -602,19 +549,6 @@ export default function ItemAssignToTray({
 
   const sectionView = (
     <View id="manage-assign-to-container" width="100%" display="block" ref={sectionViewRef}>
-      {blueprintDateLocks && blueprintDateLocks.length > 0 ? (
-        <Alert liveRegion={getLiveRegion} variant="info" margin="small 0 0">
-          <Text weight="bold" size="small">
-            {I18n.t('Locked: ')}
-          </Text>
-          <Text size="small">{blueprintDateLocks.map(i => lockLabels[i]).join(' & ')}</Text>
-        </Alert>
-      ) : null}
-      {isPacedCourse ? (
-        <Flex.Item padding="small medium" shouldGrow={true} shouldShrink={true}>
-          <CoursePacingNotice courseId={courseId} />
-        </Flex.Item>
-      ) : (
         <ItemAssignToTrayContent
           open={open}
           initialLoadRef={initialLoadRef}
@@ -637,8 +571,6 @@ export default function ItemAssignToTray({
           onDatesChange={onDatesChange}
           onCardRemove={onCardRemove}
           setAssignToCards={setAssignToCards}
-          blueprintDateLocks={blueprintDateLocks}
-          setBlueprintDateLocks={setBlueprintDateLocks}
           handleDismiss={handleDismiss}
           hasModuleOverrides={hasModuleOverrides}
           setHasModuleOverrides={setHasModuleOverrides}
@@ -663,7 +595,6 @@ export default function ItemAssignToTray({
           showGroupCategoryDeletedAlert={showGroupCategoryDeletedAlert}
           setShowGroupCategoryDeletedAlert={setShowGroupCategoryDeletedAlert}
         />
-      )}
     </View>
   )
 

@@ -257,7 +257,6 @@ module Types
       Promise.all([
                     load_association(:context),
                     load_association(:quiz),
-                    load_association(:wiki_page),
                   ]).then do
         yield assignment.low_level_locked_for?(current_user,
                                                check_policies: true,

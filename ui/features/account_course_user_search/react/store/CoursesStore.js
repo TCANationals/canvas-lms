@@ -41,7 +41,6 @@ export default createStore({
       'order',
       'search_by',
       'page',
-      'blueprint',
       'public',
     ]
     propsToCleanUp.forEach(p => {

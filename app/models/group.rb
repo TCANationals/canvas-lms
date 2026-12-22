@@ -86,8 +86,6 @@ class Group < ApplicationRecord
     record.errors.add attr, t(:greater_than_1, "Must be greater than 1") unless value.to_i > 1
   end
 
-  validates_with HorizonValidators::GroupValidator, if: -> { context.is_a?(Course) && context.horizon_course? }
-
   def includes_user?(user, membership_scope = group_memberships)
     return false if user.nil? || user.new_record?
 
@@ -684,9 +682,6 @@ class Group < ApplicationRecord
     !!context.try(:grading_periods?)
   end
 
-  def conditional_release?
-    !!context.try(:conditional_release?)
-  end
   def content_exports_visible_to(user)
     content_exports.where(user_id: user)
   end

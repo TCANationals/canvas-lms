@@ -10,6 +10,35 @@
     "DELETE": ["/courses/1", "/courses/1/enrollments/2"]
   },
   "retired": {
+    "external_usage_tracking": {
+      "sources": ["app/helpers/usage_metrics_helper.rb", "lib/pandata_events.rb", "ui/shared/pendo/", "ui/features/pendo/"],
+      "paths": ["/users/self/pandata_events_token"]
+    },
+    "course_pacing": {
+      "sources": ["app/controllers/course_paces_controller.rb", "app/models/course_pace.rb", "app/controllers/course_pacing/", "ui/features/course_paces/"],
+      "paths": ["/course_pacing", "/pace_contexts", "/blackout_dates", "/api/v1/courses/:course_id/reports", "/student_enrollments/:student_enrollment_id/pace", "/sections/:course_section_id/pace"],
+      "tables": ["course_reports", "blackout_dates", "course_paces", "course_pace_module_items"]
+    },
+    "enterprise_blueprints": {
+      "sources": ["app/models/master_courses/", "app/controllers/master_courses/", "lib/master_courses/"],
+      "paths": ["/blueprint_templates", "/blueprint_subscriptions", "/modules/items/master_course_info"],
+      "tables": ["master_courses_child_content_tags", "master_courses_child_subscriptions", "master_courses_master_content_tags", "master_courses_master_migrations", "master_courses_master_templates", "master_courses_migration_results"]
+    },
+    "mastery_paths": {
+      "sources": ["app/models/conditional_release/", "app/controllers/conditional_release/", "ui/features/conditional_release/"],
+      "paths": ["/mastery_paths", "/edit_mastery_paths", "/select_mastery_path", "/modules/items/:id/choose"],
+      "tables": ["conditional_release_rules", "conditional_release_scoring_ranges", "conditional_release_assignment_sets", "conditional_release_assignment_set_associations", "conditional_release_assignment_set_actions"]
+    },
+    "microsoft_sync": {
+      "sources": ["app/controllers/microsoft_sync/", "app/models/microsoft_sync/", "lib/microsoft_sync/"],
+      "paths": ["/microsoft_sync"],
+      "tables": ["microsoft_sync_groups", "microsoft_sync_partial_sync_changes", "microsoft_sync_user_mappings"]
+    },
+    "career": {
+      "sources": ["app/controllers/horizon_controller.rb", "app/controllers/career_controller.rb", "app/controllers/career_experience_controller.rb", "app/models/estimated_duration.rb", "ui/features/horizon/"],
+      "paths": ["/career", "/horizon_accounts", "/canvas_career_validation", "/canvas_career_conversion", "/canvas_career_reversion", "/modules/items/estimated_duration_info", "/microfrontends/release_tag_override", "/accounts/:account_id/users/bulk_update"],
+      "tables": ["canvas_career_user_experiences", "estimated_durations", "external_content_references"]
+    },
     "personal_access_tokens": {
       "sources": ["app/controllers/tokens_controller.rb", "app/views/profile/_access_token.html.erb", "ui/shared/access-tokens"],
       "paths": ["/profile/tokens", "/users/:user_id/tokens", "/users/:user_id/user_generated_tokens"]

@@ -563,7 +563,7 @@ export function maxAssignmentCount(
     include: string[]
     override_assignment_dates: boolean
     exclude_response_fields: string[]
-    exclude_assignment_submission_types: SubmissionType[]
+    exclude_assignment_submission_types?: SubmissionType[]
     per_page: number
     assignment_ids?: string
   },

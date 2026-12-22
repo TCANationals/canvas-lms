@@ -65,10 +65,6 @@
   <% tabs << { id: "quotas", title: t(:tab_quotas, "Quotas"), contentMount: "tab-quotas-mount" } %>
 <% end %>
 
-<% if can_do(@context, @current_user, :manage_account_settings) && @account.root_account? && @account.feature_enabled?(:microsoft_group_enrollments_syncing) %>
-  <% tabs << { id: "integrations", title: t(:tab_integrations, "Integrations"), contentMount: "tab-integrations-mount" } %>
-<% end %>
-
 <% tabs << { id: "users", title: t(:tab_admins, "Admins"), contentMount: "tab-users-mount" } %>
 
 <% if can_do(@context, @current_user, :view_feature_flags) %>
@@ -81,10 +77,6 @@
 
 <% if @account.root_account.feature_enabled?(:javascript_csp) && can_do(@context, @current_user, :manage_account_settings) && !@account.site_admin? %>
   <% tabs << { id: "security", title: t("Security"), contentMount: "tab-security-mount" } %>
-<% end %>
-
-<% if @account.feature_enabled?(:horizon_course_setting) && can_do(@context, @current_user, :read_as_admin) %>
-  <% tabs << { id: "canvas-career", title: t("Canvas Career"), contentMount: "tab-canvas-career-mount" } %>
 <% end %>
 
 <%= tag.div id: "account_settings_tabs_mount",
@@ -304,44 +296,6 @@
                   <% end %>
                 <% end %>
 
-                <%= settings.fields_for :conditional_release do |r| %>
-                  <% hash = @account.conditional_release %>
-                  <% disabled = hash[:locked] && hash[:inherited] %>
-                  <tr>
-                    <td colspan="2"><%= r.check_box :value, :checked => hash[:value], :disabled => disabled %>
-                      <%= r.label :value, t("Mastery Paths") %>
-                    </td>
-                  </tr>
-                  <% unless disabled %>
-                    <tr>
-                      <td colspan="2" class="sub_checkbox">
-                        <%= r.check_box :locked, :checked => hash[:locked] %>
-                        <%= r.label :locked, :en => "Lock this setting for sub-accounts and courses" %>
-                      </td>
-                    </tr>
-                  <% end %>
-                <% end %>
-
-                <% if @account.root_account.feature_enabled?(:course_pace_enable_from_account_setting) %>
-                  <%= settings.fields_for :enable_course_paces do |r| %>
-                    <% hash = @account.enable_course_paces %>
-                    <% disabled = hash[:locked] && hash[:inherited] %>
-                    <tr>
-                      <td colspan="2"><%= r.check_box :value, :checked => hash[:value], :disabled => disabled %>
-                        <%= r.label :value, t("Course pacing allowed") %>
-                      </td>
-                    </tr>
-                    <% unless disabled %>
-                      <tr>
-                        <td colspan="2" class="sub_checkbox">
-                          <%= r.check_box :locked, :checked => hash[:locked] %>
-                          <%= r.label :locked, :en => "Lock this setting for sub-accounts and courses" %>
-                        </td>
-                      </tr>
-                    <% end %>
-                  <% end %>
-                <% end %>
-
                 <%= settings.fields_for :usage_rights_required do |r| %>
                   <% hash = @account.usage_rights_required %>
                   <% disabled = hash[:locked] && hash[:inherited] %>
@@ -496,15 +450,6 @@
                     <%= settings.label :users_can_edit_bio, :en => "Users can edit their bio" %>
                   </div>
               </div>
-            <% end %>
-          </fieldset>
-        <% end %>
-        <% if !@account.site_admin? && @account.root_account? && @account.grants_right?(@current_user, :manage_site_settings) %>
-          <fieldset>
-            <legend><%= t("Content Privacy Settings") %></legend>
-            <%= f.fields_for :settings do |settings| %>
-              <%= settings.check_box :has_underage_users, :checked => @account.settings[:has_underage_users] %>
-              <%= settings.label :has_underage_users, t("This account has underage users")%>
             <% end %>
           </fieldset>
         <% end %>
@@ -852,10 +797,6 @@
       <div id="quotas_tab_content_mount_point"></div>
     </div>
   <% end %>
-  <% if can_do(@context, @current_user, :manage_account_settings) && @account.root_account? && @account.feature_enabled?(:microsoft_group_enrollments_syncing) %>
-    <div  tabindex="0" id="tab-integrations-mount">
-    </div>
-  <% end %>
 
   <div tabindex="0" id="tab-users-mount">
     <h2><%= t(:account_admins_title, "Account Admins") %></h2>
@@ -901,11 +842,6 @@
   <% end %>
   <% if @account.site_admin? && can_do(@context, @current_user, :manage_internal_settings) %>
     <div  tabindex="0" id="tab-internal-settings-mount"></div>
-  <% end %>
-  <% if @account.feature_enabled?(:horizon_course_setting) && can_do(@context, @current_user, :read_as_admin) %>
-    <div tabindex="0" id="tab-canvas-career-mount">
-      <% js_bundle :horizon_toggle %>
-    </div>
   <% end %>
 <% end %>
 

@@ -158,9 +158,6 @@ module CourseWikiPage
     f(editing_roles_input_selector)
   end
 
-  def mastery_path_toggle
-    f("[data-testid='MasteryPathToggle'] svg[name='IconCheck'], [data-testid='MasteryPathToggle'] svg[name='IconX']")
-  end
 
   #------------------------------ Actions -------------------------------
 

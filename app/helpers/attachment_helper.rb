@@ -49,16 +49,6 @@ module AttachmentHelper
     @sf_verifier_match ||= @access_verifier && access_permission.include?(access_type.to_s) && @access_verifier[:attachment_id] == attachment.global_id.to_s
   end
 
-  def attachment_locked?(attachment)
-    cct = MasterCourses::ChildContentTag.where(content_type: "Attachment", content_id: attachment.id).first
-    return false unless cct
-
-    mct = MasterCourses::MasterContentTag.where(migration_id: cct.migration_id).first
-    return false unless mct # This *should* never happen, but you never know...
-
-    !!mct.restrictions[:content] || !!mct.restrictions[:all]
-  end
-
   def doc_preview_json(attachment, locked_for_user: false)
     return {} if locked_for_user
 
@@ -79,7 +69,7 @@ module AttachmentHelper
 
   def check_media_permissions(access_type: :download)
     allowed = if access_type == :update
-                !@attachment.editing_restricted?(:content) && @attachment.grants_right?(@current_user, session, :update)
+                @attachment.grants_right?(@current_user, session, :update)
               else
                 @attachment.media_accessible_to?(@current_user, session) ||
                   (params[:location].is_a?(String) && AttachmentAssociation.verify_access(params[:location], @attachment, @current_user, session))
@@ -105,10 +95,6 @@ module AttachmentHelper
     submissions = attachment.attachment_associations.where(context_type: "Submission").preload(:context)
                             .filter_map(&:context)
     return true if submissions.any? { |submission| submission.grants_right?(user, session, access_type) }
-
-    if access_type == :update && attachment.editing_restricted?(:content)
-      return no_error_on_failure ? false : render_unauthorized_action
-    end
 
     no_error_on_failure ? attachment.grants_right?(user, session, access_type) : authorized_action(attachment, user, access_type)
   end

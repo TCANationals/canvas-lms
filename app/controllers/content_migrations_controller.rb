@@ -150,8 +150,6 @@ class ContentMigrationsController < ApplicationController
                COURSE_ID: @context.id,
                UPLOAD_LIMIT: Attachment.quota_available(@context),
                QUESTION_BANKS: @context.assessment_question_banks.except(:preload).select([:title, :id]).active,
-               SHOW_BP_SETTINGS_IMPORT_OPTION: MasterCourses::MasterTemplate.blueprint_eligible?(@context) &&
-                 @context.account.grants_all_rights?(@current_user, session, :manage_courses_admin, :manage_master_courses),
 
                # These values are used based on the same logic as ui/features/content_migrations/setup.js do.
 
@@ -163,7 +161,7 @@ class ContentMigrationsController < ApplicationController
              })
       set_tutorial_js_env
     else
-      scope = @context.content_migrations.where(child_subscription_id: nil).order(id: :desc)
+      scope = @context.content_migrations.order(id: :desc)
       @migrations = Api.paginate(scope, self, api_v1_course_content_migration_list_url(@context))
       @migrations.each(&:check_for_pre_processing_timeout)
       content_migration_json_hash = content_migrations_json(@migrations, @current_user, session)
@@ -186,9 +184,6 @@ class ContentMigrationsController < ApplicationController
 
                  SHOW_SELECT: should_show_course_copy_dropdown,
                  CONTENT_MIGRATIONS_EXPIRE_DAYS: ContentMigration.expire_days,
-                 BLUEPRINT_ELIGIBLE_IMPORT: MasterCourses::MasterTemplate.blueprint_eligible?(@context),
-                 SHOW_BP_SETTINGS_IMPORT_OPTION: MasterCourses::MasterTemplate.blueprint_eligible?(@context) &&
-                   @context.account.grants_all_rights?(@current_user, session, :manage_courses_admin, :manage_master_courses),
                  MISSING_POLICY_ENABLED: @context.late_policy&.missing_submission_deduction_enabled || false
                })
         set_tutorial_js_env
@@ -313,11 +308,6 @@ class ContentMigrationsController < ApplicationController
   #
   # @argument settings[importer_skips] [Optional,Array,"all_course_settings"|"visibility_settings"]
   #   Set of importers to skip, even if otherwise selected by migration settings.
-  #
-  # @argument settings[import_blueprint_settings] [Boolean]
-  #   Import the "use as blueprint course" setting as well as the list of locked items
-  #   from the source course or package. The destination course must not be associated
-  #   with an existing blueprint course and cannot have any student enrollments.
   #
   # @argument date_shift_options[shift_dates] [Boolean]
   #   Whether to shift dates in the copied course
@@ -559,9 +549,9 @@ class ContentMigrationsController < ApplicationController
 
   # @API Get asset id mapping
   #
-  # Given a complete course copy or blueprint import content migration, return a mapping of asset ids
+  # Given a complete course copy content migration, return a mapping of asset ids
   # from the source course to the destination course that were copied in this migration or an earlier one
-  # with the same course pair and migration_type (course copy or blueprint).
+  # with the same course pair and migration_type.
   #
   # The returned object's keys are asset types as they appear in API URLs (+announcements+, +assignments+,
   # +discussion_topics+, +files+, +module_items+, +modules+, +pages+, and +quizzes+). The values are a mapping
@@ -584,7 +574,7 @@ class ContentMigrationsController < ApplicationController
 
     content_migration = @context.content_migrations.find(params[:id])
     return render json: { message: "Migration is incomplete" }, status: :bad_request unless content_migration.imported?
-    return render json: { message: "Migration is not course copy or blueprint" }, status: :bad_request unless content_migration.source_course_id.present?
+    return render json: { message: "Migration is not course copy" }, status: :bad_request unless content_migration.source_course_id.present?
 
     render json: content_migration.asset_id_mapping
   end
@@ -633,9 +623,6 @@ class ContentMigrationsController < ApplicationController
       @content_migration.migration_settings[:migration_ids_to_import] ||= {}
       @content_migration.migration_settings[:migration_ids_to_import][:copy] = copy_options
       @content_migration.copy_options = copy_options
-      if params[:import_immediately] && @context.try(:horizon_course?)
-        @content_migration.migration_settings[:import_immediately] = true
-      end
     else
       @content_migration.migration_settings[:import_immediately] = true
       @content_migration.copy_options = { everything: true }

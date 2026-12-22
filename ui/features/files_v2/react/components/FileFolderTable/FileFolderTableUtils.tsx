@@ -27,7 +27,6 @@ import ActionMenuButton from './ActionMenuButton'
 import NameLink from './NameLink'
 import PublishIconButton from './PublishIconButton'
 import RightsIconButton from './RightsIconButton'
-import BlueprintIconButton from './BlueprintIconButton'
 import {UpdatedAtDate} from './UpdatedAtDate'
 import {ModifiedByLink} from './ModifiedByLink'
 
@@ -40,7 +39,6 @@ export type ColumnID =
   | 'modified_by'
   | 'size'
   | 'rights'
-  | 'blueprint'
   | 'permissions'
   | 'actions'
 
@@ -127,13 +125,6 @@ export const getColumnHeaders = (actionsTitle: string, currentSortId: string): C
       currentSortId === 'rights' ? I18n.t('Sorted by rights') : I18n.t('Sort by rights'),
   },
   {
-    id: 'blueprint',
-    title: I18n.t('Blueprint'),
-    textAlign: 'center',
-    width: undefined,
-    isSortable: false,
-  },
-  {
     id: 'permissions',
     title: I18n.t('Status'),
     textAlign: 'center',
@@ -206,7 +197,6 @@ export const columnRenderers: {
         onClick={setModalOrTrayOptions({id: 'manage-usage-rights', items: [row]})}
       />
     ) : null,
-  blueprint: ({row}) => <BlueprintIconButton item={row} />,
   permissions: ({row, userCanRestrictFilesForContext, setModalOrTrayOptions}) => (
     <PublishIconButton
       item={row}

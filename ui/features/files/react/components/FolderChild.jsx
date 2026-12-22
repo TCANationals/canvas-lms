@@ -24,7 +24,6 @@ import filesEnv from '@canvas/files/react/modules/filesEnv'
 import classnames from 'classnames'
 import ItemCog from './ItemCog'
 import PublishCloud from '@canvas/files/react/components/PublishCloud'
-import MasterCourseLock from '../../MasterCourseLock'
 import FilesystemObjectThumbnail from '@canvas/files/react/components/FilesystemObjectThumbnail'
 import UsageRightsIndicator from '@canvas/files/react/components/UsageRightsIndicator'
 import Folder from '@canvas/files/backbone/models/Folder'
@@ -65,40 +64,10 @@ FolderChild.renderPublishCloud = function (canManage) {
         ref={this.publishButtonRef}
         userCanEditFilesForContext={canManage && this.props.userCanRestrictFilesForContext}
         usageRightsRequiredForContext={this.props.usageRightsRequiredForContext}
-        disabled={ENV.horizon_course}
       />
     )
   }
 }
-FolderChild.renderMasterCourseIcon = function (canManage) {
-  // never show if not involved in blueprint courses
-  if (
-    !(
-      this.props.model.get('is_master_course_master_content') ||
-      this.props.model.get('is_master_course_child_content')
-    )
-  ) {
-    return null
-  }
-  // Never show the lock on master course folders
-  // because we don't always have it's children to know if any are locked
-  if (this.isFolder()) {
-    if (
-      this.props.model.get('is_master_course_master_content') ||
-      !this.props.model.get('restricted_by_master_course')
-    ) {
-      return null
-    }
-  }
-
-  return (
-    <MasterCourseLock
-      model={this.props.model}
-      canManage={canManage && this.props.userCanEditFilesForContext}
-    />
-  )
-}
-
 FolderChild.renderEditingState = function () {
   if (this.state.editing) {
     return (
@@ -263,7 +232,6 @@ FolderChild.render = function () {
       {this.renderUsageRightsIndicator()}
 
       <div className="ef-links-col" role="gridcell">
-        {this.renderMasterCourseIcon(canManage)}
         {this.renderPublishCloud(canManage)}
         {this.renderItemCog(canManage)}
       </div>

@@ -25,7 +25,6 @@ module Api::V1::Assignment
   include Api::V1::AssignmentOverride
   include SubmittablesGradingPeriodProtection
   include Api::V1::PlannerOverride
-  include Api::V1::EstimatedDuration
   include Api::V1::AvailabilityStatus
 
   ALL_DATES_LIMIT = 25
@@ -130,8 +129,6 @@ module Api::V1::Assignment
     hash["has_submitted_submissions"] = assignment.has_submitted_submissions?
     hash["max_name_length"] = assignment.max_name_length
     hash["allowed_attempts"] = -1 if assignment.allowed_attempts.nil?
-    paced_course = Course.find_by(id: assignment.context_id)&.enable_course_paces?
-    hash["in_paced_course"] = paced_course if paced_course
 
     unless opts[:exclude_response_fields].include?("in_closed_grading_period")
       hash["in_closed_grading_period"] = assignment.in_closed_grading_period?
@@ -353,9 +350,6 @@ module Api::V1::Assignment
       hash["submissions_download_url"] = submissions_download_url(assignment.context, assignment)
     end
 
-    if opts[:master_course_status]
-      hash.merge!(assignment.master_course_api_restriction_data(opts[:master_course_status]))
-    end
 
     if opts[:include_planner_override]
       override = assignment.planner_override_for(user)
@@ -376,10 +370,6 @@ module Api::V1::Assignment
     end
 
     hash["restrict_quantitative_data"] = assignment.restrict_quantitative_data?(user, check_extra_permissions: true) || false
-
-    if estimated_duration_enabled?(assignment) && assignment.estimated_duration&.marked_for_destruction? == false
-      hash["estimated_duration"] = estimated_duration_json(assignment.estimated_duration, user, session)
-    end
 
     hash
   end
@@ -477,7 +467,7 @@ module Api::V1::Assignment
     "online_url",
     "media_recording",
     "not_graded",
-    "wiki_page",
+
     "student_annotation",
     ""
   ].freeze
@@ -494,7 +484,6 @@ module Api::V1::Assignment
 
     if assignment_params["submission_types"].present? &&
        !assignment_params["submission_types"].all? do |s|
-         return false if s == "wiki_page" && !context.try(:conditional_release?)
 
          API_ALLOWED_SUBMISSION_TYPES.include?(s)
        end
@@ -729,16 +718,6 @@ module Api::V1::Assignment
     assignment = prepared_update[:assignment]
     overrides = prepared_update[:overrides]
 
-    if overrides.any? && assignment.is_child_content?
-      updating_due_dates = overrides.any? { |o| o.key?(:due_at) }
-      updating_availability_dates = overrides.any? { |o| o.key?(:unlock_at) || o.key?(:lock_at) }
-
-      if (updating_due_dates && assignment.editing_restricted?(:due_dates)) ||
-         (updating_availability_dates && assignment.editing_restricted?(:availability_dates))
-        return :forbidden
-      end
-    end
-
     prepared_batch = prepare_assignment_overrides_for_batch_update(assignment, overrides, user)
 
     return :forbidden unless grading_periods_allow_assignment_overrides_batch_update?(assignment, prepared_batch)
@@ -806,11 +785,6 @@ module Api::V1::Assignment
       ({ "submission_types" => strong_anything } if should_update_submission_types),
       { "ab_guid" => strong_anything },
       ({ "suppress_assignment" => strong_anything } if assignment.root_account.suppress_assignments?),
-      ({ "estimated_duration_attributes" => strong_anything } if estimated_duration_enabled?(assignment)),
     ].compact
-  end
-
-  def estimated_duration_enabled?(assignment)
-    assignment.context.is_a?(Course) && assignment.context.horizon_course?
   end
 end

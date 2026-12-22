@@ -138,7 +138,7 @@ IndexView.prototype.afterRender = function () {
       render(
         React.createElement(IndexMenu, {
           store: this.indexMenuStore,
-          requestBulkEdit: !ENV.IN_PACED_COURSE ? requestBulkEditFn : void 0,
+          requestBulkEdit: requestBulkEditFn,
           setTrigger: this.assignmentSettingsView.setTrigger.bind(this.assignmentSettingsView),
           registerWeightToggle: this.assignmentSettingsView.on.bind(this.assignmentSettingsView),
           assignmentGroupsCollection: this.collection,

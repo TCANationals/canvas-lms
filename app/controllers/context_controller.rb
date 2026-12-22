@@ -23,10 +23,6 @@ class ContextController < ApplicationController
 
   before_action :require_context, except: :object_snippet
 
-  include HorizonMode
-
-  before_action :load_canvas_career, only: [:roster]
-
   skip_before_action :require_user, only: :object_snippet
   protect_from_forgery except: [:object_snippet], with: :exception
 
@@ -78,7 +74,7 @@ class ContextController < ApplicationController
       end
 
       all_roles = Role.role_data(@context, @current_user)
-      manage_students = @context.grants_right?(@current_user, session, :manage_students) && !MasterCourses::MasterTemplate.is_master_course?(@context)
+      manage_students = @context.grants_right?(@current_user, session, :manage_students)
       can_add_enrollments = @context.grants_any_right?(@current_user, session, *RoleOverride::GRANULAR_COURSE_ENROLLMENT_PERMISSIONS)
       allow_assign_to_differentiation_tags = @context.account.allow_assign_to_differentiation_tags?
       js_permissions = {

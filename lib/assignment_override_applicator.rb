@@ -95,10 +95,6 @@ module AssignmentOverrideApplicator
                           end
             end
 
-            unless ConditionalRelease::Service.enabled_in_context?(learning_object.context)
-              overrides = overrides.reject { |override| override.try(:set_type) == "Noop" }
-            end
-
             return overrides
           end
 

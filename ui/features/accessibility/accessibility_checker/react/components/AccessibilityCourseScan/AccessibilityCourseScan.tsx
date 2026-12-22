@@ -33,7 +33,6 @@ import {ScanHandler} from './components/ScanHandler'
 import {accessibilityScanQuery, createAccessibilityScanMutation} from './utils/api'
 import {type CourseScanProps} from './types'
 import {ACCESSIBILITY_SCAN_QUERY_KEY, QUERY_LAST_SCAN, CREATE_SCAN} from './constants'
-import {useA11yTracking} from '../../../../shared/react/hooks/useA11yTracking'
 import {useScreenReaderAlert} from '../../../../shared/react/hooks/useScreenReaderAlert'
 import {useAccessibilityScansStore} from '../../../../shared/react/stores/AccessibilityScansStore'
 import {useShallow} from 'zustand/react/shallow'
@@ -59,7 +58,6 @@ export const AccessibilityCourseScan: React.FC<CourseScanProps> = ({
 }) => {
   const queryClient = useQueryClient()
   const [isMutationLoading, setIsMutationLoading] = useState(false)
-  const {trackA11yEvent} = useA11yTracking()
   const updateReportButtonRef = useRef<HTMLElement | null>(null)
   const prevWorkflowStateRef = useRef<string | null | undefined>(undefined)
   const alertScreenReader = useScreenReaderAlert()
@@ -116,8 +114,6 @@ export const AccessibilityCourseScan: React.FC<CourseScanProps> = ({
 
   const handleCourseScan = () => {
     setIsMutationLoading(true)
-
-    trackA11yEvent('CourseScanned', {courseId})
 
     const url = new URL(window.location.href)
     if (url.searchParams.has('page')) {

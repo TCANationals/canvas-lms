@@ -42,7 +42,6 @@ import type {
   AssigneeOption,
   BaseDateDetails,
   DateDetailsOverride,
-  DateLockTypes,
   exportedOverride,
   FetchDueDatesResponse,
   ItemAssignToCardSpec,
@@ -64,8 +63,6 @@ const I18n = createI18nScope('differentiated_modules')
 export interface ItemAssignToTrayContentProps
   extends Omit<ItemAssignToTrayProps, 'iconType' | 'itemName'> {
   setAssignToCards: (cards: ItemAssignToCardSpec[]) => void
-  blueprintDateLocks?: DateLockTypes[]
-  setBlueprintDateLocks: (locks?: DateLockTypes[]) => void
   handleDismiss: () => void
   hasModuleOverrides: boolean
   setHasModuleOverrides: (state: boolean) => void
@@ -142,8 +139,6 @@ const ItemAssignToTrayContent = ({
   defaultSectionId,
   removeDueDateInput = false,
   onInitialStateSet,
-  blueprintDateLocks,
-  setBlueprintDateLocks,
   handleDismiss,
   cardsRefs,
   hasModuleOverrides,
@@ -181,63 +176,6 @@ const ItemAssignToTrayContent = ({
   useEffect(() => {
     isOpenRef.current = open
   }, [open])
-
-  useEffect(() => {
-    if (
-      defaultCards === undefined ||
-      !itemContentId ||
-      itemType !== 'assignment' ||
-      initialLoadRef.current
-    )
-      return
-
-    const fetchAllPages = async () => {
-      let url = itemTypeToApiURL(courseId, itemType, itemContentId)
-      const allResponses = []
-      setFetchInFlight(true)
-      try {
-        let pageCount = 0
-        let args: DoFetchApiOpts = {
-          path: url,
-          params: {per_page: 100},
-        }
-        while (url && pageCount < MAX_PAGES) {
-          // @ts-expect-error
-
-          const response: FetchDueDatesResponse = await doFetchApi(args)
-          allResponses.push(response.json)
-          // @ts-expect-error
-          url = response.link?.next?.url || null
-          args = {
-            path: url,
-          }
-          pageCount++
-        }
-
-        const combinedResponse = allResponses.reduce(
-          (acc, response) => ({
-            blueprint_date_locks: [
-              // @ts-expect-error
-              ...(acc.blueprint_date_locks || []),
-              ...(response.blueprint_date_locks || []),
-            ],
-          }),
-          {},
-        )
-        // @ts-expect-error
-        setBlueprintDateLocks(combinedResponse.blueprint_date_locks)
-      } catch {
-        showFlashError()()
-        handleDismiss()
-      } finally {
-        setHasFetched(true)
-        setFetchInFlight(false)
-        initialLoadRef.current = true
-      }
-    }
-    if (!hasFetched) fetchAllPages()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
 
   useEffect(() => {
     setGroupCategoryId(defaultGroupCategoryId)
@@ -315,6 +253,7 @@ const ItemAssignToTrayContent = ({
       if (assignToCardsRef.current.length > 0) {
         checkForDifferentiationTagOverrides()
       }
+      initialLoadRef.current = true
       return
     }
 
@@ -347,11 +286,6 @@ const ItemAssignToTrayContent = ({
             ...response,
             // @ts-expect-error
             overrides: [...(acc.overrides || []), ...(response.overrides || [])],
-            blueprint_date_locks: [
-              // @ts-expect-error
-              ...(acc.blueprint_date_locks || []),
-              ...(response.blueprint_date_locks || []),
-            ],
           }),
           {},
         )
@@ -434,9 +368,6 @@ const ItemAssignToTrayContent = ({
               })) ?? []
             const initialAssigneeOptions = studentOverrides
             const defaultOptions = studentOverrides.map((option: {id: any}) => option.id)
-            if (override.noop_id) {
-              defaultOptions.push('mastery_paths')
-            }
             if (override.course_section_id) {
               defaultOptions.push(`section-${override.course_section_id}`)
               initialAssigneeOptions.push({
@@ -502,8 +433,6 @@ const ItemAssignToTrayContent = ({
         // @ts-expect-error
         setGroupCategoryId(dateDetailsApiResponse.group_category_id)
         setOverridesFetched(true)
-        // @ts-expect-error
-        setBlueprintDateLocks(dateDetailsApiResponse.blueprint_date_locks)
         disabledOptionIdsRef.current = selectedOptionIds
         setInitialCards(cards)
         onInitialStateSet?.(cards)
@@ -647,8 +576,6 @@ const ItemAssignToTrayContent = ({
         parsedCard.group_id = idData[1]
         parsedCard.group_category_id = newSelectedOption.groupCategoryId
         parsedCard.non_collaborative = idData[0] === 'tag' ? true : false
-      } else if (idData && idData[0] === 'mastery_paths') {
-        parsedCard.noop_id = '1'
       }
 
       const parsedDeletedCard = deletedAssignees.map(id => {
@@ -665,8 +592,6 @@ const ItemAssignToTrayContent = ({
           deleted.student_id = data[1]
         } else if (data?.[0] === 'group' || data?.[0] === 'tag') {
           deleted.group_id = data[1]
-        } else if (data?.[0] === 'mastery_paths') {
-          deleted.noop_id = '1'
         }
         return deleted
       })
@@ -713,7 +638,7 @@ const ItemAssignToTrayContent = ({
           }
         })
         const updatedInitialAssigneeOptions = Array.from(optionsMap.values()).filter(
-          opt => opt.id !== 'everyone' && opt.id !== 'mastery_paths',
+          opt => opt.id !== 'everyone',
         )
 
         return {
@@ -788,7 +713,7 @@ const ItemAssignToTrayContent = ({
         margin="small 0 0 0"
         // @ts-expect-error
         renderIcon={IconAddLine}
-        interaction={!allCardsAssigned() || !!blueprintDateLocks?.length ? 'disabled' : 'enabled'}
+        interaction={!allCardsAssigned() ? 'disabled' : 'enabled'}
         elementRef={firstButton ? undefined : el => (addCardButtonRef.current = el)}
       >
         {isTray ? I18n.t('Add') : I18n.t('Assign To')}
@@ -833,7 +758,6 @@ const ItemAssignToTrayContent = ({
             customIsLoading={isLoadingAssignees}
             customSetSearchTerm={setSearchTerm}
             highlightCard={card.highlightCard}
-            blueprintDateLocks={blueprintDateLocks}
             disabledOptionIdsRef={disabledOptionIdsRef}
             loadedAssignees={loadedAssignees}
             itemType={itemType}
@@ -855,7 +779,6 @@ const ItemAssignToTrayContent = ({
       allOptions,
       isLoadingAssignees,
       setSearchTerm,
-      blueprintDateLocks,
       disabledOptionIdsRef,
       defaultGroupCategoryId,
     ],

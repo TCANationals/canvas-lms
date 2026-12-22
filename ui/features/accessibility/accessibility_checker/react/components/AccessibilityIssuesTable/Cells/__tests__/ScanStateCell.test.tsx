@@ -171,7 +171,7 @@ describe('ScanStateCell', () => {
 
       const {container} = render(<ScanStateCell item={baseFailedItem} isMobile={false} />)
 
-      expect(container.querySelector('[data-pendo="resource-rescan-button"]')).toBeInTheDocument()
+      expect(container.querySelector('[data-testid="resource-rescan-button"]')).toBeInTheDocument()
     })
 
     it('renders failed scan explanation tooltip', () => {
@@ -200,24 +200,12 @@ describe('ScanStateCell', () => {
       )
 
       const rescanButton = container.querySelector(
-        '[data-pendo="resource-rescan-button"]',
+        '[data-testid="resource-rescan-button"]',
       ) as HTMLElement
       rescanButton.click()
 
       expect(mockOnRescan).toHaveBeenCalledWith(baseFailedItem)
       expect(mockOnRescan).toHaveBeenCalledTimes(1)
-    })
-
-    it('has data-pendo attribute on rescan button', () => {
-      const baseFailedItem = {
-        workflowState: ScanWorkflowState.Failed,
-        errorMessage: 'other error',
-      } as AccessibilityResourceScan
-
-      const {container} = render(<ScanStateCell item={baseFailedItem} isMobile={false} />)
-
-      const rescanButton = container.querySelector('[data-pendo="resource-rescan-button"]')
-      expect(rescanButton).toHaveAttribute('data-pendo', 'resource-rescan-button')
     })
 
     it('renders limit reached text when errorMessage is issue_limit_reached', () => {

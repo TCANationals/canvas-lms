@@ -109,7 +109,6 @@ class GradeSummaryPresenter
       :post_policy,
       :rubric_association,
       :quiz,
-      :wiki_page,
     ]
 
     includes << :assignment_group if @assignment_order == :assignment_group
@@ -132,7 +131,7 @@ class GradeSummaryPresenter
       assignments = assignments.not_hidden_in_gradebook
     end
 
-    assignments.strict_loading(mode: :n_plus_one_only).where.not(submission_types: %w[not_graded wiki_page]).except(:order)
+    assignments.strict_loading(mode: :n_plus_one_only).where.not(submission_types: "not_graded").except(:order)
   end
 
   def assignments_overridden_for_student(assignments)

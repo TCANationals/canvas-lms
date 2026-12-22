@@ -122,11 +122,6 @@ module Types
       course.default_due_time || "23:59:59"
     end
 
-    field :conditional_release, Boolean, "Whether the course has conditional release enabled", null: true
-    def conditional_release
-      course.conditional_release?
-    end
-
     field :show_teacher_only_module_id, ID, "ID of the module that should only be shown to teachers", null: true
     def show_teacher_only_module_id
       course.settings[:show_teacher_only_module_id]

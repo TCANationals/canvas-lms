@@ -139,7 +139,6 @@ export default function ResourcesPage({
                     rel="noreferrer noopener"
                     display="block"
                     isWithinText={false}
-                    data-pendo="custom_external_course_link"
                     elementRef={excludeExternalIcon}
                   >
                     <Flex alignItems="center" padding="small">

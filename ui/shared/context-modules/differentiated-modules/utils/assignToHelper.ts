@@ -220,7 +220,6 @@ const createAssignmentOverrides = (
     // included when generating the overrides depending on certain situations
     addStudentOverridesIfApplicable(overrides, card, isUpdatedModuleOverride)
     addCourseOverrideIfApplicable(overrides, card, hasModuleOverrides, isUpdatedModuleOverride)
-    addMasteryPathsOverrideIfApplicable(overrides, card)
   })
 
   // add any unassign_item overrides if present
@@ -396,22 +395,6 @@ const addCourseOverrideIfApplicable = (
       ...createOverride(overrideId, card),
     }
     overrides.push(courseOverride)
-  }
-}
-
-const addMasteryPathsOverrideIfApplicable = (
-  overrides: DateDetailsOverride[],
-  card: ItemAssignToCardSpec,
-) => {
-  if (card.selectedAssigneeIds.includes('mastery_paths')) {
-    const isAlreadyMasteryPath = card.defaultOptions?.[0]?.includes('Mastery Paths')
-    const overrideId = isAlreadyMasteryPath ? card.overrideId : undefined
-    const masteryPathsOverride = {
-      title: 'Mastery Paths',
-      noop_id: 1,
-      ...createOverride(overrideId, card),
-    }
-    overrides.push(masteryPathsOverride)
   }
 }
 

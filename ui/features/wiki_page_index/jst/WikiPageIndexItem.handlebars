@@ -1,15 +1,13 @@
 {{#if CAN.DELETE}}
   <td class="not_clickable" role="gridcell">
-    {{#unless cannot_delete_by_master_course}}
-      <input
-        type="checkbox"
-        class="select-page-checkbox"
-        id={{page_id}}
-        aria-label="{{#t}}Select {{title}} for deletion{{/t}}"
-        {{#unless deletable}}disabled{{/unless}}
-        {{#if isChecked}}{{#if deletable}}checked{{/if}}{{/if}}
-      />
-    {{/unless}}
+    <input
+      type="checkbox"
+      class="select-page-checkbox"
+      id={{page_id}}
+      aria-label="{{#t}}Select {{title}} for deletion{{/t}}"
+      {{#unless deletable}}disabled{{/unless}}
+      {{#if isChecked}}{{#if deletable}}checked{{/if}}{{/if}}
+    />
   </td>
 {{/if}}
 {{#if block_editor}}
@@ -70,7 +68,6 @@
   </td>
 {{/if}}
 {{#if CAN.OPEN_MANAGE_OPTIONS}}
-  <td role="gridcell" class="master-content-lock-cell"></td>
   {{#if CAN.PUBLISH}}
     <td role="gridcell" class="publish-cell"></td>
   {{/if}}
@@ -82,21 +79,17 @@
       </a>
       <ul class="al-options">
           {{#if CAN.MANAGE}}
-              {{#unless cannot_edit_by_master_course}}
-                  {{#if CAN.UPDATE}}
-                    <li><a href="#" class="icon-edit edit-menu-item" title="{{#t}}Edit{{/t}}">{{#t}}Edit{{/t}}</a></li>
-                  {{/if}}
-              {{/unless}}
-              {{#unless cannot_delete_by_master_course}}
-                  {{#if CAN.DELETE}}
-                    <li>
-                      <a href="#" class="icon-trash delete-menu-item{{#unless deletable}} disabled{{/unless}}"
-                         title="{{#t}}Delete {{title}}{{/t}}" {{#unless deletable}}aria-disabled="true"{{/unless}}>
-                         {{#t}}Delete{{/t}}
-                      </a>
-                    </li>
-                  {{/if}}
-              {{/unless}}
+                {{#if CAN.UPDATE}}
+                  <li><a href="#" class="icon-edit edit-menu-item" title="{{#t}}Edit{{/t}}">{{#t}}Edit{{/t}}</a></li>
+                {{/if}}
+                {{#if CAN.DELETE}}
+                  <li>
+                    <a href="#" class="icon-trash delete-menu-item{{#unless deletable}} disabled{{/unless}}"
+                       title="{{#t}}Delete {{title}}{{/t}}" {{#unless deletable}}aria-disabled="true"{{/unless}}>
+                       {{#t}}Delete{{/t}}
+                    </a>
+                  </li>
+                {{/if}}
               {{#if front_page}}
                   {{#if CAN.UPDATE}}
                     <li>
@@ -109,14 +102,12 @@
               {{/if}}
               {{#unless front_page}}
                   {{#if CAN.UPDATE}}
-                    {{#unless is_horizon_course}}
-                      <li>
-                        <a href="#" class="use-as-front-page-menu-item{{#unless published}} disabled{{/unless}}"
-                          title="{{#t}}Use as {{frontPageText}}{{/t}}" {{#unless published}}aria-disabled="true"{{/unless}}>
-                            <i class="icon-bookmark" aria-hidden="true">{{#t}}Use as {{frontPageText}}{{/t}}</i>
-                        </a>
-                      </li>
-                    {{/unless}}
+                    <li>
+                      <a href="#" class="use-as-front-page-menu-item{{#unless published}} disabled{{/unless}}"
+                        title="{{#t}}Use as {{frontPageText}}{{/t}}" {{#unless published}}aria-disabled="true"{{/unless}}>
+                          <i class="icon-bookmark" aria-hidden="true">{{#t}}Use as {{frontPageText}}{{/t}}</i>
+                      </a>
+                    </li>
                   {{/if}}
               {{/unless}}
               {{#if CAN.DUPLICATE}}

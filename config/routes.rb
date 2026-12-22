@@ -322,16 +322,11 @@ CanvasRails::Application.routes.draw do
       end
     end
 
-    get "course_pacing" => "course_paces#index"
 
     post "collapse_all_modules" => "context_modules#toggle_collapse_all"
     resources :content_exports, only: %i[create index destroy show]
     get "modules/items/assignment_info" => "context_modules#content_tag_assignment_data", :as => :context_modules_assignment_info
-    get "modules/items/estimated_duration_info" => "context_modules#content_tag_estimated_duration_data", :as => :context_modules_estimated_duration_info
-    get "modules/items/master_course_info" => "context_modules#content_tag_master_course_data", :as => :context_modules_master_course_info
     get "modules/items/:id" => "context_modules#item_redirect", :as => :context_modules_item_redirect
-    get "modules/items/:id/edit_mastery_paths" => "context_modules#item_redirect_mastery_paths"
-    get "modules/items/:id/choose" => "context_modules#choose_mastery_path"
     get "modules/items/sequence/:id" => "context_modules#item_details", :as => :context_modules_item_details
     delete "modules/items/:id" => "context_modules#remove_item", :as => :context_modules_remove_item
     put "modules/items/:id" => "context_modules#update_item", :as => :context_modules_update_item
@@ -361,9 +356,6 @@ CanvasRails::Application.routes.draw do
     get "grading_schemes/default" => "grading_schemes_json#show_default_grading_scheme"
     get "grading_schemes/:id" => "grading_schemes_json#show"
 
-    get "canvas_career_validation" => "horizon#validate_course"
-    post "canvas_career_conversion" => "horizon#convert_course"
-    post "canvas_career_reversion" => "horizon#revert_course"
 
     resources :accessibility, only: [:index] do
       collection do
@@ -716,20 +708,6 @@ CanvasRails::Application.routes.draw do
   get "terms_of_use" => "legal_information#terms_of_use", :as => "terms_of_use_redirect"
   get "privacy_policy" => "legal_information#privacy_policy", :as => "privacy_policy_redirect"
 
-  scope(controller: :career) do
-    # Routes for course/account are explicit so that get_context works (relies on :course_id and :account_id params)
-    get "career/courses/:course_id", action: :show
-    get "career/courses/:course_id/*path", action: :show
-    get "career/accounts/:account_id", action: :show
-    get "career/accounts/:account_id/*path", action: :show
-    get "career", action: :show, as: :canvas_career
-    get "career/*path", action: :show, as: :canvas_career_path
-  end
-
-  scope(controller: :career_experience) do
-    post "career/switch_experience", action: :switch_experience
-  end
-
   ### API routes ###
 
   # TODO: api routes can't yet take advantage of concerns for DRYness, because of
@@ -792,11 +770,6 @@ CanvasRails::Application.routes.draw do
       get "courses/:course_id/permissions", action: :permissions
 
       get "courses/:course_id/student_view_student", action: :student_view_student
-    end
-
-    scope(controller: :microfrontends_release_tag_override) do
-      get "microfrontends/release_tag_override", action: :create, as: :microfrontends_release_tag_override
-      delete "microfrontends/release_tag_override", action: :destroy
     end
 
     scope(controller: :brand_configs_api) do
@@ -1008,13 +981,6 @@ CanvasRails::Application.routes.draw do
       end
     end
 
-    scope(controller: "microsoft_sync/groups") do
-      post "courses/:course_id/microsoft_sync/group", action: :create
-      get "courses/:course_id/microsoft_sync/group", action: :show
-      delete "courses/:course_id/microsoft_sync/group", action: :destroy
-      post "courses/:course_id/microsoft_sync/schedule_sync", action: :sync
-    end
-
     scope(controller: :users) do
       get "users/self/activity_stream", action: :activity_stream, as: "user_activity_stream"
       get "users/activity_stream", action: :activity_stream # deprecated
@@ -1068,7 +1034,6 @@ CanvasRails::Application.routes.draw do
       put "users/:id/merge_into/accounts/:destination_account_id/users/:destination_user_id", controller: "users", action: "merge_into"
       post "users/:id/split", controller: "users", action: "split", as: "split"
 
-      post "users/self/pandata_events_token", controller: "users", action: "pandata_events_token"
 
       get "dashboard/dashboard_cards", controller: "users", action: "dashboard_cards", as: :dashboard_dashboard_cards
 
@@ -1122,7 +1087,6 @@ CanvasRails::Application.routes.draw do
       get "accounts", action: :index, as: :accounts
       get "course_accounts", action: :course_accounts, as: :course_accounts
       get "manageable_accounts", action: :manageable_accounts, as: :manageable_accounts
-      get "horizon_accounts", action: :horizon_accounts, as: :horizon_accounts
       get "course_creation_accounts", action: :course_creation_accounts, as: :course_creation_accounts
       get "accounts/:id", action: :show, as: :account
       put "accounts/:id", action: :update
@@ -1134,9 +1098,7 @@ CanvasRails::Application.routes.draw do
       get "accounts/:account_id/permissions", action: :permissions
       get "accounts/:account_id/settings", action: :show_settings
       get "manually_created_courses_account", action: :manually_created_courses_account
-      delete "accounts/:account_id/users", action: :remove_users
       delete "accounts/:account_id/users/:user_id", action: :remove_user
-      put "accounts/:account_id/users/bulk_update", action: :update_users
       put "accounts/:account_id/users/:user_id/restore", action: :restore_user
       get "accounts/:account_id/quiz_ip_filters", action: :quiz_ip_filters, as: "quiz_ip_filters"
       get "acceptable_use_policy", action: :acceptable_use_policy
@@ -1175,12 +1137,6 @@ CanvasRails::Application.routes.draw do
     scope(controller: :permissions_help) do
       get "permissions/groups", action: :groups
       get "permissions/:context_type/:permission/help", action: :help
-    end
-
-    scope(controller: :course_reports) do
-      get "courses/:course_id/reports/:report_type", action: :last
-      get "courses/:course_id/reports/:report_type/:id", action: :show
-      post "courses/:course_id/reports/:report_type", action: :create
     end
 
     scope(controller: :admins) do
@@ -1373,7 +1329,6 @@ CanvasRails::Application.routes.draw do
       put "courses/:course_id/modules/:module_id/items/:id", action: :update, as: "course_context_module_item_update"
       delete "courses/:course_id/modules/:module_id/items/:id", action: :destroy
       post "courses/:course_id/modules/:module_id/items/:id/mark_read", action: :mark_item_read
-      post "courses/:course_id/modules/:module_id/items/:id/select_mastery_path", action: :select_mastery_path
       post "courses/:course_id/modules/items/:id/duplicate", action: :duplicate, as: :course_context_module_item_duplicate
     end
 
@@ -1716,25 +1671,6 @@ CanvasRails::Application.routes.draw do
       delete "courses/:course_id/rubric_associations/:rubric_association_id/rubric_assessments/:id", controller: :rubric_assessments, action: :destroy
     end
 
-    scope(controller: "master_courses/master_templates") do
-      get "courses/:course_id/blueprint_templates/:template_id", action: :show
-      get "courses/:course_id/blueprint_templates/:template_id/associated_courses", action: :associated_courses, as: :course_blueprint_associated_courses
-      put "courses/:course_id/blueprint_templates/:template_id/update_associations", action: :update_associations
-      get "courses/:course_id/blueprint_templates/:template_id/unsynced_changes", action: :unsynced_changes, as: :course_blueprint_unsynced_changes
-
-      post "courses/:course_id/blueprint_templates/:template_id/migrations", action: :queue_migration
-      get "courses/:course_id/blueprint_templates/:template_id/migrations", action: :migrations_index, as: :course_blueprint_migrations
-      get "courses/:course_id/blueprint_templates/:template_id/migrations/:id", action: :migrations_show
-      get "courses/:course_id/blueprint_templates/:template_id/migrations/:id/details", action: :migration_details
-
-      put "courses/:course_id/blueprint_templates/:template_id/restrict_item", action: :restrict_item
-
-      get "courses/:course_id/blueprint_subscriptions", action: :subscriptions_index, as: :course_blueprint_subscriptions
-      get "courses/:course_id/blueprint_subscriptions/:subscription_id/migrations", action: :imports_index, as: :course_blueprint_imports
-      get "courses/:course_id/blueprint_subscriptions/:subscription_id/migrations/:id", action: :imports_show
-      get "courses/:course_id/blueprint_subscriptions/:subscription_id/migrations/:id/details", action: :import_details
-    end
-
     scope(controller: :late_policy) do
       get "courses/:id/late_policy", action: :show
       post "courses/:id/late_policy", action: :create
@@ -1797,21 +1733,6 @@ CanvasRails::Application.routes.draw do
       put "media_attachments/:attachment_id/media_tracks", action: "update", as: :update_media_attachment_tracks
     end
 
-    scope(controller: "conditional_release/rules") do
-      # TODO: can rearrange so assignment is in path if desired once we're no longer maintaining backwards compat
-      get "courses/:course_id/mastery_paths/rules", action: "index"
-      get "courses/:course_id/mastery_paths/rules/:id", action: "show"
-      post "courses/:course_id/mastery_paths/rules", action: "create"
-      put "courses/:course_id/mastery_paths/rules/:id", action: "update"
-      delete "courses/:course_id/mastery_paths/rules/:id", action: "destroy"
-    end
-
-    scope(controller: "conditional_release/stats") do
-      # TODO: can rearrange so assignment is in path if desired once we're no longer maintaining backwards compat
-      get "courses/:course_id/mastery_paths/stats/students_per_range", action: "students_per_range"
-      get "courses/:course_id/mastery_paths/stats/student_details", action: "student_details"
-    end
-
     scope(controller: :history) do
       get "users/:user_id/history", action: "index", as: :user_history
     end
@@ -1819,55 +1740,6 @@ CanvasRails::Application.routes.draw do
     scope(controller: :gradebooks) do
       put "courses/:course_id/update_final_grade_overrides", action: "update_final_grade_overrides"
       put "courses/:course_id/apply_score_to_ungraded_submissions", action: "apply_score_to_ungraded_submissions"
-    end
-
-    scope(controller: :course_paces) do
-      post "courses/:course_id/course_pacing", action: :create
-      get "courses/:course_id/course_pacing/new", action: :new
-      get "courses/:course_id/course_pacing/:id", action: :api_show
-      put "courses/:course_id/course_pacing/:id", action: :update
-      delete "courses/:course_id/course_pacing/:id", action: :destroy
-      post "courses/:course_id/course_pacing/:id/publish", action: :publish
-      post "courses/:course_id/course_pacing/compress_dates", action: :compress_dates
-      post "courses/:course_id/course_pacing/bulk_create_enrollment_paces", action: :bulk_create_enrollment_paces
-    end
-
-    scope(controller: :blackout_dates) do
-      get "courses/:course_id/blackout_dates", action: :index
-      get "accounts/:account_id/blackout_dates", action: :index
-      post "courses/:course_id/blackout_dates", action: :create
-      post "accounts/:account_id/blackout_dates", action: :create
-      get "courses/:course_id/blackout_dates/new", action: :new
-      get "accounts/:account_id/blackout_dates/new", action: :new
-      get "courses/:course_id/blackout_dates/:id", action: :show
-      get "accounts/:account_id/blackout_dates/:id", action: :show
-      put "courses/:course_id/blackout_dates/:id", action: :update
-      put "accounts/:account_id/blackout_dates/:id", action: :update
-      delete "courses/:course_id/blackout_dates/:id", action: :destroy
-      delete "accounts/:account_id/blackout_dates/:id", action: :destroy
-      put "courses/:course_id/blackout_dates", action: :bulk_update
-    end
-
-    scope(controller: "course_pacing/section_paces_api") do
-      get "courses/:course_id/sections/:course_section_id/pace", action: :show, as: :section_pace
-      post "courses/:course_id/sections/:course_section_id/paces", action: :create, as: :new_section_pace
-      patch "courses/:course_id/sections/:course_section_id/pace", action: :update, as: :patch_section_pace
-      delete "courses/:course_id/sections/:course_section_id/pace", action: :delete, as: :delete_section_pace
-    end
-
-    scope(controller: "course_pacing/student_enrollment_paces_api") do
-      get "courses/:course_id/student_enrollments/:student_enrollment_id/pace", action: :show, as: :student_enrollment_pace
-      post "courses/:course_id/student_enrollments/:student_enrollment_id/paces", action: :create, as: :new_student_enrollment_pace
-      patch "courses/:course_id/student_enrollments/:student_enrollment_id/pace", action: :update, as: :patch_student_enrollment_pace
-      delete "courses/:course_id/student_enrollments/:student_enrollment_id/pace", action: :delete, as: :delete_student_enrollment_pace
-    end
-
-    scope(controller: "course_pacing/bulk_student_enrollment_paces_api") do
-      get "courses/:course_id/bulk_student_enrollments/student_bulk_pace_edit_view", action: :student_bulk_pace_edit_view, as: :student_bulk_pace_edit_view
-    end
-
-    scope(controller: "course_pacing/pace_contexts_api") do
-      get "courses/:course_id/pace_contexts", action: :index, as: :pace_contexts
     end
 
     scope(controller: :what_if_grades_api) do
@@ -1889,17 +1761,6 @@ CanvasRails::Application.routes.draw do
       get "courses/:course_id/block_editor_templates/can_edit", action: :can_edit
     end
 
-    scope(controller: :career_experience) do
-      get "career/enabled", action: :enabled
-      get "career/experience_summary", action: :experience_summary
-      post "career/switch_experience", action: :switch_experience
-      post "career/switch_role", action: :switch_role
-    end
-
-    scope(controller: "canvas_career/user_experiences") do
-      post "career/user_experiences", action: :create
-      delete "career/user_experiences", action: :destroy
-    end
   end
 
   # this is not a "normal" api endpoint in the sense that it is not documented or

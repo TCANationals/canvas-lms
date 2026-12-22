@@ -29,7 +29,6 @@ class WikiPage < ApplicationRecord
   include HasContentTags
   include CopyAuthorizedLinks
   include ContextModuleItem
-  include Submittable
   include Plannable
   include DuplicatingObjects
   include SearchTermHelper
@@ -37,14 +36,6 @@ class WikiPage < ApplicationRecord
   include HtmlTextHelper
   include DatesOverridable
   include Accessibility::Scannable
-
-  include MasterCourses::Restrictor
-
-  restrict_columns :content, [:body, :title]
-  restrict_columns :settings, [:editing_roles, :url]
-  restrict_assignment_columns
-  restrict_columns :state, [:workflow_state]
-  restrict_columns :availability_dates, [:publish_at]
 
   after_update :post_to_pandapub_when_revised
 
@@ -56,20 +47,15 @@ class WikiPage < ApplicationRecord
 
   belongs_to :current_lookup, class_name: "WikiPageLookup"
   has_many :wiki_page_lookups, inverse_of: :wiki_page
-  has_one :master_content_tag, class_name: "MasterCourses::MasterContentTag", inverse_of: :wiki_page
   has_one :block_editor, as: :context, dependent: :destroy
-  has_one :external_content_reference, dependent: :destroy, inverse_of: :wiki_page
-  has_one :estimated_duration, dependent: :destroy, inverse_of: :wiki_page
   has_many :attachment_associations, as: :context, inverse_of: :context
 
   accepts_nested_attributes_for :block_editor, allow_destroy: true
-  accepts_nested_attributes_for :estimated_duration, allow_destroy: true
   acts_as_url :title, sync_url: true
 
   validate :validate_front_page_visibility
 
-  before_save :default_submission_values,
-              if: proc { context.try(:conditional_release?) }
+
   before_save :set_revised_at
 
   before_validation :ensure_wiki_and_context
@@ -77,22 +63,14 @@ class WikiPage < ApplicationRecord
   before_create :set_root_account_id
 
   after_save  :touch_context
-  after_save  :update_assignment,
-              if: proc { context.try(:conditional_release?) }
+
   after_save :create_lookup, if: :should_create_lookup?
   after_save :delete_lookups, if: -> { !Account.site_admin.feature_enabled?(:permanent_page_links) && saved_change_to_workflow_state? && deleted? }
 
   scope :visible_to_students_in_course_with_da, lambda { |user_ids, course_ids|
-    # no assignment -> visible if wiki_page_visibilities has results
-    # assignment -> visible if assignment_visibilities has results
     visible_wiki_page_ids = WikiPageVisibility::WikiPageVisibilityService.wiki_pages_visible_to_students(course_ids:, user_ids:).map(&:wiki_page_id)
 
-    if with_assignment_in_course(course_ids).exists?
-      without_assignment_in_course(course_ids).where(id: visible_wiki_page_ids)
-                                              .union(joins_assignment_student_visibilities(user_ids, course_ids))
-    else
-      without_assignment_in_course(course_ids).where(id: visible_wiki_page_ids)
-    end
+    where(context_type: "Course", context_id: course_ids, id: visible_wiki_page_ids)
   }
 
   scope :starting_with_title, lambda { |title|
@@ -111,7 +89,6 @@ class WikiPage < ApplicationRecord
     # Short-circuit if no pages to check (e.g., no pages with todo dates)
     next context_pages.none if candidate_page_ids.empty?
 
-    scope_assignments = context_pages.where.not(assignment_id: nil).pluck(:assignment_id)
     visible_wiki_pages = WikiPageVisibility::WikiPageVisibilityService
                          .wiki_pages_visible_to_students(
                            user_ids: user_id,
@@ -120,13 +97,7 @@ class WikiPage < ApplicationRecord
                          )
                          .map(&:wiki_page_id)
 
-    visible_assignments = if scope_assignments.empty?
-                            []
-                          else
-                            AssignmentVisibility::AssignmentVisibilityService.assignments_visible_to_students(user_ids: user_id, assignment_ids: scope_assignments).map(&:assignment_id)
-                          end
-    context_pages.where(assignment_id: nil, id: visible_wiki_pages)
-                 .or(context_pages.where("wiki_pages.assignment_id IS NOT NULL AND wiki_pages.assignment_id IN (?)", visible_assignments))
+    context_pages.where(id: visible_wiki_pages)
   }
 
   TITLE_LENGTH = 255
@@ -338,6 +309,10 @@ class WikiPage < ApplicationRecord
     @wiki_page_changed = false
   end
 
+  def restore
+    update(workflow_state: "unpublished")
+  end
+
   def version_history
     versions.map(&:model)
   end
@@ -361,12 +336,12 @@ class WikiPage < ApplicationRecord
 
     RequestCache.cache(locked_request_cache_key(user)) do
       locked = false
-      page_for_user = (assignment || self).overridden_for(user)
-      if page_for_user.unlock_at && page_for_user.unlock_at > Time.zone.now && !context.enable_course_paces?
+      page_for_user = overridden_for(user)
+      if page_for_user.unlock_at && page_for_user.unlock_at > Time.zone.now
         locked = { object: page_for_user, unlock_at: page_for_user.unlock_at }
       elsif could_be_locked && (item = locked_by_module_item?(user, opts))
         locked = { object: self, module: item.context_module }
-      elsif page_for_user.lock_at && page_for_user.lock_at < Time.zone.now && !context.enable_course_paces?
+      elsif page_for_user.lock_at && page_for_user.lock_at < Time.zone.now
         locked = { object: page_for_user, lock_at: page_for_user.lock_at }
       end
       locked
@@ -494,26 +469,17 @@ class WikiPage < ApplicationRecord
     return [] unless context&.available?
     return context.participating_admins unless active?
 
-    has_selective_release = context.is_a?(Course) &&
-                            (only_visible_to_overrides || (assignment_id && assignment&.only_visible_to_overrides))
+    has_selective_release = context.is_a?(Course) && only_visible_to_overrides
     return context.participants(by_date: true) unless has_selective_release
 
     res = context.participating_admins
     all_students = context.participating_students_by_date
     all_student_ids = all_students.pluck(:id)
-    visible_student_ids = if assignment_id
-                            AssignmentVisibility::AssignmentVisibilityService.assignments_visible_to_students(
-                              assignment_ids: assignment_id,
-                              course_ids: context.id,
-                              user_ids: all_student_ids
-                            ).map(&:user_id).uniq
-                          else
-                            WikiPageVisibility::WikiPageVisibilityService.wiki_pages_visible_to_students(
-                              course_ids: context.id,
-                              user_ids: all_student_ids,
-                              wiki_page_ids: id
-                            ).map(&:user_id).uniq
-                          end
+    visible_student_ids = WikiPageVisibility::WikiPageVisibilityService.wiki_pages_visible_to_students(
+      course_ids: context.id,
+      user_ids: all_student_ids,
+      wiki_page_ids: id
+    ).map(&:user_id).uniq
 
     res += all_students.where(id: visible_student_ids) if visible_student_ids.any?
     res.uniq
@@ -596,20 +562,12 @@ class WikiPage < ApplicationRecord
     title.to_s.convert_misc_characters.collapse
   end
 
-  # opts contains a set of related entities that should be duplicated.
-  # By default, all associated entities are duplicated.
   def duplicate(opts = {})
     # Don't clone a new record
     return self if new_record?
 
-    default_opts = {
-      duplicate_assignment: true,
-      copy_title: nil
-    }
-    opts_with_default = default_opts.merge(opts)
-
     result = WikiPage.new({
-                            title: opts_with_default[:copy_title] || get_copy_title(self, t("Copy"), self.title),
+                            title: opts[:copy_title] || get_copy_title(self, t("Copy"), self.title),
                             wiki_id: self.wiki_id,
                             context_id:,
                             context_type:,
@@ -625,18 +583,6 @@ class WikiPage < ApplicationRecord
     if block_editor
       block_editor_attributes = { version: block_editor.version, blocks: block_editor.blocks }
       result.block_editor_attributes = block_editor_attributes
-    end
-
-    if assignment && opts_with_default[:duplicate_assignment]
-      result.assignment = assignment.duplicate({
-                                                 duplicate_wiki_page: false,
-                                                 copy_title: result.title,
-                                                 user: opts[:user]
-                                               })
-    end
-
-    if context.is_a?(Course) && context.horizon_course? && estimated_duration
-      result.estimated_duration = EstimatedDuration.new({ duration: estimated_duration.duration.iso8601 })
     end
 
     result
@@ -678,89 +624,15 @@ class WikiPage < ApplicationRecord
   end
 
   def self.visible_ids_by_user(opts)
-    assignment_page_visibilities = if with_assignment_in_course(opts[:course_id]).empty?
-                                     {}
-                                   else
-                                     visible_assignments = AssignmentVisibility::AssignmentVisibilityService.assignments_visible_to_students(user_ids: opts[:user_id], course_ids: opts[:course_id])
-                                     # map the visibilities to a hash of assignment_id => [user_ids]
-                                     assignment_user_map = visible_assignments.each_with_object(Hash.new { |hash, key| hash[key] = [] }) do |visibility, hash|
-                                       hash[visibility.assignment_id] << visibility.user_id
-                                     end
-                                     # this mimicks the format of the non-flagged group_by to pair each user_id to the correct visible wiki page for wiki pages with assignments
-                                     where(assignment_id: assignment_user_map.keys)
-                                       .pluck(:id, :assignment_id)
-                                       .flat_map { |wiki_page_id, assignment_id| assignment_user_map[assignment_id].map { |user_id| [wiki_page_id, user_id] } }
-                                       .group_by { |_, user_id| user_id }
-                                   end
-    no_assignment_page_visibilities = without_assignment_in_course(opts[:course_id])
-
-    visible_wiki_pages = WikiPageVisibility::WikiPageVisibilityService.wiki_pages_visible_to_students(course_ids: opts[:course_id], user_ids: opts[:user_id])
-    no_assignment_page_ids = RequestCache.cache("wiki_pages_without_assignment", opts[:course_id]) do
-      no_assignment_page_visibilities.pluck(:id)
-    end
-    visible_wiki_pages = visible_wiki_pages.select { |v| no_assignment_page_ids.include?(v.wiki_page_id) }
-    no_assignment_page_visibilities = visible_wiki_pages.group_by(&:user_id)
-                                                        .transform_values { |visibilities| visibilities.map(&:wiki_page_id) }
-
-    opts[:user_id].index_with do |user_id|
-      page_ids_with_assignment = (assignment_page_visibilities[user_id] || []).map { |page_id, _| page_id }
-      page_ids_no_assignment = (no_assignment_page_visibilities[user_id] || []).map { |page_id, _| page_id }
-      page_ids_with_assignment.concat(page_ids_no_assignment)
-    end
+    by_user = WikiPageVisibility::WikiPageVisibilityService.wiki_pages_visible_to_students(
+      course_ids: opts[:course_id], user_ids: opts[:user_id]
+    ).group_by(&:user_id)
+    opts[:user_id].index_with { |user_id| by_user.fetch(user_id, []).map(&:wiki_page_id) }
   end
 
   def a11y_scannable_attributes
     # We need to run the scan on title and workflow_state change as well otherwise AccessibilityResourceScan will be out of date
     # TODO: RCX-4463 remove title and workflow_state
     %i[title body workflow_state]
-  end
-
-  def create_block_editor_data(user_uuid:, data:)
-    response = Canvas.retriable(tries: content_service_max_retries) do
-      ContentServiceClient.create_content(
-        root_account_uuid: context.root_account.uuid,
-        user_uuid:,
-        context_type: "WikiPage",
-        context_id: id,
-        data:
-      )
-    end
-    create_external_content_reference(content_id: response.external_content_id)
-  end
-
-  def update_block_editor_data(user_uuid:, data:)
-    ref = external_content_reference
-    if ref
-      Canvas.retriable(tries: content_service_max_retries) do
-        ContentServiceClient.update_content(
-          root_account_uuid: context.root_account.uuid,
-          user_uuid:,
-          external_content_id: ref.content_id,
-          data:
-        )
-      end
-    else
-      create_block_editor_data(user_uuid:, data:)
-    end
-  end
-
-  def get_block_editor_data(user_uuid:)
-    ref = external_content_reference
-    return unless ref
-
-    content = Canvas.retriable(tries: content_service_max_retries) do
-      ContentServiceClient.get_content(
-        root_account_uuid: context.root_account.uuid,
-        user_uuid:,
-        external_content_id: ref.content_id
-      )
-    end
-    content.data
-  end
-
-  private
-
-  def content_service_max_retries
-    Setting.get("content_service_client_max_retries", "3").to_i
   end
 end

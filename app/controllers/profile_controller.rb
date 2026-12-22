@@ -154,10 +154,7 @@ class ProfileController < ApplicationController
   before_action :reject_student_view_student
   before_action :require_password_session, only: :update
 
-  include HorizonMode
   include StudentEnrollmentHelper
-
-  before_action :load_canvas_career, only: %i[show settings content_shares]
 
   include Api::V1::Avatar
   include Api::V1::CommunicationChannel

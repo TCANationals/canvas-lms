@@ -59,11 +59,11 @@ describe RuboCop::Cop::Migration::RootAccountId do
     offenses = inspect_source(<<~RUBY)
       class TestMigration < ActiveRecord::Migration
         def up
-          create_table :master_courses_master_templates do |t|
+          create_table :courses do |t|
             t.boolean :purple, default: true, null: false
             t.references :root_account, index: false
           end
-          set_replica_identity :master_courses_master_templates
+          set_replica_identity :courses
         end
       end
     RUBY

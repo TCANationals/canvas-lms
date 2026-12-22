@@ -35,7 +35,7 @@ module Api::V1::MediaObject
       json["date"] = attachment.created_at
       json["href"] = media_attachment_iframe_path(attachment.id)
       json["attachment_id"] = attachment.id
-      json["can_add_captions"] = !attachment.editing_restricted?(:content) && attachment.grants_right?(current_user, session, :update)
+      json["can_add_captions"] = attachment.grants_right?(current_user, session, :update)
       json["media_sources"] = media.media_sources(attachment) unless exclude.include?("sources")
       json["embedded_iframe_url"] = media_attachment_iframe_url(attachment.id)
       unless exclude.include?("tracks")

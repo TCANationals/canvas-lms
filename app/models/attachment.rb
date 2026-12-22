@@ -66,12 +66,7 @@ class Attachment < ApplicationRecord
   include HasContentTags
   include ContextModuleItem
   include SearchTermHelper
-  include MasterCourses::Restrictor
   include DatesOverridable
-
-  restrict_columns :content, %i[display_name uploaded_data media_track_content]
-  restrict_columns :settings, %i[folder_id locked lock_at unlock_at usage_rights_id]
-  restrict_columns :state, [:locked, :file_state]
 
   attr_accessor :podcast_associated_asset, :export_id, :instfs_tenant_auth, :avoid_linking_to_root_attachment
 
@@ -86,7 +81,6 @@ class Attachment < ApplicationRecord
        :content_export,
        :content_migration,
        :course,
-       :course_report,
        :gradebook_upload,
        :group,
        :submission,
@@ -100,7 +94,6 @@ class Attachment < ApplicationRecord
   belongs_to :cloned_item
   belongs_to :folder
   belongs_to :user
-  has_one :course_report, inverse_of: :attachment
   has_one :group_and_membership_importer, inverse_of: :attachment
   has_one :media_object
   belongs_to :media_object_by_media_id, class_name: "MediaObject", primary_key: :media_id, foreign_key: :media_entry_id, inverse_of: :attachments_by_media_id
@@ -120,8 +113,6 @@ class Attachment < ApplicationRecord
   has_one :last_attachment_upload_status, -> { order(created_at: :desc) }, class_name: "AttachmentUploadStatus"
   belongs_to :usage_rights
   has_many :document_annotation_contexts, inverse_of: :attachment, dependent: :destroy
-  has_one :master_content_tag, class_name: "MasterCourses::MasterContentTag", inverse_of: :attachment
-  has_one :estimated_duration, dependent: :destroy, inverse_of: :attachment
 
   before_validation :set_root_account
   before_save :infer_display_name
@@ -131,8 +122,6 @@ class Attachment < ApplicationRecord
 
   before_validation :assert_attachment
   acts_as_list scope: :folder
-
-  accepts_nested_attributes_for :estimated_duration, allow_destroy: true
 
   def self.file_store_config
     # Return existing value, even if nil, as long as it's defined
@@ -380,7 +369,7 @@ class Attachment < ApplicationRecord
     dup = existing if existing && options[:overwrite]
 
     excluded_atts = EXCLUDED_COPY_ATTRIBUTES
-    excluded_atts += ["locked", "hidden"] if dup == existing && !options[:migration]&.for_master_course_import?
+    excluded_atts += ["locked", "hidden"] if dup == existing
     dup.assign_attributes(attributes.except(*excluded_atts))
     dup.context = context
     if usage_rights && shard != context.shard
@@ -401,7 +390,6 @@ class Attachment < ApplicationRecord
     end
     dup["filename"] ||= filename unless dup.root_attachment_id?
     dup.migration_id = options[:migration_id]
-    dup.mark_as_importing!(options[:migration]) if options[:migration]
     dup.shard.activate do
       if Attachment.s3_storage? && !instfs_hosted? && context.try(:root_account) && namespace != context.root_account.file_namespace
         dup.save_without_broadcasting!
@@ -423,9 +411,7 @@ class Attachment < ApplicationRecord
   def self.find_existing_attachment_for_clone(context, options = {})
     scope = context.attachments
     scope = scope.active if options[:active_only]
-    if options[:migration_id] && options[:match_on_migration_id]
-      scope.where(migration_id: options[:migration_id]).first
-    elsif options[:cloned_item_id]
+    if options[:cloned_item_id]
       scope.where(cloned_item_id: options[:cloned_item_id]).where(migration_id: [nil, options[:migration_id]]).first
     end
   end
@@ -798,7 +784,6 @@ class Attachment < ApplicationRecord
 
     if method == :overwrite
       atts = shard.activate { folder.active_file_attachments.where("display_name=? AND id<>?", self.display_name, id).to_a }
-      method = :rename if atts.any? { |att| att.editing_restricted?(:any) }
     end
 
     deleted_attachments = []
@@ -1691,7 +1676,6 @@ class Attachment < ApplicationRecord
       end
 
       batch.update_all(file_state: "deleted", deleted_at: delete_time, updated_at: delete_time, modified_at: delete_time)
-      array_batch.each { |attach| attach.mark_downstream_changes(%w[manually_deleted deleted_at updated_at modified_at]) }
 
       break if array_batch.length < 1000
     end

@@ -72,6 +72,10 @@ module CC
       return if data.empty? && name == "course_settings/media_tracks.xml"
 
       doc = parse_xml(data)
+      if (doc.root.name == "course" && %w[true 1].include?(doc.at_xpath("/course/enable_course_paces")&.text&.strip&.downcase)) ||
+         (doc.root.name == "course_paces" && doc.at_xpath("/course_paces/course_pace"))
+        raise Canvas::Migration::Error, I18n.t("Course pacing is not supported. Export the course with common assignment dates instead.")
+      end
       expected = CANVAS_ROOTS[File.basename(name)]
       if expected && doc.root.name != expected
         raise Canvas::Migration::Error, I18n.t("Invalid cartridge resource document.")

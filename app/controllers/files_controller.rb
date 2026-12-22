@@ -165,10 +165,6 @@ class FilesController < ApplicationController
     show_relative
   ]
 
-  include HorizonMode
-
-  before_action :load_canvas_career, only: [:index]
-
   before_action :open_limited_cors, only: [:show]
   before_action :open_cors, only: %i[
     api_create api_create_success api_create_success_cors show_thumbnail
@@ -530,15 +526,6 @@ class FilesController < ApplicationController
     params[:include] = Array(params[:include])
     if access_allowed(attachment: @attachment, user: @current_user, access_type: :read)
       options = { include: params[:include], omit_verifier_in_app: !value_to_boolean(params[:use_verifiers]) }
-      if params[:view] && @context.respond_to?(:horizon_course?) && @context.horizon_course?
-        @attachment.context_module_action(@current_user, :read) if @current_user
-        options[:view] = true
-      end
-
-      if options[:include].include?("blueprint_course_status")
-        options[:context] = @context || @folder&.context || @attachment.context
-        options[:can_view_hidden_files] = can_view_hidden_files?(options[:context], @current_user, session)
-      end
       json = attachment_json(@attachment, @current_user, { verifier: params[:verifier], location: params[:location] }, options)
 
       # Add document preview URL if the file is unlocked
@@ -1177,10 +1164,6 @@ class FilesController < ApplicationController
       json_params[:include] << "usage_rights"
     end
 
-    if @attachment.context.is_a?(Course)
-      json_params[:master_course_status] = setup_master_course_restrictions([@attachment], @attachment.context)
-    end
-
     json = attachment_json(@attachment, @current_user, {}, json_params)
 
     render json: json.merge!(doc_preview_json(@attachment))
@@ -1295,9 +1278,6 @@ class FilesController < ApplicationController
       @attachment.locked = value_to_boolean(params[:locked]) if params.key?(:locked)
       @attachment.hidden = value_to_boolean(params[:hidden]) if params.key?(:hidden)
       @attachment.visibility_level = params[:visibility_level] if params.key?(:visibility_level)
-      if @context.try(:horizon_course?) && params[:estimated_duration_attributes]
-        @attachment.estimated_duration_attributes = params[:estimated_duration_attributes].permit(:id, :minutes, :_destroy)
-      end
 
       @attachment.set_publish_state_for_usage_rights if @attachment.context.is_a?(Group)
       if !@attachment.locked? && @attachment.locked_changed? && @attachment.usage_rights_id.nil? && @context.respond_to?(:usage_rights_required?) && @context.usage_rights_required?
@@ -1361,7 +1341,6 @@ class FilesController < ApplicationController
       end
     end
     if can_do(@attachment, @current_user, :delete)
-      return render_unauthorized_action if editing_restricted?(@attachment)
 
       @attachment.destroy
       respond_to do |format|

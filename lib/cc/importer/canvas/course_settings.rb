@@ -22,8 +22,6 @@ module CC::Importer::Canvas
     include CC::Importer
     include RubricsConverter
     include ModuleConverter
-    include CoursePacesConverter
-    include BlueprintSettingsConverter
 
     def settings_doc(file, html: false)
       path = @package_root.item_path(COURSE_SETTINGS_DIR, file)
@@ -46,10 +44,8 @@ module CC::Importer::Canvas
       @course[:grading_standards] = convert_grading_standards(settings_doc(GRADING_STANDARDS))
       @course[:nav_menu_links] = convert_nav_menu_links(settings_doc(NAV_MENU_LINKS))
       @course[:modules] = convert_modules(settings_doc(MODULE_META))
-      @course[:course_paces] = convert_course_paces(settings_doc(COURSE_PACES))
       @course[:rubrics] = convert_rubrics(settings_doc(RUBRICS))
       @course[:late_policy] = convert_late_policy(settings_doc(LATE_POLICY))
-      @course[:blueprint_settings] = convert_blueprint_settings(settings_doc(BLUEPRINT_SETTINGS))
       @course[:context_info] = convert_context_info(settings_doc(CONTEXT_INFO))
     end
 
@@ -96,7 +92,6 @@ module CC::Importer::Canvas
          restrict_enrollments_to_course_dates
          homeroom_course
          allow_final_grade_override
-         enable_course_paces
          conditional_release
          hide_sections_on_course_users_page].each do |bool_val|
         val = get_bool_val(doc, bool_val)

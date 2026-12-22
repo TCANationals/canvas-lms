@@ -138,35 +138,6 @@ describe "Files API", type: :request do
       end
     end
 
-    context "in a canvas career course" do
-      before :once do
-        account = @course.account
-        account.enable_feature!(:horizon_course_setting)
-        @course.update horizon_course: true
-      end
-
-      it "allows setting estimated duration" do
-        api_call(
-          :post,
-          "/api/v1/courses/#{@course.id}/files",
-          {
-            controller: "courses",
-            action: "create_file",
-            course_id: @course.id,
-            format: "json",
-            name: "test_file.png",
-            size: "12345",
-            content_type: "image/png",
-            no_redirect: "true",
-            estimated_duration_attributes: { minutes: 5 }
-          },
-          {},
-          expected_status: 200
-        )
-        expect(Attachment.last.estimated_duration.duration).to eq 5.minutes
-      end
-    end
-
     context "as student" do
       before do
         course_with_student_logged_in(course: @course)
@@ -1329,29 +1300,6 @@ describe "Files API", type: :request do
       expect(json["lock_at"]).to eq one_month_from_now.as_json
     end
 
-    it "returns blueprint course restriction information when requested" do
-      copy_from = course_factory(active_all: true)
-      template = MasterCourses::MasterTemplate.set_as_master_course(copy_from)
-      original_file = copy_from.attachments.create!(
-        display_name: "cat_hugs.mp4", filename: "cat_hugs.mp4", content_type: "video/mp4", media_entry_id: "m-123456"
-      )
-      tag = template.create_content_tag_for!(original_file)
-      tag.update(restrictions: { content: true })
-
-      course_with_teacher(active_all: true)
-      copy_to = @course
-      template.add_child_course!(copy_to)
-
-      # just create a copy directly instead of doing a real migration
-      file_copy = copy_to.attachments.new(
-        display_name: "cat_hugs.mp4", filename: "cat_hugs.mp4", content_type: "video/mp4", media_entry_id: "m-123456"
-      )
-      file_copy.migration_id = tag.migration_id
-      file_copy.save!
-
-      json = api_call(:get, "/api/v1/files/#{file_copy.id}", { controller: "files", action: "api_show", format: "json", id: file_copy.id.to_param }, { include: ["blueprint_course_status"] })
-      expect(json["restricted_by_master_course"]).to be true
-    end
 
     it "is not locked/hidden for a teacher" do
       att2 = Attachment.create!(filename: "test.txt", display_name: "test.txt", uploaded_data: StringIO.new("file"), folder: @root, context: @course, locked: true)
@@ -1564,16 +1512,7 @@ describe "Files API", type: :request do
                                           })
     end
 
-    it "views file in Horizon course with query params set" do
-      @course.account.enable_feature!(:horizon_course_setting)
-      @course.update!(horizon_course: true)
-
-      api_options = { controller: "files", action: "api_show", format: "json", course_id: @course.id, id: @att.id.to_param }
-      json = api_call(:get, "/api/v1/courses/#{@course.id}/files/#{@att.id}" + "?view=true", api_options.merge(view: true))
-      expect(json["view"]).to be_truthy
-    end
-
-    it "does not view file if not a Horizon course" do
+    it "does not mark a file as viewed through the API" do
       api_options = { controller: "files", action: "api_show", format: "json", course_id: @course.id, id: @att.id.to_param }
       json = api_call(:get, "/api/v1/courses/#{@course.id}/files/#{@att.id}" + "?view=true", api_options.merge(view: true))
       expect(json["view"]).to be_nil

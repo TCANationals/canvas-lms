@@ -75,10 +75,4 @@ describe('Footer', () => {
     savebtn.focus()
     expect(queryByText('Please fix errors before continuing')).toBeInTheDocument()
   })
-
-  it('disables save when disableSave flag is set', () => {
-    const {getByTestId} = renderComponent({disableSave: true})
-    const savebtn = getByTestId('differentiated_modules_save_button')
-    expect(savebtn).toBeDisabled()
-  })
 })

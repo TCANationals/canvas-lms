@@ -35,8 +35,6 @@
   admin_delete_title = t('titles.delete', "Delete")
   admin_preview_title = t('links.preview', "Preview")
   admin_show_rubric_title = t('links.show_assignment_rubric', "Show Rubric")
-  is_locked = !!js_env.dig(:MASTER_COURSE_DATA, "is_master_course_child_content") &&
-              !!js_env.dig(:MASTER_COURSE_DATA, "restricted_by_master_course")
   can_direct_share = can_do(@context, @current_user, :direct_share)
 %>
 
@@ -95,11 +93,6 @@
           </li>
         <% end %>
       </ul>
-      <% if can_do(@context, @current_user, :view_all_grades) &&
-              @quiz.assignment.present? &&
-              ConditionalRelease::Service.triggers_mastery_paths?(@quiz.assignment, @current_user, session) %>
-        <div id="crs-graphs"></div>
-      <% end %>
     </div>
 
     <% if @submission && params[:preview] %>
@@ -128,7 +121,7 @@
     <div class="header-bar-right">
       <div class="header-group-left">
         <button id="quiz-publish-link"
-          class='btn quiz-publish-button <%= "disabled" if @context.horizon_course? || !@quiz.can_unpublish? %>'
+          class='btn quiz-publish-button <%= "disabled" if !@quiz.can_unpublish? %>'
           <%= 'data-tooltip' unless @quiz.can_unpublish? %>>
         </button>
         <%= link_to_preview_quiz('class' => "btn", 'id' => "preview_quiz_button", 'preview' => 1) %>
@@ -178,7 +171,7 @@
               </li>
             <% end %>
 
-            <% if can_do(@quiz, @current_user, :update) && !editing_restricted?(@quiz) %>
+            <% if can_do(@quiz, @current_user, :update) %>
               <% if @quiz.locked? %>
                 <%= form_for @quiz, as: :quiz, method: :put, :url => context_url(@context, :context_quiz_url, @quiz.id), :html => { :id => 'quiz_unlock_form' } do |f| %>
                   <%= hidden_field_tag 'quiz[locked]', false %>
@@ -239,19 +232,17 @@
               </li>
             <% end %>
 
-            <% unless is_locked %>
-              <li role="presentation">
-              <% if @quiz.grants_right?(@current_user, :delete) && !editing_restricted?(@quiz) %>
-                <a href="<%= context_url(@context, :context_quiz_url, @quiz) %>" class="delete_quiz_link" tabindex="-1" role="menuitem">
-                  <i class="icon-trash"><span class="screenreader-only"><%= admin_delete_title %></span></i> <%= admin_delete_title %>
-                </a>
-              <% else %>
-                <a class="disabled" tabindex="-1" role="menuitem" aria-disabled=true>
-                  <i class="icon-trash"><span class="screenreader-only"><%= admin_delete_title %></span></i> <%= admin_delete_title %>
-                </a>
-              <% end %>
-              </li>
+            <li role="presentation">
+            <% if @quiz.grants_right?(@current_user, :delete) %>
+              <a href="<%= context_url(@context, :context_quiz_url, @quiz) %>" class="delete_quiz_link" tabindex="-1" role="menuitem">
+                <i class="icon-trash"><span class="screenreader-only"><%= admin_delete_title %></span></i> <%= admin_delete_title %>
+              </a>
+            <% else %>
+              <a class="disabled" tabindex="-1" role="menuitem" aria-disabled=true>
+                <i class="icon-trash"><span class="screenreader-only"><%= admin_delete_title %></span></i> <%= admin_delete_title %>
+              </a>
             <% end %>
+            </li>
 
             <% if can_direct_share %>
               <%= render :partial => 'direct_share_buttons' %>

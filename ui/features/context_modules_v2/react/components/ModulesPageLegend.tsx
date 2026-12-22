@@ -27,8 +27,6 @@ import {View} from '@instructure/ui-view'
 
 import {
   IconKeyboardShortcutsLine,
-  IconBlueprintSolid,
-  IconBlueprintLockSolid,
   IconPublishSolid,
   IconUnpublishedLine,
 } from '@instructure/ui-icons'
@@ -47,18 +45,6 @@ type IconLegendItem = {
 }
 
 const IconLegendItems: Record<string, IconLegendItem> = {
-  blueprint_locked: {
-    icon: <IconBlueprintLockSolid title={I18n.t('Locked by Blueprint icon')} />,
-    title: I18n.t('Locked by Blueprint'),
-    text: I18n.t('This item is managed by the Blueprint parent course and cannot be changed here'),
-  },
-  blueprint_unlocked: {
-    icon: <IconBlueprintSolid title={I18n.t('Unlocked by Blueprint icon')} />,
-    title: I18n.t('Unlocked by Blueprint'),
-    text: I18n.t(
-      'This item was shared from the blueprint, but changes can be made in this course.',
-    ),
-  },
   published: {
     icon: <IconPublishSolid title={I18n.t('Published icon')} />,
     title: I18n.t('Published'),
@@ -72,12 +58,10 @@ const IconLegendItems: Record<string, IconLegendItem> = {
 }
 
 type ModulesPagePageLegendProps = {
-  is_blueprint_course: boolean
   is_student: boolean
 }
 
 const ModulesPageLegend: React.FC<ModulesPagePageLegendProps> = ({
-  is_blueprint_course,
   is_student,
 }) => {
   const [open, setOpen] = useState(false)
@@ -160,13 +144,6 @@ const ModulesPageLegend: React.FC<ModulesPagePageLegendProps> = ({
   const renderIconInfo = () => {
     return (
       <>
-        {is_blueprint_course && (
-          <>
-            {renderIconLegend(IconLegendItems.blueprint_locked)}
-            {renderIconLegend(IconLegendItems.blueprint_unlocked)}
-            <hr style={{margin: '.5rem 0'}} />
-          </>
-        )}
         {renderIconLegend(IconLegendItems.published)}
         {renderIconLegend(IconLegendItems.unpublished)}
       </>

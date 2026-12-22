@@ -201,7 +201,6 @@ module CC
           identifierref: create_key(mt.content),
           content: mt.content
         }
-        add_exported_asset(mt)
       end
     end
 

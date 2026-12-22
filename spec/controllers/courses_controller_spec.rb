@@ -1008,44 +1008,9 @@ describe CoursesController do
   end
 
   describe "GET 'settings'" do
-    subject do
-      user_session user
-      get "settings", params: { course_id: course.id }
-    end
-
-    let(:course) { @course }
-    let(:user) { @teacher }
-
     before :once do
       course_with_teacher(active_all: true)
       student_in_course(active_all: true)
-    end
-
-    it "sets MSFT sync cooldown in the JS ENV" do
-      subject
-      expect(controller.js_env[:MANUAL_MSFT_SYNC_COOLDOWN]).to eq(
-        MicrosoftSync::Group.manual_sync_cooldown
-      )
-    end
-
-    it "sets MSFT enabled in the JS ENV" do
-      subject
-      expect(controller.js_env[:MSFT_SYNC_ENABLED]).to be false
-    end
-
-    it "sets MSFT enrollment limits in the JS ENV" do
-      subject
-      expect(controller.js_env[:MSFT_SYNC_MAX_ENROLLMENT_MEMBERS]).to eq(
-        MicrosoftSync::MembershipDiff::MAX_ENROLLMENT_MEMBERS
-      )
-      expect(controller.js_env[:MSFT_SYNC_MAX_ENROLLMENT_OWNERS]).to eq(
-        MicrosoftSync::MembershipDiff::MAX_ENROLLMENT_OWNERS
-      )
-    end
-
-    it "sets MSFT_SYNC_CAN_BYPASS_COOLDOWN in the JS ENV" do
-      subject
-      expect(controller.js_env[:MSFT_SYNC_CAN_BYPASS_COOLDOWN]).to be false
     end
 
     it "does not set settings permissions for roles not granted rights" do
@@ -1374,16 +1339,6 @@ describe CoursesController do
       user_session(@teacher)
       get "show", params: { id: @course.id, for_reload: 1 }
       expect(flash[:notice]).to match(/Course was successfully updated./)
-    end
-
-    it "does not redirect to modules page for horizon courses when invitation param is present" do
-      user_session(@teacher)
-      @course.account.enable_feature!(:horizon_course_setting)
-      @course.update!(horizon_course: true)
-
-      get "show", params: { id: @course.id, invitation: "some_invitation_code" }
-      expect(response).to be_successful
-      expect(response).not_to be_redirect
     end
 
     it "allows student view student to view unpublished courses" do
@@ -2339,26 +2294,6 @@ describe CoursesController do
       expect(@course.students).to include(u1)
       expect(@course.students).to include(u2)
     end
-
-    context "enrollment tracking" do
-      before do
-        user_session(@teacher)
-      end
-
-      it "tracks enrollments for unpaced courses" do
-        allow(InstStatsd::Statsd).to receive(:count)
-        post "enroll_users", params: { course_id: @course.id, user_list: "\"Sam\" <sam@yahoo.com>, \"Fred\" <fred@yahoo.com>" }
-        expect(InstStatsd::Statsd).to have_received(:count).with("course.unpaced.student_enrollment_count", 3).once
-      end
-
-      it "tracks enrollments for paced courses" do
-        allow(InstStatsd::Statsd).to receive(:count)
-        @course.enable_course_paces = true
-        @course.save!
-        post "enroll_users", params: { course_id: @course.id, user_list: "\"Sam\" <sam@yahoo.com>, \"Fred\" <fred@yahoo.com>" }
-        expect(InstStatsd::Statsd).to have_received(:count).with("course.paced.student_enrollment_count", 3).once
-      end
-    end
   end
 
   describe "POST create" do
@@ -3154,174 +3089,6 @@ describe CoursesController do
       end
     end
 
-    describe "master courses" do
-      before :once do
-        account_admin_user
-        course_factory
-        ta_in_course
-      end
-
-      before do
-        user_session(@admin)
-      end
-
-      it "requires :manage_master_courses permission" do
-        user_session @ta
-        put "update", params: { id: @course.id, course: { blueprint: "1" } }, format: "json"
-        expect(response).to be_forbidden
-      end
-
-      it "sets a course as a master course" do
-        put "update", params: { id: @course.id, course: { blueprint: "1" } }, format: "json"
-        expect(response).to be_successful
-        expect(MasterCourses::MasterTemplate).to be_is_master_course @course
-      end
-
-      it "does not allow a course with students to be set as a master course" do
-        student_in_course
-        put "update", params: { id: @course.id, course: { blueprint: "1" } }, format: "json"
-        expect(response).to have_http_status :bad_request
-        expect(response.body).to include "Cannot have a blueprint course with students"
-      end
-
-      it "does not allow a minion course to be set as a master course" do
-        c1 = @course
-        c2 = course_factory
-        template = MasterCourses::MasterTemplate.set_as_master_course(c1)
-        template.add_child_course!(c2)
-        put "update", params: { id: c2.id, course: { blueprint: "1" } }, format: "json"
-        expect(response).to have_http_status :bad_request
-        expect(response.body).to include "Course is already associated"
-      end
-
-      it "allows setting of default template restrictions" do
-        put "update",
-            params: { id: @course.id,
-                      course: { blueprint: "1",
-                                blueprint_restrictions: { "content" => "0", "due_dates" => "1" } } },
-            format: "json"
-        expect(response).to be_successful
-        template = MasterCourses::MasterTemplate.full_template_for(@course)
-        expect(template.default_restrictions).to eq({ content: false, due_dates: true })
-      end
-
-      describe "changing restrictions" do
-        before :once do
-          @template = MasterCourses::MasterTemplate.set_as_master_course(@course)
-          @template.update_attribute(:default_restrictions, { content: true })
-        end
-
-        it "allows an admin to change restrictions" do
-          put "update",
-              params: { id: @course.id,
-                        course: { blueprint: "1",
-                                  blueprint_restrictions: { "content" => "0", "due_dates" => "1" } } },
-              format: "json"
-          expect(response).to be_successful
-          template = MasterCourses::MasterTemplate.full_template_for(@course)
-          expect(template.default_restrictions).to eq({ content: false, due_dates: true })
-        end
-
-        it "forbids a non-admin from changing restrictions" do
-          user_session @ta
-          put "update",
-              params: { id: @course.id,
-                        course: { blueprint: "1",
-                                  blueprint_restrictions: { "content" => "0", "due_dates" => "1" } } },
-              format: "json"
-          expect(response).to be_forbidden
-        end
-
-        it "allows a non-admin to perform a no-op request" do
-          user_session @ta
-          put "update",
-              params: { id: @course.id,
-                        course: { blueprint: "1",
-                                  blueprint_restrictions: { "content" => "1" } } },
-              format: "json"
-          expect(response).to be_successful
-        end
-      end
-
-      it "validates template restrictions" do
-        put "update",
-            params: { id: @course.id,
-                      course: { blueprint: "1",
-                                blueprint_restrictions: { "content" => "1", "doo_dates" => "1" } } },
-            format: "json"
-        expect(response).not_to be_successful
-        expect(response.body).to include "Invalid restrictions"
-      end
-
-      it "allows setting whether to use template restrictions by object type" do
-        put "update",
-            params: { id: @course.id,
-                      course: { blueprint: "1",
-                                use_blueprint_restrictions_by_object_type: "1" } },
-            format: "json"
-        expect(response).to be_successful
-        template = MasterCourses::MasterTemplate.full_template_for(@course)
-        expect(template.use_default_restrictions_by_type).to be_truthy
-      end
-
-      it "allows setting default template restrictions by object type" do
-        put "update",
-            params: { id: @course.id,
-                      course: { blueprint: "1",
-                                blueprint_restrictions_by_object_type: { "assignment" => { "content" => "1", "due_dates" => "1" }, "quiz" => { "content" => "1" } } } },
-            format: "json"
-        expect(response).to be_successful
-        template = MasterCourses::MasterTemplate.full_template_for(@course)
-        expect(template.default_restrictions_by_type).to eq({
-                                                              "Assignment" => { content: true, due_dates: true },
-                                                              "Quizzes::Quiz" => { content: true }
-                                                            })
-      end
-
-      it "validates default template restrictions by object type" do
-        put "update",
-            params: { id: @course.id,
-                      course: { blueprint: "1",
-                                blueprint_restrictions_by_object_type: { "notarealtype" => { "content" => "1", "due_dates" => "1" } } } },
-            format: "json"
-        expect(response).not_to be_successful
-        expect(response.body).to include "Invalid restrictions"
-      end
-
-      context "logging master courses and course pacing" do
-        before do
-          allow(InstStatsd::Statsd).to receive(:distributed_increment)
-        end
-
-        it "does not increment the counter when course pacing is not enabled" do
-          put "update", params: { id: @course.id, course: { blueprint: "1" } }, format: "json"
-          expect(InstStatsd::Statsd).not_to have_received(:distributed_increment).with("course.paced.blueprint_course")
-        end
-
-        it "increments the counter when course pacing is already enabled" do
-          put "update", params: { id: @course.id, course: { enable_course_paces: "1" } }, format: "json"
-          put "update", params: { id: @course.id, course: { blueprint: "1" } }, format: "json"
-          expect(InstStatsd::Statsd).to have_received(:distributed_increment).with("course.paced.blueprint_course").once
-        end
-
-        it "increments the counter when course pacing is enabled at the same time as blueprint" do
-          put "update", params: { id: @course.id, course: { blueprint: "1", enable_course_paces: "1" } }, format: "json"
-          expect(InstStatsd::Statsd).to have_received(:distributed_increment).with("course.paced.blueprint_course").once
-        end
-
-        it "increments the counter when course pacing is enabled after blueprint has already been enabled" do
-          put "update", params: { id: @course.id, course: { blueprint: "1" } }, format: "json"
-          put "update", params: { id: @course.id, course: { enable_course_paces: "1" } }, format: "json"
-
-          expect(InstStatsd::Statsd).to have_received(:distributed_increment).with("course.paced.blueprint_course")
-        end
-
-        it "does not increment the count if a random course items is updated" do
-          put "update", params: { id: @course.id, course: { course_format: "online" } }, format: "json"
-          expect(InstStatsd::Statsd).not_to have_received(:distributed_increment).with("course.paced.blueprint_course")
-        end
-      end
-    end
 
     it "updates pages' permissions even if course default is nil" do
       user_session(@teacher)
@@ -3352,60 +3119,6 @@ describe CoursesController do
 
       # if the sync job runs, we'll know because restrict_enrollments_to_course_dates will be synced as true
       expect(subject.reload.restrict_enrollments_to_course_dates).to be_falsey
-    end
-
-    context "course paces" do
-      before do
-        @course.enable_course_paces = true
-        @course.restrict_enrollments_to_course_dates = true
-        @course.save!
-        @course_pace = course_pace_model(course: @course)
-      end
-
-      it "republishes course paces when dates have changed" do
-        user_session(@teacher)
-        put "update", params: { id: @course.id, course: { start_at: 1.day.from_now } }
-        expect(Progress.find_by(context: @course_pace)).to be_queued
-        Progress.destroy_all
-        put "update", params: { id: @course.id, course: { conclude_at: 1.year.from_now } }
-        expect(Progress.find_by(context: @course_pace)).to be_queued
-        Progress.destroy_all
-        put "update", params: { id: @course.id, course: { restrict_enrollments_to_course_dates: false } }
-        expect(Progress.find_by(context: @course_pace)).to be_queued
-        Progress.destroy_all
-        term = EnrollmentTerm.create!(start_at: 1.day.ago, end_at: 3.days.from_now, root_account: @course.account)
-        put "update", params: { id: @course.id, course: { term_id: term.id } }
-        expect(Progress.find_by(context: @course_pace)).to be_queued
-      end
-
-      it "does not republish course paces when dates have not changed" do
-        user_session(@teacher)
-        put "update", params: { id: @course.id, course: { name: "course paces" } }
-        expect(Progress.find_by(context: @course_pace)).to be_nil
-      end
-
-      it "does not allow course to be made a homeroom course" do
-        user_session(@teacher)
-        put "update", params: { id: @course.id, course: { homeroom_course: "true" }, format: :json }
-        expect(response).to have_http_status :bad_request
-        json = response.parsed_body
-        expect(json["errors"].keys).to include "homeroom_course"
-        expect(@course.reload.homeroom_course).to be_falsey
-      end
-    end
-
-    it "does not allow homeroom course to enable course pacing" do
-      toggle_k5_setting(@course.account)
-      homeroom = course_factory(active_all: true, account: @course.account)
-      homeroom.homeroom_course = true
-      homeroom.save!
-      user_session(@teacher)
-
-      put "update", params: { id: homeroom.id, course: { enable_course_paces: "true" }, format: :json }
-      expect(response).to have_http_status :bad_request
-      json = response.parsed_body
-      expect(json["errors"].keys).to include "enable_course_paces"
-      expect(@course.reload.enable_course_paces).to be_falsey
     end
 
     it "returns an error if syllabus_body content is nested too deeply" do
@@ -3650,17 +3363,6 @@ describe CoursesController do
       expect(@course.reload).to be_available
     end
 
-    it "does not allow resetting blueprint courses" do
-      @course.root_account.role_overrides.create!(
-        role: teacher_role,
-        permission: "manage_courses_reset",
-        enabled: true
-      )
-      MasterCourses::MasterTemplate.set_as_master_course(@course)
-      user_session(@teacher)
-      post "reset_content", params: { course_id: @course.id }
-      expect(response).to be_bad_request
-    end
 
     it "does not allow resetting course templates" do
       @course.root_account.role_overrides.create!(

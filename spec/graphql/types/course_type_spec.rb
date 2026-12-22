@@ -2187,112 +2187,14 @@ describe Types::CourseType do
         end
       end
 
-      context "as an unauthenticated user (public course)" do
-        before do
+      context "without enrollment in a legacy public course" do
+        it "does not expose modules or another user's progress to anonymous requests" do
           @course.update!(is_public: true)
-        end
-
-        it "returns all modules for incomplete filter" do
-          result = execute_with_context(modules_query("INCOMPLETE"), nil)
-          modules = fetch_modules_from_result(result)
-
-          expect(modules.length).to eq(4)
-          module_names = modules.pluck("name")
-          expect(module_names).to contain_exactly(
-            "Completed Module",
-            "Started Module",
-            "Unlocked Module",
-            "No Progression Module"
-          )
-        end
-
-        it "returns no modules for completed filter" do
-          result = execute_with_context(modules_query("COMPLETED"), nil)
-          modules = fetch_modules_from_result(result)
-
-          expect(modules).to be_empty
-        end
-
-        it "returns no modules for in_progress filter" do
-          result = execute_with_context(modules_query("IN_PROGRESS"), nil)
-          modules = fetch_modules_from_result(result)
-
-          expect(modules).to be_empty
-        end
-
-        it "returns no modules for not_started filter" do
-          result = execute_with_context(modules_query("NOT_STARTED"), nil)
-          modules = fetch_modules_from_result(result)
-
-          expect(modules).to be_empty
-        end
-
-        it "cannot specify a user_id when unauthenticated" do
-          result = execute_with_context(modules_query("COMPLETED", student.id), nil)
-
-          expect(result["errors"]).to be_present
-          expect(result["errors"][0]["message"]).to eq("Authentication required to view other users' module progress")
+          [modules_query("INCOMPLETE"), modules_query("COMPLETED", student.id)].each do |query|
+            expect(execute_with_context(query, nil).dig("data", "course")).to be_nil
+          end
         end
       end
-    end
-  end
-
-  describe "career_learning_library_only field" do
-    before :once do
-      @horizon_account = Account.create!
-      @horizon_account.enable_feature!(:horizon_course_setting)
-      @horizon_account.enable_feature!(:horizon_learning_library_ms2)
-      @horizon_account.horizon_account = true
-      @horizon_account.save!
-
-      @horizon_course = course_with_teacher(
-        account: @horizon_account,
-        course_name: "Horizon Course",
-        career_learning_library_only: true,
-        active_all: true
-      ).course
-
-      @teacher = @user
-    end
-
-    let(:course_type) { GraphQLTypeTester.new(@horizon_course, current_user: @teacher) }
-
-    it "returns nil when feature flag is not enabled" do
-      account = Account.create!
-      course = course_with_teacher(
-        account:,
-        course_name: "Regular Course",
-        active_all: true
-      ).course
-
-      result = GraphQLTypeTester.new(course, current_user: @teacher).resolve(<<~GQL)
-        careerLearningLibraryOnly
-      GQL
-
-      expect(result).to be_nil
-    end
-
-    it "returns boolean value when feature flag is enabled" do
-      result = GraphQLTypeTester.new(@horizon_course, current_user: @teacher).resolve(<<~GQL)
-        careerLearningLibraryOnly
-      GQL
-
-      expect(result).to be(true)
-    end
-
-    it "returns false for regular courses in horizon account" do
-      regular_course = course_with_teacher(
-        account: @horizon_account,
-        course_name: "Regular Course",
-        career_learning_library_only: false,
-        active_all: true
-      ).course
-
-      result = GraphQLTypeTester.new(regular_course, current_user: @teacher).resolve(<<~GQL)
-        careerLearningLibraryOnly
-      GQL
-
-      expect(result).to be(false)
     end
   end
 

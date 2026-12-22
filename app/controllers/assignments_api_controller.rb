@@ -575,9 +575,7 @@
 #     }
 #
 class AssignmentsApiController < ApplicationController
-  include HorizonMode
 
-  allow_public_horizon_access :index, :show
   before_action :require_context
   before_action :require_user_visibility, only: [:user_index]
   include Api::V1::Assignment
@@ -769,8 +767,6 @@ class AssignmentsApiController < ApplicationController
         ActiveRecord::Associations.preload(assignments, :score_statistic)
       end
 
-      mc_status = setup_master_course_restrictions(assignments, context)
-
       DatesOverridable.preload_override_data_for_objects(assignments)
 
       # Prewarm the request cache for needs_grading_count so that assignment_json
@@ -803,8 +799,7 @@ class AssignmentsApiController < ApplicationController
                         preloaded_user_content_attachments: preloaded_attachments,
                         include_can_edit: include_params.include?("can_edit"),
                         include_score_statistics: include_params.include?("score_statistics"),
-                        include_ab_guid: include_params.include?("ab_guid"),
-                        master_course_status: mc_status)
+                        include_ab_guid: include_params.include?("ab_guid"))
       end
     end
   end
@@ -1155,9 +1150,7 @@ class AssignmentsApiController < ApplicationController
 
       track_update_metrics(@assignment, params[:assignment])
 
-      @assignment.skip_downstream_changes! if params[:skip_downstream_changes].present?
       result = update_api_assignment(@assignment, params.require(:assignment), @current_user, @context, opts)
-
       render_create_or_update_result(result, opts)
     end
   end

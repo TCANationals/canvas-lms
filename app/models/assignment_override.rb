@@ -22,12 +22,11 @@ class AssignmentOverride < ApplicationRecord
   include Workflow
   include TextHelper
 
-  NOOP_MASTERY_PATHS = 1
 
   SET_TYPE_ADHOC = "ADHOC"
   SET_TYPE_COURSE_SECTION = "CourseSection"
   SET_TYPE_GROUP = "Group"
-  SET_TYPE_NOOP = "Noop"
+
   SET_TYPE_COURSE = "Course"
 
   simply_versioned keep: 10
@@ -45,7 +44,7 @@ class AssignmentOverride < ApplicationRecord
   has_many :assignment_override_students, -> { where(workflow_state: "active") }, inverse_of: :assignment_override, dependent: :destroy, validate: false
   validates :assignment_version, presence: { if: :assignment }
   validates :title, :workflow_state, presence: true
-  validates :set_type, inclusion: ["CourseSection", "Group", "ADHOC", SET_TYPE_NOOP, "Course"]
+  validates :set_type, inclusion: ["CourseSection", "Group", "ADHOC", "Course"]
   validates :title, length: { maximum: maximum_string_length, allow_nil: true }
   concrete_set = ->(override) { %w[CourseSection Group Course].include?(override.set_type) }
 
@@ -140,7 +139,7 @@ class AssignmentOverride < ApplicationRecord
   after_commit :update_cached_due_dates
 
   def set_not_empty?
-    ["CourseSection", "Group", SET_TYPE_NOOP, "Course"].include?(set_type) ||
+    ["CourseSection", "Group", "Course"].include?(set_type) ||
       (set.any? && overridable.context.current_enrollments.where(user_id: set).exists?)
   end
 
@@ -290,9 +289,6 @@ class AssignmentOverride < ApplicationRecord
     set_type == "CourseSection"
   end
 
-  def mastery_paths?
-    set_type == SET_TYPE_NOOP && set_id == NOOP_MASTERY_PATHS
-  end
 
   # override set read accessor and set_id read/write accessors so that reading
   # set while set_type=ADHOC doesn't try and find the # ADHOC model
@@ -308,7 +304,7 @@ class AssignmentOverride < ApplicationRecord
   end
 
   # since we override `set`, we also need to override the implicitly generated polymorphic getters
-  # or else it will try to instantiate `ADHOC` or `Noop`
+  # or else it will try to instantiate `ADHOC`
   def course
     set if set_type == "Course"
   end

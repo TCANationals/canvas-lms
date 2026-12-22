@@ -19,12 +19,10 @@ import Assignment from '@canvas/assignments/backbone/models/Assignment'
 import DateAvailable from '@canvas/assignments/react/DateAvailable'
 import DateDue from '@canvas/assignments/react/DateDue'
 import Backbone from '@canvas/backbone'
-import CyoeHelper from '@canvas/conditional-release-cyoe-helper'
 import DirectShareCourseTray from '@canvas/direct-sharing/react/components/DirectShareCourseTray'
 import DirectShareUserModal from '@canvas/direct-sharing/react/components/DirectShareUserModal'
 import {scoreToPercentage} from '@canvas/grading/GradeCalculationHelper'
 import {useScope as createI18nScope} from '@canvas/i18n'
-import LockIconView from '@canvas/lock-icon'
 import * as MoveItem from '@canvas/move-item-tray'
 import PublishIconView from '@canvas/publish-icon-view'
 import '@canvas/rails-flash-notifications'
@@ -93,7 +91,6 @@ export default (AssignmentListItemView = (function () {
       this.prototype.template = template
 
       this.child('publishIconView', '[data-view=publish-icon]')
-      this.child('lockIconView', '[data-view=lock-icon]')
 
       this.prototype.els = {
         '.al-trigger': '$settingsButton',
@@ -170,23 +167,12 @@ export default (AssignmentListItemView = (function () {
 
     initializeChildViews() {
       this.publishIconView = false
-      this.lockIconView = false
       this.editAssignmentView = false
 
       if (this.canManage()) {
         this.publishIconView = new PublishIconView({
           model: this.model,
           title: this.model.get('name'),
-        })
-        this.lockIconView = new LockIconView({
-          model: this.model,
-          unlockedText: I18n.t('%{name} is unlocked. Click to lock.', {
-            name: this.model.get('name'),
-          }),
-          lockedText: I18n.t('%{name} is locked. Click to unlock', {name: this.model.get('name')}),
-          course_id: this.model.get('course_id'),
-          content_id: this.model.get('id'),
-          content_type: 'assignment',
         })
         this.editAssignmentView = new CreateAssignmentView({model: this.model})
       }
@@ -311,15 +297,11 @@ export default (AssignmentListItemView = (function () {
       if (this.publishIconView) {
         this.publishIconView.remove()
       }
-      if (this.lockIconView) {
-        this.lockIconView.remove()
-      }
       if (this.editAssignmentView) {
         this.editAssignmentView.remove()
       }
       this.cleanupDateDueColumn()
       this.cleanupDateAvailableColumn()
-      this.cleanupPeerReviewInfo()
       this.cleanupModuleToolTip()
 
       super.render(...arguments)
@@ -351,10 +333,6 @@ export default (AssignmentListItemView = (function () {
 
       if (this.canReadGrades()) {
         return this.updateScore()
-      }
-
-      if (ENV.horizon_course) {
-        this.publishIconView.$el.addClass('disabled')
       }
     }
 
@@ -400,19 +378,8 @@ export default (AssignmentListItemView = (function () {
       data.canDelete = this.canDelete()
       data.canDuplicate = this.canDuplicate()
       data.canManageAssignTo = this.canManageAssignTo()
-      data.is_locked = this.model.isRestrictedByMasterCourse()
-      data.showAvailability =
-        !this.model.inPacedCourse() &&
-        (this.model.multipleDueDates() || !this.model.defaultDates().available())
-      data.showDueDate =
-        !(this.model.inPacedCourse() && this.canManage()) &&
-        (this.model.multipleDueDates() || this.model.singleSectionDueDate())
-
-      data.cyoe = CyoeHelper.getItemData(
-        data.id,
-        this.isGraded() && (!this.model.isQuiz() || data.is_quiz_assignment),
-      )
-      data.return_to = encodeURIComponent(window.location.pathname)
+      data.showAvailability = this.model.multipleDueDates() || !this.model.defaultDates().available()
+      data.showDueDate = this.model.multipleDueDates() || this.model.singleSectionDueDate()
 
       data.DIRECT_SHARE_ENABLED = !!ENV.DIRECT_SHARE_ENABLED
       data.canOpenManageOptions = this.canOpenManageOptions()
@@ -649,8 +616,7 @@ export default (AssignmentListItemView = (function () {
     }
 
     canDelete() {
-      const modelResult =
-        (this.userIsAdmin || this.model.canDelete()) && !this.model.isRestrictedByMasterCourse()
+    const modelResult = this.userIsAdmin || this.model.canDelete()
       const userResult = this.hasIndividualPermissions()
         ? !!(ENV.PERMISSIONS.by_assignment_id[this.model.id] != null
             ? ENV.PERMISSIONS.by_assignment_id[this.model.id].delete
@@ -695,15 +661,6 @@ export default (AssignmentListItemView = (function () {
 
     canOpenManageOptions() {
       return this.canManage() || this.canAdd() || this.canDelete() || ENV.DIRECT_SHARE_ENABLED
-    }
-
-    isGraded() {
-      const submission_types = this.model.get('submission_types')
-      return (
-        submission_types &&
-        !submission_types.includes('not_graded') &&
-        !submission_types.includes('wiki_page')
-      )
     }
 
     isTeacher() {

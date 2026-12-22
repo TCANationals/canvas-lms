@@ -81,7 +81,6 @@ export const areCardsEqual = (preSavedCard, currentCard) => {
         override?.course_section_id ||
         override?.student_ids ||
         override?.course_id ||
-        override?.noop_id === '1' ||
         override?.group_id,
     )
     .map(override => {

@@ -63,8 +63,7 @@ module Api::V1::PlannerItem
         hash[:plannable] = plannable_json(quiz.attributes, extra_fields: GRADABLE_FIELDS)
         hash[:html_url] = named_context_url(quiz.context, :context_quiz_url, quiz.id)
         hash[:planner_override] ||= planner_override_json(quiz.planner_override_for(user), user, session)
-      elsif item.is_a?(WikiPage) || (item.respond_to?(:wiki_page?) && item.wiki_page?)
-        item = item.wiki_page if item.respond_to?(:wiki_page?) && item.wiki_page?
+      elsif item.is_a?(WikiPage)
         hash[:plannable_date] = item.todo_date || item.created_at
         hash[:plannable_type] = PlannerHelper::PLANNABLE_TYPES.key(item.class_name)
         hash[:plannable] = plannable_json(item.attributes)
@@ -102,12 +101,6 @@ module Api::V1::PlannerItem
     ActiveRecord::Associations.preload(notes, user: { pseudonym: :account }) if notes.any?
     ActiveRecord::Associations.preload(context_items, { context: :root_account }) if context_items.any?
     ss = submission_statuses(context_items.select { |i| i.is_a?(::Assignment) }, user, opts:)
-
-    items = items.reject do |item|
-      item.try(:context).is_a?(Course) &&
-        item.context.horizon_course? &&
-        !item.context.grants_right?(user, session, :read_as_admin)
-    end
 
     items.map do |item|
       planner_item_json(item, user, session, opts.merge(submission_statuses: ss))

@@ -31,7 +31,6 @@ import {checkForTitleConflictDebounced} from '../utils/titleConflicts'
 
 interface ComponentProps {
   canEdit: boolean
-  isContentLocked: boolean
   viewElement: JQuery<HTMLFormElement> & WikiPageEditView
   validationCallback: (data: Record<string, unknown>) => ValidationResult
 }
@@ -100,14 +99,7 @@ const EditableContent = (props: Props) => {
     checkForTitleConflictDebounced(value, setMessages)
   }
 
-  return props.isContentLocked ? (
-    <>
-      <Heading data-testid="wikipage-locked-title" level="h1">
-        {props.defaultValue}
-      </Heading>
-      <input name="title" type="hidden" value={props.defaultValue} />
-    </>
-  ) : (
+  return (
     <View as="div" maxWidth="600px">
       <TextInput
         id="wikipage-title-input"

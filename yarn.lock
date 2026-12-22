@@ -5383,13 +5383,6 @@
     tslib "^2.4.1"
     tsyringe "^4.7.0"
 
-"@pendo/agent@^2.278.0":
-  version "2.278.0"
-  resolved "https://registry.yarnpkg.com/@pendo/agent/-/agent-2.278.0.tgz#ae89920d383728d1d14513409161bcb560fd4792"
-  integrity sha512-lrllhh+w01+Zw3+pLfmrcys16b9Wzl6L8cJgWFYBWjSyyM+VQkKCPHYSiGyYnr+mpR2feJXO5uUygV8W5T1PEA==
-  dependencies:
-    minimist "^1.2.8"
-
 "@pkgjs/parseargs@^0.11.0":
   version "0.11.0"
   resolved "https://registry.yarnpkg.com/@pkgjs/parseargs/-/parseargs-0.11.0.tgz#a77ea742fab25775145434eb1d2328cf5013ac33"
@@ -17276,7 +17269,7 @@ minimist-options@^3.0.1:
     arrify "^1.0.1"
     is-plain-obj "^1.1.0"
 
-minimist@^1.1.0, minimist@^1.2.0, minimist@^1.2.5, minimist@^1.2.6, minimist@^1.2.8, minimist@~1.2.0:
+minimist@^1.1.0, minimist@^1.2.0, minimist@^1.2.5, minimist@^1.2.6, minimist@~1.2.0:
   version "1.2.8"
   resolved "https://registry.yarnpkg.com/minimist/-/minimist-1.2.8.tgz#c1a464e7693302e082a075cee0c057741ac4772c"
   integrity sha512-2yyAR8qBkN3YuheJanUpWC5U3bb5osDywNB8RzDVlDwDHbocAJveqqj1u8+SVD7jkWT4yvsHCpWqqWqAxb0zCA==

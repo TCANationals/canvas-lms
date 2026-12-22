@@ -34,7 +34,6 @@ describe Types::CourseSettingsType do
       course.update!(default_due_time: "21:30:00")
 
       expect(course_type.resolve("settings { allowFinalGradeOverride }")).to eq course.allow_final_grade_override?
-      expect(course_type.resolve("settings { conditionalRelease }")).to eq course.conditional_release?
       expect(course_type.resolve("settings { courseColor }")).to eq "#123456"
       expect(course_type.resolve("settings { defaultDueTime }")).to eq "21:30:00"
       expect(course_type.resolve("settings { filterSpeedGraderByStudentGroup }")).to eq course.filter_speed_grader_by_student_group?

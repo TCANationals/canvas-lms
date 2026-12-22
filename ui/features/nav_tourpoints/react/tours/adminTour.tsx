@@ -98,29 +98,6 @@ export default [
     selector: '.navigation-tray-container',
     content: (
       <section>
-        <Heading level="h3">
-          {I18n.t('Quickly Share Course Content and Templates with Teachers')}
-        </Heading>
-        <Text as="p">
-          <Link
-            as="a"
-            href={I18n.t('#community.resource_course_content_distribution_comparison')}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {I18n.t('Learn more about using Commons and Blueprints.')}
-          </Link>
-        </Text>
-      </section>
-    ),
-    actionBefore: async () => {
-      await handleOpenTray('accounts')
-    },
-  },
-  {
-    selector: '.navigation-tray-container',
-    content: (
-      <section>
         <Heading level="h3">{I18n.t('Find Training Resources and More Help')}</Heading>
         <Text as="p">
           <Link

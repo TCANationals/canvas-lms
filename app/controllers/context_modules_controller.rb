@@ -24,10 +24,6 @@ class ContextModulesController < ApplicationController
   before_action :require_context
   skip_before_action :require_user, only: %i[content_tag_assignment_data index item_redirect module_redirect progressions]
 
-  include HorizonMode
-
-  before_action :load_canvas_career, only: [:index, :show]
-
   add_crumb(proc { t("#crumbs.modules", "Modules") }) { |c| c.send :named_context_url, c.instance_variable_get(:@context), :context_context_modules_url }
   before_action { |c| c.active_tab = "modules" }
 
@@ -64,8 +60,7 @@ class ContextModulesController < ApplicationController
                            collection_cache_key(@modules),
                            Time.zone,
                            Digest::SHA256.hexdigest([visible_assignments, @section_visibility, @module_ids_with_overrides].join("/"))]
-        cache_key = cache_key_items.join("/")
-        add_mastery_paths_to_cache_key(cache_key, @context, @current_user)
+        cache_key_items.join("/")
       end
     end
 
@@ -87,7 +82,7 @@ class ContextModulesController < ApplicationController
 
       modules_cache_key
 
-      @is_cyoe_on = @current_user && ConditionalRelease::Service.enabled_in_context?(@context)
+
 
       if @context.grants_any_right?(@current_user, session, *RoleOverride::GRANULAR_MANAGE_COURSE_CONTENT_PERMISSIONS)
         module_file_details = load_module_file_details
@@ -109,20 +104,6 @@ class ContextModulesController < ApplicationController
         CAN_MANAGE_DIFFERENTIATION_TAGS: @context.grants_any_right?(@current_user, *RoleOverride::GRANULAR_MANAGE_TAGS_PERMISSIONS) && assign_to_tags,
         restrict_quantitative_data: @context.is_a?(Course) ? @context.restrict_quantitative_data?(@current_user) : false,
       }
-
-      is_master_course = MasterCourses::MasterTemplate.is_master_course?(@context)
-      @is_child_course = MasterCourses::ChildSubscription.is_child_course?(@context)
-      if is_master_course || @is_child_course
-        hash[:MASTER_COURSE_SETTINGS] = {
-          IS_MASTER_COURSE: is_master_course,
-          IS_CHILD_COURSE: @is_child_course,
-          MASTER_COURSE_DATA_URL: context_url(@context, :context_context_modules_master_course_info_url)
-        }
-      end
-      if !@is_student && @is_child_course &&
-         @context.account.feature_enabled?(:modules_page_hide_blueprint_lock_icon_for_children)
-        hash[:HIDE_BLUEPRINT_LOCK_ICON_FOR_CHILDREN] = true
-      end
 
       load_module_show_setting
 
@@ -151,7 +132,7 @@ class ContextModulesController < ApplicationController
       append_default_due_time_js_env(@context, hash)
       js_env(hash)
       set_js_module_data
-      conditional_release_js_env(includes: :active_rules)
+
     end
 
     def load_permissions
@@ -219,7 +200,6 @@ class ContextModulesController < ApplicationController
 
       js_env({
                CONTEXT_MODULE_ASSIGNMENT_INFO_URL: context_url(@context, :context_context_modules_assignment_info_url),
-               CONTEXT_MODULE_ESTIMATED_DURATION_INFO_URL: context_url(@context, :context_context_modules_estimated_duration_info_url)
              })
 
       if @context.use_modules_rewrite_view?(@current_user, session)
@@ -276,58 +256,6 @@ class ContextModulesController < ApplicationController
     end
   end
 
-  def choose_mastery_path
-    if authorized_action(@context, @current_user, :participate_as_student)
-      id = params[:id]
-      item = @context.context_module_tags.not_deleted.find(params[:id])
-
-      if item.present? && item.published? && item.context_module.published?
-        rules = ConditionalRelease::Service.rules_for(@context, @current_user, session)
-        rule = conditional_release_rule_for_module_item(item, conditional_release_rules: rules)
-
-        # locked assignments always have 0 sets, so this check makes it not return 404 if locked
-        # but instead progress forward and return a warning message if is locked later on
-        if rule.present? && (rule[:locked] || !rule[:selected_set_id] || rule[:assignment_sets].length > 1)
-          if rule[:locked]
-            flash[:warning] = t("Module Item is locked.")
-            return redirect_to named_context_url(@context, :context_context_modules_url)
-          else
-            options = rule[:assignment_sets].map do |set|
-              option = {
-                setId: set[:id]
-              }
-
-              option[:assignments] = (set[:assignments] || set[:assignment_set_associations]).map do |a|
-                assg = assignment_json(a[:model], @current_user, session)
-                assg[:assignmentId] = a[:assignment_id]
-                assg
-              end
-
-              option
-            end
-
-            js_env({
-                     CHOOSE_MASTERY_PATH_DATA: {
-                       options:,
-                       selectedOption: rule[:selected_set_id],
-                       courseId: @context.id,
-                       moduleId: item.context_module.id,
-                       itemId: id
-                     }
-                   })
-
-            css_bundle :choose_mastery_path
-            js_bundle :choose_mastery_path
-
-            @page_title = join_title(t("Choose Assignment Set"), @context.name)
-
-            return render html: "", layout: true
-          end
-        end
-      end
-      render status: :not_found, template: "shared/errors/404_message"
-    end
-  end
 
   def items_html
     unless @context.account.feature_enabled?(:modules_perf)
@@ -441,34 +369,6 @@ class ContextModulesController < ApplicationController
     end
   end
 
-  def item_redirect_mastery_paths
-    @tag = @context.context_module_tags.not_deleted.find(params[:id])
-
-    type_controllers = {
-      assignment: "assignments",
-      quiz: "quizzes/quizzes",
-    }
-
-    if @tag
-      if authorized_action(@tag.content, @current_user, :update)
-        controller = type_controllers[@tag.content_type_class.to_sym]
-
-        if controller.present?
-          redirect_to url_for(
-            controller:,
-            action: "edit",
-            id: @tag.content_id,
-            anchor: "mastery-paths-editor",
-            return_to: params[:return_to]
-          )
-        else
-          render status: :not_found, template: "shared/errors/404_message"
-        end
-      end
-    else
-      render status: :not_found, template: "shared/errors/404_message"
-    end
-  end
 
   def module_redirect
     if authorized_action(@context, @current_user, :read)
@@ -535,10 +435,6 @@ class ContextModulesController < ApplicationController
       @modules.each do |m|
         m.updated_at = Time.zone.now
         m.save_without_touching_context
-      end
-      # Update course paces if enabled
-      if @context.enable_course_paces
-        @context.course_paces.published.find_each(&:create_publish_progress)
       end
       @context.touch
 
@@ -611,63 +507,6 @@ class ContextModulesController < ApplicationController
                          { points_possible: nil, due_date: nil }
                        end
         info[tag.id][:todo_date] = tag.content && tag.content[:todo_date]
-      end
-      render json: info
-    end
-  end
-
-  def content_tag_estimated_duration_data
-    if authorized_action(@context, @current_user, :read)
-      info = {}
-      all_tags = GuardRail.activate(:secondary) do
-        if context.account.feature_enabled?(:modules_perf) && params[:context_module_id]
-          @module = @context.modules_visible_to(@current_user).find_by(id: params[:context_module_id])
-          return render json: {}, status: :not_found unless @module
-
-          @context.visible_module_items_by_module(@current_user, @module).to_a
-        else
-          @context.module_items_visible_to(@current_user).to_a
-        end
-      end
-
-      all_tags.each do |tag|
-        info[tag.context_module_id] ||= {}
-        info[tag.context_module_id][tag.id] = { estimated_duration_minutes: tag.estimated_duration_minutes, can_set_estimated_duration: tag.can_set_estimated_duration }
-      end
-      render json: info
-    end
-  end
-
-  def content_tag_master_course_data
-    if authorized_action(@context, @current_user, :read_as_admin)
-      info = {}
-      is_child_course = MasterCourses::ChildSubscription.is_child_course?(@context)
-      is_master_course = MasterCourses::MasterTemplate.is_master_course?(@context)
-
-      if is_child_course || is_master_course
-        tag_ids = GuardRail.activate(:secondary) do
-          if context.account.feature_enabled?(:modules_perf) && params[:context_module_id]
-            @module = @context.modules_visible_to(@current_user).find_by(id: params[:context_module_id])
-            return render json: { tag_restrictions: {} }, status: :not_found unless @module
-
-            tag_scope = @context.visible_module_items_by_module(@current_user, @module)
-          else
-            tag_scope = @context.module_items_visible_to(@current_user)
-          end
-
-          tag_scope = tag_scope.where(content_type: %w[Assignment Attachment Quizzes::Quiz WikiPage])
-          tag_scope = tag_scope.where(id: params[:tag_id]) if params[:tag_id]
-          tag_scope.pluck(:id)
-        end
-        restriction_info = {}
-        if tag_ids.any?
-          restriction_info = if is_child_course
-                               MasterCourses::MasterContentTag.fetch_module_item_restrictions_for_child(tag_ids)
-                             else
-                               MasterCourses::MasterContentTag.fetch_module_item_restrictions_for_master(tag_ids)
-                             end
-        end
-        info[:tag_restrictions] = restriction_info
       end
       render json: info
     end
@@ -912,7 +751,7 @@ class ContextModulesController < ApplicationController
         graded: @tag.graded?,
         content_details: content_details(@tag, @current_user),
         assignment_id: @tag.assignment.try(:id),
-        is_cyoe_able: cyoe_able?(@tag),
+
         is_duplicate_able: @tag.duplicate_able?,
         can_manage_assign_to: @tag.content&.grants_right?(@current_user, session, :manage_assign_to)
       )
@@ -930,43 +769,6 @@ class ContextModulesController < ApplicationController
     end
   end
 
-  def create_estimated_duration(reference, duration)
-    unless reference.can_set_estimated_duration
-      return nil
-    end
-
-    reference_mapping = {
-      "Assignment" => :assignment_id,
-      "Quizzes::Quiz" => :quiz_id,
-      "WikiPage" => :wiki_page_id,
-      "Attachment" => :attachment_id
-    }
-
-    reference_type = reference.respond_to?(:content_type) ? reference.content_type : reference.class.name
-    reference_key = reference_mapping[reference_type] ||= :content_tag_id
-
-    content_id = reference.tap do |ref|
-      break ref.id if reference_key == :content_tag_id
-      break ref.content_id if ref.respond_to?(:content_id)
-
-      break ref.id
-    end
-
-    estimated_duration = EstimatedDuration.new(reference_key => content_id, :duration => duration)
-
-    if estimated_duration.save
-      estimated_duration
-    else
-      nil
-    end
-  end
-
-  def get_estimated_duration(minutes)
-    return nil if minutes.zero?
-
-    "PT#{minutes}M"
-  end
-
   def update_item
     @tag = @context.context_module_tags.not_deleted.find(params[:id])
     if authorized_action(@tag.context_module, @current_user, :update)
@@ -974,20 +776,8 @@ class ContextModulesController < ApplicationController
       if @tag.content_type == "ExternalUrl" && params[:content_tag] && params[:content_tag][:url]
         @tag.url = params[:content_tag][:url]
       end
-      @tag.indent = params[:content_tag][:indent] if params[:content_tag] && params[:content_tag][:indent] && !@context.horizon_course?
+      @tag.indent = params[:content_tag][:indent] if params[:content_tag] && params[:content_tag][:indent]
       @tag.new_tab = params[:content_tag][:new_tab] if params[:content_tag] && params[:content_tag][:new_tab]
-
-      if @context.horizon_course?
-        duration = get_estimated_duration(params[:content_tag][:estimated_duration_minutes].to_i)
-
-        if duration.nil?
-          @tag.estimated_duration&.destroy!
-        elsif @tag.estimated_duration
-          @tag.estimated_duration.update(duration:)
-        else
-          @tag.estimated_duration = create_estimated_duration(@tag, duration)
-        end
-      end
 
       unless @tag.save
         return render json: @tag.errors, status: :bad_request
@@ -1070,6 +860,9 @@ class ContextModulesController < ApplicationController
   private
 
   def preload_assignments_and_quizzes(tags, user_is_admin)
+    override_preload_types = %w[Assignment Quizzes::Quiz WikiPage].freeze
+    DatesOverridable.preload_override_data_for_objects(tags.select { |ct| override_preload_types.include?(ct.content_type) }.map(&:content))
+
     assignment_tags = tags.select(&:can_have_assignment?)
     return unless assignment_tags.any?
 
@@ -1077,9 +870,6 @@ class ContextModulesController < ApplicationController
                                .select { |ct| ct.content_type != "Assignment" && ct.content.assignment_id }.map(&:content)
     ActiveRecord::Associations.preload(content_with_assignments, :assignment) if content_with_assignments.any?
     DatesOverridable.preload_override_data_for_objects(content_with_assignments.map(&:assignment))
-    override_preload_types = %w[Assignment Quizzes::Quiz WikiPage].freeze
-    DatesOverridable.preload_override_data_for_objects(tags.select { |ct| override_preload_types.include?(ct.content_type) }.map(&:content))
-
     if user_is_admin && should_preload_override_data?
       assignments = assignment_tags.filter_map(&:assignment)
       plain_quizzes = assignment_tags.select { |ct| ct.content.is_a?(Quizzes::Quiz) && !ct.content.assignment }.map(&:content)

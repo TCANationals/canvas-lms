@@ -784,27 +784,6 @@ describe ContextModulesController do
       expect(m2.reload.position).to eq 1
       expect(m2.updated_at > time).to be_truthy
     end
-
-    context "course pacing" do
-      before :once do
-        course_with_teacher(active_all: true)
-        @m1 = @course.context_modules.create!
-        @m2 = @course.context_modules.create!
-        time = 1.minute.ago
-        ContextModule.where(id: [@m1, @m2]).update_all(updated_at: time)
-        @course.enable_course_paces = true
-        @course.save!
-        @primary_pace = course_pace_model(course: @course)
-        @section_pace = course_pace_model(course: @course, course_section: @course.course_sections.create!)
-      end
-
-      it "republishes all course paces when moving module items" do
-        user_session(@teacher)
-        post "reorder", params: { course_id: @course.id, order: "#{@m2.id},#{@m1.id}" }
-        expect(Progress.find_by(context: @primary_pace)).to be_queued
-        expect(Progress.find_by(context: @section_pace)).to be_queued
-      end
-    end
   end
 
   describe "POST 'reorder_items'" do
@@ -960,23 +939,6 @@ describe ContextModulesController do
       expect(@external_url_item.reload.indent).to eq 2
     end
 
-    describe "with horizon course" do
-      before do
-        @course.account.enable_feature!(:horizon_course_setting)
-        @course.update!(horizon_course: true)
-      end
-
-      after do
-        @course.account.disable_feature!(:horizon_course_setting)
-        @course.update!(horizon_course: false)
-      end
-
-      it "does not update indent" do
-        put "update_item", params: { course_id: @course.id, id: @external_url_item.id, content_tag: { indent: 2 } }
-        expect(@external_url_item.reload.indent).to eq 0
-      end
-    end
-
     it "updates the url for an external url item" do
       new_url = "http://example.org/new_url"
       put "update_item", params: { course_id: @course.id, id: @external_url_item.id, content_tag: { url: new_url } }
@@ -1010,57 +972,6 @@ describe ContextModulesController do
       end
     end
 
-    describe "estimated_duration" do
-      before do
-        @assignment_item.estimated_duration = EstimatedDuration.new
-        @assignment_item.save!
-      end
-
-      describe "without horizon course" do
-        before do
-          @course.account.disable_feature!(:horizon_course_setting)
-          @course.update!(horizon_course: false)
-        end
-
-        it "does not create estimated_duration" do
-          expect_any_instance_of(ContextModulesController).not_to receive(:get_estimated_duration)
-          put "update_item", params: { course_id: @course.id, id: @assignment_item.id, content_tag: { estimated_duration_minutes: 30 } }
-        end
-      end
-
-      describe "with horizon course" do
-        before do
-          @course.account.enable_feature!(:horizon_course_setting)
-          @course.update!(horizon_course: true)
-        end
-
-        after do
-          @assignment_item.reload.estimated_duration&.destroy!
-        end
-
-        describe "create" do
-          it "does create estimated_duration" do
-            @assignment_item.reload.estimated_duration.destroy!
-            put "update_item", params: { course_id: @course.id, id: @assignment_item.id, content_tag: { estimated_duration_minutes: 30 } }
-            expect(@assignment_item.reload.estimated_duration).not_to be_nil
-          end
-        end
-
-        describe "update" do
-          it "does update estimated_duration" do
-            put "update_item", params: { course_id: @course.id, id: @assignment_item.id, content_tag: { estimated_duration_minutes: 40 } }
-            expect(@assignment_item.reload.estimated_duration.duration.iso8601).to eq("PT40M")
-          end
-        end
-
-        describe "delete" do
-          it "does delete estimated_duration" do
-            put "update_item", params: { course_id: @course.id, id: @assignment_item.id, content_tag: { estimated_duration_minutes: nil } }
-            expect(@assignment_item.reload.estimated_duration).to be_nil
-          end
-        end
-      end
-    end
   end
 
   describe "GET item_details" do
@@ -1115,28 +1026,16 @@ describe ContextModulesController do
         @mod2 = @course.context_modules.create!(name: "locked", unlock_at: 1.week.from_now)
       end
 
-      it "returns 'locked' progressions for modules locked by date" do
+      it "requires authentication even for legacy public module progressions" do
         get "progressions", params: { course_id: @course.id }, format: "json"
-        json = json_parse(response.body)
-        expect(json).to match_array(
-          [{ "context_module_progression" =>
-             { "context_module_id" => @mod1.id,
-               "workflow_state" => "unlocked",
-               "requirements_met" => [],
-               "incomplete_requirements" => [] } },
-           { "context_module_progression" =>
-             { "context_module_id" => @mod2.id,
-               "workflow_state" => "locked",
-               "requirements_met" => [],
-               "incomplete_requirements" => [] } }]
-        )
+        expect(response).to have_http_status :unauthorized
       end
 
-      it "does not error on public course" do
+      it "requires authentication to read assignment data" do
         assignment = @course.assignments.create!(title: "hello")
         @mod1.add_item(type: "assignment", id: assignment.id)
         get "content_tag_assignment_data", params: { course_id: @course.id }, format: "json"
-        expect(response).to have_http_status :ok
+        expect(response).to have_http_status :unauthorized
       end
 
       it "allows item_redirect for published module items" do
@@ -1223,79 +1122,15 @@ describe ContextModulesController do
       end
     end
 
-    it "returns due dates for Differentiated Assignments" do
-      course_with_teacher_logged_in(active_all: true)
-      @mod = @course.context_modules.create!
-      @assign = @course.assignments.create! title: "Differentiated Assignment", points_possible: 100, only_visible_to_overrides: true
-      @tag = @mod.add_item(type: "assignment", id: @assign.id)
-
-      new_section = @course.course_sections.create!(name: "Section 1")
-      new_due_date = 1.week.from_now
-      override = @assign.assignment_overrides.build
-      override.set = new_section
-      override.due_at = new_due_date
-      override.due_at_overridden = true
-      override.save!
-
-      get "content_tag_assignment_data", params: { course_id: @course.id }, format: "json"
-      json = json_parse(response.body)
-      expect(json[@tag.id.to_s]["due_date"].to_date).to eq(new_due_date.to_date)
-    end
-
-    it "returns only applicable date to student" do
+    it "returns the common date to a targeted student" do
       course_with_student_logged_in(active_all: true)
-      section1 = @course.course_sections.create!(name: "Section 1")
-
-      @mod = @course.context_modules.create!
-      @assign = @course.assignments.create! title: "Differentiated Assignment", points_possible: 100
-      @tag = @mod.add_item(type: "assignment", id: @assign.id)
-
-      new_due_date = 1.week.from_now
-      override = @assign.assignment_overrides.build
-      override.set = section1
-      override.due_at = new_due_date
-      override.due_at_overridden = true
-      override.save!
-
-      # no date
+      mod = @course.context_modules.create!
+      assignment = @course.assignments.create!(title: "Upload", due_at: 1.week.from_now, only_visible_to_overrides: true)
+      override = assignment.assignment_overrides.create!(set_type: "ADHOC")
+      override.assignment_override_students.create!(user: @student)
+      tag = mod.add_item(type: "assignment", id: assignment.id)
       get "content_tag_assignment_data", params: { course_id: @course.id }, format: "json"
-      json = json_parse(response.body)
-      expect(json[@tag.id.to_s]["due_date"]).to be_nil
-
-      # overridden date for nonactive enrollment; "everyone" date on assignment gets used
-      student1 = student_in_course(course: @course, section: section1).user
-      user_session(student1)
-      get "content_tag_assignment_data", params: { course_id: @course.id }, format: "json"
-      json = json_parse(response.body)
-      expect(json[@tag.id.to_s]["due_date"]).to be_nil
-
-      # overridden date for active enrollment; override gets used
-      @course.enrollments.find_by(user: student1, course_section: section1).accept(force: true)
-      get "content_tag_assignment_data", params: { course_id: @course.id }, format: "json"
-      json = json_parse(response.body)
-      expect(json[@tag.id.to_s]["due_date"].to_date).to eq new_due_date.to_date
-    end
-
-    it "returns too_many_overrides if applicable for assignments" do
-      course_with_teacher_logged_in(active_all: true)
-      @mod = @course.context_modules.create!
-      @assign = @course.assignments.create! title: "WHAT", points_possible: 123
-      @tag = @mod.add_item(type: "assignment", id: @assign.id)
-
-      stub_const("Api::V1::Assignment::ALL_DATES_LIMIT", 1)
-
-      2.times do
-        student = student_in_course(course: @course, active_all: true).user
-        override = assignment_override_model(assignment: @assign)
-        override.assignment_override_students.create!(user: student)
-      end
-
-      expect(AssignmentOverrideApplicator).not_to receive(:overrides_for_assignment_and_user)
-
-      get "content_tag_assignment_data", params: { course_id: @course.id }, format: "json" # precache
-      json = json_parse(response.body)
-      expect(json[@tag.id.to_s]["vdd_tooltip"]).to be_nil
-      expect(json[@tag.id.to_s]["has_many_overrides"]).to be_truthy
+      expect(json_parse(response.body).fetch(tag.id.to_s).fetch("due_date").to_date).to eq(assignment.due_at.to_date)
     end
 
     it "does not cache 'past_due'" do
@@ -1315,44 +1150,6 @@ describe ContextModulesController do
           expect(json[@tag.id.to_s]["past_due"]).to be_truthy
         end
       end
-    end
-
-    it "returns multiple due date info for survey quizzes" do
-      course_with_teacher_logged_in(active_all: true)
-      @mod = @course.context_modules.create!
-      @quiz = @course.quizzes.create!(title: "sad", due_at: 1.week.from_now, quiz_type: "survey")
-      @tag = @mod.add_item(type: "quiz", id: @quiz.id)
-
-      new_section = @course.course_sections.create!(name: "New Section")
-      override = @quiz.assignment_overrides.build
-      override.set = new_section
-      override.due_at = 1.day.from_now
-      override.due_at_overridden = true
-      override.save!
-
-      get "content_tag_assignment_data", params: { course_id: @course.id }, format: "json" # precache
-      json = json_parse(response.body)
-      expect(json[@tag.id.to_s]["vdd_tooltip"]["due_dates"].count).to eq 2
-    end
-
-    it "returns too_many_overrides if applicable for survey quizzes" do
-      course_with_teacher_logged_in(active_all: true)
-      @mod = @course.context_modules.create!
-      @quiz = @course.quizzes.create!(title: "sad", due_at: 1.week.from_now, quiz_type: "survey")
-      @tag = @mod.add_item(type: "quiz", id: @quiz.id)
-
-      stub_const("Api::V1::Assignment::ALL_DATES_LIMIT", 1)
-
-      2.times do
-        student = student_in_course(course: @course, active_all: true).user
-        override = assignment_override_model(quiz: @quiz)
-        override.assignment_override_students.create!(user: student)
-      end
-
-      get "content_tag_assignment_data", params: { course_id: @course.id }, format: "json" # precache
-      json = json_parse(response.body)
-      expect(json[@tag.id.to_s]["vdd_tooltip"]).to be_nil
-      expect(json[@tag.id.to_s]["has_many_overrides"]).to be_truthy
     end
 
     it "returns past_due if survey quiz is past due" do
@@ -1428,177 +1225,6 @@ describe ContextModulesController do
     end
   end
 
-  describe "GET 'choose_mastery_path'" do
-    before do
-      allow(ConditionalRelease::Service).to receive(:enabled_in_context?).and_return(true)
-    end
-
-    before :once do
-      course_with_student(active_all: true)
-      @mod = @course.context_modules.create!
-      ag = @course.assignment_groups.create!
-      @assg = ag.assignments.create!(context: @course)
-      @item = @mod.add_item type: "assignment", id: @assg.id
-    end
-
-    before do
-      user_session @student
-    end
-
-    it "returns 404 if no rule matches item assignment" do
-      user_session(@student)
-
-      allow(ConditionalRelease::Service).to receive(:rules_for).and_return([])
-
-      get "choose_mastery_path", params: { course_id: @course.id, id: @item.id }
-      expect(response).to have_http_status(:missing)
-    end
-
-    it "returns 404 if matching rule is unlocked but has one selected assignment set" do
-      user_session(@student)
-
-      allow(ConditionalRelease::Service).to receive(:rules_for).and_return([
-                                                                             {
-                                                                               trigger_assignment: @assg.id,
-                                                                               locked: false,
-                                                                               selected_set_id: 99,
-                                                                               assignment_sets: [{}],
-                                                                             }
-                                                                           ])
-
-      get "choose_mastery_path", params: { course_id: @course.id, id: @item.id }
-      expect(response).to have_http_status(:missing)
-    end
-
-    it "redirects to context modules page with warning if matching rule is locked" do
-      user_session(@student)
-
-      allow(ConditionalRelease::Service).to receive(:rules_for).and_return([
-                                                                             {
-                                                                               trigger_assignment: @assg.id,
-                                                                               locked: true,
-                                                                               assignment_sets: [],
-                                                                             }
-                                                                           ])
-
-      get "choose_mastery_path", params: { course_id: @course.id, id: @item.id }
-      assert(flash[:warning].present?)
-      assert_redirected_to(controller: "context_modules", action: "index")
-    end
-
-    it "shows choose page if matches a rule that is unlocked and has more than two assignment sets" do
-      user_session(@student)
-      assg1, assg2 = create_assignments(@course.id, 2).map { |id| Assignment.find(id) }
-
-      allow(ConditionalRelease::Service).to receive(:rules_for).and_return([
-                                                                             {
-                                                                               trigger_assignment: @assg.id,
-                                                                               locked: false,
-                                                                               assignment_sets: [
-                                                                                 { id: 1, assignments: [{ assignment_id: 1, model: assg1 }] },
-                                                                                 { id: 2, assignments: [{ assignment_id: 2, model: assg2 }] }
-                                                                               ]
-                                                                             }
-                                                                           ])
-
-      get "choose_mastery_path", params: { course_id: @course.id, id: @item.id }
-      expect(response).to have_http_status(:success)
-      mastery_path_data = controller.js_env[:CHOOSE_MASTERY_PATH_DATA]
-      expect(mastery_path_data).to include({
-                                             selectedOption: nil,
-                                             courseId: @course.id,
-                                             moduleId: @mod.id,
-                                             itemId: @item.id.to_s
-                                           })
-      options = mastery_path_data[:options]
-      expect(options.length).to eq 2
-      expect(options[0][:setId]).to eq 1
-      expect(options[1][:setId]).to eq 2
-    end
-
-    it "shows choose page if matching rule is unlocked and has one unselected assignment set" do
-      user_session(@student)
-
-      allow(ConditionalRelease::Service).to receive(:rules_for).and_return([
-                                                                             {
-                                                                               trigger_assignment: @assg.id,
-                                                                               locked: false,
-                                                                               assignment_sets: [{ id: 1, assignments: [] }],
-                                                                             }
-                                                                           ])
-
-      get "choose_mastery_path", params: { course_id: @course.id, id: @item.id }
-      expect(response).to have_http_status(:success)
-      mastery_path_data = controller.js_env[:CHOOSE_MASTERY_PATH_DATA]
-      expect(mastery_path_data).to include({
-                                             selectedOption: nil
-                                           })
-      expect(mastery_path_data[:options].length).to eq 1
-    end
-
-    it "shows choose page if matches a rule that is unlocked and has more than two assignment sets even if multiple rules are present" do
-      user_session(@student)
-      assg1, assg2 = create_assignments(@course.id, 2).map { |id| Assignment.find(id) }
-
-      allow(ConditionalRelease::Service).to receive(:rules_for).and_return([
-                                                                             {
-                                                                               trigger_assignment: @assg.id + 1,
-                                                                               locked: false,
-                                                                               assignment_sets: [
-                                                                                 { id: 1, assignments: [{ assignment_id: 1, model: assg1 }] },
-                                                                                 { id: 2, assignments: [{ assignment_id: 2, model: assg2 }] }
-                                                                               ]
-                                                                             },
-                                                                             {
-                                                                               trigger_assignment: @assg.id,
-                                                                               locked: false,
-                                                                               assignment_sets: [
-                                                                                 { id: 3, assignments: [{ assignment_id: 2, model: assg2 }] },
-                                                                                 { id: 4, assignments: [{ assignment_id: 1, model: assg1 }] }
-                                                                               ]
-                                                                             }
-                                                                           ])
-
-      get "choose_mastery_path", params: { course_id: @course.id, id: @item.id }
-      expect(response).to have_http_status(:success)
-      options = controller.js_env[:CHOOSE_MASTERY_PATH_DATA][:options]
-      expect(options.length).to eq 2
-      expect(options[0][:setId]).to eq 3
-      expect(options[1][:setId]).to eq 4
-    end
-  end
-
-  describe "GET item_redirect_mastery_paths" do
-    before do
-      course_with_teacher_logged_in active_all: true
-      @mod = @course.context_modules.create!
-    end
-
-    it "redirects to assignment edit mastery paths page" do
-      ag = @course.assignment_groups.create!
-      assg = ag.assignments.create! context: @course
-      item = @mod.add_item type: "assignment", id: assg.id
-
-      get "item_redirect_mastery_paths", params: { course_id: @course.id, id: item.id }
-      assert_redirected_to controller: "assignments", action: "edit", id: assg.id, anchor: "mastery-paths-editor"
-    end
-
-    it "redirects to quiz edit mastery paths page" do
-      quiz = @course.quizzes.create!
-      item = @mod.add_item type: "quiz", id: quiz.id
-
-      get "item_redirect_mastery_paths", params: { course_id: @course.id, id: item.id }
-      assert_redirected_to controller: "quizzes/quizzes", action: "edit", id: quiz.id, anchor: "mastery-paths-editor"
-    end
-
-    it "404s if module item is not a graded type" do
-      page = @course.wiki_pages.create title: "test"
-      item = @mod.add_item type: "page", id: page.id
-
-      get "item_redirect_mastery_paths", params: { course_id: @course.id, id: item.id }
-      expect(response).to have_http_status(:missing)
-    end
-  end
 
   describe "POST 'toggle_collapse_all'" do
     it "collapses all modules as teacher when passed collapse=1" do

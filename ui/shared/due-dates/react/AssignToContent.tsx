@@ -147,10 +147,6 @@ const convertOverridesToCards = (
       const initialAssigneeOptions: AssigneeOption[] = [...studentOverrides]
       const defaultOptions: string[] = studentOverrides.map((option: AssigneeOption) => option.id)
 
-      if (override.noop_id === '1') {
-        defaultOptions.push('mastery_paths')
-      }
-
       if (override.course_section_id === defaultSectionId || override.course_id) {
         defaultOptions.push('everyone')
       } else if (override.course_section_id) {

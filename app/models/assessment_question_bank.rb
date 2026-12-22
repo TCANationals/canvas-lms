@@ -30,10 +30,6 @@ class AssessmentQuestionBank < ApplicationRecord
   validates :title, length: { maximum: maximum_string_length, allow_nil: true }
   resolves_root_account through: :context
 
-  include MasterCourses::Restrictor
-
-  restrict_columns :content, [:title]
-
   workflow do
     state :active
     state :deleted

@@ -21,20 +21,6 @@ import '@canvas/jquery/jquery.ajaxJSON'
 import fakeENV from '@canvas/test-utils/fakeENV'
 import Assignment from '../Assignment'
 
-// Mock the horizon utils module
-vi.mock('@canvas/horizon/utils', () => ({
-  getUrlWithHorizonParams: vi.fn((url, params) => {
-    if (params) {
-      const urlObj = new URL(url, 'http://example.com')
-      Object.entries(params).forEach(([key, value]) => {
-        urlObj.searchParams.set(key, value)
-      })
-      return urlObj.toString()
-    }
-    return url
-  }),
-}))
-
 describe('Assignment', () => {
   describe('#toView', () => {
     beforeEach(() => {
@@ -193,17 +179,9 @@ describe('Assignment', () => {
     })
 
     describe('special assignment types', () => {
-      it('includes fields for isPage', () => {
-        const assignment = new Assignment({submission_types: ['wiki_page']})
-        const json = assignment.toView()
-        expect(json.hasDueDate).toBe(false)
-        expect(json.hasPointsPossible).toBe(false)
-      })
-
       it('includes fields for isQuiz', () => {
         const assignment = new Assignment({submission_types: ['online_quiz']})
         const json = assignment.toView()
-        expect(json.hasDueDate).toBe(true)
         expect(json.hasPointsPossible).toBe(false)
       })
     })

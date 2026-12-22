@@ -299,13 +299,6 @@ describe GradeSummaryPresenter do
       expect(p.assignments).to eq [published_assignment]
     end
 
-    it "filters wiki_page assignments" do
-      wiki_page_assignment_model course: @course
-
-      p = GradeSummaryPresenter.new(@course, @teacher, @student.id)
-      expect(p.assignments).to eq [published_assignment]
-    end
-
     it "includes assignments for deactivated students when a teacher is viewing" do
       @course.enrollments.find_by(user: @student).deactivate
       presenter = GradeSummaryPresenter.new(@course, @teacher, @student.id)

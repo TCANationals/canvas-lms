@@ -43,83 +43,10 @@ describe EnrollmentTypes do
   end
 
   describe ".labels" do
-    let(:account) { account_model }
-
-    context "without Canvas Career overrides" do
-      before do
-        allow(CanvasCareer::LabelOverrides).to receive(:enrollment_type_overrides).and_return({})
-      end
-
-      it "returns original enrollment type labels" do
-        labels = EnrollmentTypes.labels(account)
-        expect(labels).to be_an(Array)
-        expect(labels.length).to eq(5)
-
-        student_enrollment = labels.find { |l| l[:name] == "StudentEnrollment" }
-        expect(student_enrollment[:label].call).to eq("Student")
-        expect(student_enrollment[:plural_label].call).to eq("Students")
-      end
-    end
-
-    context "with Canvas Career overrides" do
-      before do
-        overrides = {
-          "StudentEnrollment" => {
-            label: -> { "Learner" },
-            plural_label: -> { "Learners" }
-          },
-          "TeacherEnrollment" => {
-            label: -> { "Instructor" },
-            plural_label: -> { "Instructors" }
-          }
-        }
-        allow(CanvasCareer::LabelOverrides).to receive(:enrollment_type_overrides).and_return(overrides)
-      end
-
-      it "applies Canvas Career overrides" do
-        labels = EnrollmentTypes.labels(account)
-
-        student_enrollment = labels.find { |l| l[:name] == "StudentEnrollment" }
-        expect(student_enrollment[:label].call).to eq("Learner")
-        expect(student_enrollment[:plural_label].call).to eq("Learners")
-
-        teacher_enrollment = labels.find { |l| l[:name] == "TeacherEnrollment" }
-        expect(teacher_enrollment[:label].call).to eq("Instructor")
-        expect(teacher_enrollment[:plural_label].call).to eq("Instructors")
-      end
-
-      it "preserves original labels for non-overridden types" do
-        labels = EnrollmentTypes.labels(account)
-
-        ta_enrollment = labels.find { |l| l[:name] == "TaEnrollment" }
-        expect(ta_enrollment[:label].call).to eq("TA")
-        expect(ta_enrollment[:plural_label].call).to eq("TAs")
-      end
-
-      it "handles partial overrides" do
-        overrides = {
-          "StudentEnrollment" => {
-            label: -> { "Learner" }
-            # No plural_label override
-          }
-        }
-        allow(CanvasCareer::LabelOverrides).to receive(:enrollment_type_overrides).and_return(overrides)
-
-        labels = EnrollmentTypes.labels(account)
-        student_enrollment = labels.find { |l| l[:name] == "StudentEnrollment" }
-        expect(student_enrollment[:label].call).to eq("Learner")
-        expect(student_enrollment[:plural_label].call).to eq("Students") # Original
-      end
-    end
-
-    context "without context" do
-      it "returns original labels when context is nil" do
-        labels = EnrollmentTypes.labels(nil)
-        expect(labels).to be_an(Array)
-
-        student_enrollment = labels.find { |l| l[:name] == "StudentEnrollment" }
-        expect(student_enrollment[:label].call).to eq("Student")
-      end
+    it "returns the singular and plural student labels" do
+      student = EnrollmentTypes.labels.find { |label| label[:name] == "StudentEnrollment" }
+      expect(student[:label].call).to eq("Student")
+      expect(student[:plural_label].call).to eq("Students")
     end
   end
 end

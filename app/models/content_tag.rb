@@ -27,17 +27,9 @@ class ContentTag < ApplicationRecord
                           "AssessmentQuestionBank"].freeze
   TABLELESS_CONTENT_TYPES = ["ContextModuleSubHeader", "ExternalUrl"].freeze
   CONTENT_TYPES = (TABLED_CONTENT_TYPES + TABLELESS_CONTENT_TYPES).freeze
-  HAS_ITS_OWN_ESTIMATED_DURATION = ["Attachment", "Assignment", "WikiPage", "Quizzes::Quiz"].freeze
-  CONTENT_TAG_ESTIMATED_DURATION = ["ExternalUrl"].freeze
-  HAS_ESTIMATED_DURATION = (HAS_ITS_OWN_ESTIMATED_DURATION + CONTENT_TAG_ESTIMATED_DURATION).freeze
 
   include Workflow
   include SearchTermHelper
-
-  include MasterCourses::Restrictor
-
-  restrict_columns :state, [:workflow_state]
-  restrict_columns :content, %i[content_id url new_tab]
 
   belongs_to :content, polymorphic: [], exhaustive: false
   validates :content_type, inclusion: { allow_nil: true, in: CONTENT_TYPES }
@@ -48,7 +40,6 @@ class ContentTag < ApplicationRecord
        { quiz: "Quizzes::Quiz" }]
   belongs_to :context_module
   belongs_to :root_account, class_name: "Account"
-  has_one :estimated_duration, dependent: :destroy, inverse_of: :content_tag
 
   # This allows bypassing loading context for validation if we have
   # context_id and context_type set, but still allows validating when
@@ -60,14 +51,12 @@ class ContentTag < ApplicationRecord
   before_save :set_root_account
   before_save :update_could_be_locked
   after_save :touch_context_module_after_transaction
-  after_save :update_course_pace_module_items
   after_save :update_module_item_submissions
 
   include CustomValidations
 
   validates_as_url :url
 
-  validate :check_for_restricted_content_changes
 
   acts_as_list scope: :context_module
 
@@ -145,32 +134,6 @@ class ContentTag < ApplicationRecord
     super || (context_type && "#{context_type.to_s.underscore}_#{context_id}")
   end
 
-  def can_set_estimated_duration
-    HAS_ESTIMATED_DURATION.include?(content_type)
-  end
-
-  def estimated_duration
-    if HAS_ITS_OWN_ESTIMATED_DURATION.include?(content_type)
-      content&.estimated_duration || super
-    else
-      super
-    end
-  end
-
-  def estimated_duration=(estimate)
-    if HAS_ITS_OWN_ESTIMATED_DURATION.include?(content_type)
-      content&.estimated_duration = estimate
-    else
-      super
-    end
-  end
-
-  def estimated_duration_minutes
-    return 0 unless estimated_duration
-
-    estimated_duration.duration.to_i / 60
-  end
-
   def context_name
     context.try(:name).to_s
   end
@@ -209,7 +172,6 @@ class ContentTag < ApplicationRecord
 
   def graded?
     return true if content_type == "Assignment"
-    return false if content_type == "WikiPage"
     return false unless can_have_assignment?
 
     content && !content.assignment_id.nil?
@@ -260,7 +222,7 @@ class ContentTag < ApplicationRecord
   end
 
   def can_have_assignment?
-    ["Assignment", "Quizzes::Quiz", "WikiPage"].include?(content_type)
+    ["Assignment", "Quizzes::Quiz"].include?(content_type)
   end
 
   def assignment
@@ -497,7 +459,7 @@ class ContentTag < ApplicationRecord
     where(content_id: visible_assignment_ids, context_id: course_ids, context_type: "Course", content_type: "Assignment")
   }
 
-  scope :can_have_assignment, -> { where(content_type: ["Assignment", "Quizzes::Quiz", "WikiPage"]) }
+  scope :can_have_assignment, -> { where(content_type: ["Assignment", "Quizzes::Quiz"]) }
 
   def visible_to_user?(user, opts = nil, session = nil)
     return false unless context_module
@@ -510,21 +472,10 @@ class ContentTag < ApplicationRecord
 
     if assignment
       assignment.visible_to_user?(user)
-    elsif content_type_quiz?
+    elsif content_type_quiz? || content_type == "WikiPage"
       content.visible_to_user?(user)
     else
       true
-    end
-  end
-
-  def mark_as_importing!(migration)
-    @importing_migration = migration
-  end
-
-  def check_for_restricted_content_changes
-    if !new_record? && title_changed? && !@importing_migration && content.respond_to?(:is_child_content?) &&
-       content.is_child_content? && content.editing_restricted?(:content)
-      errors.add(:title, "cannot change title - associated content locked by Master Course")
     end
   end
 
@@ -537,34 +488,6 @@ class ContentTag < ApplicationRecord
                            else
                              context&.root_account_id
                            end
-  end
-
-  def update_course_pace_module_items
-    return unless tag_type == "context_module"
-
-    course = context.is_a?(Course) ? context : context.try(:course)
-    return unless course&.enable_course_paces
-
-    course.course_paces.published.find_each do |course_pace|
-      cpmi = course_pace.course_pace_module_items.find_by(module_item_id: id)
-      cpmi ||= course_pace.course_pace_module_items.create(module_item_id: id, duration: 0) unless deleted?
-      # Course paces takes over how and when assignment overrides are managed so if we are deleting an assignment from
-      # a module we need to reset it back to an untouched state with regards to overrides.
-      if deleted?
-        cpmi&.destroy
-        cpmi&.module_item&.assignment&.assignment_overrides&.destroy_all
-      elsif !cpmi.valid?
-        cpmi&.destroy
-      end
-
-      # Republish the course pace if changes were made
-      if deleted? ||
-         cpmi.destroyed? ||
-         cpmi.previously_new_record? ||
-         saved_change_to_position?
-        course_pace.create_publish_progress
-      end
-    end
   end
 
   def update_module_item_submissions(change_of_module: true)

@@ -352,7 +352,7 @@ module Context
         object = context.wiki.find_page(CGI.unescape(params[:id].to_s.gsub("+", "%2B")), include_deleted: true)
       end
     when "context_modules"
-      object = if %w[item_redirect item_redirect_mastery_paths choose_mastery_path].include?(params[:action])
+      object = if params[:action] == "item_redirect"
                  context.context_module_tags.find_by(id: params[:id])
                else
                  context.context_modules.find_by(id: params[:id])

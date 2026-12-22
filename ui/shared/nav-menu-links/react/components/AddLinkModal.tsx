@@ -192,9 +192,6 @@ export const AddLinkModal = ({
       open={true}
       onDismiss={onDismiss}
       shouldCloseOnDocumentClick={false}
-      closeButtonElementRef={el => {
-        el?.setAttribute('data-pendo', 'add-link-modal-close-button')
-      }}
     >
       <Modal.Body overflow="scroll">
         <View height="25rem" as="div">
@@ -271,13 +268,12 @@ export const AddLinkModal = ({
         </View>
       </Modal.Body>
       <Modal.Footer>
-        <Button onClick={onDismiss} data-pendo="add-link-modal-button-cancel">
+        <Button onClick={onDismiss}>
           {I18n.t('Cancel')}
         </Button>
         <Button
           color="primary"
           margin="none none none small"
-          data-pendo="add-link-modal-button-add"
           onClick={handleAdd}
         >
           {I18n.t('Add')}

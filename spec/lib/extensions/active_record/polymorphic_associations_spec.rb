@@ -103,7 +103,7 @@ describe Extensions::ActiveRecord::PolymorphicAssociations do
 
     context "validations" do
       context "with optional false" do
-        subject { EstimatedDuration.new }
+        subject { RubricImport.new }
 
         context "when none of the context associations are set" do
           it "adds an error" do
@@ -115,8 +115,8 @@ describe Extensions::ActiveRecord::PolymorphicAssociations do
 
         context "when multiple context associations are set" do
           it "adds an error" do
-            subject.wiki_page = wiki_page_model
-            subject.assignment = assignment_model
+            subject.course = course_model
+            subject.account = account_model
             subject.valid?
 
             expect(subject.errors[:base]).to include(error_message)

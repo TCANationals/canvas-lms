@@ -150,12 +150,10 @@ class Account < ApplicationRecord
   has_many :external_integration_keys, as: :context, inverse_of: :context, dependent: :destroy
   has_many :shared_brand_configs
   belongs_to :brand_config, foreign_key: "brand_config_md5", primary_key: "md5", inverse_of: :accounts
-  has_many :blackout_dates, as: :context, inverse_of: :context
 
   before_validation :verify_unique_sis_source_id
   before_save :ensure_defaults
   before_save :remove_template_id, if: ->(a) { a.workflow_state_changed? && a.deleted? }
-  before_save :denormalize_horizon_account_if_changed
   before_create :enable_sis_imports, if: :root_account?
   after_save :update_account_associations_if_changed
   after_save :check_downstream_caches
@@ -229,13 +227,6 @@ class Account < ApplicationRecord
   add_setting :global_includes, root_only: true, boolean: true, default: false
   add_setting :sub_account_includes, boolean: true, default: false
   add_setting :restrict_quantitative_data, boolean: true, default: false, inheritable: true
-
-  # Microsoft Sync Account Settings
-  add_setting :microsoft_sync_enabled, root_only: true, boolean: true, default: false
-  add_setting :microsoft_sync_tenant, root_only: true
-  add_setting :microsoft_sync_login_attribute, root_only: true
-  add_setting :microsoft_sync_login_attribute_suffix, root_only: true
-  add_setting :microsoft_sync_remote_attribute, root_only: true
 
   # Help link settings
   add_setting :custom_help_links, root_only: true
@@ -320,8 +311,7 @@ class Account < ApplicationRecord
   add_setting :emoji_deny_list, root_only: true
 
   add_setting :default_due_time, inheritable: true
-  add_setting :conditional_release, default: false, boolean: true, inheritable: true
-  add_setting :enable_course_paces, default: false, boolean: true, inheritable: true
+
   add_setting :enable_search_indexing, boolean: true, root_only: true, default: false
   add_setting :disable_login_search_indexing, boolean: true, root_only: true, default: false
   add_setting :allow_additional_email_at_registration, boolean: true, root_only: true, default: false
@@ -330,7 +320,6 @@ class Account < ApplicationRecord
   add_setting :show_sections_in_course_tray, boolean: true, root_only: true, default: true
 
   # Allow enabling metrics like Heap for sandboxes and other accounts without Salesforce data
-  add_setting :enable_usage_metrics, boolean: true, root_only: true, default: false
 
   add_setting :enable_name_pronunciation, boolean: true, root_only: true, default: false
   add_setting :allow_name_pronunciation_edit_for_admins, boolean: true, root_only: true, default: false
@@ -350,13 +339,10 @@ class Account < ApplicationRecord
   add_setting :allow_assign_to_differentiation_tags, boolean: true, root_only: false, default: false, inheritable: true
   add_setting :restrict_grading_scheme_editing_to_admins, boolean: true, root_only: true, default: false
 
-  add_setting :horizon_account, boolean: true, default: false, inheritable: true
-
   add_setting :decimal_separator, inheritable: true
   add_setting :thousand_separator, inheritable: true
   add_setting :early_access_program, boolean: true, default: false, root_only: true, inheritable: true
   add_setting :onetrust_consent_domain_id, root_only: true
-  add_setting :has_underage_users, boolean: true, root_only: true, default: false
 
   def settings=(hash)
     if hash.is_a?(Hash) || hash.is_a?(ActionController::Parameters)
@@ -497,13 +483,6 @@ class Account < ApplicationRecord
       user.has_student_enrollment?
   end
 
-  def conditional_release?
-    conditional_release[:value]
-  end
-
-  def enable_course_paces?
-    enable_course_paces[:value]
-  end
 
   def open_registration?
     !!settings[:open_registration] && canvas_authentication?
@@ -1158,26 +1137,6 @@ class Account < ApplicationRecord
     result
   end
 
-  def self.multi_parent_sub_accounts_recursive(parent_account_ids)
-    return [] if parent_account_ids.blank?
-
-    # Validate all parent_account_ids are on the same shard
-    account_shards = parent_account_ids.map do |parent_account_id|
-      Shard.shard_for(parent_account_id)
-    end.uniq
-    raise ArgumentError, "all parent_account_ids must be in the same shard" if account_shards.length > 1
-
-    account_shards.first.activate do
-      with_secondary_role_if_possible do
-        Account.find_by_sql(
-          # Switchman will make the IDs in parent_account_ids
-          # relative to the currently activated shard
-          Account.sub_accounts_recursive_sql(parent_account_ids, include_parents: true)
-        )
-      end
-    end
-  end
-
   def self.with_secondary_role_if_possible(&)
     guard_rail_env = (Account.connection.open_transactions == 0) ? :secondary : GuardRail.environment
 
@@ -1191,7 +1150,7 @@ class Account < ApplicationRecord
 
   # the default ordering will have each tier in a group, followed by the next tier, etc.
   # if an order is set on the relation, that order is only applied within each group
-  def self.sub_accounts_recursive_sql(parent_account_id, include_parents: false)
+  def self.sub_accounts_recursive_sql(parent_account_id)
     relation = except(:group, :having, :limit, :offset).shard(Shard.current)
     relation_with_ids = if relation.select_values.empty? || (relation.select_values & [:id, :parent_account_id]).length == 2
                           relation
@@ -1203,7 +1162,6 @@ class Account < ApplicationRecord
     relation_with_select = relation_with_select.select("*") if relation_with_select.select_values.empty?
 
     scope = relation_with_ids.where(parent_account_id:)
-    scope = relation_with_ids.where(id: parent_account_id) if include_parents
 
     "WITH RECURSIVE t AS (
        #{scope.to_sql}
@@ -1213,8 +1171,7 @@ class Account < ApplicationRecord
      #{relation_with_select.only(:select, :group, :having, :limit, :offset).from("t").to_sql}"
   end
 
-  # Recursively finds all sub-accounts in the chain for each parent account id,
-  # instead of for all of them like multi_parent_sub_accounts_recursive.
+  # Recursively finds all sub-accounts in the chain for each parent account id.
   #
   # @param parent_account_ids [Array] The "top" of the account chain.
   # @return [Hash] A hash of parent account ids to an array of their sub-account ids.
@@ -2540,53 +2497,6 @@ class Account < ApplicationRecord
     sub_accounts.where(grading_standard: nil).find_each do |sub_account|
       sub_account.recompute_assignments_using_account_default(grading_standard_id, grading_standard)
     end
-  end
-
-  def horizon_block_content_editor?
-    horizon_account? &&
-      root_account.feature_enabled?(:horizon_block_content_editor) &&
-      ContentServiceClient.enabled?
-  end
-
-  def horizon_account_locked?
-    horizon_account[:locked] && horizon_account[:inherited]
-  end
-
-  def horizon_account?
-    horizon_account[:value] && feature_enabled?(:horizon_course_setting)
-  end
-
-  def horizon_account=(value)
-    settings[:horizon_account] = {
-      locked: value,
-      value:
-    }
-  end
-
-  def denormalize_horizon_account_if_changed
-    return unless settings_change_to_be_saved
-
-    old_settings, new_settings = settings_change_to_be_saved
-    return if old_settings[:horizon_account] == new_settings[:horizon_account]
-
-    horizon_account_ids = Set.new(root_account.settings[:horizon_account_ids] || [])
-
-    # Once enabled, don't allow changes in descendant accounts
-    settings[:horizon_account][:locked] = settings[:horizon_account][:value]
-
-    if settings[:horizon_account][:value]
-      horizon_account_ids.add(id)
-      # No need to set horizon_course on associated_courses because this can only be set
-      # on accounts with no courses
-    else
-      horizon_account_ids.delete(id)
-      associated_courses&.not_deleted&.update_all(horizon_course: false)
-    end
-
-    root_account.settings[:horizon_account_ids] = horizon_account_ids.to_a
-
-    # If this is the root account, it'll be saved shortly since this is called as a before_save
-    root_account.save! unless root_account?
   end
 
   def a11y_checker_account_statistics?

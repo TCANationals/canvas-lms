@@ -61,11 +61,6 @@ class Quizzes::QuizQuestion < ApplicationRecord
 
   resolves_root_account through: :quiz
 
-  include MasterCourses::CollectionRestrictor
-
-  self.collection_owner_association = :quiz
-  restrict_columns :content, %i[question_data position quiz_group_id workflow_state]
-
   workflow do
     state :active
     state :deleted
@@ -134,10 +129,6 @@ class Quizzes::QuizQuestion < ApplicationRecord
 
   def update_quiz
     Quizzes::Quiz.mark_quiz_edited(quiz_id)
-  end
-
-  def check_restrictions?
-    !generated? # allow updating through the bank even though it's technically locked... shhh don't tell anybody
   end
 
   # @param [Hash] data

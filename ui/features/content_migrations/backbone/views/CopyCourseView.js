@@ -37,15 +37,6 @@ CopyCourseView.child('selectContent', '.selectContent')
 
 CopyCourseView.prototype.initialize = function () {
   CopyCourseView.__super__.initialize.apply(this, arguments)
-  return this.courseFindSelect.on(
-    'course_changed',
-    (function (_this) {
-      return function (course) {
-        _this.dateShift.updateNewDates(course)
-        return _this.selectContent.courseSelected(course)
-      }
-    })(this),
-  )
+  return this.courseFindSelect.on('course_changed', course => this.dateShift.updateNewDates(course))
 }
-
 export default CopyCourseView

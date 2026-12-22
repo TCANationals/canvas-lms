@@ -1,0 +1,1200 @@
+{
+  "mirror/@biomejs-cli-darwin-arm64-2.2.4.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/biomejs/biome/5d212c5ab940ba83cc72d4aa9936ebbb1964ae7a/LICENSE-APACHE": "e2746aba8799f7a3378259f36a83a079e811ca7926cbdd248a2eb7ca9cbbac5d",
+      "https://raw.githubusercontent.com/biomejs/biome/5d212c5ab940ba83cc72d4aa9936ebbb1964ae7a/LICENSE-MIT": "35365b6285e1f8cac61549f321befdbbe6139bf1e3d7ef6ccf1f1294ab015202"
+    },
+    "sha256": "fb1d0f18907c2eb59bf8bf09ea46d0f3ba7284f1f6a10cc73db416d232f9f64f"
+  },
+  "mirror/@biomejs-cli-darwin-x64-2.2.4.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/biomejs/biome/5d212c5ab940ba83cc72d4aa9936ebbb1964ae7a/LICENSE-APACHE": "e2746aba8799f7a3378259f36a83a079e811ca7926cbdd248a2eb7ca9cbbac5d",
+      "https://raw.githubusercontent.com/biomejs/biome/5d212c5ab940ba83cc72d4aa9936ebbb1964ae7a/LICENSE-MIT": "35365b6285e1f8cac61549f321befdbbe6139bf1e3d7ef6ccf1f1294ab015202"
+    },
+    "sha256": "2fd7bcd5ccd1cc67587fd06620621014853f2523013b148a3d4f9ed37dc95068"
+  },
+  "mirror/@biomejs-cli-linux-arm64-2.2.4.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/biomejs/biome/5d212c5ab940ba83cc72d4aa9936ebbb1964ae7a/LICENSE-APACHE": "e2746aba8799f7a3378259f36a83a079e811ca7926cbdd248a2eb7ca9cbbac5d",
+      "https://raw.githubusercontent.com/biomejs/biome/5d212c5ab940ba83cc72d4aa9936ebbb1964ae7a/LICENSE-MIT": "35365b6285e1f8cac61549f321befdbbe6139bf1e3d7ef6ccf1f1294ab015202"
+    },
+    "sha256": "f2ef07e7877577086caa24728ce4f22c1282c5f3f01668c9cf6814f92f5d0894"
+  },
+  "mirror/@biomejs-cli-linux-arm64-musl-2.2.4.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/biomejs/biome/5d212c5ab940ba83cc72d4aa9936ebbb1964ae7a/LICENSE-APACHE": "e2746aba8799f7a3378259f36a83a079e811ca7926cbdd248a2eb7ca9cbbac5d",
+      "https://raw.githubusercontent.com/biomejs/biome/5d212c5ab940ba83cc72d4aa9936ebbb1964ae7a/LICENSE-MIT": "35365b6285e1f8cac61549f321befdbbe6139bf1e3d7ef6ccf1f1294ab015202"
+    },
+    "sha256": "a92ddb55ef61c13c1ae8c5c01d682d83729165d865dde51c61bee0612613945e"
+  },
+  "mirror/@biomejs-cli-linux-x64-2.2.4.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/biomejs/biome/5d212c5ab940ba83cc72d4aa9936ebbb1964ae7a/LICENSE-APACHE": "e2746aba8799f7a3378259f36a83a079e811ca7926cbdd248a2eb7ca9cbbac5d",
+      "https://raw.githubusercontent.com/biomejs/biome/5d212c5ab940ba83cc72d4aa9936ebbb1964ae7a/LICENSE-MIT": "35365b6285e1f8cac61549f321befdbbe6139bf1e3d7ef6ccf1f1294ab015202"
+    },
+    "sha256": "0abbe485ed8e87a216350c754758a3ae11f503db91f2a5b9b623ad0f0ba991e5"
+  },
+  "mirror/@biomejs-cli-linux-x64-musl-2.2.4.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/biomejs/biome/5d212c5ab940ba83cc72d4aa9936ebbb1964ae7a/LICENSE-APACHE": "e2746aba8799f7a3378259f36a83a079e811ca7926cbdd248a2eb7ca9cbbac5d",
+      "https://raw.githubusercontent.com/biomejs/biome/5d212c5ab940ba83cc72d4aa9936ebbb1964ae7a/LICENSE-MIT": "35365b6285e1f8cac61549f321befdbbe6139bf1e3d7ef6ccf1f1294ab015202"
+    },
+    "sha256": "52383fc74741c17d4f5a9ad067fcdf09cc977011a8e20f574cf8cf8107902316"
+  },
+  "mirror/@biomejs-cli-win32-arm64-2.2.4.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/biomejs/biome/5d212c5ab940ba83cc72d4aa9936ebbb1964ae7a/LICENSE-APACHE": "e2746aba8799f7a3378259f36a83a079e811ca7926cbdd248a2eb7ca9cbbac5d",
+      "https://raw.githubusercontent.com/biomejs/biome/5d212c5ab940ba83cc72d4aa9936ebbb1964ae7a/LICENSE-MIT": "35365b6285e1f8cac61549f321befdbbe6139bf1e3d7ef6ccf1f1294ab015202"
+    },
+    "sha256": "5303a3129d48c98094649bac8cb4b0fa63d73e68c385784142a8955b2293d606"
+  },
+  "mirror/@biomejs-cli-win32-x64-2.2.4.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/biomejs/biome/5d212c5ab940ba83cc72d4aa9936ebbb1964ae7a/LICENSE-APACHE": "e2746aba8799f7a3378259f36a83a079e811ca7926cbdd248a2eb7ca9cbbac5d",
+      "https://raw.githubusercontent.com/biomejs/biome/5d212c5ab940ba83cc72d4aa9936ebbb1964ae7a/LICENSE-MIT": "35365b6285e1f8cac61549f321befdbbe6139bf1e3d7ef6ccf1f1294ab015202"
+    },
+    "sha256": "1c534362ebd15b09d0219ee63308a5789e39c7dc89306e766b84cac95c6efd7e"
+  },
+  "mirror/@egjs-component-3.0.5.tgz": {
+    "embedded": "package/README.md",
+    "sha256": "9c904229735e72919ba57bd0b3c46b84496a2be2d7277a6086ddf20b9b9d34d4"
+  },
+  "mirror/@esbuild-aix-ppc64-0.24.2.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/evanw/esbuild/745abd9f0c06f73ca40fbe198546a9bc36c23b81/LICENSE.md": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681"
+    },
+    "sha256": "5f5be63f9dac85e8c2c7f1fdbc264311869092786cd8ef664195067d04186ccf"
+  },
+  "mirror/@esbuild-android-arm-0.17.19.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/evanw/esbuild/d47ab43980c457db27d2671ab618cd5c40a618a7/LICENSE.md": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681"
+    },
+    "sha256": "a047cb2856c011feced673d3585a442edc1769d2248f6f5a28714246a322379b"
+  },
+  "mirror/@esbuild-android-arm-0.24.2.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/evanw/esbuild/745abd9f0c06f73ca40fbe198546a9bc36c23b81/LICENSE.md": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681"
+    },
+    "sha256": "a4e9c309ab11afbf6544412004997d8ae42ad9699e92e020212a01867640a327"
+  },
+  "mirror/@esbuild-android-arm64-0.17.19.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/evanw/esbuild/d47ab43980c457db27d2671ab618cd5c40a618a7/LICENSE.md": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681"
+    },
+    "sha256": "65130c0b0892e8caaf08713e771ffc051310bd4d83224bfb16737e83cc47f085"
+  },
+  "mirror/@esbuild-android-arm64-0.24.2.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/evanw/esbuild/745abd9f0c06f73ca40fbe198546a9bc36c23b81/LICENSE.md": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681"
+    },
+    "sha256": "74e883a0612efdb8943e78b14536166a7b45f91c1596f1f747773726e503d76a"
+  },
+  "mirror/@esbuild-android-x64-0.17.19.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/evanw/esbuild/d47ab43980c457db27d2671ab618cd5c40a618a7/LICENSE.md": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681"
+    },
+    "sha256": "3067bc2917cf2a8a83f30d1b6f9ca7ae21e5c5449452310229c9f83d861a8662"
+  },
+  "mirror/@esbuild-android-x64-0.24.2.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/evanw/esbuild/745abd9f0c06f73ca40fbe198546a9bc36c23b81/LICENSE.md": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681"
+    },
+    "sha256": "02ee34093bfaee6fd2d579d4b5c0942b28b9e5d326157172f749ce01e7586fcb"
+  },
+  "mirror/@esbuild-darwin-arm64-0.17.19.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/evanw/esbuild/d47ab43980c457db27d2671ab618cd5c40a618a7/LICENSE.md": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681"
+    },
+    "sha256": "8ffbf37fb8dc34ec1f83a139e4225c32df4bb363d75391d0e4810c2c770f2dfa"
+  },
+  "mirror/@esbuild-darwin-arm64-0.24.2.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/evanw/esbuild/745abd9f0c06f73ca40fbe198546a9bc36c23b81/LICENSE.md": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681"
+    },
+    "sha256": "18a08e87d49f369e456a795b1d233267fb35455e7b1eda9eda1ade4bd8e8133b"
+  },
+  "mirror/@esbuild-darwin-x64-0.17.19.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/evanw/esbuild/d47ab43980c457db27d2671ab618cd5c40a618a7/LICENSE.md": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681"
+    },
+    "sha256": "7b27001369dd0144e23d8fab724c64d5c6aa074b8241356cd249f4827b9fdf14"
+  },
+  "mirror/@esbuild-darwin-x64-0.24.2.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/evanw/esbuild/745abd9f0c06f73ca40fbe198546a9bc36c23b81/LICENSE.md": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681"
+    },
+    "sha256": "15857eae1de7beaa9fdc235269568b92481089c31a151af116949009e2596520"
+  },
+  "mirror/@esbuild-freebsd-arm64-0.17.19.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/evanw/esbuild/d47ab43980c457db27d2671ab618cd5c40a618a7/LICENSE.md": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681"
+    },
+    "sha256": "f5dd5ff4f102931ab7ee17b61eb12ff9fb62f8ae06061519eee643748bc36e9b"
+  },
+  "mirror/@esbuild-freebsd-arm64-0.24.2.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/evanw/esbuild/745abd9f0c06f73ca40fbe198546a9bc36c23b81/LICENSE.md": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681"
+    },
+    "sha256": "f6b1bf8f0d0662dd8beaaacdc2d82e38efefa5794c21e9490ad937d72c98645b"
+  },
+  "mirror/@esbuild-freebsd-x64-0.17.19.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/evanw/esbuild/d47ab43980c457db27d2671ab618cd5c40a618a7/LICENSE.md": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681"
+    },
+    "sha256": "51140eb7d244ec1fcafc445fad4067bf531ed6db86c7899b2c789e640e9d80b4"
+  },
+  "mirror/@esbuild-freebsd-x64-0.24.2.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/evanw/esbuild/745abd9f0c06f73ca40fbe198546a9bc36c23b81/LICENSE.md": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681"
+    },
+    "sha256": "f1284b5f7f15b095865a431c367d70be86156241c3306b1edfd74fc59f034ea4"
+  },
+  "mirror/@esbuild-linux-arm-0.17.19.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/evanw/esbuild/d47ab43980c457db27d2671ab618cd5c40a618a7/LICENSE.md": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681"
+    },
+    "sha256": "7f85c404bdfc69cb728ae518e2cbb2838d52306a69025b36ede6c858659e27bb"
+  },
+  "mirror/@esbuild-linux-arm-0.24.2.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/evanw/esbuild/745abd9f0c06f73ca40fbe198546a9bc36c23b81/LICENSE.md": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681"
+    },
+    "sha256": "c3e81cdb9d1aac407f898ff83cc1399e896001d804e734ba147b6290934d47d4"
+  },
+  "mirror/@esbuild-linux-arm64-0.17.19.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/evanw/esbuild/d47ab43980c457db27d2671ab618cd5c40a618a7/LICENSE.md": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681"
+    },
+    "sha256": "935ea0f63604e0e1a8231615322bbe4e1ace13ee831422e9f9265fa0c8dc0241"
+  },
+  "mirror/@esbuild-linux-arm64-0.24.2.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/evanw/esbuild/745abd9f0c06f73ca40fbe198546a9bc36c23b81/LICENSE.md": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681"
+    },
+    "sha256": "7df901475cebc48a59a7ea64fcc75c9a95018fc56faa721ccc1f4cbf213f0e16"
+  },
+  "mirror/@esbuild-linux-ia32-0.17.19.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/evanw/esbuild/d47ab43980c457db27d2671ab618cd5c40a618a7/LICENSE.md": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681"
+    },
+    "sha256": "e063b3f7e3a46ab0ba501eeed1467de268b82462524b3d8acd04f86cb9d94b58"
+  },
+  "mirror/@esbuild-linux-ia32-0.24.2.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/evanw/esbuild/745abd9f0c06f73ca40fbe198546a9bc36c23b81/LICENSE.md": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681"
+    },
+    "sha256": "69b342da339e843ac0c267843ef45e261a92d2aa90379844f934119a4f564902"
+  },
+  "mirror/@esbuild-linux-loong64-0.17.19.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/evanw/esbuild/d47ab43980c457db27d2671ab618cd5c40a618a7/LICENSE.md": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681"
+    },
+    "sha256": "e8de995a0b61246a8e6b0775b3ebdfe1cb1d3e74292b77994abe28fe0791b036"
+  },
+  "mirror/@esbuild-linux-loong64-0.24.2.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/evanw/esbuild/745abd9f0c06f73ca40fbe198546a9bc36c23b81/LICENSE.md": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681"
+    },
+    "sha256": "c57c6d9f4716c4dc15f7eda4b02a43b90f294483fb89ae8c78304449d5fbcb21"
+  },
+  "mirror/@esbuild-linux-mips64el-0.17.19.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/evanw/esbuild/d47ab43980c457db27d2671ab618cd5c40a618a7/LICENSE.md": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681"
+    },
+    "sha256": "2116273d40bdeacef9ae5312fb0556e45699ffd4cbabd72bcacecd637d1532f6"
+  },
+  "mirror/@esbuild-linux-mips64el-0.24.2.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/evanw/esbuild/745abd9f0c06f73ca40fbe198546a9bc36c23b81/LICENSE.md": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681"
+    },
+    "sha256": "69a410ea4826195a7780d8f677fd640825a88740341ae65fe20f34485ddbb2fb"
+  },
+  "mirror/@esbuild-linux-ppc64-0.17.19.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/evanw/esbuild/d47ab43980c457db27d2671ab618cd5c40a618a7/LICENSE.md": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681"
+    },
+    "sha256": "c067a74107361d647e0a2cca8d391a41be70e5b7f94f9b7b4f491c2bca089867"
+  },
+  "mirror/@esbuild-linux-ppc64-0.24.2.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/evanw/esbuild/745abd9f0c06f73ca40fbe198546a9bc36c23b81/LICENSE.md": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681"
+    },
+    "sha256": "0641da975e3484b3061697ae3c4abc5582df2c31371c0fad9d7d14e1224bb373"
+  },
+  "mirror/@esbuild-linux-riscv64-0.17.19.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/evanw/esbuild/d47ab43980c457db27d2671ab618cd5c40a618a7/LICENSE.md": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681"
+    },
+    "sha256": "bdc0d8d5582236fc8f53bbb70816b3a59bb4f05b38b5f8917b717df6298d05f3"
+  },
+  "mirror/@esbuild-linux-riscv64-0.24.2.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/evanw/esbuild/745abd9f0c06f73ca40fbe198546a9bc36c23b81/LICENSE.md": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681"
+    },
+    "sha256": "cfdbd37fbf1096da5cdd65d2903d0325d917895b0dc0140e88a0647a4233a99d"
+  },
+  "mirror/@esbuild-linux-s390x-0.17.19.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/evanw/esbuild/d47ab43980c457db27d2671ab618cd5c40a618a7/LICENSE.md": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681"
+    },
+    "sha256": "3c8760f3d780f3ff05ea5da5dbd59b8512493aff5d669416e5604529c5e60d27"
+  },
+  "mirror/@esbuild-linux-s390x-0.24.2.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/evanw/esbuild/745abd9f0c06f73ca40fbe198546a9bc36c23b81/LICENSE.md": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681"
+    },
+    "sha256": "7255dfd289faed528b82803b5e3122ba6f0f1c16f8716f7fe0161d2cab9eca74"
+  },
+  "mirror/@esbuild-linux-x64-0.17.19.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/evanw/esbuild/d47ab43980c457db27d2671ab618cd5c40a618a7/LICENSE.md": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681"
+    },
+    "sha256": "7c389a3baa34c70dce75e22bb1aa115f7c5cc7141d880a7fec713b0df84d3cd4"
+  },
+  "mirror/@esbuild-linux-x64-0.24.2.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/evanw/esbuild/745abd9f0c06f73ca40fbe198546a9bc36c23b81/LICENSE.md": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681"
+    },
+    "sha256": "aa469e907204bade7c37df6376f7ce3562574e937a61984ba8b89db63e03883a"
+  },
+  "mirror/@esbuild-netbsd-arm64-0.24.2.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/evanw/esbuild/745abd9f0c06f73ca40fbe198546a9bc36c23b81/LICENSE.md": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681"
+    },
+    "sha256": "2c5d9274812bd1149ba24e3fb61048eff5dbfeed0566f3de43d483e402162099"
+  },
+  "mirror/@esbuild-netbsd-x64-0.17.19.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/evanw/esbuild/d47ab43980c457db27d2671ab618cd5c40a618a7/LICENSE.md": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681"
+    },
+    "sha256": "80645469793625afb82a9f7c256992228c904079bc750059ce97c7c993b177c6"
+  },
+  "mirror/@esbuild-netbsd-x64-0.24.2.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/evanw/esbuild/745abd9f0c06f73ca40fbe198546a9bc36c23b81/LICENSE.md": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681"
+    },
+    "sha256": "cb0a65471ae3e4cf7ed6f39594201fc01a9b211c33f191a3a1e146da1956f663"
+  },
+  "mirror/@esbuild-openbsd-arm64-0.24.2.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/evanw/esbuild/745abd9f0c06f73ca40fbe198546a9bc36c23b81/LICENSE.md": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681"
+    },
+    "sha256": "46027be382dafed2c123a5f560d30d554e079ae06a00181cad242b33165b9c27"
+  },
+  "mirror/@esbuild-openbsd-x64-0.17.19.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/evanw/esbuild/d47ab43980c457db27d2671ab618cd5c40a618a7/LICENSE.md": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681"
+    },
+    "sha256": "82d20ce164d9efa2621ced4152efedeee204ecab2e489c7a2dc23def62822088"
+  },
+  "mirror/@esbuild-openbsd-x64-0.24.2.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/evanw/esbuild/745abd9f0c06f73ca40fbe198546a9bc36c23b81/LICENSE.md": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681"
+    },
+    "sha256": "d6e0e4425c01775fe5d2496b24e0cdf48925788d3169afda8c105f7dca1a4bba"
+  },
+  "mirror/@esbuild-sunos-x64-0.17.19.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/evanw/esbuild/d47ab43980c457db27d2671ab618cd5c40a618a7/LICENSE.md": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681"
+    },
+    "sha256": "4337f57606a8bfb594dab02c36a7070c08556508f257c7a8dcba23b18bcec3a6"
+  },
+  "mirror/@esbuild-sunos-x64-0.24.2.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/evanw/esbuild/745abd9f0c06f73ca40fbe198546a9bc36c23b81/LICENSE.md": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681"
+    },
+    "sha256": "b966f2f57945b206a1f9bd33bf23b42749d8ebb03bf8e1db45c2097ce812ed9e"
+  },
+  "mirror/@esbuild-win32-arm64-0.17.19.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/evanw/esbuild/d47ab43980c457db27d2671ab618cd5c40a618a7/LICENSE.md": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681"
+    },
+    "sha256": "10b83b834a00456c5e182141270371cc4d787626323207f0340c9734e76c62ff"
+  },
+  "mirror/@esbuild-win32-arm64-0.24.2.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/evanw/esbuild/745abd9f0c06f73ca40fbe198546a9bc36c23b81/LICENSE.md": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681"
+    },
+    "sha256": "3a023b1f17fd4f7ec1fd490a0b85ba4a496eea303035c121a0c8c3eabad1fc23"
+  },
+  "mirror/@esbuild-win32-ia32-0.17.19.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/evanw/esbuild/d47ab43980c457db27d2671ab618cd5c40a618a7/LICENSE.md": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681"
+    },
+    "sha256": "984f2d38e1fdbbcb63664c5568e8fd34a2ae2360b0eb9c45f3813546108fb816"
+  },
+  "mirror/@esbuild-win32-ia32-0.24.2.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/evanw/esbuild/745abd9f0c06f73ca40fbe198546a9bc36c23b81/LICENSE.md": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681"
+    },
+    "sha256": "86aea42e3d7611a1499951d11b531f442a848375519fe18e899d3087997a39c7"
+  },
+  "mirror/@esbuild-win32-x64-0.17.19.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/evanw/esbuild/d47ab43980c457db27d2671ab618cd5c40a618a7/LICENSE.md": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681"
+    },
+    "sha256": "c414133e4d688bc240c9f58be605a653b43c22db1d742034dbafd2c8cfc039c4"
+  },
+  "mirror/@esbuild-win32-x64-0.24.2.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/evanw/esbuild/745abd9f0c06f73ca40fbe198546a9bc36c23b81/LICENSE.md": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681"
+    },
+    "sha256": "88642e652cb7088b3e0c77646b7d000ca09b7d464a593de921493e7aca33d05f"
+  },
+  "mirror/@graphql-codegen-add-5.0.3.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/dotansimha/graphql-code-generator/cac19e53e3acd30eb72571e39e4e0c314260c69c/LICENSE": "2f301306e40b8c1010174852b1d5dd97418630227ba95efca67070751d925585"
+    },
+    "sha256": "d5001dc414833f93b6c9b1d0f8be9d5abc17c1981ca239ea19e7ae84511b7dbe"
+  },
+  "mirror/@graphql-codegen-cli-5.0.6.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/dotansimha/graphql-code-generator/d72bbac61ae307a6e8344c7a28518ed3bbeb4e0a/LICENSE": "2f301306e40b8c1010174852b1d5dd97418630227ba95efca67070751d925585"
+    },
+    "sha256": "334c6c16e90de159aeadd74ab51ec0ac8d8abb2a403499fcb7ead0e70f910107"
+  },
+  "mirror/@graphql-codegen-client-preset-4.8.1.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/dotansimha/graphql-code-generator/d72bbac61ae307a6e8344c7a28518ed3bbeb4e0a/LICENSE": "2f301306e40b8c1010174852b1d5dd97418630227ba95efca67070751d925585"
+    },
+    "sha256": "1aa655a7ce4bf6f71e5d2fcda6472d1729b8480e6208e5fa1dba452bb0221fc2"
+  },
+  "mirror/@graphql-codegen-core-4.0.2.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/dotansimha/graphql-code-generator/56882d26caaa34e1b7c1f45ada61626d3039779e/LICENSE": "2f301306e40b8c1010174852b1d5dd97418630227ba95efca67070751d925585"
+    },
+    "sha256": "384566eb2aa9925f1eb5f1e2bc39d3b1dd51c8cc95b5c062f22944fb280573fc"
+  },
+  "mirror/@graphql-codegen-gql-tag-operations-4.0.17.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/dotansimha/graphql-code-generator/0350d25b8281779384892580c675d92059f0ae03/LICENSE": "2f301306e40b8c1010174852b1d5dd97418630227ba95efca67070751d925585"
+    },
+    "sha256": "dec1e5553de6b5e73b923edb2d7575d9439714df6788a7a2b1bd9e99ec4c3cf2"
+  },
+  "mirror/@graphql-codegen-plugin-helpers-5.1.0.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/dotansimha/graphql-code-generator/876ea0c9da1221df39c6380b9d9be02802dca049/LICENSE": "2f301306e40b8c1010174852b1d5dd97418630227ba95efca67070751d925585"
+    },
+    "sha256": "48144cfe160cbd45147c89f885f19d65af1353e589ccc88b2ee74d6f66f7df5e"
+  },
+  "mirror/@graphql-codegen-schema-ast-4.1.0.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/dotansimha/graphql-code-generator/673857c54759409005dbcce78b4f7509363666c5/LICENSE": "2f301306e40b8c1010174852b1d5dd97418630227ba95efca67070751d925585"
+    },
+    "sha256": "dd812e7dbaf64a054168cf354ddf39bfe74e31e39a380f52c37c61f20652e4f7"
+  },
+  "mirror/@graphql-codegen-typed-document-node-5.1.1.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/dotansimha/graphql-code-generator/0350d25b8281779384892580c675d92059f0ae03/LICENSE": "2f301306e40b8c1010174852b1d5dd97418630227ba95efca67070751d925585"
+    },
+    "sha256": "ef34646617c33e5301704a0939bb19b6349f8a6333807c18d51b2b25190eab80"
+  },
+  "mirror/@graphql-codegen-typescript-4.1.6.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/dotansimha/graphql-code-generator/0350d25b8281779384892580c675d92059f0ae03/LICENSE": "2f301306e40b8c1010174852b1d5dd97418630227ba95efca67070751d925585"
+    },
+    "sha256": "1806ec4bb89606aec7682dfeb8fcce1cc18c5b9c09875f66b6f472aab18e74b6"
+  },
+  "mirror/@graphql-codegen-typescript-operations-4.6.1.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/dotansimha/graphql-code-generator/d72bbac61ae307a6e8344c7a28518ed3bbeb4e0a/LICENSE": "2f301306e40b8c1010174852b1d5dd97418630227ba95efca67070751d925585"
+    },
+    "sha256": "6448c793521d1c165e83e6431b0d88e07b5b73b808be95b8c7ba44df90260858"
+  },
+  "mirror/@graphql-codegen-visitor-plugin-common-5.8.0.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/dotansimha/graphql-code-generator/0350d25b8281779384892580c675d92059f0ae03/LICENSE": "2f301306e40b8c1010174852b1d5dd97418630227ba95efca67070751d925585"
+    },
+    "sha256": "b355e4353ca398d54e3b9f859d4118153ee37d2ec4e0bc3cf04c77dcdc432c76"
+  },
+  "mirror/@graphql-hive-signal-1.0.0.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/graphql-hive/gateway/b7b1f00c240be4fbbfee1945989caabff0be2b4a/LICENSE.md": "44f8f6c5c8699142b64c91f3e980c01b0f715296a8a9cea4acf7cc5a877922d8"
+    },
+    "sha256": "5288cae651d4524bf06c5dfe84cf210bb9d316a9d87849bfa3278fafb828f75d"
+  },
+  "mirror/@graphql-tools-apollo-engine-loader-8.0.20.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/ardatan/graphql-tools/7e6dec682af3e6db36fff7111a4ae22d741c7ac0/LICENSE": "1bb892b6b51c3cb3cd8fed2cf896c7f721328f3d4c697360d9e37faf3ebf0d1c"
+    },
+    "sha256": "156d98d96a62514f634c29ce74816a0553e8b549af72514c2bd92ed844886e57"
+  },
+  "mirror/@graphql-tools-batch-execute-9.0.17.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/graphql-hive/gateway/be5805219b0a3a375713ce5921c9d92a820e8d12/LICENSE.md": "44f8f6c5c8699142b64c91f3e980c01b0f715296a8a9cea4acf7cc5a877922d8"
+    },
+    "sha256": "37ed1b153f0f1b34148cda2048476811bad687f0e0b13f6b0011ef6d32d6efb8"
+  },
+  "mirror/@graphql-tools-code-file-loader-8.1.20.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/ardatan/graphql-tools/7e6dec682af3e6db36fff7111a4ae22d741c7ac0/LICENSE": "1bb892b6b51c3cb3cd8fed2cf896c7f721328f3d4c697360d9e37faf3ebf0d1c"
+    },
+    "sha256": "efab2b2a81f803b37a2119fdc1a9bb912b1eaf5e98b22491fa809edcebada790"
+  },
+  "mirror/@graphql-tools-delegate-10.2.19.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/graphql-hive/gateway/be5805219b0a3a375713ce5921c9d92a820e8d12/LICENSE.md": "44f8f6c5c8699142b64c91f3e980c01b0f715296a8a9cea4acf7cc5a877922d8"
+    },
+    "sha256": "a03e32910247420a11cff503e42428792386a432fe180fde28e26c32f27b6cfa"
+  },
+  "mirror/@graphql-tools-documents-1.0.1.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/ardatan/graphql-tools/17530bcb010794b2c2925a495e50b6283027e588/LICENSE": "1bb892b6b51c3cb3cd8fed2cf896c7f721328f3d4c697360d9e37faf3ebf0d1c"
+    },
+    "sha256": "3b92d96b8b648fd04a35c3a6906f25c338496e2eb9905528f3e4272d51837b77"
+  },
+  "mirror/@graphql-tools-executor-1.4.7.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/ardatan/graphql-tools/fe3299f4565d3b3ef6ed681c1c03a232fbdcd047/LICENSE": "1bb892b6b51c3cb3cd8fed2cf896c7f721328f3d4c697360d9e37faf3ebf0d1c"
+    },
+    "sha256": "52352c5f7d4f304fce126f30f10267bf904b74b78fa75d58762577e8bcb4113f"
+  },
+  "mirror/@graphql-tools-executor-common-0.0.4.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/graphql-hive/gateway/20f40f1a4dde0c2bb0d7fa9636d26939d9512117/LICENSE.md": "44f8f6c5c8699142b64c91f3e980c01b0f715296a8a9cea4acf7cc5a877922d8"
+    },
+    "sha256": "020f7ba74b4af39034232d2169e3e0c1ca1122f40e7973d8d419ce2b07619446"
+  },
+  "mirror/@graphql-tools-executor-graphql-ws-2.0.5.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/graphql-hive/gateway/8c68b6f39140ffea64bca482056aa990a9650ec6/LICENSE.md": "44f8f6c5c8699142b64c91f3e980c01b0f715296a8a9cea4acf7cc5a877922d8"
+    },
+    "sha256": "17b43947bbc271023de202ede8b7a02fab3e690cddeb039ffce4efa4522bdece"
+  },
+  "mirror/@graphql-tools-executor-http-1.3.3.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/graphql-hive/gateway/3c83d662eb84c0a93e8ef06a1895090b366d872d/LICENSE.md": "44f8f6c5c8699142b64c91f3e980c01b0f715296a8a9cea4acf7cc5a877922d8"
+    },
+    "sha256": "d80929c0a37177a1f945488d4581a3eefc866b56aea1d2b9baaca007576312fd"
+  },
+  "mirror/@graphql-tools-executor-legacy-ws-1.1.17.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/ardatan/graphql-tools/7e6dec682af3e6db36fff7111a4ae22d741c7ac0/LICENSE": "1bb892b6b51c3cb3cd8fed2cf896c7f721328f3d4c697360d9e37faf3ebf0d1c"
+    },
+    "sha256": "f3e163db74bdaa11ffe0da066ef3b4ee52d87b1bc89e7fdefe8013e37b244df6"
+  },
+  "mirror/@graphql-tools-git-loader-8.0.24.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/ardatan/graphql-tools/7e6dec682af3e6db36fff7111a4ae22d741c7ac0/LICENSE": "1bb892b6b51c3cb3cd8fed2cf896c7f721328f3d4c697360d9e37faf3ebf0d1c"
+    },
+    "sha256": "5575a81deb1c0d172ae22c6103b698fdc8b0dc24af3fc1ed47a22537483f0453"
+  },
+  "mirror/@graphql-tools-github-loader-8.0.20.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/ardatan/graphql-tools/7e6dec682af3e6db36fff7111a4ae22d741c7ac0/LICENSE": "1bb892b6b51c3cb3cd8fed2cf896c7f721328f3d4c697360d9e37faf3ebf0d1c"
+    },
+    "sha256": "606234cb8699afc4d50cbf11c0b0c817aa6f9ef5de8bdd6a9c0f6b8e911cfd75"
+  },
+  "mirror/@graphql-tools-graphql-file-loader-8.0.20.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/ardatan/graphql-tools/a373ac7ca000cb62f96992286b333945a778c603/LICENSE": "1bb892b6b51c3cb3cd8fed2cf896c7f721328f3d4c697360d9e37faf3ebf0d1c"
+    },
+    "sha256": "137318ee1a50c905b31263918f63c715a1288bb98ad02d261ce819b695d8150a"
+  },
+  "mirror/@graphql-tools-graphql-tag-pluck-8.3.19.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/ardatan/graphql-tools/7e6dec682af3e6db36fff7111a4ae22d741c7ac0/LICENSE": "1bb892b6b51c3cb3cd8fed2cf896c7f721328f3d4c697360d9e37faf3ebf0d1c"
+    },
+    "sha256": "5e92ce7b81ee1095a30a3383b1c0fa7c5d00a47dbb4c0c15f274556050883019"
+  },
+  "mirror/@graphql-tools-import-7.0.19.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/ardatan/graphql-tools/a373ac7ca000cb62f96992286b333945a778c603/LICENSE": "1bb892b6b51c3cb3cd8fed2cf896c7f721328f3d4c697360d9e37faf3ebf0d1c"
+    },
+    "sha256": "1d4fb34d1bfc35b10906d5c445e0f3968e33174b9ab9eeeaf9fa3c4eb455bfa2"
+  },
+  "mirror/@graphql-tools-json-file-loader-8.0.18.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/ardatan/graphql-tools/7e6dec682af3e6db36fff7111a4ae22d741c7ac0/LICENSE": "1bb892b6b51c3cb3cd8fed2cf896c7f721328f3d4c697360d9e37faf3ebf0d1c"
+    },
+    "sha256": "33a92b351f18850d5a618414922b276c3f81c09284c30a176fd692da2bc2dccb"
+  },
+  "mirror/@graphql-tools-load-8.1.0.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/ardatan/graphql-tools/4cb51d95b6592789602f019cd9ef529b2367913d/LICENSE": "1bb892b6b51c3cb3cd8fed2cf896c7f721328f3d4c697360d9e37faf3ebf0d1c"
+    },
+    "sha256": "62df670437ccf1fc7c1883669a43d59a903b290145b79e8ca3c527c6cc610924"
+  },
+  "mirror/@graphql-tools-merge-8.4.2.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/ardatan/graphql-tools/6dc744ab792167d5eec3dead705da9edabb67c15/LICENSE": "1bb892b6b51c3cb3cd8fed2cf896c7f721328f3d4c697360d9e37faf3ebf0d1c"
+    },
+    "sha256": "e97ea6785a41b3c57a5a9c3d21aba362a34ad08b5344a1f18a36c2b922ba1c50"
+  },
+  "mirror/@graphql-tools-merge-9.0.24.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/ardatan/graphql-tools/7e6dec682af3e6db36fff7111a4ae22d741c7ac0/LICENSE": "1bb892b6b51c3cb3cd8fed2cf896c7f721328f3d4c697360d9e37faf3ebf0d1c"
+    },
+    "sha256": "bdb81b19d1185e2ab8ee397df1242b88622d1c1baa665e101b81eb289d84823c"
+  },
+  "mirror/@graphql-tools-mock-9.0.2.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/ardatan/graphql-tools/f59d7d747f90f5a3ca7c554df70d55c84734731d/LICENSE": "1bb892b6b51c3cb3cd8fed2cf896c7f721328f3d4c697360d9e37faf3ebf0d1c"
+    },
+    "sha256": "79de23dd949c2d8def08fc70f8960d7249e583dcefff526d3abede16aac82216"
+  },
+  "mirror/@graphql-tools-optimize-2.0.0.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/ardatan/graphql-tools/6a1206ae1c20ce224495c00ab593847dcfc1bd90/LICENSE": "1bb892b6b51c3cb3cd8fed2cf896c7f721328f3d4c697360d9e37faf3ebf0d1c"
+    },
+    "sha256": "2885b642849510e473463014dcc6ff894519c5ecaca0623906eb626a11527a5c"
+  },
+  "mirror/@graphql-tools-prisma-loader-8.0.17.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/ardatan/graphql-tools/ce25042e754a4aa743f52547b5d819e9e063aa65/LICENSE": "1bb892b6b51c3cb3cd8fed2cf896c7f721328f3d4c697360d9e37faf3ebf0d1c"
+    },
+    "sha256": "e1b9b7438eb18d021d71618dee47a2f77974bf274b21584e0f601e773c7ecbe5"
+  },
+  "mirror/@graphql-tools-relay-operation-optimizer-7.0.19.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/ardatan/graphql-tools/7e6dec682af3e6db36fff7111a4ae22d741c7ac0/LICENSE": "1bb892b6b51c3cb3cd8fed2cf896c7f721328f3d4c697360d9e37faf3ebf0d1c"
+    },
+    "sha256": "762d51b6b5f2b86dc3bf2c6ce1ef4fcd8fb04ecd7ddbc82ca8281feebf2e026e"
+  },
+  "mirror/@graphql-tools-schema-10.0.23.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/ardatan/graphql-tools/7e6dec682af3e6db36fff7111a4ae22d741c7ac0/LICENSE": "1bb892b6b51c3cb3cd8fed2cf896c7f721328f3d4c697360d9e37faf3ebf0d1c"
+    },
+    "sha256": "e662cf98ebb0d71993952663571672aaa5227dbd81f2fc17e326f765aa21c0d2"
+  },
+  "mirror/@graphql-tools-schema-9.0.19.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/ardatan/graphql-tools/0cf418b251b9c07a2b465f7efa2c46a392112d32/LICENSE": "1bb892b6b51c3cb3cd8fed2cf896c7f721328f3d4c697360d9e37faf3ebf0d1c"
+    },
+    "sha256": "a5458f244a1df3f61be5db708225a08c2e7b1b40f7850923a6c373a2d6e72c0e"
+  },
+  "mirror/@graphql-tools-url-loader-8.0.31.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/ardatan/graphql-tools/7e6dec682af3e6db36fff7111a4ae22d741c7ac0/LICENSE": "1bb892b6b51c3cb3cd8fed2cf896c7f721328f3d4c697360d9e37faf3ebf0d1c"
+    },
+    "sha256": "537d57af97fe46a833f0c0376bcae5bd87f16614915c927b56c23e9b4c67fb9f"
+  },
+  "mirror/@graphql-tools-utils-10.8.6.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/ardatan/graphql-tools/7e6dec682af3e6db36fff7111a4ae22d741c7ac0/LICENSE": "1bb892b6b51c3cb3cd8fed2cf896c7f721328f3d4c697360d9e37faf3ebf0d1c"
+    },
+    "sha256": "7a1135937ed85adefbb3a95c9f151bac8e48486957a83437bcf4a632efa5d5f0"
+  },
+  "mirror/@graphql-tools-utils-9.2.1.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/ardatan/graphql-tools/79afd0b813b2150bc5f8c8d3e6733b4c955abfeb/LICENSE": "1bb892b6b51c3cb3cd8fed2cf896c7f721328f3d4c697360d9e37faf3ebf0d1c"
+    },
+    "sha256": "c3efe41b7bf1627c3e9d00bbf62d58ec747dc1cb4905d4d86b64fd44f94d057f"
+  },
+  "mirror/@graphql-tools-wrap-10.1.0.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/graphql-hive/gateway/be5805219b0a3a375713ce5921c9d92a820e8d12/LICENSE.md": "44f8f6c5c8699142b64c91f3e980c01b0f715296a8a9cea4acf7cc5a877922d8"
+    },
+    "sha256": "0916a8baccb3a1945a6907ca00ffa2af9c7bfa012e628c24810f6c035c49d753"
+  },
+  "mirror/@headlessui-react-1.7.19.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/tailwindlabs/headlessui/8599e498d34b753c9e5b23fd6ed194359a91f478/LICENSE": "c0812e5b3b5848765343baffe9e304233fceae7891ba414a10d679aa7eccc0a6"
+    },
+    "sha256": "2676db7b30881c340483a97b53c0972ab6ee12b7028936261264271b603c5f2d"
+  },
+  "mirror/@napi-rs-wasm-runtime-1.0.7.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/napi-rs/napi-rs/a0d55cc99c40efee162e9cf98aa9f6cc7d2ecc4b/LICENSE": "3f1ce66533302df3a32edbfdfc0b78f0dd34659e4c1f5817162e5ea3c2297215"
+    },
+    "sha256": "54d41dd443ffd47d29db7a1852eaf03948bd7fb4f08c725168c7cf3a61c42844"
+  },
+  "mirror/@oxlint-binding-android-arm-eabi-1.62.0.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/oxc-project/oxc/d82f698000b0626795545c7c54278097bb9af684/LICENSE": "95ced5ecf1133fbf41d409b5555c86c344f83f3b019926057ddbc07cfdcc27b3"
+    },
+    "sha256": "f9e1f151ebdc28304a28cc7f4c79280d471ee2fcb345e3e6aad254e30f03e5a4"
+  },
+  "mirror/@oxlint-binding-android-arm64-1.62.0.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/oxc-project/oxc/d82f698000b0626795545c7c54278097bb9af684/LICENSE": "95ced5ecf1133fbf41d409b5555c86c344f83f3b019926057ddbc07cfdcc27b3"
+    },
+    "sha256": "944c231795f62f464328ca9f8273c98e53647163909b554d452a1cd8546262b1"
+  },
+  "mirror/@oxlint-binding-darwin-arm64-1.62.0.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/oxc-project/oxc/d82f698000b0626795545c7c54278097bb9af684/LICENSE": "95ced5ecf1133fbf41d409b5555c86c344f83f3b019926057ddbc07cfdcc27b3"
+    },
+    "sha256": "f6f1817ae92d165ac3b53fc2e160e7b397670c9272d87109362c5596d832c233"
+  },
+  "mirror/@oxlint-binding-darwin-x64-1.62.0.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/oxc-project/oxc/d82f698000b0626795545c7c54278097bb9af684/LICENSE": "95ced5ecf1133fbf41d409b5555c86c344f83f3b019926057ddbc07cfdcc27b3"
+    },
+    "sha256": "d40a1d09af4e4a7433b8df3e985421fa383e5c6ce66bc6441e3debd0ceb3539e"
+  },
+  "mirror/@oxlint-binding-freebsd-x64-1.62.0.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/oxc-project/oxc/d82f698000b0626795545c7c54278097bb9af684/LICENSE": "95ced5ecf1133fbf41d409b5555c86c344f83f3b019926057ddbc07cfdcc27b3"
+    },
+    "sha256": "f4ab0497989ed04cce9137c829c85af8d91f38f1dab313dee068c1239d8d8305"
+  },
+  "mirror/@oxlint-binding-linux-arm-gnueabihf-1.62.0.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/oxc-project/oxc/d82f698000b0626795545c7c54278097bb9af684/LICENSE": "95ced5ecf1133fbf41d409b5555c86c344f83f3b019926057ddbc07cfdcc27b3"
+    },
+    "sha256": "7049dc409342661f3ec0f34d76303d20a0411ec59648a8d23f4ce763851c9993"
+  },
+  "mirror/@oxlint-binding-linux-arm-musleabihf-1.62.0.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/oxc-project/oxc/d82f698000b0626795545c7c54278097bb9af684/LICENSE": "95ced5ecf1133fbf41d409b5555c86c344f83f3b019926057ddbc07cfdcc27b3"
+    },
+    "sha256": "82d758b3be6ae748872d3dee393b06d733264ae7457cfd747d0622b2eef7d395"
+  },
+  "mirror/@oxlint-binding-linux-arm64-gnu-1.62.0.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/oxc-project/oxc/d82f698000b0626795545c7c54278097bb9af684/LICENSE": "95ced5ecf1133fbf41d409b5555c86c344f83f3b019926057ddbc07cfdcc27b3"
+    },
+    "sha256": "d5e7de1aac16939a131b03558bd9a4f5af659d9e3ba373d2ab00fd6fd8041cdb"
+  },
+  "mirror/@oxlint-binding-linux-arm64-musl-1.62.0.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/oxc-project/oxc/d82f698000b0626795545c7c54278097bb9af684/LICENSE": "95ced5ecf1133fbf41d409b5555c86c344f83f3b019926057ddbc07cfdcc27b3"
+    },
+    "sha256": "2197e820ffee101746041faf39e9e82e47ef58fb95deae7b1f95d0e5aa8baeb6"
+  },
+  "mirror/@oxlint-binding-linux-ppc64-gnu-1.62.0.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/oxc-project/oxc/d82f698000b0626795545c7c54278097bb9af684/LICENSE": "95ced5ecf1133fbf41d409b5555c86c344f83f3b019926057ddbc07cfdcc27b3"
+    },
+    "sha256": "98f6f51422c8121bcec73c8022008809da3525040ba7dd19537e271eed82b253"
+  },
+  "mirror/@oxlint-binding-linux-riscv64-gnu-1.62.0.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/oxc-project/oxc/d82f698000b0626795545c7c54278097bb9af684/LICENSE": "95ced5ecf1133fbf41d409b5555c86c344f83f3b019926057ddbc07cfdcc27b3"
+    },
+    "sha256": "a929415360cf9c8e1362f368023bbaa3dd276c7ce891d634e5916d45c58fdd4a"
+  },
+  "mirror/@oxlint-binding-linux-riscv64-musl-1.62.0.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/oxc-project/oxc/d82f698000b0626795545c7c54278097bb9af684/LICENSE": "95ced5ecf1133fbf41d409b5555c86c344f83f3b019926057ddbc07cfdcc27b3"
+    },
+    "sha256": "47f65648b732fc50a75176a08b2ae31e653e3992e1f69fd483bc370ccf2c8cf3"
+  },
+  "mirror/@oxlint-binding-linux-s390x-gnu-1.62.0.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/oxc-project/oxc/d82f698000b0626795545c7c54278097bb9af684/LICENSE": "95ced5ecf1133fbf41d409b5555c86c344f83f3b019926057ddbc07cfdcc27b3"
+    },
+    "sha256": "7a08651d7743580a04a2737ec0f6a7b1b59460f25964c495b290c24ed02c3784"
+  },
+  "mirror/@oxlint-binding-linux-x64-gnu-1.62.0.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/oxc-project/oxc/d82f698000b0626795545c7c54278097bb9af684/LICENSE": "95ced5ecf1133fbf41d409b5555c86c344f83f3b019926057ddbc07cfdcc27b3"
+    },
+    "sha256": "6615388f3eaf605510a640ef45d1978d183e9dc601d3bee7a468004863b5af43"
+  },
+  "mirror/@oxlint-binding-linux-x64-musl-1.62.0.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/oxc-project/oxc/d82f698000b0626795545c7c54278097bb9af684/LICENSE": "95ced5ecf1133fbf41d409b5555c86c344f83f3b019926057ddbc07cfdcc27b3"
+    },
+    "sha256": "78d9c3acea0fa54222567e2992c948fb6494187df8dc7927bfc7b621e081b41a"
+  },
+  "mirror/@oxlint-binding-openharmony-arm64-1.62.0.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/oxc-project/oxc/d82f698000b0626795545c7c54278097bb9af684/LICENSE": "95ced5ecf1133fbf41d409b5555c86c344f83f3b019926057ddbc07cfdcc27b3"
+    },
+    "sha256": "9acb9ebc2867d289c51dbde6f34dcc94d2fbfc4dc0d743863580f0fdd3cb2393"
+  },
+  "mirror/@oxlint-binding-win32-arm64-msvc-1.62.0.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/oxc-project/oxc/d82f698000b0626795545c7c54278097bb9af684/LICENSE": "95ced5ecf1133fbf41d409b5555c86c344f83f3b019926057ddbc07cfdcc27b3"
+    },
+    "sha256": "ca7674efff2cb6e71d0b657f188c8745d883e1325092b68dac39fc50d398259a"
+  },
+  "mirror/@oxlint-binding-win32-ia32-msvc-1.62.0.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/oxc-project/oxc/d82f698000b0626795545c7c54278097bb9af684/LICENSE": "95ced5ecf1133fbf41d409b5555c86c344f83f3b019926057ddbc07cfdcc27b3"
+    },
+    "sha256": "18f3431b0c84517305ab3c912ac13c55ee7476e3f5893a2c449a6b116c8f45bd"
+  },
+  "mirror/@oxlint-binding-win32-x64-msvc-1.62.0.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/oxc-project/oxc/d82f698000b0626795545c7c54278097bb9af684/LICENSE": "95ced5ecf1133fbf41d409b5555c86c344f83f3b019926057ddbc07cfdcc27b3"
+    },
+    "sha256": "8cd596895c19e2331a164608631eb9fa043956ec58a5ede8179916caeaa91aaa"
+  },
+  "mirror/@polka-url-1.0.0-next.28.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/lukeed/polka/895ffb96945c4d40e62205bfc6897f5bfc76700e/license": "ba573393f24555ac0528612ad39665fab5bdcc80330a61096024bbf5f736526d"
+    },
+    "sha256": "520f5d41eb1b9e121872c52e72f9ef701a2ed2b70eb2773d4029a736d946ac7b"
+  },
+  "mirror/@radix-ui-primitive-1.1.2.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/radix-ui/primitives/fcef0668a5c827e5a4baac405474d75680f9a4eb/LICENSE": "0e80a2d229d2fd4fc7e8636142ec5d0ff0bc031f14c15b682e2ac01dfd5b5138"
+    },
+    "sha256": "c1a6b36ad1ab880584d1423c73acca4860c0956c6889f07f58ffc761d9a0afa3"
+  },
+  "mirror/@radix-ui-react-compose-refs-1.1.2.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/radix-ui/primitives/fcef0668a5c827e5a4baac405474d75680f9a4eb/LICENSE": "0e80a2d229d2fd4fc7e8636142ec5d0ff0bc031f14c15b682e2ac01dfd5b5138"
+    },
+    "sha256": "a3417c6290a04dd4dc34a8ce6b17be86da6c6a7d7455c5f47e16d7911777169f"
+  },
+  "mirror/@radix-ui-react-context-1.1.2.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/radix-ui/primitives/fcef0668a5c827e5a4baac405474d75680f9a4eb/LICENSE": "0e80a2d229d2fd4fc7e8636142ec5d0ff0bc031f14c15b682e2ac01dfd5b5138"
+    },
+    "sha256": "f1ed108c0bf1896d19f7b695d882e0b9dddb23b1526eca6409e8b48149b8c934"
+  },
+  "mirror/@radix-ui-react-direction-1.1.1.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/radix-ui/primitives/fcef0668a5c827e5a4baac405474d75680f9a4eb/LICENSE": "0e80a2d229d2fd4fc7e8636142ec5d0ff0bc031f14c15b682e2ac01dfd5b5138"
+    },
+    "sha256": "5eb20a248a5900771e69a4d2d42dfaa91c44826f9a82220572e1a3164c0131c4"
+  },
+  "mirror/@radix-ui-react-focus-guards-1.1.2.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/radix-ui/primitives/fcef0668a5c827e5a4baac405474d75680f9a4eb/LICENSE": "0e80a2d229d2fd4fc7e8636142ec5d0ff0bc031f14c15b682e2ac01dfd5b5138"
+    },
+    "sha256": "28e04fe2137c46cbe508d45a4581145e551130fb9d4725410fa0958896eeadc5"
+  },
+  "mirror/@radix-ui-react-id-1.1.1.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/radix-ui/primitives/fcef0668a5c827e5a4baac405474d75680f9a4eb/LICENSE": "0e80a2d229d2fd4fc7e8636142ec5d0ff0bc031f14c15b682e2ac01dfd5b5138"
+    },
+    "sha256": "a10d67becad6bc10846f9bc0a79e4a15a285eadca6eae4d88d06bea5586bcafb"
+  },
+  "mirror/@radix-ui-react-use-callback-ref-1.1.1.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/radix-ui/primitives/fcef0668a5c827e5a4baac405474d75680f9a4eb/LICENSE": "0e80a2d229d2fd4fc7e8636142ec5d0ff0bc031f14c15b682e2ac01dfd5b5138"
+    },
+    "sha256": "1c155d182c8a65220235aec52112944128866fb9524f5406203c47cd01c9a74b"
+  },
+  "mirror/@radix-ui-react-use-escape-keydown-1.1.1.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/radix-ui/primitives/fcef0668a5c827e5a4baac405474d75680f9a4eb/LICENSE": "0e80a2d229d2fd4fc7e8636142ec5d0ff0bc031f14c15b682e2ac01dfd5b5138"
+    },
+    "sha256": "dc1121b1b1793279880daecfa04230de411404c8e9ac849c1d1c8714dd013e33"
+  },
+  "mirror/@radix-ui-react-use-layout-effect-1.1.1.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/radix-ui/primitives/fcef0668a5c827e5a4baac405474d75680f9a4eb/LICENSE": "0e80a2d229d2fd4fc7e8636142ec5d0ff0bc031f14c15b682e2ac01dfd5b5138"
+    },
+    "sha256": "fc152ce4e230913604de541dfa46af95e4c13d60e92640407a973b81272b51a7"
+  },
+  "mirror/@radix-ui-react-use-rect-1.1.1.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/radix-ui/primitives/fcef0668a5c827e5a4baac405474d75680f9a4eb/LICENSE": "0e80a2d229d2fd4fc7e8636142ec5d0ff0bc031f14c15b682e2ac01dfd5b5138"
+    },
+    "sha256": "8a9cd8d9a2f962dd65ee2bc31fa874738aa7b778c8dd46810f8ce8ece78aabc6"
+  },
+  "mirror/@radix-ui-react-use-size-1.1.1.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/radix-ui/primitives/fcef0668a5c827e5a4baac405474d75680f9a4eb/LICENSE": "0e80a2d229d2fd4fc7e8636142ec5d0ff0bc031f14c15b682e2ac01dfd5b5138"
+    },
+    "sha256": "c939dd43081637e69a7033e6a0e23ace43bc3edc2dbd2cb26b27fddcd80a6bbb"
+  },
+  "mirror/@radix-ui-rect-1.1.1.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/radix-ui/primitives/fcef0668a5c827e5a4baac405474d75680f9a4eb/LICENSE": "0e80a2d229d2fd4fc7e8636142ec5d0ff0bc031f14c15b682e2ac01dfd5b5138"
+    },
+    "sha256": "4a541ef9b63826a44e1d500a5a10e80f70d2934286156d73a8143d7e17f557af"
+  },
+  "mirror/@react-dnd-invariant-4.0.2.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/react-dnd/react-dnd/641fd36c130e42c3cf08987924151efa1452bca7/LICENSE": "10c8da64ecfa3067cf9231e0ba19b8d7730e7fed3ac5eaa37ccb97c3c5e71336"
+    },
+    "sha256": "2b6b16ab1d29d2f8ec51a8f17ee7d3cff827b76aec33912f8dce76539ec193c5"
+  },
+  "mirror/@react-dnd-shallowequal-4.0.2.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/react-dnd/react-dnd/641fd36c130e42c3cf08987924151efa1452bca7/LICENSE": "10c8da64ecfa3067cf9231e0ba19b8d7730e7fed3ac5eaa37ccb97c3c5e71336"
+    },
+    "sha256": "4d30848cf97ab1a6cce53cd48217d9e0d6dd1161ef6db631f58062e75987a102"
+  },
+  "mirror/@rollup-rollup-android-arm-eabi-4.31.0.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/rollup/rollup/15c264d59e0768b7d283a7bb8ded0519d1b5199e/LICENSE.md": "b7da2ce13ab5566726b174cd99322fb8c2576f4d47b1393f8eea214928dd89eb"
+    },
+    "sha256": "d4e58f05b6aa9c2702c375c436a8b07f77da310079a1abe91a4364b5aa8bd71e"
+  },
+  "mirror/@rollup-rollup-android-arm64-4.31.0.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/rollup/rollup/15c264d59e0768b7d283a7bb8ded0519d1b5199e/LICENSE.md": "b7da2ce13ab5566726b174cd99322fb8c2576f4d47b1393f8eea214928dd89eb"
+    },
+    "sha256": "c22fe8884446afc6a0752757654c1519dbd930b41d2af9bba20fd9f1a1d764cb"
+  },
+  "mirror/@rollup-rollup-darwin-arm64-4.31.0.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/rollup/rollup/15c264d59e0768b7d283a7bb8ded0519d1b5199e/LICENSE.md": "b7da2ce13ab5566726b174cd99322fb8c2576f4d47b1393f8eea214928dd89eb"
+    },
+    "sha256": "a05bf794ef6e155193731072f381d76d4a6b23fa14afd0b0260ddeb4ef575dd7"
+  },
+  "mirror/@rollup-rollup-darwin-x64-4.31.0.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/rollup/rollup/15c264d59e0768b7d283a7bb8ded0519d1b5199e/LICENSE.md": "b7da2ce13ab5566726b174cd99322fb8c2576f4d47b1393f8eea214928dd89eb"
+    },
+    "sha256": "8a092478dfe4d5d5b944c323c2c25eaa038230ed50e7b04026bde06cd978928b"
+  },
+  "mirror/@rollup-rollup-freebsd-arm64-4.31.0.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/rollup/rollup/15c264d59e0768b7d283a7bb8ded0519d1b5199e/LICENSE.md": "b7da2ce13ab5566726b174cd99322fb8c2576f4d47b1393f8eea214928dd89eb"
+    },
+    "sha256": "4fd31ae9778f87acc4c50bdca66770070083169736dc7e249ed942d675c356d6"
+  },
+  "mirror/@rollup-rollup-freebsd-x64-4.31.0.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/rollup/rollup/15c264d59e0768b7d283a7bb8ded0519d1b5199e/LICENSE.md": "b7da2ce13ab5566726b174cd99322fb8c2576f4d47b1393f8eea214928dd89eb"
+    },
+    "sha256": "99120b04d2d87288cec938c1f8b43441899cb4152420b92ee226935d999832c8"
+  },
+  "mirror/@rollup-rollup-linux-arm-gnueabihf-4.31.0.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/rollup/rollup/15c264d59e0768b7d283a7bb8ded0519d1b5199e/LICENSE.md": "b7da2ce13ab5566726b174cd99322fb8c2576f4d47b1393f8eea214928dd89eb"
+    },
+    "sha256": "e311b63956c6fb1a849caaebd8260505f28288f0696120b8587187a176b7f726"
+  },
+  "mirror/@rollup-rollup-linux-arm-musleabihf-4.31.0.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/rollup/rollup/15c264d59e0768b7d283a7bb8ded0519d1b5199e/LICENSE.md": "b7da2ce13ab5566726b174cd99322fb8c2576f4d47b1393f8eea214928dd89eb"
+    },
+    "sha256": "7ef389b9aae9c375f68574eb88e86fbef3da356f8e7af164d55f6f50e55d04c6"
+  },
+  "mirror/@rollup-rollup-linux-arm64-gnu-4.31.0.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/rollup/rollup/15c264d59e0768b7d283a7bb8ded0519d1b5199e/LICENSE.md": "b7da2ce13ab5566726b174cd99322fb8c2576f4d47b1393f8eea214928dd89eb"
+    },
+    "sha256": "92d41e216e3cabd1334440acf09ea872676f9a8eb403ab57c2dac96b7da9b3b3"
+  },
+  "mirror/@rollup-rollup-linux-arm64-musl-4.31.0.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/rollup/rollup/15c264d59e0768b7d283a7bb8ded0519d1b5199e/LICENSE.md": "b7da2ce13ab5566726b174cd99322fb8c2576f4d47b1393f8eea214928dd89eb"
+    },
+    "sha256": "05ac926a2d1dcc5d9fc6b008529dc126009b4f9fe25629c6a476a9d63e7d27ba"
+  },
+  "mirror/@rollup-rollup-linux-loongarch64-gnu-4.31.0.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/rollup/rollup/15c264d59e0768b7d283a7bb8ded0519d1b5199e/LICENSE.md": "b7da2ce13ab5566726b174cd99322fb8c2576f4d47b1393f8eea214928dd89eb"
+    },
+    "sha256": "dbadc907b429ebb65b194ca99c28cf12ebc1c2faff5f0aaca4fcb2d84d4ff774"
+  },
+  "mirror/@rollup-rollup-linux-powerpc64le-gnu-4.31.0.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/rollup/rollup/15c264d59e0768b7d283a7bb8ded0519d1b5199e/LICENSE.md": "b7da2ce13ab5566726b174cd99322fb8c2576f4d47b1393f8eea214928dd89eb"
+    },
+    "sha256": "325f0581488e66a69366b7f7648e88b6cec34d2415e0d37fdf023dd3638ed3fa"
+  },
+  "mirror/@rollup-rollup-linux-riscv64-gnu-4.31.0.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/rollup/rollup/15c264d59e0768b7d283a7bb8ded0519d1b5199e/LICENSE.md": "b7da2ce13ab5566726b174cd99322fb8c2576f4d47b1393f8eea214928dd89eb"
+    },
+    "sha256": "fd1dc45f3e6d6a84bcd6d1638a683977aeb75ec87683b8a4c1337c11bb737517"
+  },
+  "mirror/@rollup-rollup-linux-s390x-gnu-4.31.0.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/rollup/rollup/15c264d59e0768b7d283a7bb8ded0519d1b5199e/LICENSE.md": "b7da2ce13ab5566726b174cd99322fb8c2576f4d47b1393f8eea214928dd89eb"
+    },
+    "sha256": "2e67cb90603f1b0204e08fc05168536937c97a0e868a93ab22db5bfda0bd69f4"
+  },
+  "mirror/@rollup-rollup-linux-x64-gnu-4.31.0.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/rollup/rollup/15c264d59e0768b7d283a7bb8ded0519d1b5199e/LICENSE.md": "b7da2ce13ab5566726b174cd99322fb8c2576f4d47b1393f8eea214928dd89eb"
+    },
+    "sha256": "206967d8dcb2c24760a909e04ec791432a7efcac3344bdc5ce40d83eaa73086c"
+  },
+  "mirror/@rollup-rollup-linux-x64-musl-4.31.0.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/rollup/rollup/15c264d59e0768b7d283a7bb8ded0519d1b5199e/LICENSE.md": "b7da2ce13ab5566726b174cd99322fb8c2576f4d47b1393f8eea214928dd89eb"
+    },
+    "sha256": "30f1978e2cee27eaba2c140dd4ae1525f4141e65e166149bc084d491848fc53e"
+  },
+  "mirror/@rollup-rollup-win32-arm64-msvc-4.31.0.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/rollup/rollup/15c264d59e0768b7d283a7bb8ded0519d1b5199e/LICENSE.md": "b7da2ce13ab5566726b174cd99322fb8c2576f4d47b1393f8eea214928dd89eb"
+    },
+    "sha256": "5bb03e1b0ee52e8cb92399a39ecfe3518a17b5e90735b1da40b579bb6f9ce230"
+  },
+  "mirror/@rollup-rollup-win32-ia32-msvc-4.31.0.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/rollup/rollup/15c264d59e0768b7d283a7bb8ded0519d1b5199e/LICENSE.md": "b7da2ce13ab5566726b174cd99322fb8c2576f4d47b1393f8eea214928dd89eb"
+    },
+    "sha256": "d7ae52fa6b1fca5c422a53856863ce7c6ec22efa1ba35f5fa18250dfad102b7a"
+  },
+  "mirror/@rollup-rollup-win32-x64-msvc-4.31.0.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/rollup/rollup/15c264d59e0768b7d283a7bb8ded0519d1b5199e/LICENSE.md": "b7da2ce13ab5566726b174cd99322fb8c2576f4d47b1393f8eea214928dd89eb"
+    },
+    "sha256": "ed850421c59332e74389b4cf790bda7072e77d041780f330c01e58a104041755"
+  },
+  "mirror/@swc-core-1.15.3.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/swc-project/swc/e36cc72a1645eb4c862d0de240c178b16d9ea427/LICENSE": "d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91"
+    },
+    "sha256": "b12c118e25bbde6997e90304fe8ffef6c78c3fd19345978d45b4b4f8ed53e075"
+  },
+  "mirror/@swc-core-darwin-arm64-1.15.3.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/swc-project/swc/e36cc72a1645eb4c862d0de240c178b16d9ea427/LICENSE": "d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91"
+    },
+    "sha256": "f0f405f9323c16221d90bfdbd3f6759fe8fade35e0a7ce0522e21d0990d8df5c"
+  },
+  "mirror/@swc-core-darwin-x64-1.15.3.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/swc-project/swc/e36cc72a1645eb4c862d0de240c178b16d9ea427/LICENSE": "d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91"
+    },
+    "sha256": "b3e3bfd2d5b0093617823e9e4cedf314cac6592712ae83d506f03035c296be45"
+  },
+  "mirror/@swc-core-linux-arm-gnueabihf-1.15.3.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/swc-project/swc/e36cc72a1645eb4c862d0de240c178b16d9ea427/LICENSE": "d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91"
+    },
+    "sha256": "a42a90e6ee745e2b5ecbbf58d34368bc78a7addc6c4cc94365396d766bc262ec"
+  },
+  "mirror/@swc-core-linux-arm64-gnu-1.15.3.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/swc-project/swc/e36cc72a1645eb4c862d0de240c178b16d9ea427/LICENSE": "d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91"
+    },
+    "sha256": "f9d32f0875b3b0c638f8589754b99c06ac8863a520aecf7820e034ba248ee060"
+  },
+  "mirror/@swc-core-linux-arm64-musl-1.15.3.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/swc-project/swc/e36cc72a1645eb4c862d0de240c178b16d9ea427/LICENSE": "d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91"
+    },
+    "sha256": "2e50fa48b36de06237220d65ce23ffec46c18fecf2b3138f4a680130446bf17e"
+  },
+  "mirror/@swc-core-linux-x64-gnu-1.15.3.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/swc-project/swc/e36cc72a1645eb4c862d0de240c178b16d9ea427/LICENSE": "d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91"
+    },
+    "sha256": "c7f46f014910763cdf46070ad3daedefb2eb423b7d0324bddbee73c05cb1e7d6"
+  },
+  "mirror/@swc-core-linux-x64-musl-1.15.3.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/swc-project/swc/e36cc72a1645eb4c862d0de240c178b16d9ea427/LICENSE": "d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91"
+    },
+    "sha256": "55219a16fab8667bf6bf1f02cb6a65cc42ee97ba5f29c2f38e37b986394e5b1f"
+  },
+  "mirror/@swc-core-win32-arm64-msvc-1.15.3.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/swc-project/swc/e36cc72a1645eb4c862d0de240c178b16d9ea427/LICENSE": "d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91"
+    },
+    "sha256": "adc2d8dcc74005973548caed09ee5db4884b5196b1bfa498d747cac6ea65ec9a"
+  },
+  "mirror/@swc-core-win32-ia32-msvc-1.15.3.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/swc-project/swc/e36cc72a1645eb4c862d0de240c178b16d9ea427/LICENSE": "d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91"
+    },
+    "sha256": "f6bdb5716ebfa409909c466f2400137016bf06f3481475d148c44b314c552613"
+  },
+  "mirror/@swc-core-win32-x64-msvc-1.15.3.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/swc-project/swc/e36cc72a1645eb4c862d0de240c178b16d9ea427/LICENSE": "d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91"
+    },
+    "sha256": "872e9f230d496f1a29e5b51e37c70a8c78385b54adb975cf05ffc28149f944a6"
+  },
+  "mirror/@whatwg-node-disposablestack-0.0.6.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/ardatan/whatwg-node/e0dcf3c64ca656f787fcb7f1ea9b653bbfdd90c9/LICENSE": "0647df63578bdb5f7e7694fade053b4f1bd4532776a3a7779ba77bccef84e3d0"
+    },
+    "sha256": "a7a80d1ce7c41a33c05c7ac3b9e28963c7e85b6c7b2d41cbca46adf2a4ea17a4"
+  },
+  "mirror/@whatwg-node-fetch-0.10.8.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/ardatan/whatwg-node/f25ab151d5c148369e99a7f71844efc1c8c813f8/LICENSE": "0647df63578bdb5f7e7694fade053b4f1bd4532776a3a7779ba77bccef84e3d0"
+    },
+    "sha256": "7cbfd765a7760226e5e4b0bb3cf5b5ff666614c968d03eee0c9fad1bbd25c8ed"
+  },
+  "mirror/@whatwg-node-node-fetch-0.7.21.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/ardatan/whatwg-node/f25ab151d5c148369e99a7f71844efc1c8c813f8/LICENSE": "0647df63578bdb5f7e7694fade053b4f1bd4532776a3a7779ba77bccef84e3d0"
+    },
+    "sha256": "586f183b7da1a14b8ec383445aaa676d4b16a93505ebbc632c5bcc80ee4928b7"
+  },
+  "mirror/@whatwg-node-promise-helpers-1.3.2.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/ardatan/whatwg-node/65780bcc552693d0f770186984a35115e6f29e8a/LICENSE": "0647df63578bdb5f7e7694fade053b4f1bd4532776a3a7779ba77bccef84e3d0"
+    },
+    "sha256": "bf07b445d28a264053c2299816a97fd5350798a9fa7131aa6ff992c83780e86d"
+  },
+  "mirror/@wry-context-0.7.4.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/benjamn/wryware/16493ef8b4fb994a17e64f2bbeaf22ae9be16b4a/LICENSE": "b2be93bcd69f5c3c95433cf30990b184db78e516c4f65573269276961c29bdb6"
+    },
+    "sha256": "65b244ab5785a7d1cfd39dcff8a65890580b1654c0e5989948a75940e73720a3"
+  },
+  "mirror/@wry-trie-0.5.0.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/benjamn/wryware/16493ef8b4fb994a17e64f2bbeaf22ae9be16b4a/LICENSE": "b2be93bcd69f5c3c95433cf30990b184db78e516c4f65573269276961c29bdb6"
+    },
+    "sha256": "99eeec5de28407d495cb88b0975de1165b3e0a471cbd81efd3fffed3c1fe1219"
+  },
+  "mirror/async-each-1.0.3.tgz": {
+    "embedded": "package/README.md",
+    "sha256": "8a76b86e848314f6958dd95fd75c9c43ffce736c73462d099e34a5ea21836363"
+  },
+  "mirror/brorand-1.1.0.tgz": {
+    "embedded": "package/README.md",
+    "sha256": "6add0656db12f5694a96d922916edf764f1a52ee332e2773271733a38fa51225"
+  },
+  "mirror/chokidar-2.1.8.tgz": {
+    "embedded": "package/README.md",
+    "sha256": "c15e77dcc6637efca4ce52546e64dfe1cf7c509e5cb68b29a349b5575c2d56ab"
+  },
+  "mirror/constants-browserify-1.0.0.tgz": {
+    "embedded": "package/README.md",
+    "sha256": "ea9307fd609ddce9497e3ca6b49e6102d7326bd337f66c10143b7b326f931f59"
+  },
+  "mirror/cookie-signature-1.0.6.tgz": {
+    "embedded": "package/Readme.md",
+    "sha256": "89f345e24abee506e690eb6ff5bd1973957f916cba72b2a224ab2355544d5313"
+  },
+  "mirror/cross-inspect-1.0.1.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/ardatan/graphql-tools/e079a7717ec5a4772cd18547d1f3008800b5c820/LICENSE": "1bb892b6b51c3cb3cd8fed2cf896c7f721328f3d4c697360d9e37faf3ebf0d1c"
+    },
+    "sha256": "2683b93e55fb6ae6a7b099d29694b54cec2a34cc0c968eb5c12601f5baa0b7f6"
+  },
+  "mirror/css-styled-1.0.8.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/daybrush/css-styled/8b2cb322f05db9c5eed93702864a6fd62b99eeae/LICENSE": "77f98221f8531e87aa227c0a8d63c17c903dd4d36daf24bdc48296b09e06a25e"
+    },
+    "sha256": "e49f2caa0039021ec445fc4fd4f04fce89fac7540c61d8552c4e8626624206b7"
+  },
+  "mirror/data-uri-to-buffer-4.0.1.tgz": {
+    "embedded": "package/README.md",
+    "sha256": "a5742b1b775d0b29fb562ff7e12f7ca19874e1c47322087b47a79230791642a1"
+  },
+  "mirror/debug-0.7.4.tgz": {
+    "embedded": "package/Readme.md",
+    "sha256": "defe1a041e8ad91c7fa5620e10e22cab2f74a7af54eeeb44abe1312a93518d81"
+  },
+  "mirror/des.js-1.0.1.tgz": {
+    "embedded": "package/README.md",
+    "sha256": "04e74b9e01f8868a5f712494d4a5dfc913cdf3300e50109ba980c126dbaff479"
+  },
+  "mirror/elliptic-6.5.4.tgz": {
+    "embedded": "package/README.md",
+    "sha256": "2435ce5afcb6881ec0a7d5b31b0820d30664bd529a54439928da60c02e45c5be"
+  },
+  "mirror/errno-0.1.8.tgz": {
+    "embedded": "package/README.md",
+    "sha256": "5b355ab5171eb98bd3dc02700106ff43c97f9b65a9176684573b816e7964f7d5"
+  },
+  "mirror/eslint-plugin-react-compiler-19.0.0-beta-27714ef-20250124.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/facebook/react/9eabb37338e6bea18441dec58a4284fe00ee09ae/LICENSE": "da6d3703ed11cbe42bd212c725957c98da23cbff1998c05fa4b3d976d1a58e93"
+    },
+    "sha256": "806d003c6b1d3489e6c1b810333fa474744c7c73c6ced591adf68f387566ee45"
+  },
+  "mirror/handle-thing-2.0.1.tgz": {
+    "embedded": "package/README.md",
+    "sha256": "44cfddc688fa9a4dc80771d5433534143f1434276d72bb74b83e051df95313ee"
+  },
+  "mirror/hash.js-1.1.7.tgz": {
+    "embedded": "package/README.md",
+    "sha256": "8eadfe0cbd33052fedb65ed4bf9acfe4645eafaabf877d99e3b1d9d771668ca6"
+  },
+  "mirror/hmac-drbg-1.0.1.tgz": {
+    "embedded": "package/README.md",
+    "sha256": "321370d938a49a55cbdfcef124f63cde6d3a947b7231aeab1a5ba0ca62e35962"
+  },
+  "mirror/hpack.js-2.1.6.tgz": {
+    "embedded": "package/README.md",
+    "sha256": "f0c7aa717426be44fb6ae612676e4f60e7a65a6bf2b556b6d6a0185896167213"
+  },
+  "mirror/http-deceiver-1.2.7.tgz": {
+    "embedded": "package/README.md",
+    "sha256": "fb551f4f1a92f6412ed8a680c27577af7295939aa4a36abcceab11449a7b659b"
+  },
+  "mirror/i18n-js-3.8.0.tgz": {
+    "embedded": "package/README.md",
+    "sha256": "60e24446a82d92e1ce078216014e03d8ed4f2cf5d2c214e6f4abefb82ae06f97"
+  },
+  "mirror/imurmurhash-0.1.4.tgz": {
+    "embedded": "package/README.md",
+    "sha256": "ac23a031966a7371d192e35c7852ab31c772b7d4e468ddd886ad3c014372cb60"
+  },
+  "mirror/invert-kv-1.0.0.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/sindresorhus/invert-kv/c28c3a15abcde3f67bd90f90f8ffe54a5f8cb04e/license": "6fb9754611c20f6649f68805e8c990e83261f29316e29de9e6cedae607b8634c"
+    },
+    "sha256": "ad334f834b1876490ce47e220ff1b712e5b678216552abbd005639c14974d29e"
+  },
+  "mirror/isarray-0.0.1.tgz": {
+    "embedded": "package/README.md",
+    "sha256": "3e8444020696800aed92a09d4c52602adc76140a39b6c8e94fe7c89cf70a9f0a"
+  },
+  "mirror/isarray-1.0.0.tgz": {
+    "embedded": "package/README.md",
+    "sha256": "e23c76f14f5222e07e39d89858b61e8e33f96956de9e0df3659cbdf8db950c87"
+  },
+  "mirror/jest-pnp-resolver-1.2.2.tgz": {
+    "embedded": "package/README.md",
+    "sha256": "775e24eda22d1dd0a45f074457c12bd7b4a89cc92ed031691a4e5185b17c61b8"
+  },
+  "mirror/miller-rabin-4.0.1.tgz": {
+    "embedded": "package/README.md",
+    "sha256": "55bc46e7a4150804a546e634a971ea28844b47abbbe3136cb895951d84d6b8c9"
+  },
+  "mirror/minimalistic-crypto-utils-1.0.1.tgz": {
+    "embedded": "package/README.md",
+    "sha256": "f35f6e02efe1b2d6e8764fea48ef6d1211693c838f54d6ef50f0bc9fe6fa9db3"
+  },
+  "mirror/multipipe-4.0.0.tgz": {
+    "embedded": "package/Readme.md",
+    "sha256": "2d067d551109c9d1b41c7573e43173d328197656e4bf4b8ffb8b5a04e1fd46cc"
+  },
+  "mirror/only-0.0.2.tgz": {
+    "embedded": "package/Readme.md",
+    "sha256": "94512326421b3c25aa63b891a3f0f48022385620de23c8e191b6abd918d13592"
+  },
+  "mirror/page-1.11.6.tgz": {
+    "embedded": "package/Readme.md",
+    "sha256": "65f9e99056c297c760eb617144794b71c226570fde47f9911c4c094e659a3336"
+  },
+  "mirror/saxes-6.0.0.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/lddubeau/saxes/211fa0ebec9b628affc09219199639887174bfc3/LICENSE": "0fac2374380621b22e6b50451057721a9c52935b02d16d106a9f04897f061d0e"
+    },
+    "sha256": "1cdf52fbbe1ccbd175c365d2b8e63f46e590e74aff23fa6a44a6ec51522e96db"
+  },
+  "mirror/select-hose-2.0.0.tgz": {
+    "embedded": "package/README.md",
+    "sha256": "4e28c86212804066149cfb89af9064c622f7b45aa3a5a373d97c51536990d809"
+  },
+  "mirror/sirv-2.0.4.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/lukeed/sirv/50b1964b8a8342e14a711d47f793298c2a7aeeb7/license": "ba573393f24555ac0528612ad39665fab5bdcc80330a61096024bbf5f736526d"
+    },
+    "sha256": "6255e591a6ee26fceb68b9a25c38c230dc3c55b094ee647bdf8a97a40e6124bd"
+  },
+  "mirror/sirv-3.0.0.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/lukeed/sirv/3bd2ff66ece3f44e450a48fff3ff0e41d1e56dc2/license": "ba573393f24555ac0528612ad39665fab5bdcc80330a61096024bbf5f736526d"
+    },
+    "sha256": "24ab4b5fe05bb196d4152548e885efba2896b0a29c3a79fec28eb9e171034883"
+  },
+  "mirror/spdy-4.0.2.tgz": {
+    "embedded": "package/README.md",
+    "sha256": "953bd404c19fb7505a9b37f39bd498c8c42a77292da57066d4036fa36c7b07a6"
+  },
+  "mirror/spdy-transport-3.0.0.tgz": {
+    "embedded": "package/README.md",
+    "sha256": "6ab6e7a47c48c727b89bfbb93af2b39e5bd6ad15dc8269aca402ffc28b363544"
+  },
+  "mirror/to-camel-case-1.0.0.tgz": {
+    "embedded": "package/Readme.md",
+    "sha256": "6c5bd49be9aed737b2a504f24d0fd7735ac881c89cdf57b48640861a2bd28068"
+  },
+  "mirror/to-no-case-1.0.2.tgz": {
+    "embedded": "package/Readme.md",
+    "sha256": "f6686a1205ac9133546d04e55604df85840623b8e8deab6b91593e0e5363a904"
+  },
+  "mirror/to-space-case-1.0.0.tgz": {
+    "embedded": "package/Readme.md",
+    "sha256": "4947ab9264f2391061c3bd2f0f876ae013f1e8cebcbe2e65519996abb05259eb"
+  },
+  "mirror/trim-0.0.1.tgz": {
+    "embedded": "package/Readme.md",
+    "sha256": "1ba51464620dddb322062585b02f3f0ad12b82f5acef319c158fce0c99339cb6"
+  },
+  "mirror/wbuf-1.7.3.tgz": {
+    "embedded": "package/README.md",
+    "sha256": "85b9c6e45e178275bf7f9de0b850095572a36bf2230c2e3980de642cb4f4eadc"
+  },
+  "mirror/wildcard-2.0.0.tgz": {
+    "embedded": "package/README.md",
+    "sha256": "9da941b4b0268ae8619dbb50d66c43e2a877562ef846027959073eeb2e702eed"
+  }
+}

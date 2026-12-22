@@ -166,7 +166,6 @@ module Importers
       item ||= Quizzes::Quiz.where(context_type: context.class.to_s, context_id: context, id: hash[:id]).first if hash[:id]
       item ||= Quizzes::Quiz.where(context_type: context.class.to_s, context_id: context, migration_id: hash[:migration_id]).first if hash[:migration_id]
       item ||= context.quizzes.temp_record
-      item.mark_as_importing!(migration)
       if item.deleted?
         item.workflow_state = (hash[:available] || !item.can_unpublish?) ? "available" : "unpublished"
         item.saved_by = :migration
@@ -178,13 +177,12 @@ module Importers
 
       hash[:due_at] ||= hash[:due_date] if hash.key?(:due_date)
       hash[:due_at] ||= hash[:grading][:due_date] if hash[:grading]
-      master_migration = migration&.for_master_course_import? # propagate null dates only for blueprint syncs
-      item.lock_at = Canvas::Migration::MigratorHelper.get_utc_time_from_timestamp(hash[:lock_at]) if master_migration || hash[:lock_at]
-      item.unlock_at = Canvas::Migration::MigratorHelper.get_utc_time_from_timestamp(hash[:unlock_at]) if master_migration || hash[:unlock_at]
-      item.due_at = Canvas::Migration::MigratorHelper.get_utc_time_from_timestamp(hash[:due_at]) if master_migration || hash[:due_at]
-      item.show_correct_answers_at = Canvas::Migration::MigratorHelper.get_utc_time_from_timestamp(hash[:show_correct_answers_at]) if master_migration || hash[:show_correct_answers_at]
-      item.hide_correct_answers_at = Canvas::Migration::MigratorHelper.get_utc_time_from_timestamp(hash[:hide_correct_answers_at]) if master_migration || hash[:hide_correct_answers_at]
-      item.scoring_policy = hash[:which_attempt_to_keep] if master_migration || hash[:which_attempt_to_keep]
+      item.lock_at = Canvas::Migration::MigratorHelper.get_utc_time_from_timestamp(hash[:lock_at]) if hash[:lock_at]
+      item.unlock_at = Canvas::Migration::MigratorHelper.get_utc_time_from_timestamp(hash[:unlock_at]) if hash[:unlock_at]
+      item.due_at = Canvas::Migration::MigratorHelper.get_utc_time_from_timestamp(hash[:due_at]) if hash[:due_at]
+      item.show_correct_answers_at = Canvas::Migration::MigratorHelper.get_utc_time_from_timestamp(hash[:show_correct_answers_at]) if hash[:show_correct_answers_at]
+      item.hide_correct_answers_at = Canvas::Migration::MigratorHelper.get_utc_time_from_timestamp(hash[:hide_correct_answers_at]) if hash[:hide_correct_answers_at]
+      item.scoring_policy = hash[:which_attempt_to_keep] if hash[:which_attempt_to_keep]
 
       item.description = migration.convert_html(hash[:description], :quiz, hash[:migration_id], :description)
 
@@ -212,8 +210,6 @@ module Importers
         attr = attr.to_sym
         if hash.key?(attr)
           item.send(:"#{attr}=", hash[attr])
-        elsif master_migration
-          item.send(:"#{attr}=", nil)
         end
       end
 
@@ -230,10 +226,10 @@ module Importers
       recache_due_dates = item.assignment&.needs_update_cached_due_dates # quiz ends up getting reloaded by the end
       build_assignment = false
 
-      import_questions(item, hash, context, migration, question_data, new_record)
+      import_questions(item, hash, context, migration, question_data)
 
       if hash[:assignment]
-        if hash[:assignment][:migration_id] && !hash[:assignment][:migration_id].start_with?(MasterCourses::MIGRATION_ID_PREFIX)
+        if hash[:assignment][:migration_id]
           item.assignment ||= Quizzes::Quiz.where(context_type: context.class.to_s, context_id: context, migration_id: hash[:assignment][:migration_id]).first
         end
         item.assignment = nil if item.assignment&.quiz && item.assignment.quiz.id != item.id
@@ -248,10 +244,6 @@ module Importers
       if hash[:assignment_overrides]
         added_overrides = false
         hash[:assignment_overrides].each do |o|
-          next if o[:set_id].to_i == AssignmentOverride::NOOP_MASTERY_PATHS &&
-                  o[:set_type] == AssignmentOverride::SET_TYPE_NOOP &&
-                  !context.conditional_release?
-
           override = item.assignment_overrides.where(o.slice(:set_type, :set_id)).first
           override ||= item.assignment_overrides.build
           override.set_type = o[:set_type]
@@ -276,7 +268,7 @@ module Importers
       if hash[:available]
         item.workflow_state = "available"
         item.published_at = Time.zone.now
-      elsif item.can_unpublish? && (new_record || master_migration)
+      elsif item.can_unpublish? && new_record
         item.workflow_state = "unpublished"
         item.assignment.workflow_state = "unpublished" if item.assignment
       end
@@ -309,29 +301,7 @@ module Importers
       item
     end
 
-    def self.import_questions(item, hash, context, migration, question_data, new_record)
-      if migration.for_master_course_import? && !new_record
-        if item.edit_types_locked_for_overwrite_on_import.include?(:content)
-          migration.add_skipped_item(item.migration_id)
-          return
-        end
-
-        if hash[:questions]
-          # either the quiz hasn't been changed downstream or we've re-locked it - delete all the questions/question_groups we're not going to (re)import in
-          importing_question_mig_ids = hash[:questions].map do |q|
-            if q[:questions]
-              q[:questions].map { |qq| qq[:quiz_question_migration_id] || qq[:migration_id] }
-            else
-              q[:quiz_question_migration_id] || q[:migration_id]
-            end
-          end.flatten
-          item.quiz_questions.not_deleted.where.not(migration_id: importing_question_mig_ids).update_all(workflow_state: "deleted")
-
-          # remove the quiz groups afterwards so any of their dependent quiz questions are deleted first and we don't run into any Restrictor errors
-          importing_qgroup_mig_ids = hash[:questions].select { |q| q[:question_type] == "question_group" }.pluck(:migration_id)
-          item.quiz_groups.where.not(migration_id: importing_qgroup_mig_ids).destroy_all
-        end
-      end
+    def self.import_questions(item, hash, context, migration, question_data)
       return unless question_data
 
       question_data[:qq_ids] ||= {}

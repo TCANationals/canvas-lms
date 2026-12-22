@@ -305,10 +305,3 @@ export const handleRemove = (
     setIsMenuOpen(false)
   }
 }
-
-export const handleMasteryPaths = (_id: string, setIsMenuOpen?: (isOpen: boolean) => void) => {
-  window.location.href = `${ENV.CONTEXT_URL_ROOT}/modules/items/${_id}/edit_mastery_paths`
-  if (setIsMenuOpen) {
-    setIsMenuOpen(false)
-  }
-}

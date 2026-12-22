@@ -266,15 +266,12 @@ class ApplicationController < ActionController::Base
           current_user_id: @current_user&.id,
           current_user_global_id: @current_user&.global_id,
           current_user_uuid: @current_user&.uuid,
-          current_user_usage_metrics_id: @current_user&.usage_metrics_id,
           current_user_roles: @current_user&.roles(@domain_root_account),
           current_user_is_student: @context.respond_to?(:user_is_student?) && @context.user_is_student?(@current_user),
           current_user_types: @current_user.try { |u| u.account_users.active.map { |au| au.role.name } },
           files_domain: HostUrl.file_host(@domain_root_account || Account.default, request.host_with_port),
           DOMAIN_ROOT_ACCOUNT_ID: @domain_root_account&.global_id,
           DOMAIN_ROOT_ACCOUNT_UUID: @domain_root_account&.uuid,
-          CAREER_THEME_URL: CanvasCareer::ExperienceResolver.career_affiliated_institution?(@domain_root_account) ? CanvasCareer::Config.new(@domain_root_account).theme_url : nil,
-          CAREER_DARK_THEME_URL: CanvasCareer::ExperienceResolver.career_affiliated_institution?(@domain_root_account) ? CanvasCareer::Config.new(@domain_root_account).dark_theme_url : nil,
           k12: k12?,
           help_link_name:,
           help_link_icon:,
@@ -300,7 +297,6 @@ class ApplicationController < ActionController::Base
         if @domain_root_account&.feature_enabled?(:restrict_student_access)
           @js_env[:current_user_has_teacher_enrollment] = @current_user&.teacher_enrollment?
         end
-        @js_env[:IN_PACED_COURSE] = @context.enable_course_paces? if @context.is_a?(Course)
         unless SentryExtensions::Settings.settings.blank?
           @js_env[:SENTRY_FRONTEND] = {
             dsn: SentryExtensions::Settings.settings[:frontend_dsn],
@@ -326,64 +322,11 @@ class ApplicationController < ActionController::Base
         @js_env[:KILL_JOY] = @domain_root_account.kill_joy? if @domain_root_account&.kill_joy?
 
         cached_features = cached_js_env_account_features
-        @js_env[:DOMAIN_ROOT_ACCOUNT_SFID] = Rails.cache.fetch(["sfid", @domain_root_account].cache_key) { @domain_root_account.salesforce_id } if @domain_root_account.respond_to?(:salesforce_id)
         @js_env[:DIRECT_SHARE_ENABLED] = @context.respond_to?(:grants_right?) && @context.grants_right?(@current_user, session, :direct_share)
         @js_env[:CAN_VIEW_CONTENT_SHARES] = @current_user&.can_view_content_shares?
         @js_env[:FEATURES] = cached_features.merge(
           canvas_k6_theme: @context.try(:feature_enabled?, :canvas_k6_theme)
         )
-
-        @js_env[:PRE_COOKIE_CONSENT] = "null"
-
-        classic_usage_metrics = load_usage_metrics?
-        consented_usage_metrics = load_consented_usage_metrics?
-        cookie_consent_necessary = cached_features[:cookie_consent_necessary]
-        potentially_underage = potentially_underage_user?
-
-        @js_env[:EXPECTED_USAGE_METRICS_BEHAVIOR] = should_track_usage(
-          classic_usage_metrics:,
-          consented_usage_metrics:,
-          cookie_consent_necessary:,
-          potentially_underage:
-        )
-
-        if potentially_underage
-          @js_env[:PRE_COOKIE_CONSENT] = "false"
-        end
-
-        if classic_usage_metrics
-          @js_env[:PENDO_APP_ID] = usage_metrics_api_key
-          @js_env[:PENDO_APP_ENV] = "io"
-          @js_env[:PRE_COOKIE_CONSENT] = (!potentially_underage).to_s
-        elsif consented_usage_metrics
-          @js_env[:PENDO_APP_ID] = usage_metrics_regional_api_key
-          @js_env[:PENDO_APP_ENV] = usage_metrics_regional_api_env
-
-          if cookie_consent_necessary && !potentially_underage
-            mobile_webview = session&.dig(:is_mobile_webview)
-            mobile_consent = session&.dig(:mobile_cookie_consent)
-
-            if !mobile_webview && !native_app?
-              domain_lookup_key = if request.host.end_with?(".beta.instructure.com")
-                                    :beta_domain_id
-                                  elsif request.host.end_with?(".instructure.com")
-                                    :domain_id
-                                  else
-                                    :vanity_domain_id
-                                  end
-              onetrust_domain_id = @domain_root_account&.settings&.[](:onetrust_consent_domain_id) || DynamicSettings.find("onetrust-cookie-consent")[domain_lookup_key]
-              @js_env[:ONETRUST_CONSENT_DOMAIN_ID] = onetrust_domain_id unless onetrust_domain_id.blank? || onetrust_domain_id == "-"
-            end
-
-            if mobile_webview == true
-              @js_env[:PRE_COOKIE_CONSENT] = mobile_consent.to_s
-              # we could fall back to @current_user.custom_data like this:
-              # @current_user.custom_data.where(namespace: "MOBILE_CANVAS_COOKIE_CONSENT").first
-            end
-          else
-            @js_env[:PRE_COOKIE_CONSENT] = (!potentially_underage).to_s
-          end
-        end
 
         @js_env[:current_user] = @current_user ? Rails.cache.fetch(["user_display_json", @current_user].cache_key, expires_in: 1.hour) { user_display_json(@current_user, :profile, [:avatar_is_fallback, :email]) } : {}
         @js_env[:current_user_is_admin] = @context.account_membership_allows(@current_user) if @context.is_a?(Course)
@@ -416,60 +359,6 @@ class ApplicationController < ActionController::Base
         @js_env[:LOCALE_TRANSLATION_FILE] = helpers.path_to_asset("javascripts/translations/#{@js_env[:LOCALES].first}.json")
         @js_env[:ACCOUNT_ID] = effective_account_attribute(@context, :id)
         @js_env[:user_cache_key] = CanvasSecurity.hmac_sha512(@current_user.uuid) if @current_user.present?
-        @js_env[:horizon_course] = @context.is_a?(Course) && @context.horizon_course?
-        @js_env[:has_courses] = @context.associated_courses.not_deleted.any? if @context.is_a?(Account)
-        @js_env[:horizon_account_locked] = @context.horizon_account_locked? if @context.is_a?(Account)
-        @js_env[:HORIZON_ACCOUNT] = if @context.is_a?(Account)
-                                      @context.horizon_account?
-                                    elsif @context.is_a?(Course)
-                                      @context.account.horizon_account?
-                                    end
-        if load_usage_metrics? && @domain_root_account&.feature_enabled?(:pendo_extended)
-          @js_env[:USAGE_METRICS_METADATA] ||= {}
-          @js_env[:USAGE_METRICS_METADATA][:instance_domain] = HostUrl.context_host(@domain_root_account, request.host)
-          @js_env[:USAGE_METRICS_METADATA][:sub_account_id] = effective_account_attribute(@context, :id)
-          @js_env[:USAGE_METRICS_METADATA][:sub_account_name] = effective_account_attribute(@context, :name)
-          @js_env[:USAGE_METRICS_METADATA][:sub_account_sis_id] = effective_account_attribute(@context, :sis_source_id)
-          @js_env[:USAGE_METRICS_METADATA][:user_id] = @current_user&.id
-          @js_env[:USAGE_METRICS_METADATA][:user_uuid] = @current_user&.uuid
-          @js_env[:USAGE_METRICS_METADATA][:user_sis_id] = @current_pseudonym&.sis_user_id
-          @js_env[:USAGE_METRICS_METADATA][:user_display_name] = @current_user&.short_name
-          @js_env[:USAGE_METRICS_METADATA][:user_email] = @current_user&.email
-          @js_env[:USAGE_METRICS_METADATA][:user_time_zone] = @current_user&.time_zone
-          # Calculate oem_account_id based on the current account's setting
-          # Root account can have 'account' or 'consortium', subaccount can have 'account' or 'subaccount' value independently
-          current_account = if @context.is_a?(Account)
-                              @context
-                            elsif @context.respond_to?(:account)
-                              @context.account
-                            else
-                              @domain_root_account
-                            end
-          oem_account_type = current_account.settings[:impact_account_type]
-          case oem_account_type
-          when "consortium"
-            @js_env[:USAGE_METRICS_METADATA][:oem_account_id] = @js_env[:DOMAIN_ROOT_ACCOUNT_SFID]
-          when "subaccount"
-            @js_env[:USAGE_METRICS_METADATA][:oem_account_id] = "#{@domain_root_account&.uuid}-#{current_account.shard.id}-#{current_account.id}"
-          end
-          # If 'account' or nil, don't set oem_account_id (leave it as nil/undefined)
-
-          if @context.is_a?(Course)
-            @js_env[:USAGE_METRICS_METADATA][:course_id] = @context.id
-            @js_env[:USAGE_METRICS_METADATA][:course_long_name] = "#{@context.name} - #{@context.short_name}"
-            @js_env[:USAGE_METRICS_METADATA][:course_status] = @context.workflow_state
-            @js_env[:USAGE_METRICS_METADATA][:course_is_blueprint] = MasterCourses::MasterTemplate.is_master_course?(@context)
-            @js_env[:USAGE_METRICS_METADATA][:course_is_k5] = @context.elementary_subject_course?
-            @js_env[:USAGE_METRICS_METADATA][:course_has_no_students] = !@context.student_enrollments.exists?
-            @js_env[:USAGE_METRICS_METADATA][:course_sis_source_id] = @context.sis_source_id
-            @js_env[:USAGE_METRICS_METADATA][:course_enrollment_term_id] = @context.enrollment_term_id
-            @js_env[:USAGE_METRICS_METADATA][:course_enrollment_term_name] = @context.enrollment_term&.name
-            @js_env[:USAGE_METRICS_METADATA][:course_enrollment_term_sis_id] = @context.enrollment_term&.sis_source_id
-            @js_env[:USAGE_METRICS_METADATA][:course_enrollment_term_start_at] = @context.enrollment_term&.start_at
-            @js_env[:USAGE_METRICS_METADATA][:course_enrollment_term_end_at] = @context.enrollment_term&.end_at
-          end
-        end
-
         if @context.is_a?(Course)
           @js_env[:FEATURES][:a11y_checker_close_issues] = @context.a11y_checker_close_issues?
           @js_env[:FEATURES][:a11y_checker_additional_resources] = @context.a11y_checker_additional_resources?
@@ -494,16 +383,6 @@ class ApplicationController < ActionController::Base
   end
   helper_method :js_env
 
-  # Determines whether the Canvas Career switch button should be displayed in the
-  # global navigation header.
-  def show_career_switch?
-    return false unless @current_user
-
-    resolver = CanvasCareer::ExperienceResolver.new(@current_user, @context, @domain_root_account, session)
-    resolver.available_apps.intersect?(CanvasCareer::Constants::CAREER_APPS)
-  end
-  helper_method :show_career_switch?
-
   # put feature checks on Account.site_admin and @domain_root_account that we're loading for every page in here
   # so altogether we can get them faster the vast majority of the time
   JS_ENV_SITE_ADMIN_FEATURES = %i[
@@ -517,7 +396,6 @@ class ApplicationController < ActionController::Base
     files_a11y_rewrite
     files_a11y_rewrite_toggle
     files_a11y_folder_duplicates
-    horizon_course_setting
     instui_for_import_page
     instui_header
     multiselect_gradebook_filters
@@ -527,20 +405,10 @@ class ApplicationController < ActionController::Base
     render_both_to_do_lists
     scheduled_feedback_releases
     validate_call_to_action
-    ux_list_concluded_courses_in_bp
   ].freeze
   JS_ENV_ROOT_ACCOUNT_FEATURES = %i[
     accessibility_automatic_scanning
     buttons_and_icons_root_account
-    cookie_consent_necessary
-    course_pace_allow_bulk_pace_assign
-    course_pace_download_document
-    course_pace_draft_state
-    course_pace_pacing_status_labels
-    course_pace_pacing_with_mastery_paths
-    course_pace_time_selection
-    course_pace_weighted_assignments
-    course_paces_skip_selected_days
     create_course_subaccount_picker
     disable_iframe_sandbox_file_show
     extended_submission_state
@@ -552,15 +420,12 @@ class ApplicationController < ActionController::Base
     modules_requirements_allow_percentage
     nav_menu_links
     non_scoring_rubrics
-    pendo_extended
     product_tours
     rce_lite_enabled_speedgrader_comments
     rce_transform_loaded_content
     restrict_student_access
     rubric_criterion_range
     scheduled_page_publication
-    send_usage_metrics
-    send_usage_metrics_after_consent
     educator_dashboard
     widget_dashboard
     course_navigation_and_feature_options_permissions
@@ -674,23 +539,6 @@ class ApplicationController < ActionController::Base
   end
   helper_method :rce_js_env
 
-  def conditional_release_js_env(assignment = nil, includes: [])
-    currentContext = @context
-    if currentContext.is_a?(Group)
-      currentContext = @context.context
-    end
-    return unless ConditionalRelease::Service.enabled_in_context?(currentContext)
-
-    cr_env = ConditionalRelease::Service.env_for(
-      currentContext,
-      @current_user,
-      session:,
-      assignment:,
-      includes:
-    )
-    js_env(cr_env)
-  end
-  helper_method :conditional_release_js_env
 
   def set_student_context_cards_js_env
     js_env({ STUDENT_CONTEXT_CARDS_ENABLED: true })
@@ -705,77 +553,6 @@ class ApplicationController < ActionController::Base
     !!@context.try(:grading_periods?)
   end
   helper_method :grading_periods?
-
-  def setup_master_course_restrictions(objects, course, user_can_edit: false)
-    return unless course.is_a?(Course) && (user_can_edit || course.grants_right?(@current_user, session, :read_as_admin))
-
-    if MasterCourses::MasterTemplate.is_master_course?(course)
-      MasterCourses::Restrictor.preload_default_template_restrictions(objects, course)
-      :master # return master/child status
-    elsif MasterCourses::ChildSubscription.is_child_course?(course)
-      MasterCourses::Restrictor.preload_child_restrictions(objects)
-      :child
-    end
-  end
-  helper_method :setup_master_course_restrictions
-
-  def set_master_course_js_env_data(object, course)
-    return unless object.respond_to?(:master_course_api_restriction_data) && object.persisted?
-
-    status = setup_master_course_restrictions([object], course)
-    return unless status
-
-    # we might have to include more information about the object here to make it easier to plug a common component in
-    data = object.master_course_api_restriction_data(status)
-    if status == :master
-      data[:default_restrictions] = MasterCourses::MasterTemplate.full_template_for(course).default_restrictions_for(object)
-    end
-    js_env({ MASTER_COURSE_DATA: data })
-  end
-  helper_method :set_master_course_js_env_data
-
-  def load_blueprint_courses_ui
-    return if js_env[:BLUEPRINT_COURSES_DATA]
-    return unless @context.is_a?(Course) && @context.grants_right?(@current_user, :manage)
-
-    is_child = MasterCourses::ChildSubscription.is_child_course?(@context)
-    is_master = MasterCourses::MasterTemplate.is_master_course?(@context)
-
-    return unless is_master || is_child
-
-    js_bundle(is_master ? :blueprint_course_master : :blueprint_course_child)
-    css_bundle :blueprint_courses
-
-    master_course = is_master ? @context : MasterCourses::MasterTemplate.master_course_for_child_course(@context)
-    if master_course.nil?
-      # somehow the is_child_course? value is cached but we can't actually find the subscription so clear the cache and bail
-      Rails.cache.delete(MasterCourses::ChildSubscription.course_cache_key(@context))
-      return
-    end
-    bc_data = {
-      isMasterCourse: is_master,
-      isChildCourse: is_child,
-      accountId: @context.account.id,
-      masterCourse: master_course.slice(:id, :name, :enrollment_term_id),
-      course: @context.slice(:id, :name, :enrollment_term_id),
-    }
-    if is_master
-      can_manage = @context.account.grants_right?(@current_user, :manage_master_courses)
-      bc_data.merge!(
-        subAccounts: @context.account.sub_accounts.pluck(:id, :name).map { |id, name| { id:, name: } },
-        terms: @context.account.root_account.enrollment_terms.active.to_a.map { |term| { id: term.id, name: term.name } },
-        canManageCourse: can_manage,
-        canAutoPublishCourses: can_manage,
-        itemNotificationFeatureEnabled: @context.account.feature_enabled?(:blueprint_item_notifications)
-      )
-    end
-
-    js_env({ BLUEPRINT_COURSES_DATA: bc_data })
-    if is_master && js_env.key?(:NEW_USER_TUTORIALS)
-      js_env[:NEW_USER_TUTORIALS][:is_enabled] = false
-    end
-  end
-  helper_method :load_blueprint_courses_ui
 
   def load_content_notices
     if @context.respond_to?(:content_notices)
@@ -799,13 +576,6 @@ class ApplicationController < ActionController::Base
     false
   end
   helper_method :load_content_notices
-
-  def editing_restricted?(content, edit_type = :any)
-    return false unless content.respond_to?(:editing_restricted?)
-
-    content.editing_restricted?(edit_type)
-  end
-  helper_method :editing_restricted?
 
   # Reject the request by halting the execution of the current handler
   # and returning a helpful error message (and HTTP status code).
@@ -2749,11 +2519,7 @@ class ApplicationController < ActionController::Base
     end
 
     if @page
-      if @page.grants_any_right?(@current_user, session, :update, :update_content)
-        mc_status = setup_master_course_restrictions(@page, @context, user_can_edit: true)
-      end
-
-      hash[:WIKI_PAGE] = wiki_page_json(@page, @current_user, session, include_body: true, deep_check_if_needed: true, master_course_status: mc_status)
+      hash[:WIKI_PAGE] = wiki_page_json(@page, @current_user, session, include_body: true, deep_check_if_needed: true)
       version_number = Rails.cache.fetch(["page_version", @page].cache_key) { @page.versions.maximum(:number) }
       hash[:WIKI_PAGE_REVISION] = version_number && StringifyIds.stringify_id(version_number)
       hash[:WIKI_PAGE_SHOW_PATH] = named_context_url(@context, :context_wiki_page_path, @page)
@@ -2792,7 +2558,6 @@ class ApplicationController < ActionController::Base
                      permissions[:manage] && "module_ids",
                    ].compact_blank,
                    exclude_response_fields: ["description", "rubric"],
-                   exclude_assignment_submission_types: ["wiki_page"],
                    override_assignment_dates: !permissions[:manage],
                    per_page: ASSIGNMENT_GROUPS_TO_FETCH_PER_PAGE_ON_ASSIGNMENTS_INDEX
                  ),
@@ -2815,7 +2580,7 @@ class ApplicationController < ActionController::Base
              apply_assignment_group_weights: @context.apply_group_weights?,
            })
 
-    conditional_release_js_env(includes: :active_rules)
+
 
     if @context.grading_periods?
       js_env({ active_grading_periods: GradingPeriod.json_for(@context, @current_user) })
@@ -2899,11 +2664,6 @@ class ApplicationController < ActionController::Base
   end
   helper_method :show_student_view_button?
 
-  def show_blueprint_button?
-    @context.is_a?(Course) && MasterCourses::MasterTemplate.is_master_course?(@context)
-  end
-  helper_method :show_blueprint_button?
-
   def k5_disabled?
     K5::UserService.new(@current_user, @domain_root_account).k5_disabled?
   end
@@ -2912,25 +2672,6 @@ class ApplicationController < ActionController::Base
     K5::UserService.new(@current_user, @domain_root_account).k5_user?(check_disabled:)
   end
   helper_method :k5_user?
-
-  def potentially_underage_user?
-    @current_user&.underage? || k12? || @domain_root_account&.settings&.dig(:has_underage_users) || k5_user?
-  end
-
-  def should_track_usage(classic_usage_metrics: nil, consented_usage_metrics: nil, cookie_consent_necessary: nil, potentially_underage: nil)
-    classic_usage_metrics ||= @domain_root_account&.feature_enabled?(:send_usage_metrics) && usage_metrics_api_key.present?
-    consented_usage_metrics ||= @domain_root_account&.feature_enabled?(:send_usage_metrics_after_consent) && usage_metrics_regional_api_key.present? && usage_metrics_regional_api_env.present?
-    cookie_consent_necessary ||= @domain_root_account&.feature_enabled?(:cookie_consent_necessary)
-    potentially_underage ||= potentially_underage_user?
-
-    if !@current_user || potentially_underage || (!consented_usage_metrics && !classic_usage_metrics)
-      "no_track_usage"
-    elsif classic_usage_metrics || (consented_usage_metrics && !cookie_consent_necessary)
-      "track_usage"
-    elsif consented_usage_metrics && cookie_consent_necessary
-      "ask_for_consent"
-    end
-  end
 
   def widget_dashboard_eligible?
     return false unless @current_user

@@ -28,7 +28,6 @@ import {
   IconDocumentLine,
   IconFolderLine,
   IconGroupLine,
-  IconHourGlassLine,
   IconModuleLine,
   IconNoteLine,
   IconOutcomesLine,
@@ -72,7 +71,6 @@ type ItemProps = {
 export type ItemType =
   | 'course_settings'
   | 'syllabus_body'
-  | 'course_paces'
   | 'context_modules'
   | 'assignments'
   | 'quizzes'
@@ -85,12 +83,10 @@ export type ItemType =
   | 'attachments'
   | 'assignment_groups'
   | 'folders'
-  | 'blueprint_settings'
 
 const ICONS: Record<ItemType, ComponentClass<any>> = {
   course_settings: IconSettingsLine,
   syllabus_body: IconSyllabusLine,
-  course_paces: IconHourGlassLine,
   context_modules: IconModuleLine,
   assignments: IconAssignmentLine,
   quizzes: IconQuizLine,
@@ -103,9 +99,7 @@ const ICONS: Record<ItemType, ComponentClass<any>> = {
   attachments: IconDocumentLine,
   assignment_groups: IconFolderLine,
   folders: IconFolderLine,
-  blueprint_settings: IconSettingsLine,
 }
-
 const updateChildrenToNextState = (
   item: CheckboxTreeNode,
   newState: Record<string, CheckboxTreeNode>,

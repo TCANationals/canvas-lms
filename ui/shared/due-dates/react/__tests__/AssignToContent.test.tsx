@@ -27,7 +27,6 @@ import {http, HttpResponse} from 'msw'
 import {setupServer} from 'msw/node'
 
 const server = setupServer()
-let sectionsCallCount = 0
 
 const SECTIONS_DATA = [
   {id: '1', course_id: '1', name: 'Course 1', start_at: null, end_at: null},
@@ -89,10 +88,8 @@ describe('AssignToContent', () => {
   afterAll(() => server.close())
 
   beforeEach(() => {
-    sectionsCallCount = 0
     server.use(
       http.get(SECTIONS_URL, () => {
-        sectionsCallCount++
         return HttpResponse.json(SECTIONS_DATA)
       }),
       http.get(DATE_DETAILS, () => {
@@ -141,26 +138,6 @@ describe('AssignToContent', () => {
     expect(visibility).not.toHaveProperty('due_at')
     expect(visibility).not.toHaveProperty('unlock_at')
     expect(visibility).not.toHaveProperty('lock_at')
-  })
-
-  describe('in a paced course', () => {
-    beforeEach(() => {
-      ENV.IN_PACED_COURSE = true
-    })
-
-    afterEach(() => {
-      ENV.IN_PACED_COURSE = false
-    })
-
-    it('shows the course pacing notice', () => {
-      const {getByTestId} = setUp()
-      expect(getByTestId('CoursePacingNotice')).toBeInTheDocument()
-    })
-
-    it('does not fetch assignee options', () => {
-      setUp()
-      expect(sectionsCallCount).toBe(0)
-    })
   })
 
   describe('important dates', () => {

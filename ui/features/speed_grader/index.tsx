@@ -28,7 +28,6 @@ import {GenericErrorPage} from '@instructure/platform-generic-error-page'
 import {reportError, canvasErrorPageTranslations} from '@canvas/error-page-utils'
 import errorShipUrl from '@instructure/platform-images/assets/ErrorShip.svg'
 import {executeQuery} from '@canvas/graphql'
-import {initializePendo} from '@canvas/pendo'
 import speedGrader from './jquery/speed_grader'
 import SGUploader from './sg_uploader'
 import getRCSProps from '@canvas/rce/getRCSProps'
@@ -36,13 +35,7 @@ import getRCSProps from '@canvas/rce/getRCSProps'
 const I18n = createI18nScope('speed_grader')
 
 ready(() => {
-  async function speedGraderProps() {
-    const pendo = await initializePendo().catch(error => {
-      console.error('Failed to initialize Pendo for platform SpeedGrader', error)
-      // let's be explicit. if we run into an error, the pendo prop should be undefined.
-      return undefined
-    })
-
+  function speedGraderProps() {
     const params = new URLSearchParams(window.location.search)
     const sgUploader = new SGUploader()
 
@@ -72,7 +65,6 @@ ready(() => {
         disableKeyboardShortcuts: window.ENV.disable_keyboard_shortcuts ?? false,
         commentLibrarySuggestionsEnabled: window.ENV.comment_library_suggestions_enabled ?? false,
         lateSubmissionInterval: window.ENV.late_policy?.late_submission_interval || 'day',
-        pendo,
         permissions: {
           canManageGrades: window.ENV.MANAGE_GRADES ?? false,
           // @ts-expect-error
@@ -182,8 +174,8 @@ ready(() => {
 
   // @ts-expect-error
   import('speedgrader/appInjector')
-    .then(async module => {
-      const props = await speedGraderProps()
+    .then(module => {
+      const props = speedGraderProps()
       module.render(mountPoint, props)
     })
     .catch(error => {

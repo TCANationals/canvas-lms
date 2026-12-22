@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module Importers
-  # Uploaded cartridges are additive, unlike an internal copy or blueprint sync.
+  # Uploaded cartridges are additive, unlike an internal copy.
   # Check the converted, selected resources before even creating a root folder.
   class ArchivePreflight
     def initialize(course, data, migration)
@@ -18,7 +18,11 @@ module Importers
       pages = selected(@data[:wikis], :wiki_pages, :wikis)
       assignments = selected(@data[:assignments], :assignments)
       assignments.concat(quizzes.filter_map { |quiz| quiz[:assignment] })
-      assignments.concat(pages.filter_map { |page| page[:assignment] })
+      if @data.dig(:course, :conditional_release) || pages.any? { |page| page[:assignment_identifier].present? } ||
+         assignments.any? { |item| item[:submission_types] == "wiki_page" } ||
+         path_overrides?(assignments) || path_overrides?(quizzes)
+        raise Canvas::Migration::Error, I18n.t("Nothing imported. Mastery Paths are not supported.")
+      end
       check_records(@course.assignments, assignments)
       check_records(@course.assignment_groups, selected(@data[:assignment_groups], :assignment_groups), :name)
       target = @migration.migration_settings[:insert_into_module_id].presence
@@ -45,6 +49,10 @@ module Importers
     end
 
     private
+
+    def path_overrides?(items)
+      items.any? { |item| item[:assignment_overrides]&.any? { |override| override[:set_type] == "Noop" } }
+    end
 
     def selected(records, *types)
       Array(records).select do |record|

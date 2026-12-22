@@ -10,7 +10,9 @@ vendor/contesthub/js as a unit. Refresh never fetches. For a changed Git lock pi
 review the archived commit and update its independent SHA-256 below. The prepared
 Reactour distribution also needs the corresponding Git source in the Yarn .tmp cache.
 Run verify --require-license-text for the release gate; an SPDX string alone does not
-establish that a package ships license text. License paths refer to the intact archives.
+establish that a package ships license text. License paths refer to archive members or
+verified licenses/ files with upstream references in the SBOM. For omitted license
+files review the exact upstream revision and pin the text and archive in js_licenses.
 """
 
 import argparse
@@ -204,6 +206,29 @@ def component(ref, manifest, digest, role, url=None):
     return result
 
 
+def supplement(item, path, archive, digest, record, evidence_dir, licenses, hashes, metadata):
+    require(digest == record['sha256'], f'stale license review: {path}')
+    if member := record.get('embedded'):
+        # Reviewed grant and copyright inside the pinned package, not a license label.
+        with tarfile.open(fileobj=io.BytesIO(archive)) as bundle:
+            notice = bundle.getmember(member)
+            require(notice.isfile() and notice.size, f'missing packaged notice: {path}')
+        licenses.append(member)
+        return
+    for url, checksum in sorted(record['notices'].items()):
+        require(re.fullmatch(r'https://raw[.]githubusercontent[.]com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/'
+                             r'[0-9a-f]{40}/[A-Za-z0-9_.-]+', url), f'unpinned notice: {path}')
+        require(re.fullmatch('[a-f0-9]{64}', checksum), f'invalid notice digest: {path}')
+        name = f'licenses/{checksum}.txt'
+        if name not in hashes:
+            text = (evidence_dir / Path(name).name).read_bytes()
+            require(text and sha(text) == checksum, f'corrupt notice: {name}')
+            metadata(name, text)
+        licenses.append(name)
+        item['externalReferences'].append({'type': 'license', 'url': url, 'comment': name,
+                                           'hashes': [{'alg': 'SHA-256', 'content': checksum}]})
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(required=True, dest='command')
@@ -257,6 +282,8 @@ def main():
                             f'https://registry.yarnpkg.com/yarn/-/yarn-{YARN}.tgz')]
     components[0]['properties'].append({'name': 'contesthub:upstreamPin', 'value': pin})
     licenses = {yarn_path: evidence}
+    evidence_dir = Path(__file__).with_name('js_licenses')
+    reviews = json.loads((evidence_dir / 'evidence.json').read_bytes())
     paths = {}
     mirror_bytes = 0
     for url, entry in sorted(entries.items()):
@@ -281,6 +308,8 @@ def main():
         emit(path, data)
         mirror_bytes += len(data)
         item = component(path, manifest, hashes[path], 'dependency', url)
+        if review := reviews.get(path):
+            supplement(item, path, data, hashes[path], review, evidence_dir, licenses[path], hashes, metadata)
         if commit:
             item['properties'].append({'name': 'contesthub:commit', 'value': commit})
         if commit == PREPARED:

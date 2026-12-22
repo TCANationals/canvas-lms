@@ -25,10 +25,8 @@ import {EnvCommon} from './EnvCommon'
 import {EnvContextModules} from './EnvContextModules'
 import {EnvCourse} from './EnvCourse'
 import {EnvCourseLinkValidator} from './EnvCourseLinkValidator'
-import {EnvCoursePaces} from './EnvCoursePaces'
 import {EnvGradebook} from './EnvGradebook'
 import {EnvGradingStandards} from './EnvGradingStandards'
-import {EnvHorizon} from './EnvHorizon'
 import {EnvNotices} from './EnvNotices'
 import {EnvProfiles} from './EnvProfiles'
 import {EnvRce} from './EnvRce'
@@ -37,7 +35,6 @@ import {EnvUserMerge} from './EnvUserMerge'
 import {EnvWikiPages} from './EnvWikiPages'
 import {EnvAuthentication} from './EnvAuthentication'
 import {EnvWidgetDashboard} from './EnvWidgetDashboard'
-import {EnvUsageMetrics} from './EnvUsageMetrics'
 import {EnvPageViews} from './EnvPageViews'
 
 /**
@@ -60,7 +57,6 @@ export type GlobalEnv =
         EnvAssignments &
         EnvCourse &
         EnvCourseLinkValidator &
-        EnvCoursePaces &
         EnvGradebook &
         EnvGradingStandards &
         EnvRce &
@@ -71,10 +67,8 @@ export type GlobalEnv =
         EnvChangePassword &
         EnvReleaseNotes &
         EnvUserMerge &
-        EnvHorizon &
         EnvAuthentication &
         EnvWidgetDashboard &
         EnvNotices &
-        EnvUsageMetrics &
         EnvPageViews
     >

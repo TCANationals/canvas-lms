@@ -96,6 +96,6 @@ module AssignmentsHelper
   end
 
   def show_rubric_section?
-    !@context.horizon_course? && can_do(@assignment, @current_user, :update)
+    can_do(@assignment, @current_user, :update)
   end
 end

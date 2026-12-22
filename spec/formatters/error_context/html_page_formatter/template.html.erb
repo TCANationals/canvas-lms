@@ -1,16 +1,11 @@
 <html>
-  <head>
-    <style>
-      <%= escape_code_stylesheet %>
-    </style>
-  </head>
   <body style="font-family:sans-serif;line-height:1.25;font-size:14px">
     <h1><%= example.full_description %></h1>
 
     <code><b>bin/rspec <%= RerunArgument.for(example) %></b></code>
 
     <h2>Failure/Error <button onclick="maximizeElementHeight('failure-errors')">Maximize</button></h2>
-    <pre id="failure-errors" style="overflow: auto; resize: vertical;"><%= escape_code formatted_exception %></pre>
+    <pre id="failure-errors" style="overflow: auto; resize: vertical;"><%= plain_text formatted_exception %></pre>
 
     <% if summary.js_errors.present? %>
       <h2>JS Errors</h2>
@@ -22,7 +17,7 @@
     <% end %>
 
     <h2>Rails Log <button onclick="maximizeElementHeight('rails-log')">Maximize</button></h2>
-    <pre id="rails-log" style="overflow: auto; resize: vertical;"><%= escape_code summary.log_messages.join("\n") %></pre>
+    <pre id="rails-log" style="overflow: auto; resize: vertical;"><%= plain_text summary.log_messages.join("\n") %></pre>
 
     <h2>Preceding Specs</h2>
     <div style="overflow: auto; max-height: 300px;"><%= recent_spec_runs %></div>

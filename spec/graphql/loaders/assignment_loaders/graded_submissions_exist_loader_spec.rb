@@ -43,11 +43,6 @@ RSpec.describe Loaders::AssignmentLoaders::GradedSubmissionsExistLoader do
       title: "Not Graded Assignment",
       submission_types: "not_graded"
     )
-
-    @wiki_page_assignment = @course.assignments.create!(
-      title: "Wiki Page Assignment",
-      submission_types: "wiki_page"
-    )
   end
 
   describe "#perform" do
@@ -120,14 +115,6 @@ RSpec.describe Loaders::AssignmentLoaders::GradedSubmissionsExistLoader do
     it "returns false for non-gradeable assignment types (not_graded)" do
       result = GraphQL::Batch.batch do
         Loaders::AssignmentLoaders::GradedSubmissionsExistLoader.load(@not_graded_assignment.id)
-      end
-
-      expect(result).to be false
-    end
-
-    it "returns false for non-gradeable assignment types (wiki_page)" do
-      result = GraphQL::Batch.batch do
-        Loaders::AssignmentLoaders::GradedSubmissionsExistLoader.load(@wiki_page_assignment.id)
       end
 
       expect(result).to be false

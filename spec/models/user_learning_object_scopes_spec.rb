@@ -757,17 +757,6 @@ describe UserLearningObjectScopes do
       expect(@student.wiki_pages_needing_viewing(**opts)).to eq []
     end
 
-    it "does not show wiki pages that are not released to the user" do
-      @course.conditional_release = true
-      @course_page.todo_date = 1.day.from_now
-      @course_page.save!
-      add_section("Section 2")
-      student2 = student_in_section(@course_section)
-      wiki_page_assignment_model(wiki_page: @course_page)
-      differentiated_assignment(assignment: @assignment, course_section: @course_section)
-      expect(@student.wiki_pages_needing_viewing(**opts)).to eq []
-      expect(student2.wiki_pages_needing_viewing(**opts)).to eq [@course_page]
-    end
 
     it "does not show wiki pages that are not visible to the user" do
       @course_page.update!(todo_date: 1.day.from_now, only_visible_to_overrides: true)

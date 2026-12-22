@@ -279,27 +279,6 @@ BASE_PERMISSIONS = {
     true_for: %w[AccountAdmin],
     available_to: %w[AccountAdmin AccountMembership],
   },
-  manage_master_courses: {
-    label: -> { I18n.t("Blueprint Courses - add / edit / associate / delete") },
-    available_to: %w[AccountAdmin AccountMembership],
-    account_only: true,
-    true_for: %w[AccountAdmin],
-    account_details: [
-      { title: -> { I18n.t("Blueprint Courses") },
-        description: -> { I18n.t("Allows user to designate a course as a Blueprint Course.") } },
-      { description: -> { I18n.t("Allows user to manage Blueprint Course settings in Course Settings.") } },
-      { description: -> { I18n.t("Allows user to add and remove associated courses.") } },
-      { description: -> { I18n.t("Allows user to edit lock settings on individual assignments, pages, or discussions.") } }
-    ],
-    account_considerations: [
-      { title: -> { I18n.t("Blueprint Courses") },
-        description: -> { I18n.t("Course roles can only manage Blueprint Courses if they are added to the Blueprint Course as a teacher, TA, or designer role.") } },
-      { description: -> { I18n.t("To manage associated courses, Courses - view list and Courses - manage / update must also be enabled.") } },
-      { description: -> { I18n.t("To edit lock settings on files, Courses - manage and Course Files - edit must also be enabled.") } },
-      { description: -> { I18n.t("To edit lock settings on quizzes, Courses - manage and Assignments and Quizzes - manage / edit must also be enabled.") } },
-      { description: -> { I18n.t("To manage lock settings for object types, Courses - manage must also be enabled.") } }
-    ]
-  },
   manage_nav_menu_links: {
     label: -> { I18n.t("Custom Links - manage") },
     available_to: %w[AccountAdmin AccountMembership TeacherEnrollment TaEnrollment DesignerEnrollment],
@@ -464,16 +443,12 @@ BASE_PERMISSIONS = {
     true_for: %w[AccountAdmin],
     available_to: %w[AccountAdmin AccountMembership],
     account_details: [
-      { title: -> { I18n.t("Blueprint Courses") },
-        description: -> { I18n.t("Allows user to filter for Blueprint courses as the account level. Allows user to add associated courses.") } },
       { title: -> { I18n.t("Courses") },
         description: -> { I18n.t("Allows user to see the list of courses in the account.") } }
     ],
     account_considerations: [
       { title: -> { I18n.t("Account Settings") },
-        description: -> { I18n.t("If this permission is disabled and Courses - add is enabled, users can add a new course with the Add a New Course button in Account Settings.") } },
-      { title: -> { I18n.t("Blueprint Courses") },
-        description: -> { I18n.t("To add associated courses, Blueprint Courses - add / edit / associate / delete and Courses - add must also be enabled.") } }
+        description: -> { I18n.t("If this permission is disabled and Courses - add is enabled, users can add a new course with the Add a New Course button in Account Settings.") } }
     ]
   },
   read_messages: {
@@ -1485,60 +1460,6 @@ BASE_PERMISSIONS = {
     course_details: [
       { title: -> { I18n.t("Block Editor Templates - global edit") },
         description: -> { I18n.t("Allows user to create and edit global templates from within the Block Editor.") } }
-    ]
-  },
-  manage_users_in_bulk: {
-    label: -> { I18n.t("Bulk actions - people page") },
-    available_to: %w[AccountAdmin AccountMembership],
-    true_for: %w[AccountAdmin],
-    account_allows: ->(a) { a.root_account.feature_enabled?(:horizon_bulk_api_permission) },
-    account_details: [
-      { title: -> { I18n.t("Bulk actions - People page") },
-        description: -> { I18n.t("Allows the user to perform bulk actions (enroll, delete, or suspend) on users listed on the People page.") } }
-    ]
-  },
-  manage_rules_view: {
-    label: -> { I18n.t("Automation Rules - view") },
-    group: :manage_rules,
-    available_to: %w[AccountAdmin AccountMembership],
-    true_for: %w[AccountAdmin],
-    account_allows: ->(a) { a.horizon_account? && a.root_account.feature_enabled?(:horizon_autopilot) },
-    account_details: [
-      { title: -> { I18n.t("Automation Rules") },
-        description: -> { I18n.t("Allows user to view the account's automation rules.") } }
-    ]
-  },
-  manage_rules_add: {
-    label: -> { I18n.t("Automation Rules - add") },
-    group: :manage_rules,
-    available_to: %w[AccountAdmin AccountMembership],
-    true_for: %w[AccountAdmin],
-    account_allows: ->(a) { a.horizon_account? && a.root_account.feature_enabled?(:horizon_autopilot) },
-    account_details: [
-      { title: -> { I18n.t("Automation Rules") },
-        description: -> { I18n.t("Allows user to create automation rules on the account.") } }
-    ]
-  },
-  manage_rules_edit: {
-    label: -> { I18n.t("Automation Rules - edit") },
-    group: :manage_rules,
-    available_to: %w[AccountAdmin AccountMembership],
-    true_for: %w[AccountAdmin],
-    account_allows: ->(a) { a.horizon_account? && a.root_account.feature_enabled?(:horizon_autopilot) },
-    account_details: [
-      { title: -> { I18n.t("Automation Rules") },
-        description: -> { I18n.t("Allows user to edit automation rules on the account.") } }
-    ]
-  },
-  manage_rules_delete: {
-    label: -> { I18n.t("Automation Rules - delete") },
-    group: :manage_rules,
-    available_to: %w[AccountAdmin AccountMembership],
-    true_for: %w[AccountAdmin],
-    account_allows: ->(a) { a.horizon_account? && a.root_account.feature_enabled?(:horizon_autopilot) },
-    account_details: [
-      { title: -> { I18n.t("Automation Rules") },
-        description: -> { I18n.t("Allows user to delete automation rules on the account.") } }
     ]
   },
   manage_course_details: {

@@ -44,7 +44,6 @@ gem "business_time", "0.13.0"
 gem "canvas_link_migrator", "~> 1.0"
 gem "code_ownership", "~> 2.1"
 gem "datadog", "~> 2.1", require: false
-gem "docx", "~> 0.8"
 gem "encrypted_cookie_store-instructure", "~> 1.2", require: "encrypted_cookie_store"
 gem "gepub", "~> 2.0"
 gem "graphql", "~> 2.3"
@@ -78,7 +77,6 @@ gem "prawn-emoji", "~> 6.0", require: false
 gem "prawn-rails", "~> 1.4"
 gem "prosopite", "~> 2.1"
 gem "puma", "~> 7.0", require: false
-gem "rack3-brotli", "~> 1.0", require: "rack/brotli"
 gem "rails-observers", "0.1.5"
 gem "redcarpet", "~> 3.6", require: false
 gem "retriable", "~> 3.1"

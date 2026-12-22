@@ -38,7 +38,6 @@ describe CC::Importer::Canvas::CourseSettings do
        allow_student_assignment_edits
        allow_student_wiki_edits
        allow_wiki_comments
-       enable_course_paces
        filter_speed_grader_by_student_group
        grading_standard_enabled
        hide_distribution_graphs

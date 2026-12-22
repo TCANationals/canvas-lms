@@ -160,6 +160,23 @@ RSpec.describe CC::CartridgeIntegrity do
     expect { extract }.to raise_error(Canvas::Migration::Error, /Unsupported cartridge resource/)
   end
 
+  it "accepts legacy courses with pacing disabled and no schedules" do
+    write_zip(files.merge("course_settings/course_settings.xml" => "<course><enable_course_paces>false</enable_course_paces></course>",
+                          "course_settings/course_paces.xml" => "<course_paces/>"))
+    extract
+    expect(File.binread(File.join(@destination, filename))).to eq(payload)
+  end
+
+  it "rejects a paced course even if the schedule file is missing" do
+    write_zip(files.merge("course_settings/course_settings.xml" => "<course><enable_course_paces>true</enable_course_paces></course>"))
+    expect { extract }.to raise_error(Canvas::Migration::Error, /Course pacing is not supported/)
+  end
+
+  it "rejects a saved schedule even if the course setting is missing" do
+    write_zip(files.merge("course_settings/course_paces.xml" => "<course_paces><course_pace/></course_paces>"))
+    expect { extract }.to raise_error(Canvas::Migration::Error, /Course pacing is not supported/)
+  end
+
   it "rejects a missing file in legacy content" do
     write_zip(files.except(filename))
     expect { extract }.to raise_error(Canvas::Migration::Error, /resource file/)

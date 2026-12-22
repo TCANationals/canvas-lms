@@ -365,30 +365,6 @@ describe Api::V1::Course do
       end
     end
 
-    context "master course stuff" do
-      let(:json) { @test_api.course_json(@course1, @me, {}, [], []) }
-
-      it "returns blueprint status" do
-        expect(json["blueprint"]).to be false
-      end
-
-      it "returns blueprint restrictions" do
-        template = MasterCourses::MasterTemplate.set_as_master_course(@course1)
-        template.update_attribute(:default_restrictions, { content: true })
-        expect(json["blueprint"]).to be true
-        expect(json["blueprint_restrictions"]["content"]).to be true
-      end
-
-      it "returns blueprint restrictions by type" do
-        template = MasterCourses::MasterTemplate.set_as_master_course(@course1)
-        template.update(use_default_restrictions_by_type: true,
-                        default_restrictions_by_type: { "Assignment" => { points: true },
-                                                        "Quizzes::Quiz" => { content: true } })
-        expect(json["blueprint"]).to be true
-        expect(json["blueprint_restrictions_by_object_type"]["assignment"]["points"]).to be true
-        expect(json["blueprint_restrictions_by_object_type"]["quiz"]["content"]).to be true
-      end
-    end
 
     context "students restricted from access by course dates" do
       before(:once) do
@@ -551,22 +527,6 @@ describe CoursesController, type: :request do
       expect(json.pluck("name")).to eq %w[abc def ghi jkl]
     end
 
-    it "excludes master courses if requested" do
-      c1 = course_with_teacher(active_all: true).course
-      MasterCourses::MasterTemplate.set_as_master_course(c1)
-      c2 = course_with_teacher(user: @teacher, active_all: true).course
-
-      json = api_call(:get, "/api/v1/courses.json", controller: "courses", action: "index", format: "json")
-      expect(json.pluck("id")).to match_array([c1.id, c2.id])
-
-      json = api_call(:get,
-                      "/api/v1/courses.json?exclude_blueprint_courses=1",
-                      controller: "courses",
-                      action: "index",
-                      format: "json",
-                      exclude_blueprint_courses: "1")
-      expect(json.pluck("id")).to eq([c2.id])
-    end
 
     it "includes tabs (and precalculate stuff in theory) if requested" do
       course_with_student(course_name: "def", active_all: true)
@@ -1120,8 +1080,7 @@ describe CoursesController, type: :request do
           course_response.merge!(
             "id" => new_course.id,
             "created_at" => new_course.created_at.as_json,
-            "uuid" => new_course.uuid,
-            "blueprint" => false
+            "uuid" => new_course.uuid
           )
           course_response.delete "term_id" # not included in the response
           expect(json).to eql course_response
@@ -1176,7 +1135,6 @@ describe CoursesController, type: :request do
             "id" => new_course.id,
             "created_at" => new_course.created_at.as_json,
             "uuid" => new_course.uuid,
-            "blueprint" => false,
             "homeroom_course" => false,
             "course_color" => nil,
             "friendly_name" => nil
@@ -1192,48 +1150,6 @@ describe CoursesController, type: :request do
                             { account_id: @account.id, offer: true, course: { name: "Test Course", syllabus_body: content } })
             new_course = Course.find(json["id"])
             new_course.syllabus_body
-          end
-        end
-
-        describe "career_learning_library_only" do
-          before :once do
-            @horizon_account = Account.create!
-            @horizon_account.enable_feature!(:horizon_course_setting)
-            @horizon_account.enable_feature!(:horizon_learning_library_ms2)
-            @horizon_account.horizon_account = true
-            @horizon_account.save!
-            account_admin_user(account: @horizon_account)
-          end
-
-          it "allows creating a career learning library course in a horizon account" do
-            json = api_call(:post,
-                            "/api/v1/accounts/#{@horizon_account.id}/courses",
-                            { controller: "courses", action: "create", format: "json", account_id: @horizon_account.id.to_s },
-                            { account_id: @horizon_account.id, course: { name: "CLL Course", career_learning_library_only: true } })
-            new_course = Course.find(json["id"])
-            expect(new_course.career_learning_library_only).to be true
-          end
-
-          it "forces career_learning_library_only to false without feature flag" do
-            @horizon_account.disable_feature!(:horizon_learning_library_ms2)
-            json = api_call(:post,
-                            "/api/v1/accounts/#{@horizon_account.id}/courses",
-                            { controller: "courses", action: "create", format: "json", account_id: @horizon_account.id.to_s },
-                            { account_id: @horizon_account.id, course: { name: "CLL Course", career_learning_library_only: true } })
-            new_course = Course.find(json["id"])
-            expect(new_course.career_learning_library_only).to be false
-          end
-
-          it "forces career_learning_library_only to false in non-horizon account" do
-            non_horizon_account = Account.create!
-            non_horizon_account.enable_feature!(:horizon_learning_library_ms2)
-            account_admin_user(account: non_horizon_account)
-            json = api_call(:post,
-                            "/api/v1/accounts/#{non_horizon_account.id}/courses",
-                            { controller: "courses", action: "create", format: "json", account_id: non_horizon_account.id.to_s },
-                            { account_id: non_horizon_account.id, course: { name: "CLL Course", career_learning_library_only: true } })
-            new_course = Course.find(json["id"])
-            expect(new_course.career_learning_library_only).to be false
           end
         end
 
@@ -1621,56 +1537,6 @@ describe CoursesController, type: :request do
           api_call(:put, @path, @params, course: { apply_assignment_group_weights: false })
           @course.reload
           expect(@course.apply_group_weights?).to be_falsey
-        end
-
-        describe "career_learning_library_only updates" do
-          before :once do
-            @horizon_account = Account.create!
-            @horizon_account.enable_feature!(:horizon_course_setting)
-            @horizon_account.enable_feature!(:horizon_learning_library_ms2)
-            @horizon_account.horizon_account = true
-            @horizon_account.save!
-            @horizon_course = @horizon_account.courses.create!(name: "Horizon Course")
-            account_admin_user(account: @horizon_account)
-          end
-
-          it "allows updating career_learning_library_only to true in a horizon account" do
-            path = "/api/v1/courses/#{@horizon_course.id}"
-            params = { controller: "courses", action: "update", format: "json", id: @horizon_course.id.to_s }
-            api_call(:put, path, params, { course: { career_learning_library_only: true } })
-            @horizon_course.reload
-            expect(@horizon_course.career_learning_library_only).to be true
-          end
-
-          it "allows updating career_learning_library_only to false" do
-            @horizon_course.update!(career_learning_library_only: true)
-            path = "/api/v1/courses/#{@horizon_course.id}"
-            params = { controller: "courses", action: "update", format: "json", id: @horizon_course.id.to_s }
-            api_call(:put, path, params, { course: { career_learning_library_only: false } })
-            @horizon_course.reload
-            expect(@horizon_course.career_learning_library_only).to be false
-          end
-
-          it "forces career_learning_library_only to false without feature flag" do
-            @horizon_account.disable_feature!(:horizon_learning_library_ms2)
-            path = "/api/v1/courses/#{@horizon_course.id}"
-            params = { controller: "courses", action: "update", format: "json", id: @horizon_course.id.to_s }
-            api_call(:put, path, params, { course: { career_learning_library_only: true } })
-            @horizon_course.reload
-            expect(@horizon_course.career_learning_library_only).to be false
-          end
-
-          it "forces career_learning_library_only to false in non-horizon account" do
-            non_horizon_account = Account.create!
-            non_horizon_account.enable_feature!(:horizon_learning_library_ms2)
-            non_horizon_course = non_horizon_account.courses.create!(name: "Non-Horizon Course")
-            account_admin_user(account: non_horizon_account)
-            path = "/api/v1/courses/#{non_horizon_course.id}"
-            params = { controller: "courses", action: "update", format: "json", id: non_horizon_course.id.to_s }
-            api_call(:put, path, params, { course: { career_learning_library_only: true } })
-            non_horizon_course.reload
-            expect(non_horizon_course.career_learning_library_only).to be false
-          end
         end
 
         it "updates the grading standard with account level standard" do
@@ -4361,118 +4227,6 @@ describe CoursesController, type: :request do
       expect(json).not_to have_key("syllabus_versions")
     end
 
-    it "returns syllabus_versions when blank child receives syllabus from master" do
-      @course1.account.enable_feature!(:syllabus_versioning)
-
-      master_course = course_factory
-      template = MasterCourses::MasterTemplate.set_as_master_course(master_course)
-      master_course.update!(syllabus_body: "Master syllabus content")
-      template.add_child_course!(@course1)
-
-      migration = MasterCourses::MasterMigration.start_new_migration!(template, @user)
-      run_jobs
-      migration.reload
-      @course1.reload
-
-      expect(@course1.syllabus_body).to eq("Master syllabus content")
-
-      json = api_call(:get,
-                      "/api/v1/courses/#{@course1.id}.json?include[]=syllabus_versions",
-                      { controller: "courses", action: "show", id: @course1.to_param, format: "json", include: ["syllabus_versions"] })
-      expect(json).to have_key("syllabus_versions")
-      expect(json["syllabus_versions"].length).to eq(1)
-      expect(json["syllabus_versions"].first["syllabus_body"]).to include("Master syllabus content")
-    end
-
-    it "protects downstream syllabus changes from being overwritten by blueprint sync" do
-      @course1.account.enable_feature!(:syllabus_versioning)
-
-      master_course = course_factory
-      template = MasterCourses::MasterTemplate.set_as_master_course(master_course)
-      master_course.update!(syllabus_body: "Master syllabus content")
-      template.add_child_course!(@course1)
-
-      migration = MasterCourses::MasterMigration.start_new_migration!(template, @user)
-      run_jobs
-      migration.reload
-      @course1.reload
-
-      expect(@course1.syllabus_body).to eq("Master syllabus content")
-
-      @course1.update!(syllabus_body: "Child modified syllabus")
-
-      master_course.update!(syllabus_body: "Master syllabus version 2")
-
-      migration2 = MasterCourses::MasterMigration.start_new_migration!(template, @user)
-      run_jobs
-      migration2.reload
-      @course1.reload
-
-      expect(@course1.syllabus_body).to eq("Child modified syllabus")
-    end
-
-    it "does not create syllabus versions during blueprint sync when flag is disabled" do
-      @course1.account.disable_feature!(:syllabus_versioning)
-
-      master_course = course_factory
-      template = MasterCourses::MasterTemplate.set_as_master_course(master_course)
-      master_course.update!(syllabus_body: "Master syllabus content")
-      template.add_child_course!(@course1)
-
-      migration = MasterCourses::MasterMigration.start_new_migration!(template, @user)
-      run_jobs
-      migration.reload
-      @course1.reload
-
-      expect(@course1.syllabus_body).to eq("Master syllabus content")
-      expect(@course1.versions.count).to eq(0)
-
-      child_tag = template.child_subscriptions.active.first.child_content_tags.where(content: @course1).first
-      expect(child_tag).to be_nil
-    end
-
-    it "creates syllabus versions during blueprint sync when flag is enabled" do
-      @course1.account.enable_feature!(:syllabus_versioning)
-
-      master_course = course_factory
-      template = MasterCourses::MasterTemplate.set_as_master_course(master_course)
-      master_course.update!(syllabus_body: "Master syllabus content")
-      template.add_child_course!(@course1)
-
-      migration = MasterCourses::MasterMigration.start_new_migration!(template, @user)
-      run_jobs
-      migration.reload
-      @course1.reload
-
-      expect(@course1.syllabus_body).to eq("Master syllabus content")
-      expect(@course1.versions.count).to eq(1)
-
-      child_tag = template.child_subscriptions.active.first.child_content_tags.where(content: @course1).first
-      expect(child_tag).not_to be_nil
-    end
-
-    it "returns syllabus_versions after blueprint association is removed" do
-      @course1.account.enable_feature!(:syllabus_versioning)
-      6.times do |i|
-        @course1.update(syllabus_body: "Version #{i + 1}")
-      end
-
-      master_course = course_factory
-      template = MasterCourses::MasterTemplate.set_as_master_course(master_course)
-      sub = template.add_child_course!(@course1)
-      @course1.reload
-
-      sub.destroy!
-      @course1.reload
-
-      json = api_call(:get,
-                      "/api/v1/courses/#{@course1.id}.json?include[]=syllabus_versions",
-                      { controller: "courses", action: "show", id: @course1.to_param, format: "json", include: ["syllabus_versions"] })
-      expect(json).to have_key("syllabus_versions")
-      expect(json["syllabus_versions"]).to be_an(Array)
-      expect(json["syllabus_versions"].length).to eq(5)
-      expect(json["syllabus_versions"].first["syllabus_body"]).to include("Version 6")
-    end
 
     it "includes edited_by user information in syllabus_versions when saving_user is set" do
       @course1.account.enable_feature!(:syllabus_versioning)
@@ -4597,7 +4351,6 @@ describe CoursesController, type: :request do
                              "course_color" => nil,
                              "friendly_name" => nil,
                              "uuid" => @course1.uuid,
-                             "blueprint" => false,
                              "license" => nil,
                              "template" => false
                            })
@@ -4960,7 +4713,6 @@ describe CoursesController, type: :request do
                                "image_id" => nil,
                                "image" => nil,
                                "default_due_time" => "23:59:59",
-                               "conditional_release" => false,
                              })
         end
 
@@ -4968,7 +4720,6 @@ describe CoursesController, type: :request do
           @course.root_account.enable_feature!(:filter_speed_grader_by_student_group)
           @course.enable_feature!(:final_grades_override)
           @course.account.enable_as_k5_account!
-          @course.conditional_release = true
           @course.save!
           expect(Auditors::Course).to receive(:record_updated)
             .with(anything, anything, anything, source: :api)
@@ -4996,7 +4747,6 @@ describe CoursesController, type: :request do
                             syllabus_course_summary: false,
                             homeroom_course: true,
                             default_due_time: "9:00:00",
-                            conditional_release: false
                           })
           expect(json).to eq({
                                "allow_final_grade_override" => true,
@@ -5021,7 +4771,6 @@ describe CoursesController, type: :request do
                                "image_id" => nil,
                                "image" => nil,
                                "default_due_time" => "09:00:00",
-                               "conditional_release" => false,
                              })
           @course.reload
           expect(@course.allow_final_grade_override?).to be true
@@ -5034,39 +4783,8 @@ describe CoursesController, type: :request do
           expect(@course.syllabus_course_summary?).to be false
           expect(@course.homeroom_course?).to be true
           expect(@course.default_due_time).to eq "09:00:00"
-          expect(@course.conditional_release?).to be false
         end
 
-        it "does not enable conditional_release unless the account allows it" do
-          account = @course.account
-          account.settings[:conditional_release] = { value: false, locked: true }
-          account.save!
-          json = api_call(:put,
-                          "/api/v1/courses/#{@course.id}/settings",
-                          {
-                            controller: "courses",
-                            action: "update_settings",
-                            course_id: @course.to_param,
-                            format: "json"
-                          },
-                          { conditional_release: true })
-          expect(json["conditional_release"]).to be false
-          expect(@course.reload.conditional_release?).to be false
-
-          account.settings[:conditional_release] = { value: false, locked: false }
-          account.save!
-          json = api_call(:put,
-                          "/api/v1/courses/#{@course.id}/settings",
-                          {
-                            controller: "courses",
-                            action: "update_settings",
-                            course_id: @course.to_param,
-                            format: "json"
-                          },
-                          { conditional_release: true })
-          expect(json["conditional_release"]).to be true
-          expect(@course.reload.conditional_release?).to be true
-        end
       end
 
       context "as student" do
@@ -5104,7 +4822,6 @@ describe CoursesController, type: :request do
                                "image_id" => nil,
                                "image" => nil,
                                "default_due_time" => "23:59:59",
-                               "conditional_release" => false,
                              })
         end
 

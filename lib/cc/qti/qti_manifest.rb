@@ -24,7 +24,7 @@ module CC
 
       attr_accessor :exporter
 
-      delegate :add_error, :set_progress, :export_object?, :add_exported_asset, :for_course_copy, :qti_export?, :course, :user, :create_key, to: :exporter
+      delegate :add_error, :set_progress, :export_object?, :for_course_copy, :qti_export?, :course, :user, :create_key, to: :exporter
       delegate :referenced_files, to: :@html_exporter
 
       def initialize(exporter)

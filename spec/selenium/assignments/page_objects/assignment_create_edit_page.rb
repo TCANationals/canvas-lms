@@ -155,9 +155,6 @@ class AssignmentCreateEditPage
       ff(error_box_selector)
     end
 
-    def mastery_path_toggle
-      f("[data-testid='MasteryPathToggle'] svg[name='IconCheck'], [data-testid='MasteryPathToggle'] svg[name='IconX']")
-    end
 
 
     def assignment_edit_permission_error_text

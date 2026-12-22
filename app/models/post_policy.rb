@@ -64,9 +64,7 @@ class PostPolicy < ApplicationRecord
   end
 
   def update_owning_course
-    # When a course post policy changes, mark the course as updated so
-    # we know the course has changed (so that, e.g., blueprint courses
-    # know there are unsynced changes).
+    # Mark the course as updated when its post policy changes.
     #
     # The "touch: true" parameter on the assignment association handles this
     # for assignment post policies.

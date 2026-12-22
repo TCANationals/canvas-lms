@@ -33,12 +33,6 @@ import EditView from '../EditView'
 import '@canvas/jquery/jquery.simulate'
 import {setupServer} from 'msw/node'
 import {http, HttpResponse} from 'msw'
-import {getUrlWithHorizonParams} from '@canvas/horizon/utils'
-
-// Mock the horizon utils module
-vi.mock('@canvas/horizon/utils', () => ({
-  getUrlWithHorizonParams: vi.fn(),
-}))
 
 const currentOrigin = window.location.origin
 
@@ -135,16 +129,6 @@ describe('EditView', () => {
       USAGE_RIGHTS_REQUIRED: true,
       SETTINGS: {},
       FEATURES: {},
-    })
-
-    // Setup default mock for getUrlWithHorizonParams
-    getUrlWithHorizonParams.mockImplementation((url, additionalParams) => {
-      if (additionalParams && Object.keys(additionalParams).length > 0) {
-        const separator = url.includes('?') ? '&' : '?'
-        const params = new URLSearchParams(additionalParams).toString()
-        return `${url}${separator}${params}`
-      }
-      return url
     })
 
     RCELoader.RCE = null

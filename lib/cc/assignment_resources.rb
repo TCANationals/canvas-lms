@@ -44,8 +44,6 @@ module CC
     VERSION_1_3 = Gem::Version.new("1.3")
 
     def add_assignment(assignment)
-      add_exported_asset(assignment)
-
       # Student Annotation assignments need to include the attachment they're using
       add_item_to_export(assignment.annotatable_attachment) if assignment.annotated_document?
       migration_id = create_key(assignment)
@@ -191,18 +189,6 @@ module CC
               end
             end
           end
-        end
-      end
-      node.assignment_overrides do |ao_node|
-        # Quizzes export their own overrides
-        assignment.assignment_overrides.active.where(set_type: "Noop", quiz_id: nil).each do |o|
-          override_attrs = o.slice(:set_type, :set_id, :title)
-          AssignmentOverride.overridden_dates.each do |field|
-            next unless o.send(:"#{field}_overridden")
-
-            override_attrs[field] = o[field]
-          end
-          ao_node.override(override_attrs)
         end
       end
       node.quiz_identifierref key_generator.create_key(assignment.quiz) if assignment.quiz

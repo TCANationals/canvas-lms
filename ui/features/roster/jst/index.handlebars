@@ -2,17 +2,13 @@
   {{#if canAddCategories}}
   <div class='pull-right group-categories-actions'>
     {{#if permissions.can_add_groups}}
-      {{#unless isHorizonCourse}}
-        <a href="/courses/{{course_id}}/groups#new" class="btn btn-primary" aria-label="{{#t}}Add Group Set{{/t}}" title="{{#t}}Add Group Set{{/t}}">
-          <i class='icon-plus'></i> {{#t 'group_set'}}Group Set{{/t}}
-        </a>
-      {{/unless}}
+      <a href="/courses/{{course_id}}/groups#new" class="btn btn-primary" aria-label="{{#t}}Add Group Set{{/t}}" title="{{#t}}Add Group Set{{/t}}">
+        <i class='icon-plus'></i> {{#t 'group_set'}}Group Set{{/t}}
+      </a>
     {{/if}}
   </div>
   {{/if}}
-  {{#unless isHorizonCourse}}
-    <ul class="collectionViewItems ui-tabs-nav ui-helper-reset ui-helper-clearfix ui-widget-header ui-corner-all" role="tablist" aria-label="{{#t}}People navigation tabs{{/t}}" data-view="rosterTabs"></ul>
-  {{/unless}}
+  <ul class="collectionViewItems ui-tabs-nav ui-helper-reset ui-helper-clearfix ui-widget-header ui-corner-all" role="tablist" aria-label="{{#t}}People navigation tabs{{/t}}" data-view="rosterTabs"></ul>
   <div tabindex="0" id="tab-0" class="roster-tab tab-panel ui-tabs-panel" style="min-height: 800px;">
     <div style="display: flex; flex-wrap: wrap; gap: 0.4em; align-items: stretch; margin-bottom: 0.5em;">
       <span id="search_input_container"></span>

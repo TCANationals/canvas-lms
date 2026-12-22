@@ -235,31 +235,6 @@ describe('ActionMenuButton', () => {
       })
     })
 
-    it('does not render items when locked by blueprint', async () => {
-      const user = userEvent.setup()
-      renderComponent({
-        ...defaultProps,
-        row: {
-          ...FAKE_FILES[0],
-          ...{restricted_by_master_course: true, is_master_course_child_content: true},
-        },
-      })
-
-      const button = screen.getByTestId('action-menu-button-large')
-      expect(button).toBeInTheDocument()
-
-      await user.click(button)
-      await waitFor(() => {
-        expect(screen.queryByText('Rename')).toBeNull()
-        expect(screen.getByText('Download')).toBeInTheDocument()
-        expect(screen.getByText('Edit Permissions')).toBeInTheDocument()
-        expect(screen.getByText('Manage Usage Rights')).toBeInTheDocument()
-        expect(screen.getByText('Send To...')).toBeInTheDocument()
-        expect(screen.getByText('Copy To...')).toBeInTheDocument()
-        expect(screen.queryByText('Move To...')).toBeNull()
-        expect(screen.queryByText('Delete')).toBeNull()
-      })
-    })
 
     it('render small size button', async () => {
       renderComponent({...defaultProps, size: 'small'})

@@ -118,10 +118,6 @@ export default class WikiPageView extends Backbone.View {
     this.publishButtonView.$el.appendTo(this.$publishButton)
     this.publishButtonView.render()
 
-    if (ENV.horizon_course) {
-      this.publishButtonView.$el.addClass('disabled')
-    }
-
     // Fixes issue when using anchors IDs scroll. Sometimes the browsers can't find the element
     // due it is not loaded yet.
     if (window.location?.hash !== '') {
@@ -397,18 +393,12 @@ export default class WikiPageView extends Backbone.View {
           : datetimeString(json.lock_info.unlock_at)
     }
 
-    if (json.is_master_course_child_content && json.restricted_by_master_course) {
-      json.cannot_delete_by_master_course = true
-      json.cannot_edit_by_master_course = json.master_course_restrictions.content
-    }
-
     json.wiki_page_menu_tools = ENV.wiki_page_menu_tools
     each(json.wiki_page_menu_tools, tool => {
       tool.url = `${tool.base_url}&pages[]=${this.model.get('page_id')}`
     })
     json.frontPageText = ENV.K5_SUBJECT_COURSE ? I18n.t('Subject Home') : I18n.t('Front Page')
     json.IS = {
-      HORIZON_COURSE: ENV?.horizon_course,
     }
     return json
   }

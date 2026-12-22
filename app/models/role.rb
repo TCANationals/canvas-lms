@@ -176,11 +176,10 @@ class Role < ApplicationRecord
     ENROLLMENT_TYPES.include?(base_role_type)
   end
 
-  def label(current_account = nil)
+  def label
     if built_in?
       if course_role?
-        context_account = current_account || account || root_account
-        RoleOverride.enrollment_type_labels(context_account).detect { |label| label[:name] == name }[:label].call
+        RoleOverride::ENROLLMENT_TYPE_DEFINITIONS.fetch(name)[:label].call
       elsif name == "AccountAdmin"
         RoleOverride::ACCOUNT_ADMIN_LABEL.call
       else
@@ -243,7 +242,7 @@ class Role < ApplicationRecord
   # ]
   def self.all_enrollment_roles_for_account(account, include_inactive: false)
     custom_roles = account.available_custom_course_roles(include_inactive:)
-    RoleOverride.enrollment_type_labels(account).map do |br|
+    RoleOverride.enrollment_type_labels.map do |br|
       new = br.clone
       new[:id] = Role.get_built_in_role(br[:name], root_account_id: account.resolved_root_account_id).id
       new[:label] = br[:label].call
@@ -278,7 +277,6 @@ class Role < ApplicationRecord
   end
 
   def self.add_delete_roles_by_user(user, context)
-    is_blueprint = context.is_a?(Course) && MasterCourses::MasterTemplate.is_master_course?(context)
     addable = []
     deleteable = []
     addable += ["TeacherEnrollment"] if context.grants_right?(user, :add_teacher_to_course)
@@ -287,7 +285,7 @@ class Role < ApplicationRecord
     deleteable += ["TaEnrollment"] if context.grants_right?(user, :remove_ta_from_course)
     addable += ["DesignerEnrollment"] if context.grants_right?(user, :add_designer_to_course)
     deleteable += ["DesignerEnrollment"] if context.grants_right?(user, :remove_designer_from_course)
-    addable += ["StudentEnrollment"] if context.grants_right?(user, :add_student_to_course) && !is_blueprint
+    addable += ["StudentEnrollment"] if context.grants_right?(user, :add_student_to_course)
     deleteable += ["StudentEnrollment"] if context.grants_right?(user, :remove_student_from_course)
 
     [addable, deleteable]

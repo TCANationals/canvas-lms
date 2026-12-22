@@ -313,93 +313,6 @@ describe "Modules API", type: :request do
         end
       end
 
-      context "index including estimated duration" do
-        before do
-          Account.default.enable_feature!(:horizon_course_setting)
-          @course.update!(horizon_course: true)
-          @course.save!
-
-          @module4 = @course.context_modules.create(name: "module4")
-          @wiki_page_est = @course.wiki_pages.create!(title: "Wiki Page 1", body: "")
-          @wiki_page_est.workflow_state = "active"
-          @wiki_page_est.save!
-          EstimatedDuration.create!(wiki_page_id: @wiki_page_est.id, duration: 30.minutes)
-          @wiki_page_tag_est = @module4.add_item(id: @wiki_page_est.id, type: "wiki_page")
-
-          @wiki_page_est2 = @course.wiki_pages.create!(title: "Wiki Page 2", body: "")
-          @wiki_page_est2.workflow_state = "active"
-          @wiki_page_est2.save!
-          EstimatedDuration.create!(wiki_page_id: @wiki_page_est2.id, duration: 12.minutes)
-          @wiki_page_tag_est2 = @module4.add_item(id: @wiki_page_est2.id, type: "wiki_page")
-          @module4.save!
-
-          @module5 = @course.context_modules.create(name: "module5")
-          @assignment_est = @course.assignments.create!(name: "Assignment Est")
-          @assignment_est.publish! if @assignment_est.unpublished?
-          EstimatedDuration.create!(assignment_id: @assignment_est.id, duration: 45.minutes)
-          @assignment_tag_est = @module5.add_item(id: @assignment_est.id, type: "assignment")
-          @module5.save!
-        end
-
-        def do_api_call_with_items
-          api_call(:get,
-                   "/api/v1/courses/#{@course.id}/modules?include[]=items&include[]=estimated_durations",
-                   controller: "context_modules_api",
-                   action: "index",
-                   format: "json",
-                   course_id: @course.id.to_s,
-                   include: %w[items estimated_durations])
-        end
-
-        def do_api_calls_without_items
-          api_call(:get,
-                   "/api/v1/courses/#{@course.id}/modules?include[]=estimated_durations",
-                   controller: "context_modules_api",
-                   action: "index",
-                   format: "json",
-                   course_id: @course.id.to_s,
-                   include: %w[estimated_durations])
-        end
-
-        it "includes estimated duration on the module" do
-          json = do_api_calls_without_items
-          estimated_duration_module = json.find { |mod| mod["id"] == @module4.id }["estimated_duration"]
-          estimated_duration_module2 = json.find { |mod| mod["id"] == @module5.id }["estimated_duration"]
-          expect(estimated_duration_module).to eq("PT42M")
-          expect(estimated_duration_module2).to eq("PT45M")
-        end
-
-        it "includes estimated duration for the module and the items" do
-          json = do_api_call_with_items
-          estimated_duration_module = json.find { |mod| mod["id"] == @module4.id }["estimated_duration"]
-          estimated_duration_module2 = json.find { |mod| mod["id"] == @module5.id }["estimated_duration"]
-          estimated_duration1 = json.find { |mod| mod["id"] == @module4.id }["items"].find { |item| item["id"] == @wiki_page_tag_est.id }["estimated_duration"]
-          estimated_duration2 = json.find { |mod| mod["id"] == @module4.id }["items"].find { |item| item["id"] == @wiki_page_tag_est2.id }["estimated_duration"]
-          estimated_duration3 = json.find { |mod| mod["id"] == @module5.id }["items"].find { |item| item["id"] == @assignment_tag_est.id }["estimated_duration"]
-          expect(estimated_duration_module).to eq("PT42M")
-          expect(estimated_duration_module2).to eq("PT45M")
-          expect(estimated_duration1).to eq("PT30M")
-          expect(estimated_duration2).to eq("PT12M")
-          expect(estimated_duration3).to eq("PT45M")
-        end
-
-        it "does not includes estimated duration details if the course is not horizon course" do
-          @course.update!(horizon_course: false)
-          @course.save!
-          json = do_api_call_with_items
-          estimated_duration_module = json.find { |mod| mod["id"] == @module4.id }["estimated_duration"]
-          estimated_duration_module2 = json.find { |mod| mod["id"] == @module5.id }["estimated_duration"]
-          estimated_duration1 = json.find { |mod| mod["id"] == @module4.id }["items"].find { |item| item["id"] == @wiki_page_tag_est.id }["estimated_duration"]
-          estimated_duration2 = json.find { |mod| mod["id"] == @module4.id }["items"].find { |item| item["id"] == @wiki_page_tag_est2.id }["estimated_duration"]
-          estimated_duration3 = json.find { |mod| mod["id"] == @module5.id }["items"].find { |item| item["id"] == @assignment_tag_est.id }["estimated_duration"]
-          expect(estimated_duration_module).to be_nil
-          expect(estimated_duration_module2).to be_nil
-          expect(estimated_duration1).to be_nil
-          expect(estimated_duration2).to be_nil
-          expect(estimated_duration3).to be_nil
-        end
-      end
-
       it "skips items for modules that have too many" do
         stub_const("Api::MAX_PER_PAGE", 3)
         json = api_call(:get,
@@ -552,76 +465,6 @@ describe "Modules API", type: :request do
           expect(wiki_page_details).to include(
             "locked_for_user" => false
           )
-        end
-      end
-
-      context "show including estimated duration" do
-        before do
-          Account.default.enable_feature!(:horizon_course_setting)
-          @course.update!(horizon_course: true)
-          @course.save!
-
-          @module4 = @course.context_modules.create(name: "module4")
-          @wiki_page_est = @course.wiki_pages.create!(title: "Wiki Page 1", body: "")
-          @wiki_page_est.workflow_state = "active"
-          @wiki_page_est.save!
-          EstimatedDuration.create!(wiki_page_id: @wiki_page_est.id, duration: 30.minutes)
-          @wiki_page_tag_est = @module4.add_item(id: @wiki_page_est.id, type: "wiki_page")
-          @wiki_page_est2 = @course.wiki_pages.create!(title: "Wiki Page 2", body: "")
-          @wiki_page_est2.workflow_state = "active"
-          @wiki_page_est2.save!
-          EstimatedDuration.create!(wiki_page_id: @wiki_page_est2.id, duration: 12.minutes)
-          @wiki_page_tag_est2 = @module4.add_item(id: @wiki_page_est2.id, type: "wiki_page")
-          @module4.save!
-        end
-
-        it "includes estimated duration on the module" do
-          json = api_call(:get,
-                          "/api/v1/courses/#{@course.id}/modules/#{@module4.id}?include[]=items&include[]=estimated_durations",
-                          controller: "context_modules_api",
-                          action: "show",
-                          format: "json",
-                          course_id: @course.id.to_s,
-                          include: %w[items estimated_durations],
-                          id: @module4.id.to_s)
-          estimated_duration_module = json["estimated_duration"]
-          expect(estimated_duration_module).to eq("PT42M")
-        end
-
-        it "includes estimated duration for the module and the items" do
-          json = api_call(:get,
-                          "/api/v1/courses/#{@course.id}/modules/#{@module4.id}?include[]=items&include[]=estimated_durations",
-                          controller: "context_modules_api",
-                          action: "show",
-                          format: "json",
-                          course_id: @course.id.to_s,
-                          include: %w[items estimated_durations],
-                          id: @module4.id.to_s)
-          estimated_duration_module = json["estimated_duration"]
-          estimated_duration1 = json["items"].find { |item| item["id"] == @wiki_page_tag_est.id }["estimated_duration"]
-          estimated_duration2 = json["items"].find { |item| item["id"] == @wiki_page_tag_est2.id }["estimated_duration"]
-          expect(estimated_duration_module).to eq("PT42M")
-          expect(estimated_duration1).to eq("PT30M")
-          expect(estimated_duration2).to eq("PT12M")
-        end
-
-        it "does not includes estimated duration details if the course is not horizon course" do
-          @course.update!(horizon_course: false)
-          @course.save!
-          json = api_call(:get,
-                          "/api/v1/courses/#{@course.id}/modules/#{@module4.id}?include[]=items&include[]=estimated_durations",
-                          controller: "context_modules_api",
-                          action: "show",
-                          format: "json",
-                          course_id: @course.id.to_s,
-                          include: %w[items estimated_durations],
-                          id: @module4.id.to_s)
-          estimated_duration_module = json["estimated_duration"]
-          estimated_duration1 = json["items"].find { |item| item["id"] == @wiki_page_tag_est.id }["estimated_duration"]
-          estimated_duration2 = json["items"].find { |item| item["id"] == @wiki_page_tag_est2.id }["estimated_duration"]
-          expect(estimated_duration_module).to be_nil
-          expect(estimated_duration1).to be_nil
-          expect(estimated_duration2).to be_nil
         end
       end
 
@@ -1190,121 +1033,59 @@ describe "Modules API", type: :request do
       end
 
       context "with requirement_count" do
-        context "in a horizon course" do
-          before :once do
-            @course.account.enable_feature!(:horizon_course_setting)
-            @course.update!(horizon_course: true)
-          end
-
-          it "creates a module with requirement_count" do
-            json = api_call(:post,
-                            "/api/v1/courses/#{@course.id}/modules",
-                            { controller: "context_modules_api",
-                              action: "create",
-                              format: "json",
-                              course_id: @course.id.to_s },
-                            { module: { name: "test module", requirement_count: 2 } })
-
-            new_module = @course.context_modules.find(json["id"])
-            expect(new_module.requirement_count).to eq 2
-          end
-
-          it "updates a module with requirement_count" do
-            mod = @course.context_modules.create!(name: "test")
-            api_call(:put,
-                     "/api/v1/courses/#{@course.id}/modules/#{mod.id}",
-                     { controller: "context_modules_api",
-                       action: "update",
-                       format: "json",
-                       course_id: @course.id.to_s,
-                       id: mod.id.to_s },
-                     { module: { requirement_count: 3 } })
-
-            mod.reload
-            expect(mod.requirement_count).to eq 3
-          end
-
-          it "includes requirement_count in list" do
-            @course.context_modules.create!(name: "test", requirement_count: 2)
-            json = api_call(:get,
-                            "/api/v1/courses/#{@course.id}/modules",
-                            controller: "context_modules_api",
-                            action: "index",
+        it "ignores requirement_count on create" do
+          json = api_call(:post,
+                          "/api/v1/courses/#{@course.id}/modules",
+                          { controller: "context_modules_api",
+                            action: "create",
                             format: "json",
-                            course_id: @course.id.to_s)
+                            course_id: @course.id.to_s },
+                          { module: { name: "test module", requirement_count: 2 } })
 
-            expect(json[0]["requirement_count"]).to eq 2
-          end
-
-          it "includes requirement_count in show" do
-            mod = @course.context_modules.create!(name: "test", requirement_count: 2)
-            json = api_call(:get,
-                            "/api/v1/courses/#{@course.id}/modules/#{mod.id}",
-                            controller: "context_modules_api",
-                            action: "show",
-                            format: "json",
-                            course_id: @course.id.to_s,
-                            id: mod.id.to_s)
-
-            expect(json["requirement_count"]).to eq 2
-          end
+          expect(json).not_to have_key("requirement_count")
+          new_module = @course.context_modules.find(json["id"])
+          expect(new_module.requirement_count).not_to eq 2
         end
 
-        context "in a non-horizon course" do
-          it "ignores requirement_count on create" do
-            json = api_call(:post,
-                            "/api/v1/courses/#{@course.id}/modules",
-                            { controller: "context_modules_api",
-                              action: "create",
-                              format: "json",
-                              course_id: @course.id.to_s },
-                            { module: { name: "test module", requirement_count: 2 } })
-
-            expect(json).not_to have_key("requirement_count")
-            new_module = @course.context_modules.find(json["id"])
-            expect(new_module.requirement_count).not_to eq 2
-          end
-
-          it "ignores requirement_count on update" do
-            mod = @course.context_modules.create!(name: "test", requirement_count: 1)
-            json = api_call(:put,
-                            "/api/v1/courses/#{@course.id}/modules/#{mod.id}",
-                            { controller: "context_modules_api",
-                              action: "update",
-                              format: "json",
-                              course_id: @course.id.to_s,
-                              id: mod.id.to_s },
-                            { module: { requirement_count: 5 } })
-
-            expect(json).not_to have_key("requirement_count")
-            mod.reload
-            expect(mod.requirement_count).to eq 1
-          end
-
-          it "does not include requirement_count in list" do
-            @course.context_modules.create!(name: "test", requirement_count: 2)
-            json = api_call(:get,
-                            "/api/v1/courses/#{@course.id}/modules",
-                            controller: "context_modules_api",
-                            action: "index",
-                            format: "json",
-                            course_id: @course.id.to_s)
-
-            expect(json[0]).not_to have_key("requirement_count")
-          end
-
-          it "does not include requirement_count in show" do
-            mod = @course.context_modules.create!(name: "test", requirement_count: 2)
-            json = api_call(:get,
-                            "/api/v1/courses/#{@course.id}/modules/#{mod.id}",
-                            controller: "context_modules_api",
-                            action: "show",
+        it "ignores requirement_count on update" do
+          mod = @course.context_modules.create!(name: "test", requirement_count: 1)
+          json = api_call(:put,
+                          "/api/v1/courses/#{@course.id}/modules/#{mod.id}",
+                          { controller: "context_modules_api",
+                            action: "update",
                             format: "json",
                             course_id: @course.id.to_s,
-                            id: mod.id.to_s)
+                            id: mod.id.to_s },
+                          { module: { requirement_count: 5 } })
 
-            expect(json).not_to have_key("requirement_count")
-          end
+          expect(json).not_to have_key("requirement_count")
+          mod.reload
+          expect(mod.requirement_count).to eq 1
+        end
+
+        it "does not include requirement_count in list" do
+          @course.context_modules.create!(name: "test", requirement_count: 2)
+          json = api_call(:get,
+                          "/api/v1/courses/#{@course.id}/modules",
+                          controller: "context_modules_api",
+                          action: "index",
+                          format: "json",
+                          course_id: @course.id.to_s)
+
+          expect(json[0]).not_to have_key("requirement_count")
+        end
+
+        it "does not include requirement_count in show" do
+          mod = @course.context_modules.create!(name: "test", requirement_count: 2)
+          json = api_call(:get,
+                          "/api/v1/courses/#{@course.id}/modules/#{mod.id}",
+                          controller: "context_modules_api",
+                          action: "show",
+                          format: "json",
+                          course_id: @course.id.to_s,
+                          id: mod.id.to_s)
+
+          expect(json).not_to have_key("requirement_count")
         end
       end
 
@@ -1958,70 +1739,4 @@ describe "Modules API", type: :request do
     end
   end
 
-  context "as an anonymous user on a public horizon course" do
-    before :once do
-      @course.account.enable_feature!(:horizon_course_setting)
-      @course.update!(is_public: true, horizon_course: true)
-    end
-
-    it "allows listing modules without authentication" do
-      @user = nil
-      json = api_call(:get,
-                      "/api/v1/courses/#{@course.id}/modules",
-                      { controller: "context_modules_api",
-                        action: "index",
-                        format: "json",
-                        course_id: @course.id.to_s },
-                      {},
-                      {},
-                      { expected_status: 200 })
-      expect(json.pluck("name")).to include(@module1.name, @module2.name)
-      expect(json.pluck("name")).not_to include(@module3.name)
-    end
-
-    it "allows viewing a single module without authentication" do
-      @user = nil
-      json = api_call(:get,
-                      "/api/v1/courses/#{@course.id}/modules/#{@module1.id}",
-                      { controller: "context_modules_api",
-                        action: "show",
-                        format: "json",
-                        course_id: @course.id.to_s,
-                        id: @module1.id.to_s },
-                      {},
-                      {},
-                      { expected_status: 200 })
-      expect(json["name"]).to eq(@module1.name)
-    end
-
-    it "rejects anonymous access to non-public horizon course modules" do
-      @course.update!(is_public: false)
-      @user = nil
-      api_call(:get,
-               "/api/v1/courses/#{@course.id}/modules",
-               { controller: "context_modules_api",
-                 action: "index",
-                 format: "json",
-                 course_id: @course.id.to_s },
-               {},
-               {},
-               { expected_status: 401 })
-    end
-
-    it "rejects anonymous access to public non-horizon course modules" do
-      non_horizon_course = course_factory(active_all: true)
-      non_horizon_course.update!(is_public: true)
-      non_horizon_course.context_modules.create!(name: "visible module")
-      @user = nil
-      api_call(:get,
-               "/api/v1/courses/#{non_horizon_course.id}/modules",
-               { controller: "context_modules_api",
-                 action: "index",
-                 format: "json",
-                 course_id: non_horizon_course.id.to_s },
-               {},
-               {},
-               { expected_status: 401 })
-    end
-  end
 end

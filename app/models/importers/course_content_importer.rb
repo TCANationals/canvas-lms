@@ -93,10 +93,6 @@ module Importers
           Importers::AttachmentImporter.process_migration(data, migration)
           migration.update_import_progress(20)
         end
-        if !preserve_settings && data[:course] && data[:course][:conditional_release]
-          migration.context.conditional_release = data[:course][:conditional_release]
-        end
-
         migration.update_import_progress(30)
         Importers::MediaTrackImporter.process_migration(data[:media_tracks], migration)
         migration.update_import_progress(35)
@@ -135,11 +131,6 @@ module Importers
 
         migration.update_import_progress(85)
         Importers::WikiPageImporter.process_migration_course_outline(data, migration)
-        Importers::CoursePaceImporter.process_migration(data, migration)
-
-        if migration.context.try(:horizon_course?)
-          Importers::ContentTagImporter.process_migration(data, migration)
-        end
 
         if migration.context.root_account.feature_enabled?(:nav_menu_links)
           Importers::NavMenuLinkImporter.process_migration(data, migration)
@@ -153,11 +144,6 @@ module Importers
           Importers::LatePolicyImporter.process_migration(data, migration) unless migration.should_skip_import? "LatePolicy"
         end
         migration.update_import_progress(90)
-
-        if (migration.migration_settings[:import_blueprint_settings] || (migration.copy_options && migration.copy_options[:all_blueprint_settings])) &&
-           course.account.grants_right?(migration.user, :manage_courses_admin) && course.account.grants_right?(migration.user, :manage_master_courses)
-          Importers::BlueprintSettingsImporter.process_migration(data, migration)
-        end
 
         front_page = course.wiki.front_page
         course.wiki.unset_front_page! if front_page.nil? || front_page.new_record?
@@ -198,9 +184,6 @@ module Importers
           end
         end
 
-        if data["external_content"]
-          Canvas::Migration::ExternalContent::Migrator.send_imported_content(migration, data["external_content"])
-        end
         migration.update_import_progress(97)
 
         insert_into_module(course, migration, data)
@@ -220,13 +203,6 @@ module Importers
         migration.migration_settings[:attachment_path_id_lookup] = migration.attachment_path_id_lookup
         migration.workflow_state = :imported
         migration.save
-
-        if migration.for_master_course_import? &&
-           migration.migration_settings[:publish_after_completion] &&
-           course.unpublished?
-          # i could just do it directly but this way preserves the audit trail
-          course.update_one({ event: "offer" }, migration.user, :blueprint_sync)
-        end
 
         if course.changed?
           course.save!
@@ -398,13 +374,6 @@ module Importers
     end
 
     def self.import_syllabus_from_migration(course, syllabus_body, migration)
-      if migration.for_master_course_import?
-        if course.account.feature_enabled?(:syllabus_versioning)
-          course.mark_as_importing!(migration)
-        else
-          course.master_migration = migration
-        end
-      end
       course.syllabus_body = migration.convert_html(syllabus_body, :syllabus, nil, :syllabus)
     end
 
@@ -467,18 +436,12 @@ module Importers
 
       course.settings_will_change! unless atts.empty?
 
-      # superhax to force new wiki front page if home view changed (or is master course sync)
-      if settings["default_view"] && data[:wikis] && (migration.for_master_course_import? || (settings["default_view"] != course.default_view))
+      if settings["default_view"] && data[:wikis] && settings["default_view"] != course.default_view
         course.wiki # ensure that it exists already
         if (page_hash = data[:wikis].detect { |h| h[:front_page] }) &&
            (page = migration.find_imported_migration_item(WikiPage, page_hash[:migration_id]))
           page.set_as_front_page!
         end
-      end
-
-      if migration.for_master_course_import?
-        course.start_at    = Canvas::Migration::MigratorHelper.get_utc_time_from_timestamp(settings["start_at"]) if settings.key?("start_at")
-        course.conclude_at = Canvas::Migration::MigratorHelper.get_utc_time_from_timestamp(settings["conclude_at"]) if settings.key?("conclude_at")
       end
 
       settings.slice(*atts.map(&:to_s)).each do |key, val|
@@ -500,9 +463,6 @@ module Importers
               migration.add_warning(t(:account_grading_standard_warning, "Couldn't find account grading standard for the course."))
             end
           end
-        elsif migration.for_master_course_import?
-          course.grading_standard_enabled = false
-          course.grading_standard = nil
         end
       end
       if (image_url = settings[:image_url])
@@ -532,10 +492,6 @@ module Importers
 
       if settings.key?(:allow_final_grade_override) && course.account.feature_enabled?(:final_grades_override)
         course.allow_final_grade_override = settings[:allow_final_grade_override]
-      end
-
-      if settings.key?(:enable_course_paces)
-        course.enable_course_paces = settings[:enable_course_paces]
       end
 
       if course.course_sections.active.count > 1 && settings.key?(:hide_sections_on_course_users_page)

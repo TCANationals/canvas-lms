@@ -48,13 +48,9 @@ describe('ItemAssignToTray - Add Card with Many Overrides', () => {
       },
       HAS_GRADING_PERIODS: false,
       SECTION_LIST: [{id: '4'}, {id: '5'}, {id: '6'}],
-      MASTER_COURSE_DATA: undefined,
     })
     // Setup base mocks
     server.use(
-      http.get('/api/v1/courses/1/settings', () => {
-        return HttpResponse.json({conditional_release: false})
-      }),
       http.get(/\/api\/v1\/courses\/.+\/sections/, () => {
         return HttpResponse.json(SECTIONS_DATA)
       }),
@@ -107,9 +103,10 @@ describe('ItemAssignToTray - Add Card with Many Overrides', () => {
     )
     const {findAllByTestId, getAllByTestId} = renderComponent()
     const cards = await findAllByTestId('item-assign-to-card')
-    expect(cards).toHaveLength(4)
+    expect(cards).toHaveLength(5)
+    expect(cards[0]).toHaveTextContent('Dates for all assignees')
     expect(getAllByTestId('add-card')).toHaveLength(2)
     act(() => getAllByTestId('add-card')[0].click())
-    expect(getAllByTestId('item-assign-to-card')).toHaveLength(5)
+    expect(getAllByTestId('item-assign-to-card')).toHaveLength(6)
   }, 30000)
 })

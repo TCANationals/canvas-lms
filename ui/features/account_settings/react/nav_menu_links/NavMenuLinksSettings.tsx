@@ -171,7 +171,6 @@ function NavMenuLink({label, url, placements, onDeleteRequest}: NavMenuLinkProps
             withBackground={false}
             withBorder={false}
             renderIcon={IconTrashLine}
-            data-pendo="navigation-menu-delete"
             onClick={onDeleteRequest}
           />
         </div>

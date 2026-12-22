@@ -70,12 +70,6 @@ describe AssignmentOverride do
     expect(@override.set).to eq [@student]
   end
 
-  it "allows reading set_id when set_type is noop" do
-    @override = AssignmentOverride.new
-    @override.set_type = "Noop"
-    expect(@override.set_id).to be_nil
-    expect(@override.set).to be_nil
-  end
 
   it "doesn't crash when calling polymorphic getters on an adhoc override" do
     @override = assignment_override_model
@@ -326,34 +320,10 @@ describe AssignmentOverride do
         expect(override).not_to be_adhoc
         override.set_type = "Group"
         expect(override).not_to be_adhoc
-        override.set_type = "Noop"
-        expect(override).not_to be_adhoc
       end
     end
   end
 
-  describe "#mastery_paths?" do
-    let(:override) do
-      described_class.new({
-                            set_type: AssignmentOverride::SET_TYPE_NOOP,
-                            set_id: AssignmentOverride::NOOP_MASTERY_PATHS
-                          })
-    end
-
-    it "returns true when it is a mastery_paths override" do
-      expect(override.mastery_paths?).to be true
-    end
-
-    it "returns false when it is not a mastery_paths noop" do
-      override.set_id = 999
-      expect(override.mastery_paths?).to be false
-    end
-
-    it "returns false when it is not a noop override" do
-      override.set_type = "EvilType"
-      expect(override.mastery_paths?).to be false
-    end
-  end
 
   describe "versioning" do
     before :once do
@@ -470,12 +440,6 @@ describe AssignmentOverride do
       expect(@override).to be_valid
     end
 
-    it "accepts noop with arbitrary set_id" do
-      @override.set_type = "Noop"
-      @override.set_id = 9000
-      expect(@override).to be_valid
-      expect(@override.set_id).to eq 9000
-    end
 
     it "rejects an empty set_id with a non-adhoc set_type" do
       @override.set = nil
@@ -621,12 +585,6 @@ describe AssignmentOverride do
       expect(@override.title).to eq "Other Value"
     end
 
-    it "is not changed for noop" do
-      @override.set_type = "Noop"
-      @override.title = "Literally Anything"
-      @override.valid? # trigger bookkeeping
-      expect(@override.title).to eq "Literally Anything"
-    end
 
     it "sets ADHOC's title to reflect students (with few)" do
       @override.title = nil
@@ -1132,12 +1090,6 @@ describe AssignmentOverride do
       student_in_course
     end
 
-    it "returns empty set for noop" do
-      @override = assignment_override_model(course: @course)
-      @override.set_type = "Noop"
-
-      expect(@override.applies_to_students).to eq []
-    end
 
     it "returns the right students for ADHOC" do
       @override = assignment_override_model(course: @course)

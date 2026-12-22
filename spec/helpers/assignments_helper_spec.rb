@@ -155,12 +155,6 @@ describe AssignmentsHelper do
       @current_user = @teacher
     end
 
-    it "returns false when context is a horizon course" do
-      allow(self).to receive(:can_do).and_return(true)
-      allow(@context).to receive(:horizon_course?).and_return(true)
-      expect(show_rubric_section?).to be_falsey
-    end
-
     it "returns false when user cannot update the assignment" do
       allow(self).to receive(:can_do).with(@assignment, @student, :update).and_return(false)
       @current_user = @student
@@ -169,7 +163,6 @@ describe AssignmentsHelper do
 
     it "returns true when all conditions are met" do
       allow(self).to receive(:can_do).and_return(true)
-      allow(@context).to receive(:horizon_course?).and_return(false)
       expect(show_rubric_section?).to be_truthy
     end
   end

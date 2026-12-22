@@ -169,9 +169,6 @@ module CanvasRails
     config.middleware.insert_before Rack::ETag, Rack::Deflater, if: lambda { |*|
       ::DynamicSettings.find(tree: :private)["enable_rack_deflation", failsafe: true]
     }
-    config.middleware.insert_before Rack::ETag, Rack::Brotli, if: lambda { |*|
-      ::DynamicSettings.find(tree: :private)["enable_rack_brotli", failsafe: true]
-    }
 
     config.i18n.load_path << Rails.root.join("config/locales/locales.yml")
     config.i18n.load_path << Rails.root.join("config/locales/community.csv")

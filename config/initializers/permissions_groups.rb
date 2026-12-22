@@ -57,10 +57,6 @@ PERMISSION_GROUPS = {
       { title: -> { I18n.t("Assignments") },
         description: -> { I18n.t("To access the Assignments Index Page, Course Content - view must be enabled.") } },
       { description: -> { I18n.t("To differentiate assignments to individual students, Users - view list must also be enabled.") } },
-      { title: -> { I18n.t("Blueprint Courses") },
-        description: -> { I18n.t("To edit lock settings from the Assignments index page, Blueprint Courses - add / edit / associate / delete and Courses - manage must also be enabled.") } },
-      { description: -> { I18n.t("If Blueprint Courses - add / edit / associate / delete and Courses - manage are enabled, but Assignments and Quizzes - edit is not enabled, blueprint lock settings for an assignment can be managed from the assignment’s details page.") } },
-      { description: -> { I18n.t("To edit lock settings on an individual quiz, or on the Quizzes index page, Blueprint Courses - add / edit / associate / delete and Courses - manage must also be enabled.") } },
       { title: -> { I18n.t("Course Settings") },
         description: -> { I18n.t("To import assignments and quizzes using the Course Import Tool, Course Content - add / edit / delete must be enabled.") } },
       { title: -> { I18n.t("Discussions") },
@@ -101,10 +97,6 @@ PERMISSION_GROUPS = {
     course_considerations: [
       { title: -> { I18n.t("Assignments") },
         description: -> { I18n.t("To differentiate assignments to individual students, Users - view list must also be enabled.") } },
-      { title: -> { I18n.t("Blueprint Courses") },
-        description: -> { I18n.t("To edit lock settings from the Assignments index page, Blueprint Courses - add / edit / associate / delete and Courses - manage must also be enabled.") } },
-      { description: -> { I18n.t("If Blueprint Courses - add / edit / associate / delete and Courses - manage are enabled, but Assignments and Quizzes - edit is not enabled, blueprint lock settings for an assignment can be managed from the assignment’s details page.") } },
-      { description: -> { I18n.t("To edit lock settings on an individual quiz, or on the Quizzes index page, Blueprint Courses - add / edit / associate / delete and Courses - manage must also be enabled.") } },
       { title: -> { I18n.t("Course Settings") },
         description: -> { I18n.t("To import assignments and quizzes using the Course Import Tool, Course Content - add / edit / delete must be enabled.") } },
       { title: -> { I18n.t("Discussions") },
@@ -130,8 +122,6 @@ PERMISSION_GROUPS = {
       { description: -> { I18n.t("Allows user to copy individual course items to another course.") } },
       { description: -> { I18n.t("Allows user to view course copy status.") } },
       { description: -> { I18n.t("Allows user to create content migrations.") } },
-      { description: -> { I18n.t("Allows user to create blackout dates.") } },
-      { description: -> { I18n.t("Allows user to create a course pace via Course Pacing.") } },
       { description: -> { I18n.t("Allows user to import resources from Commons into a course.") } },
       { description: -> { I18n.t("Allows user to import content using the Course Import Tool.") } },
       { description: -> { I18n.t("Allows user to add non-graded discussions to List View Dashboard via the Add to Student To-Do checkbox.") } },
@@ -139,26 +129,21 @@ PERMISSION_GROUPS = {
       { description: -> { I18n.t("Allows user to add pages to List View Dashboard via the Add to Student To-Do checkbox.") } },
       { title: -> { I18n.t("Course Content - edit") },
         description: -> { I18n.t("Allows user to lock / unlock selected announcements individually or in bulk.") } },
-      { description: -> { I18n.t("Allows user to edit a list of assignment blackout dates.") } },
       { description: -> { I18n.t("Allows user to share assignments to Commons or edit previously shared content.") } },
       { description: -> { I18n.t("Allows user to edit to-do date on a course Page that supports it.") } },
       { description: -> { I18n.t("Allows user to update modules (edit module settings, publish, unpublish, batch edit, assign modules).") } },
       { description: -> { I18n.t("Allows user to edit content migrations.") } },
-      { description: -> { I18n.t("Allows user to edit and publish a course pace via Course Pacing.") } },
       { description: -> { I18n.t("Allows user to edit the course syllabus.") } },
       { description: -> { I18n.t("Allows user to edit course tabs.") } },
       { title: -> { I18n.t("Course Content - delete") },
         description: -> { I18n.t("Allows user to remove selected announcements individually or in bulk.") } },
-      { description: -> { I18n.t("Allows user to remove assignment blackout dates.") } },
       { title: -> { I18n.t("Course Content - add / edit / or delete") },
         description: -> { I18n.t("Allows user to have full section visibility when viewing announcements.") } },
       { description: -> { I18n.t("Allows user to view Course Status, Choose Home Page, and Course Setup Checklist buttons in the Home page.") } },
       { description: -> { I18n.t("Allows user to access the Chat tool.") } },
       { description: -> { I18n.t("Allows user to view and list content migrations.") } },
       { description: -> { I18n.t("Allows user to view a content migration content list by type.") } },
-      { description: -> { I18n.t("Allows user to view or retrieve a list of assignment blackout dates.") } },
       { description: -> { I18n.t("Allows user to view a content migration notice to an \"import in progress\".") } },
-      { description: -> { I18n.t("Allows user to view and list course paces via Course Pacing.") } },
       { description: -> { I18n.t("Allows user to view and initiate course link validation.") } }
     ],
     considerations: [
@@ -171,9 +156,7 @@ PERMISSION_GROUPS = {
       { title: -> { I18n.t("Course Settings") },
         description: -> { I18n.t("The Course Status buttons (unpublished and published) are only displayed until a student submission is received. Courses cannot be unpublished with student submissions.") } },
       { title: -> { I18n.t("Modules") },
-        description: -> { I18n.t("Module items cannot be unpublished if there are student submissions.") } },
-      { title: -> { I18n.t("Course Pacing") },
-        description: -> { I18n.t("Course Pacing feature preview must be enabled in your institution.") } }
+        description: -> { I18n.t("Module items cannot be unpublished if there are student submissions.") } }
     ]
   },
   manage_course_designer_enrollments: {
@@ -350,9 +333,7 @@ PERMISSION_GROUPS = {
       { title: -> { I18n.t("Courses - add") },
         description: -> { I18n.t("Allows user to add new courses to an account.") } },
       { title: -> { I18n.t("Courses - manage") },
-        description: -> { I18n.t("Allows user to sync Blueprint Courses.") } },
-      { description: -> { I18n.t("Allows user to view Blueprint Sync history.") } },
-      { description: -> { I18n.t("Allows user to view and manage courses in the account.") } },
+        description: -> { I18n.t("Allows user to view and manage courses in the account.") } },
       { description: -> { I18n.t("Allows user to view the Course Setup Checklist button.") } },
       { description: -> { I18n.t("Allows user to access the Navigation tab.") } },
       { description: -> { I18n.t("Allows user to edit course image, name, course code, time zone, subaccount, term, and other options in Course Details tab.") } },
@@ -368,8 +349,6 @@ PERMISSION_GROUPS = {
         description: -> { I18n.t("Allows user to view the Reset Course Content button.") } }
     ],
     account_considerations: [
-      { title: -> { I18n.t("Blueprint Courses") },
-        description: -> { I18n.t("If Courses - manage is enabled, but Blueprint Courses - add / edit / associate / delete is not enabled, users can still sync Blueprint Courses and view Sync history.") } },
       { title: -> { I18n.t("Courses - Account Settings") },
         description: -> { I18n.t("To access the Courses link in Account Navigation, Courses - view list must be enabled.") } },
       { description: -> { I18n.t("To add a course, Courses - add must also be enabled.") } },
@@ -403,8 +382,6 @@ PERMISSION_GROUPS = {
         description: -> { I18n.t("Allows user to view the Reset Course Content button.") } }
     ],
     course_considerations: [
-      { title: -> { I18n.t("Blueprint Courses") },
-        description: -> { I18n.t("Blueprint courses must be enabled for an account by an admin. Course roles can only manage content in Blueprint Courses if they are added to the Blueprint Course as a teacher, TA, or designer role.") } },
       { title: -> { I18n.t("Course Settings") },
         description: -> { I18n.t("The Courses - delete permission affects viewing the Permanently Delete this Course button, which only appears for manually created courses.") } },
       { description: -> { I18n.t("The Courses - Reset permission resets course content for both manually created and SIS-managed courses. (For SIS-managed courses, the SIS Data - manage permission does not apply.)") } },
@@ -440,18 +417,13 @@ PERMISSION_GROUPS = {
       { title: -> { I18n.t("Course Files") },
         description: -> { I18n.t("If one or all permissions are disabled, user can still view and download files into a zip file.") } },
       { title: -> { I18n.t("Course Settings") },
-        description: -> { I18n.t("To import files using the Course Import Tool, Course files - add and Course Content - add / edit / delete must be enabled.") } },
-      { title: -> { I18n.t("Blueprint Courses") },
-        description: -> { I18n.t("To edit lock settings for course files, Course files - edit, Blueprint Courses - add / edit / associate / delete, and Courses - manage must also be enabled.") } }
+        description: -> { I18n.t("To import files using the Course Import Tool, Course files - add and Course Content - add / edit / delete must be enabled.") } }
     ],
     course_considerations: [
       { title: -> { I18n.t("Course Files") },
         description: -> { I18n.t("If one or all permissions are disabled, user can still view and download files into a zip file.") } },
       { title: -> { I18n.t("Course Settings") },
-        description: -> { I18n.t("To import files using the Course Import Tool, Course files - add and Course Content - add / edit / delete must be enabled.") } },
-      { title: -> { I18n.t("Blueprint Courses") },
-        description: -> { I18n.t("Blueprint courses must be enabled for an account by an admin.") } },
-      { description: -> { I18n.t("Course roles can only manage content in Blueprint Courses if they are added to the Blueprint Course as a teacher, TA, or designer role.") } }
+        description: -> { I18n.t("To import files using the Course Import Tool, Course files - add and Course Content - add / edit / delete must be enabled.") } }
     ]
   },
   manage_groups: {
@@ -557,37 +529,25 @@ PERMISSION_GROUPS = {
       { description: -> { I18n.t("Allows user to define users allowed to edit the page.") } },
       { description: -> { I18n.t("Allows user to add page to student to-do list.") } },
       { description: -> { I18n.t("Allows user to publish and unpublish pages.") } },
-      { description: -> { I18n.t("Allows user to view page history and set front page.") } },
-      { description: -> { I18n.t("Allows user to edit Blueprint Course lock settings in the Pages index page and for an individual page in a Blueprint master course.") } }
+      { description: -> { I18n.t("Allows user to view page history and set front page.") } }
     ],
     account_considerations: [
-      { title: -> { I18n.t("Blueprint Courses") },
-        description: -> { I18n.t("Blueprint courses must be enabled for an account by an admin.") } },
-      { description: -> { I18n.t("To edit lock settings on the Pages index page, Pages - update, Blueprint Courses - add / edit / associate / delete, and Courses - manage.") } },
-      { description: -> { I18n.t("However, if these additional permissions are enabled, but the Pages - update permission is not enabled, the user can still adjust content lock settings on individual pages in a Blueprint Master Course.") } },
       { title: -> { I18n.t("Student Page History") },
         description: -> { I18n.t("Students can edit and view page history if allowed in the options for an individual page.") } }
     ],
     course_details: [
       { title: -> { I18n.t("Pages - create") },
         description: -> { I18n.t("Allows user to create course pages.") } },
-      { description: -> { I18n.t("Allows user to edit Blueprint lock settings for individual pages in a Blueprint Master Course.") } },
       { title: -> { I18n.t("Pages - delete") },
         description: -> { I18n.t("Allows user to delete course pages.") } },
-      { description: -> { I18n.t("Allows user to edit Blueprint lock settings for individual pages in a Blueprint Master Course.") } },
       { title: -> { I18n.t("Pages - update") },
         description: -> { I18n.t("Allows user to edit course pages.") } },
       { description: -> { I18n.t("Allows user to define users allowed to edit the page.") } },
       { description: -> { I18n.t("Allows user to add page to student to-do list.") } },
       { description: -> { I18n.t("Allows user to publish and unpublish pages.") } },
-      { description: -> { I18n.t("Allows user to view page history and set front page.") } },
-      { description: -> { I18n.t("Allows user to edit Blueprint lock settings in the Pages index page and for an individual page in a Blueprint master course.") } }
+      { description: -> { I18n.t("Allows user to view page history and set front page.") } }
     ],
     course_considerations: [
-      { title: -> { I18n.t("Blueprint Courses") },
-        description: -> { I18n.t("Blueprint courses must be enabled for an account by an admin.") } },
-      { description: -> { I18n.t("Course roles can only manage content in Blueprint Courses if they are added to the Blueprint Course as a teacher, TA, or designer role.") } },
-      { description: -> { I18n.t("If the Pages - Update permission is disabled, the user can still adjust content lock settings on individual pages in a Blueprint Master Course.") } },
       { title: -> { I18n.t("Student Page History") },
         description: -> { I18n.t("Students can edit and view page history if allowed in the options for an individual page.") } }
     ]
@@ -654,14 +614,6 @@ PERMISSION_GROUPS = {
         description: -> { I18n.t("Rate limiting settings apply to external tools and integrations that use OAuth client configurations with throttling parameters.") } },
       { title: -> { I18n.t("UTID Integration") },
         description: -> { I18n.t("This feature supports UTID (Unified Tool ID) based rate limiting for partner tools and products.") } }
-    ]
-  },
-  manage_rules: {
-    label: -> { I18n.t("Automation Rules") },
-    subtitle: -> { I18n.t("view / add / edit / delete") },
-    account_details: [
-      { title: -> { I18n.t("Overview") },
-        description: -> { I18n.t("These permissions control the ability to manage automation rules on the account.") } }
     ]
   }
 }.freeze

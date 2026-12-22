@@ -315,27 +315,6 @@ describe AssignmentsController do
       expect(response.code.to_i).to eq(400)
     end
 
-    it "redirects to wiki page if assignment is linked to wiki page" do
-      @course.conditional_release = true
-      @course.save!
-      user_session(@student)
-      @assignment.reload.submission_types = "wiki_page"
-      @assignment.save!
-
-      get "show", params: { course_id: @course.id, id: @assignment.id }
-      expect(response).to be_redirect
-    end
-
-    it "does not redirect to wiki page" do
-      @course.conditional_release = false
-      @course.save!
-      user_session(@student)
-      @assignment.submission_types = "wiki_page"
-      @assignment.save!
-
-      get "show", params: { course_id: @course.id, id: @assignment.id }
-      expect(response).not_to be_redirect
-    end
 
     describe "assignments_2_student" do
       before do
@@ -1265,13 +1244,6 @@ describe AssignmentsController do
         expect(response).to redirect_to controller.edit_course_quiz_path(@course, @quiz)
       end
 
-      it "to wiki page" do
-        @course.conditional_release = true
-        @course.save!
-        wiki_page_assignment_model course: @course
-        get "edit", params: { course_id: @course.id, id: @page.assignment.id }
-        expect(response).to redirect_to controller.edit_course_wiki_page_path(@course, @page)
-      end
 
       it "includes return_to" do
         assignment_quiz [], course: @course
@@ -1280,25 +1252,6 @@ describe AssignmentsController do
       end
     end
 
-    context "conditional release" do
-      before do
-        allow(ConditionalRelease::Service).to receive(:env_for).and_return({ dummy: "cr-assignment" })
-      end
-
-      it "defines env when enabled" do
-        allow(ConditionalRelease::Service).to receive(:enabled_in_context?).and_return(true)
-        user_session(@teacher)
-        get "edit", params: { course_id: @course.id, id: @assignment.id }
-        expect(assigns[:js_env][:dummy]).to eq "cr-assignment"
-      end
-
-      it "does not define env when not enabled" do
-        allow(ConditionalRelease::Service).to receive(:enabled_in_context?).and_return(false)
-        user_session(@teacher)
-        get "edit", params: { course_id: @course.id, id: @assignment.id }
-        expect(assigns[:js_env][:dummy]).to be_nil
-      end
-    end
 
     describe "ANNOTATED_DOCUMENT" do
       before(:once) do
