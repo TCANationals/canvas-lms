@@ -206,7 +206,6 @@
 #           "description": "The next ModuleItem in the sequence",
 #           "$ref": "ModuleItem",
 #           "example": {"id": 769, "module_id": 127, "title": "Project 1", "type": "Assignment"}
-
 #         }
 #       }
 #     }

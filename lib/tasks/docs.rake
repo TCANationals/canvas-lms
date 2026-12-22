@@ -38,8 +38,8 @@ begin
         autoloader.dirs.include?(lib_path)
       end
 
-      t.before = proc { FileUtils.rm_rf(API_DOC_DIR) }
       t.before = proc do
+        FileUtils.rm_rf(API_DOC_DIR)
         lib_dir_is_loaded = CanvasRails::Application.autoloaders.any? do |autoloader|
           lib_path = Rails.root.join("lib").to_s
           autoloader.dirs.include?(lib_path)
@@ -62,7 +62,10 @@ begin
         {gems,vendor}/plugins/*/lib/*.rb
       ]
 
+      # API topics are strings, not Ruby namespaces for YARD's token resolver.
+      # The HTML layout highlights code examples using the local prettifier.
       t.options = %W[
+        --no-highlight
         -e
         doc/api/api_routes.rb
         --title

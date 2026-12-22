@@ -1,19 +1,22 @@
 <script type="text/javascript">
-  $('h2.api_method_name').each(function(i, el) {
-    var subtopic = $(el).data('subtopic');
-    var $a = $(el).find('a');
-    if ($.trim($a[0].innerHTML) == '')
-      return;
-    var $row = $('table#quicklinks tr').filter(function() { return $(this).data('subtopic') == subtopic; });
-    if ($row.length == 0) {
-      $row = $('<tr/>').appendTo($('table#quicklinks'));
-      $row.data('subtopic', subtopic);
-      $('<th/>').append(subtopic).appendTo($row);
-      $('<td/>').appendTo($row);
+  const quicklinks = document.getElementById('quicklinks');
+  if (quicklinks) {
+    const topics = new Map();
+    for (const heading of document.querySelectorAll('h2.api_method_name')) {
+      const title = heading.querySelector('a')?.textContent.trim();
+      if (!title) continue;
+      const topic = heading.dataset.subtopic || '';
+      if (!topics.has(topic)) {
+        const row = quicklinks.insertRow();
+        row.appendChild(document.createElement('th')).textContent = topic;
+        topics.set(topic, row.insertCell());
+      }
+      const link = document.createElement('a');
+      link.href = '#' + heading.getAttribute('name');
+      link.textContent = title;
+      topics.get(topic).appendChild(link);
     }
-    var link = $('<a/>').attr('href', '#'+$(el).attr('name')).append($.trim($a[0].innerHTML));
-    $row.find('td').append(link);
-  });
+  }
 </script>
 <div id="footer">
   &copy; Instructure, Inc. Generated on <%= Time.now.strftime("%c") %><br>
