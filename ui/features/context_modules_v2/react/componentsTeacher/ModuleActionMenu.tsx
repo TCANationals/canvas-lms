@@ -30,13 +30,11 @@ import {
   IconPermissionsSolid,
   IconTrashLine,
   IconCopySolid,
-  IconUserLine,
   IconDuplicateLine,
 } from '@instructure/ui-icons'
 import {
   handleDelete,
   handleDuplicate,
-  handleSendTo,
   handleCopyTo,
 } from '../handlers/moduleActionHandlers'
 import {handleOpeningModuleUpdateTray} from '../handlers/modulePageActionHandlers'
@@ -55,7 +53,6 @@ export interface ModuleActionMenuProps {
   setIsMenuOpen: React.Dispatch<React.SetStateAction<boolean>>
   id: string
   name: string
-  setIsDirectShareOpen: React.Dispatch<React.SetStateAction<boolean>>
   setIsDirectShareCourseOpen: React.Dispatch<React.SetStateAction<boolean>>
   setModuleAction?: React.Dispatch<React.SetStateAction<ModuleAction | null>>
   setIsManageModuleContentTrayOpen?: React.Dispatch<React.SetStateAction<boolean>>
@@ -68,7 +65,6 @@ const ModuleActionMenu: React.FC<ModuleActionMenuProps> = ({
   setIsMenuOpen,
   id,
   name,
-  setIsDirectShareOpen,
   setIsDirectShareCourseOpen,
   setModuleAction,
   setIsManageModuleContentTrayOpen,
@@ -134,10 +130,6 @@ const ModuleActionMenu: React.FC<ModuleActionMenuProps> = ({
   const handleDuplicateRef = useCallback(() => {
     handleDuplicate(id, name, queryClient, courseId, setIsMenuOpen)
   }, [id, name, courseId, setIsMenuOpen])
-
-  const handleSendToRef = useCallback(() => {
-    handleSendTo(setIsDirectShareOpen)
-  }, [setIsDirectShareOpen])
 
   const handleCopyToRef = useCallback(() => {
     handleCopyTo(setIsDirectShareCourseOpen)
@@ -222,16 +214,6 @@ const ModuleActionMenu: React.FC<ModuleActionMenuProps> = ({
               <IconDuplicateLine />
             </Flex.Item>
             <Flex.Item margin="0 0 0 x-small">{I18n.t('Duplicate')}</Flex.Item>
-          </Flex>
-        </Menu.Item>
-      )}
-      {permissions?.canDirectShare && (
-        <Menu.Item onClick={handleSendToRef}>
-          <Flex>
-            <Flex.Item>
-              <IconUserLine />
-            </Flex.Item>
-            <Flex.Item margin="0 0 0 x-small">{I18n.t('Send To...')}</Flex.Item>
           </Flex>
         </Menu.Item>
       )}

@@ -102,10 +102,6 @@ module CourseWikiPage
     fj("[role='button']:contains('Settings')")
   end
 
-  def wiki_page_send_to_menu
-    fj("li:contains('Send To...')")
-  end
-
   def wiki_page_copy_to_menu
     fj("li:contains('Copy To...')")
   end

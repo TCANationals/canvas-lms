@@ -16,21 +16,13 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import React, {useContext} from 'react'
+import React from 'react'
 import PropTypes from 'prop-types'
-import {useScope as createI18nScope} from '@canvas/i18n'
-
-import {AccessibleContent} from '@instructure/ui-a11y-content'
-import {Flex} from '@instructure/ui-flex'
 import {Heading} from '@instructure/ui-heading'
-import {IconBulletListLine} from '@instructure/ui-icons'
 import {Link} from '@instructure/ui-link'
-import {Text} from '@instructure/ui-text'
 import {View} from '@instructure/ui-view'
-import LoadingSkeleton from '@canvas/k5/react/LoadingSkeleton'
 import {getK5ThemeVars} from '@canvas/k5/react/k5-theme'
-import K5DashboardContext from '@canvas/k5/react/K5DashboardContext'
-import {DEFAULT_COURSE_COLOR, FOCUS_TARGETS} from '@canvas/k5/react/utils'
+import {DEFAULT_COURSE_COLOR} from '@canvas/k5/react/utils'
 import instFSOptimizedImageUrl from '@canvas/dashboard-card/util/instFSOptimizedImageUrl'
 
 const k5ThemeVariables = getK5ThemeVars(
@@ -39,7 +31,6 @@ const k5ThemeVariables = getK5ThemeVars(
   Boolean(ENV.use_dyslexic_font),
 )
 
-const I18n = createI18nScope('k5_dashboard_card')
 
 export const CARD_SIZE_PX = 300
 
@@ -70,122 +61,8 @@ DashboardCardHeaderHero.propTypes = {
   image: PropTypes.string,
 }
 
-export const AssignmentLinks = ({
-  id,
-  color,
-  courseName,
-  numDueToday = 0,
-  numMissing = 0,
-  numSubmittedToday = 0,
-  loading,
-}) => {
-  const noneDueMessage =
-    numSubmittedToday > 0 ? (
-      <AccessibleContent
-        alt={I18n.t('Nothing else due today for course %{courseName}', {courseName})}
-      >
-        {I18n.t('Nothing else due')}
-      </AccessibleContent>
-    ) : (
-      <AccessibleContent alt={I18n.t('Nothing due today for course %{courseName}', {courseName})}>
-        {I18n.t('Nothing due today')}
-      </AccessibleContent>
-    )
-  const content = (
-    <>
-      {numDueToday > 0 ? (
-        <Flex.Item>
-          <Link
-            data-testid="number-due-today"
-            href={`/courses/${id}?focusTarget=${FOCUS_TARGETS.TODAY}#schedule`}
-            display="block"
-            isWithinText={false}
-            themeOverride={{
-              color: k5ThemeVariables.colors.contrasts.grey125125,
-              hoverColor: k5ThemeVariables.colors.contrasts.grey125125,
-            }}
-          >
-            <AccessibleContent
-              alt={I18n.t('View %{due} items due today for course %{courseName}', {
-                due: numDueToday,
-                courseName,
-              })}
-            >
-              <Text>{I18n.t('%{due} due today', {due: numDueToday})}</Text>
-            </AccessibleContent>
-          </Link>
-        </Flex.Item>
-      ) : (
-        <Text color="secondary" fontStyle="italic">
-          {noneDueMessage}
-        </Text>
-      )}
-      {numMissing > 0 && (
-        <>
-          <Flex.Item padding="0 xx-small">
-            <Text color="secondary">|</Text>
-          </Flex.Item>
-          <Flex.Item>
-            <Link
-              data-testid="number-missing"
-              href={`/courses/${id}?focusTarget=${FOCUS_TARGETS.MISSING_ITEMS}#schedule`}
-              display="block"
-              isWithinText={false}
-              themeOverride={{
-                color: k5ThemeVariables.colors.contrasts.red4570,
-                hoverColor: k5ThemeVariables.colors.contrasts.red4570,
-              }}
-            >
-              <AccessibleContent
-                alt={I18n.t('View %{missing} missing items for course %{courseName}', {
-                  missing: numMissing,
-                  courseName,
-                })}
-              >
-                <Text color="danger">{I18n.t('%{missing} missing', {missing: numMissing})}</Text>
-              </AccessibleContent>
-            </Link>
-          </Flex.Item>
-        </>
-      )}
-    </>
-  )
-  return (
-    <Flex alignItems="center" margin="small small xx-small small">
-      {loading ? (
-        <Flex.Item shouldGrow={true} shouldShrink={true}>
-          <LoadingSkeleton
-            screenReaderLabel={I18n.t('Loading missing assignments link')}
-            width="100%"
-            height="1.5em"
-          />
-        </Flex.Item>
-      ) : (
-        <>
-          <Flex.Item margin="0 small xxx-small 0">
-            <IconBulletListLine style={{color}} size="x-small" />
-          </Flex.Item>
-          {content}
-        </>
-      )}
-    </Flex>
-  )
-}
-
-AssignmentLinks.displayName = 'AssignmentLinks'
-AssignmentLinks.propTypes = {
-  id: PropTypes.string.isRequired,
-  color: PropTypes.string.isRequired,
-  courseName: PropTypes.string.isRequired,
-  numDueToday: PropTypes.number,
-  numMissing: PropTypes.number,
-  numSubmittedToday: PropTypes.number,
-  loading: PropTypes.bool.isRequired,
-}
-
 const K5DashboardCard = ({
   href,
-  id,
   shortName,
   courseColor,
   connectDragSource = c => c,
@@ -195,16 +72,6 @@ const K5DashboardCard = ({
   isDragging = false,
 }) => {
   const backgroundColor = courseColor || DEFAULT_COURSE_COLOR
-
-  const k5Context = useContext(K5DashboardContext)
-  const assignmentsDueToday =
-    (k5Context?.assignmentsDueToday && k5Context.assignmentsDueToday[id]) || 0
-  const assignmentsMissing =
-    (k5Context?.assignmentsMissing && k5Context.assignmentsMissing[id]) || 0
-  const assignmentsCompletedForToday =
-    (k5Context?.assignmentsCompletedForToday && k5Context.assignmentsCompletedForToday[id]) || 0
-  const loadingOpportunities = k5Context?.loadingOpportunities || false
-  const isStudent = k5Context?.isStudent || false
 
   const handleHeaderClick = e => {
     if (e) {
@@ -267,17 +134,6 @@ const K5DashboardCard = ({
             </div>
           </Link>
         </Heading>
-        {isStudent && (
-          <AssignmentLinks
-            id={id}
-            color={backgroundColor}
-            courseName={shortName}
-            numDueToday={assignmentsDueToday}
-            numMissing={assignmentsMissing}
-            numSubmittedToday={assignmentsCompletedForToday}
-            loading={loadingOpportunities}
-          />
-        )}
       </View>
     </div>
   )
@@ -288,7 +144,6 @@ const K5DashboardCard = ({
 K5DashboardCard.displayName = 'K5DashboardCard'
 K5DashboardCard.propTypes = {
   href: PropTypes.string.isRequired,
-  id: PropTypes.string.isRequired,
   shortName: PropTypes.string.isRequired,
   originalName: PropTypes.string,
   backgroundColor: PropTypes.string,

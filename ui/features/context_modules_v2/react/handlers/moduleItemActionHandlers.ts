@@ -250,16 +250,6 @@ export const handleIncreaseIndent = async (
   }
 }
 
-export const handleSendTo = (
-  setIsDirectShareOpen: (isOpen: boolean) => void,
-  setIsMenuOpen?: (isOpen: boolean) => void,
-) => {
-  setIsDirectShareOpen(true)
-  if (setIsMenuOpen) {
-    setIsMenuOpen(false)
-  }
-}
-
 export const handleCopyTo = (
   setIsDirectShareCourseOpen: (isOpen: boolean) => void,
   setIsMenuOpen?: (isOpen: boolean) => void,

@@ -130,8 +130,7 @@ class BlockEditorTemplatesApiController < ApplicationController
                      when "name"
                        @context.block_editor_templates.name_order_by_clause
                      when "created_at",
-                       "updated_at",
-                       "todo_date"
+                       "updated_at"
                        params[:sort].to_sym
                      end
       if order_clause

@@ -36,7 +36,7 @@ docker run --rm --network none "$name-client" yarn test --maxWorkers=4 \
 build -f build/contesthub-test.Dockerfile -t "$name-tests"
 docker network create --internal "$name" >/dev/null
 run=(docker run --pull=never --network "$name" --security-opt no-new-privileges)
-export POSTGRES_PASSWORD=$(openssl rand -hex 32) ENCRYPTION_KEY=$(openssl rand -hex 64) JWT_KEY=$(openssl rand -hex 64)
+export POSTGRES_PASSWORD=$(openssl rand -hex 32) ENCRYPTION_KEY=$(openssl rand -hex 64) JWT_KEY=$(openssl rand -hex 32)
 "${run[@]}" -d --name "$name-db" --network-alias postgres --tmpfs /var/lib/postgresql/data \
   -e POSTGRES_PASSWORD -e POSTGRES_DB=canvas_test \
   postgres:16@sha256:63e83b5a3dc36a917dccb76fe1bd2ac51f1ec9c1deb47ff20d4f04233bf6eae9 >/dev/null

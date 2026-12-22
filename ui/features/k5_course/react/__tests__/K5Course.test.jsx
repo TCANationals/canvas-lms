@@ -132,9 +132,9 @@ describe('K-5 Subject Course', () => {
       expect(getByText(defaultProps.name)).toBeInTheDocument()
     })
 
-    it('shows Home, Schedule, Modules, Grades, and Resources options if configured', () => {
+    it('shows Home, Modules, Grades, and Resources options if configured', () => {
       const {getByText} = render(<K5Course {...defaultProps} />)
-      ;['Home', 'Schedule', 'Modules', 'Grades', 'Resources'].forEach(label => {
+      ;['Home', 'Modules', 'Grades', 'Resources'].forEach(label => {
         expect(getByText(label)).toBeInTheDocument()
         expect(getByText('Arts and Crafts ' + label)).toBeInTheDocument()
       })
@@ -157,7 +157,6 @@ describe('K-5 Subject Course', () => {
       const renderedTabs = getAllByRole('tab')
       expect(renderedTabs.map(({id}) => id.replace('tab-', ''))).toEqual([
         TAB_IDS.MODULES,
-        TAB_IDS.SCHEDULE,
       ])
     })
 
@@ -203,7 +202,7 @@ describe('K-5 Subject Course', () => {
       expect(queryByText(defaultProps.name)).not.toBeInTheDocument()
 
       // Tabs should not be shown
-      ;['Home', 'Schedule', 'Modules', 'Grades', 'Resources', 'Groups'].forEach(t =>
+      ;['Home', 'Modules', 'Grades', 'Resources', 'Groups'].forEach(t =>
         expect(queryByText(t)).not.toBeInTheDocument(),
       )
     })

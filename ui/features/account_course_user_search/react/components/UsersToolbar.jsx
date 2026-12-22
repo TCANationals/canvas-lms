@@ -40,31 +40,10 @@ import {Flex} from '@instructure/ui-flex'
 const I18n = createI18nScope('account_course_user_search')
 
 export default function UsersToolbar(props) {
-  const [recipientsFilterChecked, setRecipientFilterChecked] = useState(false)
-  const [providersFilterChecked, setProvidersFilterChecked] = useState(false)
   const [modalOpen, setModalOpen] = useState(false)
 
   function handleRoleSelect(_event, value) {
     props.onUpdateFilters({role_filter_id: value})
-  }
-
-  function handleTemporaryEnrollmentsFilterChange(filter, event) {
-    if (filter === 'recipients') {
-      setRecipientFilterChecked(event.target.checked)
-      props.onUpdateFilters({
-        temporary_enrollment_providers: providersFilterChecked,
-        temporary_enrollment_recipients: event.target.checked,
-      })
-    } else if (filter === 'providers') {
-      setProvidersFilterChecked(event.target.checked)
-
-      props.onUpdateFilters({
-        temporary_enrollment_recipients: recipientsFilterChecked,
-        temporary_enrollment_providers: event.target.checked,
-      })
-    } else {
-      throw new Error(`Unknown filter ${filter}`)
-    }
   }
 
   const renderClearButton = () =>
@@ -166,26 +145,6 @@ export default function UsersToolbar(props) {
                   </Flex>
                 </Grid.Col>
               </Grid.Row>
-              {window.ENV.PERMISSIONS.can_view_temporary_enrollments && (
-                <Grid.Row>
-                  <Grid.Col width="auto">
-                    <Checkbox
-                      size="small"
-                      checked={recipientsFilterChecked}
-                      onChange={e => handleTemporaryEnrollmentsFilterChange('recipients', e)}
-                      label={I18n.t('Show only temporary enrollment recipients')}
-                    />
-                  </Grid.Col>
-                  <Grid.Col width="auto">
-                    <Checkbox
-                      size="small"
-                      checked={providersFilterChecked}
-                      onChange={e => handleTemporaryEnrollmentsFilterChange('providers', e)}
-                      label={I18n.t('Show only temporary enrollment providers')}
-                    />
-                  </Grid.Col>
-                </Grid.Row>
-              )}
               {window.ENV.PERMISSIONS.can_edit_users && (
                 <Grid.Row>
                   <Grid.Col width="auto">

@@ -44,7 +44,6 @@ const featureBundles: {
   content_migrations: () => import('./features/content_migrations/index'),
   course_copy: () => import('./features/copy_course/index'),
   content_notices: () => import('./features/content_notices/index'),
-  content_shares: () => import('./features/content_shares/index'),
   context_module_progressions: () => import('./features/context_module_progressions/index'),
   context_modules_publish_icon: () => import('./features/context_modules_publish_icon/index'),
   context_modules_publish_menu: () => import('./features/context_modules_publish_menu/index'),

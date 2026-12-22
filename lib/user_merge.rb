@@ -74,11 +74,8 @@ class UserMerge
       target_user.preferences = target_user.preferences.merge(prefs)
       target_user.save if target_user.changed?
 
-      { access_token_ids: from_user.access_tokens.shard(from_user).pluck(:id),
-        ignore_ids: from_user.ignores.shard(from_user).pluck(:id),
-        "Polling::Poll_ids": from_user.polls.shard(from_user).pluck(:id) }.each do |k, ids|
-        merge_data.items.create!(user: from_user, item_type: k, item: ids) unless ids.empty?
-      end
+      access_token_ids = from_user.access_tokens.shard(from_user).pluck(:id)
+      merge_data.items.create!(user: from_user, item_type: "access_token_ids", item: access_token_ids) unless access_token_ids.empty?
     end
 
     %i[strong weak shadow].each do |strength|
@@ -142,8 +139,6 @@ class UserMerge
          asset_user_accesses
          context_module_progressions
          group_memberships
-         ignores
-         Polling::Poll
          rubric_assessments
          wiki_pages].each do |key|
         updates[key] = "user_id"
@@ -155,13 +150,13 @@ class UserMerge
       updates.each do |table, column|
         klass = table.classify.constantize
         if klass.new.respond_to?(:"#{column}=")
-          scope = klass.where(user_id: from_user)
+          scope = klass.where(column => from_user.id)
           klass.transaction do
             if version_updates.include?(table)
               update_versions(scope, table, column)
             end
 
-            update = { user_id: target_user.id }
+            update = { column => target_user.id }
             if touching_updates.include?(table) && klass.column_names.include?("updated_at")
               update[:updated_at] = Time.now.utc
             end

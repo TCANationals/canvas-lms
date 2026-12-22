@@ -160,7 +160,7 @@ class OAuthClientConfig < ApplicationRecord
   Canvas::Reloader.on_reload { Cache.clear_memory_cache }
 
   # Bookmarker for API pagination with dynamic sorting support
-  class Bookmarker < Plannable::Bookmarker
+  class Bookmarker < SortableBookmarker
     def initialize(order_by = :created_at, descending: false)
       # Map UI sort fields to database columns
       column = case order_by

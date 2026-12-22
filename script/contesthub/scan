@@ -6,6 +6,7 @@ Exit 1 on blocking findings, 2 on incomplete coverage or scanner errors.
 """
 
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -49,6 +50,39 @@ def docker(image, *args, mounts=(), cache=None, refresh=False, cwd='/tmp'):
     return run(*options, image, *args)
 
 
+def report_secrets(mode, source, leaks, scanned):
+    # Each review is single-use per occurrence. Git commits bind the full
+    # historical content; working tree findings need a whole-file SHA-256.
+    reviews = json.loads(Path(__file__).with_name('secret-reviews.json').read_bytes())[mode]
+    approved = {}
+    for reason, entries in reviews.items():
+        for revision, path, rule, lines in entries:
+            require(reason.strip() and re.fullmatch('[0-9a-f]{64}' if mode == 'dir' else '[0-9a-f]{40}', revision),
+                    'invalid secret review')
+            for line in lines:
+                approved.setdefault((revision, path, rule, line), []).append(reason)
+
+    digests = {}
+    blocked = 0
+    for leak in leaks:
+        rule, path, line = leak['RuleID'], leak['File'], leak['StartLine']
+        commit = leak.get('Commit')
+        revision = commit
+        if mode == 'dir':
+            if path not in digests:
+                file = source / Path(path).relative_to('/input')
+                require(file.resolve() == file and file.is_file(), 'invalid scanned source path')
+                with file.open('rb') as stream:
+                    digests[path] = hashlib.file_digest(stream, 'sha256').hexdigest()
+            revision = digests[path]
+        reasons = approved.get((revision, path, rule, line))
+        blocked += not reasons
+        emit(scan=mode, rule=rule, path=path, line=line, commit=commit,
+             review=reasons.pop() if reasons else 'blocking')
+    emit(scan=mode, bytes=scanned, secrets=blocked, reviewed=len(leaks) - blocked)
+    return bool(blocked)
+
+
 def secrets(mode, mounts):
     opts = ['--log-opts=--full-history --diff-merges=first-parent HEAD'] if mode == 'git' else []
     result = docker(GITLEAKS, mode, '/input', *opts, '--redact=100', '--no-banner', '--no-color',
@@ -58,11 +92,7 @@ def secrets(mode, mounts):
     require(match, 'no bytes scanned')
     leaks = json.loads(result.stdout)
     require(isinstance(leaks, list), 'missing secret report')
-    for leak in leaks:
-        emit(scan=mode, rule=leak['RuleID'], path=leak['File'], line=leak['StartLine'],
-             commit=leak.get('Commit'))
-    emit(scan=mode, bytes=int(match[1]), secrets=len(leaks))
-    return bool(leaks)
+    return report_secrets(mode, mounts[0][0], leaks, int(match[1]))
 
 
 def history(tmp, commit):

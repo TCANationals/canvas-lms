@@ -327,14 +327,6 @@ module Modules2IndexPage
     "#{pagination_container_selector} button[aria-current='page']"
   end
 
-  def send_to_modal_input_selector
-    "#content-share-user-search"
-  end
-
-  def send_to_modal_modal_selector
-    "[data-testid='send-to-item-modal']"
-  end
-
   def student_modules_container_selector
     "[data-testid='modules-rewrite-student-container']"
   end
@@ -783,22 +775,6 @@ module Modules2IndexPage
 
   def pagination_page_current_page_button
     f(pagination_page_current_page_button_selector)
-  end
-
-  def send_to_form_selected_elements
-    ff("button[type='button']", send_to_modal_input_container)
-  end
-
-  def send_to_modal
-    f(send_to_modal_modal_selector)
-  end
-
-  def send_to_modal_input
-    f(send_to_modal_input_selector)
-  end
-
-  def send_to_modal_input_container
-    fxpath("../..", send_to_modal_input)
   end
 
   def student_modules_container

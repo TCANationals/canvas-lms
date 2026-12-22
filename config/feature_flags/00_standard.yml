@@ -140,12 +140,6 @@ non_scoring_rubrics:
   description: If enabled, the option will be presented to have non-scoring rubrics.
   applies_to: RootAccount
   root_opt_in: true
-notification_service:
-  state: hidden
-  display_name: Use remote service for notifications
-  description: Allow the ability to send notifications through our dispatch queue
-  applies_to: RootAccount
-  root_opt_in: true
 rubric_criterion_range:
   state: allowed
   display_name: Rubric Criterion Range
@@ -195,11 +189,6 @@ gradebook_show_first_last_names:
   display_name: Separate columns for first/last names in Gradebook
   description: Show account setting to allow viewing and exporting of student first and last names
     in separate columns in the gradebook.
-open_todos_in_new_tab:
-  applies_to: User
-  state: allowed_on
-  display_name: Open to-do items in a new tab
-  description: When enabled, this setting automatically opens teacher to-do items in a new tab.
 scheduled_page_publication:
   applies_to: RootAccount
   state: hidden

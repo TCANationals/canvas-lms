@@ -182,16 +182,6 @@
 - verb: GET
   path: '/api/v1/accounts/:account_id/tabs'
 - verb: GET
-  path: '/api/v1/accounts/:account_id/temporary_enrollment_pairings'
-- verb: POST
-  path: '/api/v1/accounts/:account_id/temporary_enrollment_pairings'
-- verb: DELETE
-  path: '/api/v1/accounts/:account_id/temporary_enrollment_pairings/:id'
-- verb: GET
-  path: '/api/v1/accounts/:account_id/temporary_enrollment_pairings/:id'
-- verb: GET
-  path: '/api/v1/accounts/:account_id/temporary_enrollment_pairings/new'
-- verb: GET
   path: '/api/v1/accounts/:account_id/terms'
 - verb: POST
   path: '/api/v1/accounts/:account_id/terms'
@@ -417,8 +407,6 @@
   path: '/api/v1/courses/:course_id/content_migrations/:id/selective_data'
 - verb: GET
   path: '/api/v1/courses/:course_id/content_migrations/migrators'
-- verb: GET
-  path: '/api/v1/courses/:course_id/content_share_users'
 - verb: PUT
   path: '/api/v1/courses/:course_id/convert_tag_overrides'
 - verb: GET
@@ -805,8 +793,6 @@
   path: '/api/v1/courses/:course_id/tabs'
 - verb: PUT
   path: '/api/v1/courses/:course_id/tabs/:tab_id'
-- verb: GET
-  path: '/api/v1/courses/:course_id/todo'
 - verb: PUT
   path: '/api/v1/courses/:course_id/update_final_grade_overrides'
 - verb: DELETE
@@ -1052,73 +1038,9 @@
 - verb: GET
   path: '/api/v1/permissions/groups'
 - verb: GET
-  path: '/api/v1/planner/items'
-- verb: GET
-  path: '/api/v1/planner/overrides'
-- verb: POST
-  path: '/api/v1/planner/overrides'
-- verb: DELETE
-  path: '/api/v1/planner/overrides/:id'
-- verb: GET
-  path: '/api/v1/planner/overrides/:id'
-- verb: PUT
-  path: '/api/v1/planner/overrides/:id'
-- verb: GET
-  path: '/api/v1/planner_notes'
-- verb: POST
-  path: '/api/v1/planner_notes'
-- verb: DELETE
-  path: '/api/v1/planner_notes/:id'
-- verb: GET
-  path: '/api/v1/planner_notes/:id'
-- verb: PUT
-  path: '/api/v1/planner_notes/:id'
-- verb: GET
   path: '/api/v1/plugins/:id'
 - verb: PUT
   path: '/api/v1/plugins/:id'
-- verb: GET
-  path: '/api/v1/poll_sessions/closed'
-- verb: GET
-  path: '/api/v1/poll_sessions/opened'
-- verb: GET
-  path: '/api/v1/polls'
-- verb: POST
-  path: '/api/v1/polls'
-- verb: DELETE
-  path: '/api/v1/polls/:id'
-- verb: GET
-  path: '/api/v1/polls/:id'
-- verb: PUT
-  path: '/api/v1/polls/:id'
-- verb: GET
-  path: '/api/v1/polls/:poll_id/poll_choices'
-- verb: POST
-  path: '/api/v1/polls/:poll_id/poll_choices'
-- verb: DELETE
-  path: '/api/v1/polls/:poll_id/poll_choices/:id'
-- verb: GET
-  path: '/api/v1/polls/:poll_id/poll_choices/:id'
-- verb: PUT
-  path: '/api/v1/polls/:poll_id/poll_choices/:id'
-- verb: GET
-  path: '/api/v1/polls/:poll_id/poll_sessions'
-- verb: POST
-  path: '/api/v1/polls/:poll_id/poll_sessions'
-- verb: DELETE
-  path: '/api/v1/polls/:poll_id/poll_sessions/:id'
-- verb: GET
-  path: '/api/v1/polls/:poll_id/poll_sessions/:id'
-- verb: PUT
-  path: '/api/v1/polls/:poll_id/poll_sessions/:id'
-- verb: GET
-  path: '/api/v1/polls/:poll_id/poll_sessions/:id/close'
-- verb: GET
-  path: '/api/v1/polls/:poll_id/poll_sessions/:id/open'
-- verb: POST
-  path: '/api/v1/polls/:poll_id/poll_sessions/:poll_session_id/poll_submissions'
-- verb: GET
-  path: '/api/v1/polls/:poll_id/poll_sessions/:poll_session_id/poll_submissions/:id'
 - verb: GET
   path: '/api/v1/progress/:id'
 - verb: POST
@@ -1217,8 +1139,6 @@
   path: '/api/v1/submissions/:id/what_if_grades'
 - verb: GET
   path: '/api/v1/support_helpers/submission_lifecycle_manage/course'
-- verb: GET
-  path: '/api/v1/temporary_enrollment_status'
 - verb: DELETE
   path: '/api/v1/users/:id'
 - verb: GET
@@ -1303,22 +1223,6 @@
   path: '/api/v1/users/:user_id/content_migrations/:id/selective_data'
 - verb: GET
   path: '/api/v1/users/:user_id/content_migrations/migrators'
-- verb: POST
-  path: '/api/v1/users/:user_id/content_shares'
-- verb: DELETE
-  path: '/api/v1/users/:user_id/content_shares/:id'
-- verb: GET
-  path: '/api/v1/users/:user_id/content_shares/:id'
-- verb: PUT
-  path: '/api/v1/users/:user_id/content_shares/:id'
-- verb: POST
-  path: '/api/v1/users/:user_id/content_shares/:id/add_users'
-- verb: GET
-  path: '/api/v1/users/:user_id/content_shares/received'
-- verb: GET
-  path: '/api/v1/users/:user_id/content_shares/sent'
-- verb: GET
-  path: '/api/v1/users/:user_id/content_shares/unread_count'
 - verb: GET
   path: '/api/v1/users/:user_id/courses'
 - verb: GET
@@ -1380,13 +1284,9 @@
 - verb: GET
   path: '/api/v1/users/:user_id/page_views/query/:query_id/results'
 - verb: GET
-  path: '/api/v1/users/:user_id/planner/items'
-- verb: GET
   path: '/api/v1/users/:user_id/profile'
 - verb: GET
   path: '/api/v1/users/:user_id/tabs'
-- verb: GET
-  path: '/api/v1/users/:user_id/temporary_enrollment_status'
 - verb: DELETE
   path: '/api/v1/users/:user_id/usage_rights'
 - verb: PUT
@@ -1411,16 +1311,6 @@
   path: '/api/v1/users/self/activity_stream/:id'
 - verb: GET
   path: '/api/v1/users/self/activity_stream/summary'
-- verb: GET
-  path: '/api/v1/users/self/bookmarks'
-- verb: POST
-  path: '/api/v1/users/self/bookmarks'
-- verb: DELETE
-  path: '/api/v1/users/self/bookmarks/:id'
-- verb: GET
-  path: '/api/v1/users/self/bookmarks/:id'
-- verb: PUT
-  path: '/api/v1/users/self/bookmarks/:id'
 - verb: DELETE
   path: '/api/v1/users/self/communication_channels/push'
 - verb: DELETE
@@ -1451,12 +1341,6 @@
   path: '/api/v1/users/self/favorites/groups/:id'
 - verb: GET
   path: '/api/v1/users/self/groups'
-- verb: GET
-  path: '/api/v1/users/self/todo'
-- verb: DELETE
-  path: '/api/v1/users/self/todo/:asset_string/:purpose'
-- verb: GET
-  path: '/api/v1/users/self/todo_item_count'
 - verb: GET
   path: '/assessment_questions/:assessment_question_id/files/:file_id/download'
 - verb: GET

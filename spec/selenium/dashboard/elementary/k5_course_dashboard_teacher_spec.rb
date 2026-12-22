@@ -54,7 +54,6 @@ describe "teacher k5 course dashboard" do
 
       expect(retrieve_title_text).to match(/#{@subject_course_title}/)
       expect(home_tab).to be_displayed
-      expect(schedule_tab).to be_displayed
       expect(modules_tab).to be_displayed
       expect(grades_tab).to be_displayed
     end
@@ -62,11 +61,11 @@ describe "teacher k5 course dashboard" do
     it "saves tab information for refresh" do
       get "/courses/#{@subject_course.id}#home"
 
-      select_schedule_tab
+      grades_tab.click
       refresh_page
       wait_for_ajaximations
 
-      expect(driver.current_url).to match(/#schedule/)
+      expect(driver.current_url).to match(/#grades/)
     end
 
   end
@@ -188,11 +187,10 @@ describe "teacher k5 course dashboard" do
   end
 
   context "course tab navigation" do
-    let(:navigation_names) { %w[Home Schedule Modules Grades Groups] }
+    let(:navigation_names) { %w[Home Modules Grades Groups] }
 
     it "shows the course navigation tabs on the settings page" do
       get "/courses/#{@subject_course.id}/settings#tab-navigation"
-
       # Wait for React component to load
       wait_for_ajaximations
 

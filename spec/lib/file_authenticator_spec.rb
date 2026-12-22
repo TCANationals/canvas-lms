@@ -35,36 +35,6 @@ describe FileAuthenticator do
     )
   end
 
-  describe "fingerprint" do
-    it "is a hexdigest string" do
-      expect(@authenticator.fingerprint).to match(/^\h{64}$/)
-    end
-
-    it "is stable across instances with the same parameters" do
-      User.where(id: @user).update_all(updated_at: Time.now.utc)
-      reloaded = User.where(id: @user).first
-      new_authenticator = FileAuthenticator.new(
-        user: reloaded,
-        acting_as: @acting_as,
-        access_token: nil,
-        root_account: Account.default,
-        oauth_host: @oauth_host
-      )
-      expect(new_authenticator.fingerprint).to eql(@authenticator.fingerprint)
-    end
-
-    it "is unique across instances with different parameters" do
-      new_authenticator = FileAuthenticator.new(
-        user: user_model,
-        acting_as: @acting_as,
-        access_token: nil,
-        root_account: Account.default,
-        oauth_host: @oauth_host
-      )
-      expect(new_authenticator.fingerprint).not_to eql(@authenticator.fingerprint)
-    end
-  end
-
   context "with an inst-fs attachment" do
     before do
       @attachment.instfs_uuid = 1

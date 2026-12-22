@@ -214,19 +214,6 @@ class Role < ApplicationRecord
   scope :inactive, -> { where(workflow_state: "inactive") }
   scope :for_courses, -> { where(base_role_type: ENROLLMENT_TYPES) }
   scope :for_accounts, -> { where(base_role_type: ACCOUNT_TYPES) }
-  scope :full_account_admin, -> { where(base_role_type: "AccountAdmin") }
-  scope :custom_account_admin_with_permission, lambda { |permission|
-    where(base_role_type: "AccountMembership")
-      .where("EXISTS (
-      SELECT 1
-      FROM #{RoleOverride.quoted_table_name}
-      WHERE role_overrides.role_id = roles.id
-        AND role_overrides.permission = ?
-        AND role_overrides.enabled = ?
-    )",
-             permission,
-             true)
-  }
 
   # Returns a list of hashes for each base enrollment type, and each will have a
   # custom_roles key, each will look like:

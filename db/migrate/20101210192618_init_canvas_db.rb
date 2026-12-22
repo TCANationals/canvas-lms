@@ -169,7 +169,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.references :wiki, foreign_key: true, index: { where: "wiki_id IS NOT NULL" }
       t.string :course_code, limit: 255
       t.string :default_view, limit: 255
-      t.references :abstract_course, foreign_key: true, index: { where: "abstract_course_id IS NOT NULL" }
       t.references :root_account, null: false, foreign_key: { to_table: :accounts }, index: false
       t.references :enrollment_term, null: false, foreign_key: { deferrable: :immediate }
       t.string :sis_source_id, limit: 255
@@ -269,20 +268,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
     end
 
     # most the rest is alphabetical, with a "natural" sort order (so that for example quizzes comes before quiz_submissions)
-    create_table :abstract_courses do |t|
-      t.string :sis_source_id, limit: 255, index: true
-      t.references :account, null: false, foreign_key: true
-      t.references :root_account, null: false, foreign_key: { to_table: :accounts }, index: false
-      t.string :short_name, limit: 255
-      t.string :name, limit: 255
-      t.timestamps precision: nil
-      t.references :enrollment_term, null: false, foreign_key: true
-      t.string :workflow_state, null: false, limit: 255
-      t.text :stuck_sis_fields
-
-      t.index [:root_account_id, :sis_source_id]
-    end
-
     create_table :access_tokens do |t|
       t.references :developer_key, null: false, index: false
       t.references :user, foreign_key: true
@@ -877,14 +862,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.index %i[id root_account_id template_type], unique: true, name: "index_block_editor_templates_on_id_and_type"
     end
 
-    create_table :bookmarks_bookmarks do |t|
-      t.references :user, null: false, foreign_key: true
-      t.text :name, null: false
-      t.text :url, null: false
-      t.integer :position
-      t.text :json
-    end
-
     create_table :brand_configs, id: false do |t|
       t.primary_keys [:md5]
 
@@ -1024,21 +1001,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.references :root_account, foreign_key: { to_table: :accounts }
 
       t.index %i[context_id context_type user_id content_type], name: "index_content_participation_counts_uniquely", unique: true
-    end
-
-    create_table :content_shares do |t|
-      t.text :name, null: false
-      t.timestamps precision: nil
-      t.references :user, null: false, foreign_key: true, index: false
-      t.references :content_export, null: false
-      t.references :sender, foreign_key: { to_table: :users }, index: { where: "sender_id IS NOT NULL" }
-      t.string :read_state, limit: 255, null: false
-      t.string :type, limit: 255, null: false
-      t.references :root_account
-
-      t.index %i[user_id content_export_id sender_id],
-              unique: true,
-              name: "index_content_shares_on_user_and_content_export_and_sender_ids"
     end
 
     create_table :content_tags do |t|
@@ -1248,7 +1210,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.references :user, index: false
       t.string :name, limit: 255
       t.string :icon_url, limit: 255
-      t.string :sns_arn, limit: 255
       t.string :workflow_state, default: "active", null: false, limit: 255
       t.text :notes
       t.integer :access_token_count, default: 0, null: false
@@ -1351,8 +1312,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.references :role, null: false, foreign_key: true, index: false
       t.references :sis_pseudonym
       t.timestamp :last_attended_at
-      t.references :temporary_enrollment_source_user, foreign_key: { to_table: :users }, index: false
-      t.references :temporary_enrollment_pairing, foreign_key: true, index: { where: "temporary_enrollment_pairing_id IS NOT NULL" }
       t.datetime :archived_at
 
       t.replica_identity_index
@@ -1365,10 +1324,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.index [:role_id, :user_id]
       t.index [:course_section_id, :id]
       t.index [:course_id, :id]
-      t.index %i[temporary_enrollment_source_user_id user_id type role_id course_section_id],
-              where: "temporary_enrollment_source_user_id IS NOT NULL",
-              name: "index_enrollments_on_temp_enrollment_user_type_role_section",
-              unique: true
       t.index [:user_id, :course_section_id],
               name: "index_on_user_id_and_course_section_id"
     end
@@ -1403,16 +1358,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.text :exception
       t.text :backtrace
       t.timestamps precision: nil
-    end
-
-    create_table :external_integration_keys do |t|
-      t.bigint :context_id, null: false
-      t.string :context_type, null: false, limit: 255
-      t.string :key_value, null: false, limit: 255
-      t.string :key_type, null: false, limit: 255
-      t.timestamps precision: nil
-
-      t.index %i[context_id context_type key_type], name: "index_external_integration_keys_unique", unique: true
     end
 
     create_table :favorites do |t|
@@ -1625,30 +1570,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.references :course, foreign_key: true
     end
 
-    create_table :inbox_settings do |t|
-      t.string :user_id, index: true, null: false
-      t.boolean :use_signature, default: false, null: false
-      t.string :signature, limit: 255
-      t.boolean :use_out_of_office, default: false, null: false
-      t.datetime :out_of_office_first_date
-      t.datetime :out_of_office_last_date
-      t.string :out_of_office_subject, limit: 255
-      t.string :out_of_office_message, limit: 255
-      t.references :root_account, foreign_key: { to_table: :accounts }, index: false, null: false
-      t.replica_identity_index
-      t.timestamps
-    end
-
-    create_table :ignores do |t|
-      t.references :asset, polymorphic: { limit: 255 }, null: false, index: false
-      t.references :user, null: false, foreign_key: true
-      t.string :purpose, null: false, limit: 255
-      t.boolean :permanent, null: false, default: false
-      t.timestamps precision: nil
-
-      t.index %i[asset_id asset_type user_id purpose], unique: true, name: "index_ignores_on_asset_and_user_id_and_purpose"
-    end
-
     create_table :late_policies do |t|
       t.references :course, null: false, foreign_key: true, index: { unique: true }
       t.boolean :missing_submission_deduction_enabled, null: false, default: false
@@ -1742,18 +1663,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.timestamps precision: nil
     end
 
-    create_table :notification_endpoints do |t|
-      t.references :access_token, null: false, foreign_key: true
-      t.string :token, null: false, limit: 255
-      t.string :arn, null: false, limit: 255
-      t.timestamps precision: nil
-      t.string :workflow_state, default: "active", null: false, index: true
-
-      t.index [:access_token_id, :arn],
-              where: "workflow_state='active'",
-              unique: true
-    end
-
     create_table :notifications do |t|
       t.string :name, limit: 255, index: { unique: true, name: "index_notifications_unique_on_name" }
       t.string :subject, limit: 255
@@ -1830,71 +1739,11 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.index [:user_id, :created_at]
     end
 
-    create_table :planner_notes do |t|
-      t.timestamp :todo_date, null: false
-      t.string :title, null: false
-      t.text :details
-      t.references :user, null: false, foreign_key: true
-      t.references :course, index: false
-      t.string :workflow_state, null: false
-      t.timestamps precision: nil
-      t.references :linked_object, polymorphic: true, index: false
-
-      t.index %i[user_id linked_object_id linked_object_type],
-              where: "linked_object_id IS NOT NULL AND workflow_state<>'deleted'",
-              unique: true,
-              name: "index_planner_notes_on_user_id_and_linked_object"
-    end
-
-    create_table :planner_overrides do |t|
-      t.references :plannable, polymorphic: true, null: false, index: false
-      t.references :user, null: false, foreign_key: true
-      t.string :workflow_state
-      t.boolean :marked_complete, null: false, default: false
-      t.timestamp :deleted_at
-      t.timestamps precision: nil
-      t.boolean :dismissed, default: false, null: false
-
-      t.index %i[plannable_type plannable_id user_id], unique: true, name: "index_planner_overrides_on_plannable_and_user"
-    end
-
     create_table :plugin_settings do |t|
       t.string :name, default: "", null: false, limit: 255, index: true
       t.text :settings
       t.timestamps precision: nil
       t.boolean :disabled
-    end
-
-    create_table :polling_polls do |t|
-      t.string :question, limit: 255
-      t.string :description, limit: 255
-      t.timestamps precision: nil
-      t.references :user, null: false, foreign_key: true
-    end
-
-    create_table :polling_poll_choices do |t|
-      t.string :text, limit: 255
-      t.boolean :is_correct, null: false, default: false
-      t.references :poll, null: false, foreign_key: { to_table: :polling_polls }
-      t.timestamps precision: nil
-      t.integer :position
-    end
-
-    create_table :polling_poll_sessions do |t|
-      t.boolean :is_published, null: false, default: false
-      t.boolean :has_public_results, null: false, default: false
-      t.references :course, null: false, foreign_key: true
-      t.references :course_section, foreign_key: true
-      t.references :poll, null: false
-      t.timestamps precision: nil
-    end
-
-    create_table :polling_poll_submissions do |t|
-      t.references :poll, null: false, foreign_key: { to_table: :polling_polls }
-      t.references :poll_choice, null: false, foreign_key: { to_table: :polling_poll_choices }
-      t.references :user, null: false, foreign_key: true
-      t.timestamps precision: nil
-      t.references :poll_session, null: false, foreign_key: { to_table: :polling_poll_sessions }
     end
 
     create_table :post_policies do |t|
@@ -2741,17 +2590,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
               name: "index_switchman_shards_unique_primary_db_and_shard"
     end
 
-    create_table :temporary_enrollment_pairings, if_not_exists: true do |t|
-      t.references :root_account, foreign_key: { to_table: :accounts }, null: false, index: false
-      t.string :workflow_state, null: false, default: "active", limit: 255
-      t.timestamps
-      t.references :created_by, foreign_key: { to_table: :users }
-      t.references :deleted_by, foreign_key: { to_table: :users }
-      t.text :ending_enrollment_state
-
-      t.replica_identity_index
-    end
-
     create_table :terms_of_service_contents do |t|
       t.text :content, null: false
       t.timestamps precision: nil
@@ -2890,7 +2728,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.boolean :could_be_locked
       t.references :cloned_item, foreign_key: true, index: { where: "cloned_item_id IS NOT NULL" }
       t.string :migration_id, limit: 255
-      t.timestamp :todo_date
       t.bigint :context_id, null: false
       t.string :context_type, null: false
       t.references :root_account, foreign_key: { to_table: :accounts }
@@ -2901,7 +2738,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.boolean :only_visible_to_overrides, null: false, default: false
 
       t.index [:context_id, :context_type]
-      t.index [:wiki_id, :todo_date], where: "todo_date IS NOT NULL"
       t.index %i[context_id context_type id]
     end
 

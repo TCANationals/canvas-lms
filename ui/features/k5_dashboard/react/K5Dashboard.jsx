@@ -21,26 +21,20 @@ import {CardDashboardLoader} from '@canvas/dashboard-card'
 import {useFetchDashboardCards} from '@canvas/dashboard-card/dashboardCardQueries'
 import {handleDashboardCardError} from '@canvas/dashboard-card/util/dashboardUtils'
 import {useScope as createI18nScope} from '@canvas/i18n'
-import K5DashboardContext from '@canvas/k5/react/K5DashboardContext'
 import K5Tabs, {scrollElementIntoViewIfCoveredByHeader} from '@canvas/k5/react/K5Tabs'
 import ResourcesPage from '@canvas/k5/react/ResourcesPage'
-import SchedulePage from '@canvas/k5/react/SchedulePage'
-import usePlanner from '@canvas/k5/react/hooks/usePlanner'
 import useTabState from '@canvas/k5/react/hooks/useTabState'
 import {
   TAB_IDS,
   saveElementaryDashboardPreference,
 } from '@canvas/k5/react/utils'
-import {mapStateToProps} from '@canvas/k5/redux/redux-helpers'
-import {responsiviser, store} from '@canvas/planner'
+import responsiviser from '@canvas/util/responsiviser'
 import {reloadWindow} from '@canvas/util/globalUtils'
 import {IconButton} from '@instructure/ui-buttons'
 import {Flex} from '@instructure/ui-flex'
 import {Heading} from '@instructure/ui-heading'
 import {
   IconBankLine,
-  IconCalendarMonthLine,
-  IconCheckDarkSolid,
   IconHomeLine,
   IconMoreLine,
   IconStarLightLine,
@@ -49,10 +43,8 @@ import {Menu} from '@instructure/ui-menu'
 import {View} from '@instructure/ui-view'
 import PropTypes from 'prop-types'
 import React, {useEffect, useState} from 'react'
-import {Provider, connect} from 'react-redux'
 import {GradesPage} from './GradesPage'
 import HomeroomPage from './HomeroomPage'
-import {TodosPage} from './TodosPage'
 
 const I18n = createI18nScope('k5_dashboard')
 
@@ -63,11 +55,6 @@ const DASHBOARD_TABS = [
     label: I18n.t('Homeroom'),
   },
   {
-    id: TAB_IDS.SCHEDULE,
-    icon: IconCalendarMonthLine,
-    label: I18n.t('Schedule'),
-  },
-  {
     id: TAB_IDS.GRADES,
     icon: IconStarLightLine,
     label: I18n.t('Grades'),
@@ -76,11 +63,6 @@ const DASHBOARD_TABS = [
     id: TAB_IDS.RESOURCES,
     icon: IconBankLine,
     label: I18n.t('Resources'),
-  },
-  {
-    id: TAB_IDS.TODO,
-    icon: IconCheckDarkSolid,
-    label: I18n.t('To Do'),
   },
 ]
 
@@ -116,13 +98,10 @@ const toRenderTabs = (currentUserRoles, hideGradesTabForStudents) => {
   const isAdmin = roles.has('admin')
   const isStudent = roles.has('student')
 
-  const canSeeTodo = isTeacher
   const canSeeGrades = isTeacher || isAdmin || (isStudent && !hideGradesTabForStudents)
 
   return DASHBOARD_TABS.filter(({id}) => {
     switch (id) {
-      case TAB_IDS.TODO:
-        return canSeeTodo
       case TAB_IDS.GRADES:
         return canSeeGrades
       default:
@@ -132,32 +111,20 @@ const toRenderTabs = (currentUserRoles, hideGradesTabForStudents) => {
 }
 
 const K5Dashboard = ({
-  assignmentsDueToday,
-  assignmentsMissing,
-  assignmentsCompletedForToday,
   createPermission,
   restrictCourseCreation,
   viewableAccountIds,
   currentUser,
   currentUserRoles,
-  timeZone,
   defaultTab = TAB_IDS.HOMEROOM,
-  plannerEnabled = false,
   responsiveSize = 'large',
   hideGradesTabForStudents = false,
-  openTodosInNewTab,
-  loadingOpportunities,
 }) => {
   const availableTabs = toRenderTabs(currentUserRoles, hideGradesTabForStudents)
-  const {activeTab, currentTab, handleTabChange} = useTabState(defaultTab, availableTabs)
+  const {currentTab, handleTabChange} = useTabState(defaultTab, availableTabs)
   const [cards, setCards] = useState(null)
   const [cardsSettled, setCardsSettled] = useState(false)
   const [tabsRef, setTabsRef] = useState(null)
-  const plannerInitialized = usePlanner({
-    plannerEnabled,
-    isPlannerActive: () => activeTab.current === TAB_IDS.SCHEDULE,
-    focusFallback: tabsRef,
-  })
   const canDisableElementaryDashboard = currentUserRoles.some(r => ['admin', 'teacher'].includes(r))
 
   const loadCardDashboardCallBack = (dc, cardsFinishedLoading) => {
@@ -240,16 +207,6 @@ const K5Dashboard = ({
           padding="x-small medium medium medium"
           onFocus={scrollElementIntoViewIfCoveredByHeader(tabsRef)}
         >
-          <K5DashboardContext.Provider
-            value={{
-              assignmentsDueToday,
-              assignmentsMissing,
-              assignmentsCompletedForToday,
-              isStudent: plannerEnabled,
-              responsiveSize,
-              loadingOpportunities,
-            }}
-          >
             {currentTab && (
               <K5Tabs
                 currentTab={currentTab}
@@ -268,14 +225,6 @@ const K5Dashboard = ({
               visible={currentTab === TAB_IDS.HOMEROOM}
               loadingCards={!cardsSettled}
             />
-            <SchedulePage
-              plannerEnabled={plannerEnabled}
-              plannerInitialized={plannerInitialized}
-              timeZone={timeZone}
-              userHasEnrollments={!!cards?.length}
-              visible={currentTab === TAB_IDS.SCHEDULE}
-              singleCourse={false}
-            />
             <GradesPage
               visible={currentTab === TAB_IDS.GRADES}
               currentUserRoles={currentUserRoles}
@@ -289,14 +238,6 @@ const K5Dashboard = ({
                 isSingleCourse={false}
               />
             )}
-            {currentUserRoles.includes('teacher') && (
-              <TodosPage
-                timeZone={timeZone}
-                openTodosInNewTab={openTodosInNewTab}
-                visible={currentTab === TAB_IDS.TODO}
-              />
-            )}
-          </K5DashboardContext.Provider>
         </Flex.Item>
       </Flex>
     </>
@@ -305,10 +246,6 @@ const K5Dashboard = ({
 
 K5Dashboard.displayName = 'K5Dashboard'
 K5Dashboard.propTypes = {
-  assignmentsDueToday: PropTypes.object.isRequired,
-  assignmentsMissing: PropTypes.object.isRequired,
-  assignmentsCompletedForToday: PropTypes.object.isRequired,
-  loadingOpportunities: PropTypes.bool.isRequired,
   createPermission: PropTypes.oneOf(['admin', 'teacher', 'student', 'no_enrollments']),
   restrictCourseCreation: PropTypes.bool.isRequired,
   viewableAccountIds: PropTypes.arrayOf(PropTypes.string),
@@ -318,17 +255,9 @@ K5Dashboard.propTypes = {
     avatar_image_url: PropTypes.string,
   }).isRequired,
   currentUserRoles: PropTypes.arrayOf(PropTypes.string).isRequired,
-  timeZone: PropTypes.string.isRequired,
   defaultTab: PropTypes.string,
-  plannerEnabled: PropTypes.bool,
   responsiveSize: PropTypes.string,
   hideGradesTabForStudents: PropTypes.bool,
-  openTodosInNewTab: PropTypes.bool.isRequired,
 }
-const WrappedK5Dashboard = connect(mapStateToProps)(responsiviser()(K5Dashboard))
 
-export default props => (
-  <Provider store={store}>
-    <WrappedK5Dashboard {...props} />
-  </Provider>
-)
+export default responsiviser()(K5Dashboard)

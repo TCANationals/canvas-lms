@@ -20,14 +20,12 @@ import {resetCardCache} from '@canvas/dashboard-card'
 import {
   MOCK_QUERY_CARDS_RESPONSE,
 } from '@canvas/k5/react/__tests__/fixtures'
-import {resetPlanner} from '@canvas/planner'
 import {render as testingLibraryRender} from '@testing-library/react'
 import {http, HttpResponse} from 'msw'
 import {setupServer} from 'msw/node'
 import React from 'react'
 import {
-  MOCK_TODOS,
-  createPlannerMocks,
+  dashboardCardsHandler,
   defaultEnv,
   defaultK5DashboardProps as defaultProps,
 } from './mocks'
@@ -98,13 +96,12 @@ beforeAll(() => {
 beforeEach(() => {
 
   server.use(
-    ...createPlannerMocks(),
+    dashboardCardsHandler,
     http.get(/\/api\/v1\/users\/self\/courses.*/, () => HttpResponse.json(gradeCourses)),
     http.get('api/v1/courses/2', () =>
       HttpResponse.json({id: '2', syllabus_body: syllabus.syllabus_body}),
     ),
     http.get(/\/api\/v1\/courses\/2\/users.*/, () => HttpResponse.json(staff)),
-    http.get(/\/api\/v1\/users\/self\/todo.*/, () => HttpResponse.json(MOCK_TODOS)),
     http.put('/api/v1/users/self/settings', () => HttpResponse.json({})),
     http.put(/\/api\/v1\/users\/\d+\/colors.*/, () => HttpResponse.json([])),
     http.post(/\/api\/graphql/, () => HttpResponse.json({data: MOCK_QUERY_CARDS_RESPONSE})),
@@ -115,7 +112,6 @@ beforeEach(() => {
 afterEach(() => {
   server.resetHandlers()
   fakeENV.teardown()
-  resetPlanner()
   resetCardCache()
   sessionStorage.clear()
   window.location.hash = ''

@@ -98,13 +98,6 @@ describe HealthChecks do
       expect(described_class.process_deep_checks[:secondary][:screencap][:status]).to be true
     end
 
-    it "passes the notification_queue check" do
-      allow(Account.site_admin).to receive(:feature_enabled?).with(:notification_service).and_return(true)
-      allow(Services::NotificationService).to receive(:process).and_return(true)
-
-      expect(described_class.process_deep_checks[:secondary][:notification_queue][:status]).to be true
-    end
-
     it "passes the release_notes check" do
       allow(ReleaseNote).to receive(:enabled?).and_return(true)
       allow(ReleaseNote.ddb_client).to receive(:update_item).and_return(true)

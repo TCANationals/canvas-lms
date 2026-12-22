@@ -1351,8 +1351,6 @@ class AccountsController < ApplicationController
           @account.sis_source_id = sis_id.presence
         end
 
-        @account.process_external_integration_keys(params[:account][:external_integration_keys], @current_user)
-
         remove_ip_filters = params[:account].delete(:remove_ip_filters)
         params[:account][:ip_filters] = [] if remove_ip_filters
 
@@ -1428,8 +1426,6 @@ class AccountsController < ApplicationController
         order_hash[role.id] = idx
       end
       @account_users = @account_users.select(&:user).sort_by { |au| [order_hash[au.role_id] || CanvasSort::Last, Canvas::ICU.collation_key(au.user.sortable_name)] }
-
-      @external_integration_keys = ExternalIntegrationKey.indexed_keys_for(@account)
 
       course_creation_settings = {}
       if @account.root_account? && !@account.site_admin?
@@ -1682,17 +1678,6 @@ class AccountsController < ApplicationController
       can_add_teacher: @account.grants_right?(@current_user, session, :add_teacher_to_course),
       can_add_designer: @account.grants_right?(@current_user, session, :add_designer_to_course)
     }
-
-    if @account.root_account.feature_enabled?(:temporary_enrollments)
-      js_permissions[:can_add_temporary_enrollments] =
-        @account.grants_right?(@current_user, session, :temporary_enrollments_add)
-      js_permissions[:can_edit_temporary_enrollments] =
-        @account.grants_right?(@current_user, session, :temporary_enrollments_edit)
-      js_permissions[:can_delete_temporary_enrollments] =
-        @account.grants_right?(@current_user, session, :temporary_enrollments_delete)
-      js_permissions[:can_view_temporary_enrollments] =
-        @account.grants_any_right?(@current_user, session, *RoleOverride::MANAGE_TEMPORARY_ENROLLMENT_PERMISSIONS)
-    end
 
     js_env({
              ROOT_ACCOUNT_NAME: @account.root_account.name, # used in AddPeopleApp modal

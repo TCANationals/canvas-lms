@@ -21,9 +21,7 @@ describe Mailer do
   let(:message) { message_model(to: "someemail@example.com", path_type: "email", notification_name: "Forgot Password") }
 
   describe "delivery" do
-    it "delivers recovery mail through Action Mailer even when the notification service is enabled" do
-      Account.site_admin.enable_feature!(:notification_service)
-      expect(Services::NotificationService).not_to receive(:process)
+    it "delivers recovery mail through Action Mailer" do
       expect { Mailer.create_message(message).deliver_now }.to change { ActionMailer::Base.deliveries.size }.by(1)
       expect(ActionMailer::Base.deliveries.last.to).to eq [message.to]
     end

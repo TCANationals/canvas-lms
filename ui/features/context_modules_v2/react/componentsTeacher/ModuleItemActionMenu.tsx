@@ -29,7 +29,6 @@ import {
   IconPermissionsSolid,
   IconDuplicateLine,
   IconUpdownLine,
-  IconUserLine,
   IconDuplicateSolid,
   IconTrashLine,
 } from '@instructure/ui-icons'
@@ -58,7 +57,6 @@ export interface ModuleItemActionMenuProps {
   handleMoveTo: () => void
   handleDecreaseIndent: () => void
   handleIncreaseIndent: () => void
-  handleSendTo: () => void
   handleCopyTo: () => void
   handleRemove: () => void
 }
@@ -79,7 +77,6 @@ const ModuleItemActionMenu: React.FC<ModuleItemActionMenuProps> = ({
   handleMoveTo,
   handleDecreaseIndent,
   handleIncreaseIndent,
-  handleSendTo,
   handleCopyTo,
   handleRemove,
 }) => {
@@ -165,7 +162,6 @@ const ModuleItemActionMenu: React.FC<ModuleItemActionMenuProps> = ({
         <IconArrowEndLine />,
         I18n.t('Increase indent'),
       )}
-      {renderMenuItem(showDirectShare, handleSendTo, <IconUserLine />, I18n.t('Send To...'))}
       {renderMenuItem(showDirectShare, handleCopyTo, <IconDuplicateSolid />, I18n.t('Copy To...'))}
       {renderMenuItem(canDelete, handleRemove, <IconTrashLine />, I18n.t('Remove'))}
     </Menu>

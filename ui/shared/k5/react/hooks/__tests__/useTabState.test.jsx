@@ -26,7 +26,6 @@ const TABS = [
   {id: TAB_IDS.HOME},
   {id: TAB_IDS.GRADES},
   {id: TAB_IDS.MODULES},
-  {id: TAB_IDS.SCHEDULE},
   {id: TAB_IDS.RESOURCES},
 ]
 
@@ -105,11 +104,11 @@ describe('useTabState hook', () => {
   })
 
   it('does not update the current tab if the requested tab is invalid', () => {
-    renderHook(TAB_IDS.SCHEDULE, [TAB_IDS.MODULES], result => {
-      expect(result.currentTab).toBe(TAB_IDS.SCHEDULE)
+    renderHook(TAB_IDS.HOME, [TAB_IDS.MODULES], result => {
+      expect(result.currentTab).toBe(TAB_IDS.HOME)
 
       act(() => result.handleTabChange(TAB_IDS.MODULES))
-      expect(result.currentTab).toBe(TAB_IDS.SCHEDULE)
+      expect(result.currentTab).toBe(TAB_IDS.HOME)
     })
   })
 
@@ -118,9 +117,9 @@ describe('useTabState hook', () => {
       window.location.hash = ''
     })
     it('and starts at that tab if it is valid', () => {
-      window.location.hash = '#schedule'
+      window.location.hash = '#home'
       renderHook(TAB_IDS.GRADES, TABS, result => {
-        expect(result.currentTab).toBe(TAB_IDS.SCHEDULE)
+        expect(result.currentTab).toBe(TAB_IDS.HOME)
       })
     })
     it('and starts at the default tab if it is invalid', () => {

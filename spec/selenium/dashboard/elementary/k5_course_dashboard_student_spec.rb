@@ -22,7 +22,6 @@ require_relative "../pages/k5_dashboard_page"
 require_relative "../pages/k5_dashboard_common_page"
 require_relative "../pages/k5_grades_tab_page"
 require_relative "../pages/k5_modules_tab_page"
-require_relative "../pages/k5_schedule_tab_page"
 require_relative "../pages/k5_resource_tab_page"
 require_relative "../../../helpers/k5_common"
 require_relative "../shared_examples/k5_navigation_tabs_shared_examples"
@@ -32,7 +31,6 @@ describe "student k5 course dashboard" do
   include K5DashboardCommonPageObject
   include K5GradesTabPageObject
   include K5ModulesTabPageObject
-  include K5ScheduleTabPageObject
   include K5ResourceTabPageObject
   include K5Common
 
@@ -53,18 +51,17 @@ describe "student k5 course dashboard" do
 
       expect(retrieve_title_text).to match(/#{@subject_course_title}/)
       expect(home_tab).to be_displayed
-      expect(schedule_tab).to be_displayed
       expect(grades_tab).to be_displayed
     end
 
     it "saves tab information for refresh" do
       get "/courses/#{@subject_course.id}#home"
 
-      select_schedule_tab
+      grades_tab.click
       refresh_page
       wait_for_ajaximations
 
-      expect(driver.current_url).to match(/#schedule/)
+      expect(driver.current_url).to match(/#grades/)
     end
 
     it "has front page displayed if there is one" do
@@ -102,11 +99,9 @@ describe "student k5 course dashboard" do
 
       expect(retrieve_title_text).to match(/#{@subject_course_title}/)
       expect(home_tab).to be_displayed
-      expect(schedule_tab).to be_displayed
       expect(empty_subject_home).to be_displayed
     end
   end
-
   context "course modules tab" do
     before :once do
       create_course_module

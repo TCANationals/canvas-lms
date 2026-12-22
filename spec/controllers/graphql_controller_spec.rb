@@ -52,6 +52,13 @@ describe GraphQLController do
   end
 
   context "graphql, without a session" do
+    it "does not accept client query text under an anonymous persisted operation name" do
+      Account.default.enable_feature!(:graphql_persisted_queries)
+      allow(controller).to receive(:in_app?).and_return(false)
+      post :execute, params: { operationName: "GetModulesQuery", query: "{ __typename }" }, format: :json
+      expect(response).to be_unauthorized
+    end
+
     it "requires a user" do
       post :execute, params: { query: "{}" }, format: :json
       expect(response).to be_unauthorized

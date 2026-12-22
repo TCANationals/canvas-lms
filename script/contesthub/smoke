@@ -22,7 +22,7 @@ run=(docker run --pull=never --network "$name" --security-opt no-new-privileges)
 "${run[@]}" --rm -i -u root -v "$name-config:/config" -v "$name-auth:/auth" "$image" bash -eu -s "$storage" <<'SETUP'
 cd /config
 umask 077
-printf 'production:\n  encryption_key: "%s"\n  jwt_encryption_keys: ["%s"]\n' "$(openssl rand -hex 64)" "$(openssl rand -hex 64)" >security.yml
+printf 'production:\n  encryption_key: "%s"\n  jwt_encryption_keys: ["%s"]\n' "$(openssl rand -hex 64)" "$(openssl rand -hex 32)" >security.yml
 printf 'production:\n  adapter: postgresql\n  host: postgres\n  database: canvas\n  username: postgres\n  encoding: utf8\n  prepared_statements: false\n' >database.yml
 printf 'production:\n  domain: canvas.test\n  ssl: true\n' >domain.yml
 printf 'production:\n  url: redis://redis\n' >redis.yml

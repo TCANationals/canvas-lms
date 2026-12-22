@@ -128,18 +128,18 @@ describe "context_modules/index" do
       @tag = @module.add_item(type: "assignment", id: @assignment.id)
     end
 
-    it "shows module sharing menu items if direct_share is enabled" do
+    it "shows module copy menu items if direct_share is enabled" do
       view_context(@course, @teacher)
       assign(:modules, @course.context_modules.active)
       render "context_modules/index"
       page = Nokogiri("<document>" + response.body + "</document>")
       expect(page.css(".module_copy_to").length).to eq 1
-      expect(page.css(".module_send_to").length).to eq 1
+      expect(page.css(".module_send_to").length).to eq 0
       expect(page.css(".module_item_copy_to").length).to eq 1
-      expect(page.css(".module_item_send_to").length).to eq 1
+      expect(page.css(".module_item_send_to").length).to eq 0
     end
 
-    it "does not include item sharing menu items for things that can't stand alone" do
+    it "does not include item copy menu items for things that can't stand alone" do
       @tag.destroy
       @module.add_item type: "context_module_sub_header", title: "blah"
       view_context(@course, @teacher)
@@ -147,7 +147,6 @@ describe "context_modules/index" do
       render "context_modules/index"
       page = Nokogiri("<document>" + response.body + "</document>")
       expect(page.css(".module_item_copy_to").length).to eq 0
-      expect(page.css(".module_item_send_to").length).to eq 0
     end
   end
 

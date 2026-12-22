@@ -645,56 +645,6 @@ describe Api::V1::User do
         end
       end
     end
-
-    describe "Temporary Enrollments" do
-      let_once(:source_user) { user_factory(active_all: true) }
-      let_once(:temporary_enrollment_recipient) { user_factory(active_all: true) }
-      let_once(:temp_course) { course_with_teacher(active_all: true, user: source_user).course }
-      let_once(:temp_enrollment) do
-        temp_course.enroll_user(
-          temporary_enrollment_recipient,
-          "TeacherEnrollment",
-          { role: teacher_role, temporary_enrollment_source_user_id: source_user.id }
-        )
-      end
-      let_once(:subject) { account_admin_user(account: temp_course.account) }
-
-      before do
-        temp_enrollment.update!(temporary_enrollment_source_user_id: source_user.id)
-      end
-
-      context "when feature flag is enabled" do
-        before(:once) do
-          temp_course.root_account.enable_feature!(:temporary_enrollments)
-        end
-
-        it "includes temporary_enrollment_source_user_id attribute" do
-          enrollment_json = @test_api.enrollment_json(temp_enrollment.reload, subject, nil)
-          expect(enrollment_json).to include("temporary_enrollment_source_user_id")
-        end
-
-        it "includes temporary_enrollment_display_state attribute" do
-          enrollment_json = @test_api.enrollment_json(temp_enrollment.reload, subject, nil)
-          expect(enrollment_json).to have_key(:temporary_enrollment_display_state)
-        end
-      end
-
-      context "when feature flag is disabled" do
-        before(:once) do
-          temp_course.root_account.disable_feature!(:temporary_enrollments)
-        end
-
-        it "excludes temporary_enrollment_source_user_id attribute" do
-          enrollment_json = @test_api.enrollment_json(temp_enrollment.reload, subject, nil)
-          expect(enrollment_json).not_to include("temporary_enrollment_source_user_id")
-        end
-
-        it "excludes temporary_enrollment_display_state attribute" do
-          enrollment_json = @test_api.enrollment_json(temp_enrollment.reload, subject, nil)
-          expect(enrollment_json).not_to have_key(:temporary_enrollment_display_state)
-        end
-      end
-    end
   end
 
   context "user_json_is_admin?" do
@@ -1423,95 +1373,6 @@ describe "Users API", type: :request do
               { include: ["last_login"] }
             )
           expect(json.fetch("last_login")).to eq @p.current_login_at.iso8601
-        end
-      end
-
-      describe "Temporary Enrollments" do
-        let_once(:temporary_enrollment_provider) { user_factory(name: "provider", active_all: true) }
-        let_once(:temporary_enrollment_recipient) { user_factory(name: "recipient", active_all: true) }
-        let_once(:temp_course) { course_with_teacher(active_all: true, user: temporary_enrollment_provider).course }
-        let_once(:temp_enrollment) do
-          temp_course.enroll_user(
-            temporary_enrollment_recipient,
-            "TeacherEnrollment",
-            { role: teacher_role, temporary_enrollment_source_user_id: temporary_enrollment_provider.id }
-          )
-        end
-        let_once(:subject) { account_admin_user(account: temp_course.account) }
-
-        before do
-          temp_enrollment.update!(temporary_enrollment_source_user_id: temporary_enrollment_provider.id)
-        end
-
-        context "when feature flag is enabled" do
-          before(:once) do
-            temp_course.root_account.enable_feature!(:temporary_enrollments)
-          end
-
-          it "returns a list of users filtered by recipients" do
-            json = api_call_as_user(
-              subject,
-              :get,
-              "/api/v1/accounts/#{@account.id}/users",
-              { controller: "users", action: "api_index", format: "json", account_id: @account.id.to_param },
-              { temporary_enrollment_recipients: true }
-            )
-            expect(json.count).to eq 1
-            expect(json.pluck("name")).to eq [temporary_enrollment_recipient.name]
-          end
-
-          it "returns a list of users filtered by providers" do
-            json = api_call_as_user(
-              subject,
-              :get,
-              "/api/v1/accounts/#{@account.id}/users",
-              { controller: "users", action: "api_index", format: "json", account_id: @account.id.to_param },
-              { temporary_enrollment_providers: true }
-            )
-            expect(json.count).to eq 1
-            expect(json.pluck("name")).to eq [temporary_enrollment_provider.name]
-          end
-
-          it "returns a list of users filtered by providers and recipients" do
-            json = api_call_as_user(
-              subject,
-              :get,
-              "/api/v1/accounts/#{@account.id}/users",
-              { controller: "users", action: "api_index", format: "json", account_id: @account.id.to_param },
-              { temporary_enrollment_recipients: true, temporary_enrollment_providers: true }
-            )
-            expect(json.count).to eq 2
-            expect(json.pluck("name").sort).to eq [temporary_enrollment_provider.name, temporary_enrollment_recipient.name].sort
-          end
-
-          it "returns only active or pending by date enrollments" do
-            temp_enrollment.enrollment_state.update!(state: "completed")
-            json = api_call_as_user(
-              subject,
-              :get,
-              "/api/v1/accounts/#{@account.id}/users",
-              { controller: "users", action: "api_index", format: "json", account_id: @account.id.to_param },
-              { temporary_enrollment_recipients: true }
-            )
-            expect(json.count).to eq 0
-          end
-        end
-
-        context "when feature flag is disabled" do
-          before(:once) do
-            temp_course.root_account.disable_feature!(:temporary_enrollments)
-          end
-
-          it "does not filter by providers or recipients" do
-            json = api_call_as_user(
-              subject,
-              :get,
-              "/api/v1/accounts/#{@account.id}/users",
-              { controller: "users", action: "api_index", format: "json", account_id: @account.id.to_param },
-              { temporary_enrollment_recipients: true, temporary_enrollment_providers: true }
-            )
-            expect(json.size).to eq 7
-          end
         end
       end
     end
@@ -2829,25 +2690,6 @@ describe "Users API", type: :request do
         path = "/api/v1/accounts/#{Account.default.to_param}/users/#{@student.id}"
         api_call_as_user(@student, :delete, path, @path_options.merge(user_id: @student.to_param), {}, {}, expected_status: 403)
       end
-    end
-  end
-
-  describe "DELETE expire_mobile_sessions" do
-    let_once(:user) { user_with_pseudonym(active_all: true)  }
-    let_once(:admin) { account_admin_user(active_all: true)  }
-    let_once(:path) { "/api/v1/users/mobile_sessions" }
-    let_once(:path_options) { { controller: "users", action: "expire_mobile_sessions", format: "json" } }
-
-    before do
-      user.access_tokens.create!(purpose: "Test Access Token")
-    end
-
-    it "allows admin to expire mobile sessions" do
-      user_session(admin)
-      raw_api_call(:delete, path, path_options)
-
-      expect(response).to have_http_status :ok
-      expect(user.reload.access_tokens.take.permanent_expires_at).to be <= Time.zone.now
     end
   end
 

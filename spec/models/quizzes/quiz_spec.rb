@@ -2430,32 +2430,6 @@ describe Quizzes::Quiz do
     end
   end
 
-  context "need_submitting_info" do
-    before(:once) do
-      @quiz1 = @course.quizzes.create!
-      @quiz2 = @course.quizzes.create!
-      @quiz3 = @course.quizzes.create!
-      student_in_course active_all: true
-      sub2 = @quiz2.quiz_submissions.build(user: @student)
-      sub2.workflow_state = "preview"
-      sub2.save!
-      sub3 = @quiz3.quiz_submissions.build(user: @student)
-      sub3.workflow_state = "complete"
-      sub3.save!
-    end
-
-    it "includes quizzes without complete submissions" do
-      quizzes = @course.quizzes.need_submitting_info(@student, 10)
-      expect(quizzes).to include @quiz1
-      expect(quizzes).to include @quiz2
-      expect(quizzes).not_to include @quiz3
-    end
-
-    it "respects limit" do
-      expect(@course.quizzes.need_submitting_info(@student, 1).length).to be 1
-    end
-  end
-
   describe "before save" do
     describe "set_root_account_id" do
       it "sets root_account_id using context" do

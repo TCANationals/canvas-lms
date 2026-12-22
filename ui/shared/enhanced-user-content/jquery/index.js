@@ -500,62 +500,6 @@ function showRightSideHiddenItemsWhenClicked() {
   })
 }
 
-function confirmAndDeleteRightSideTodoItemsWhenClicked() {
-  const rightSide = document.getElementById('right-side')
-  if (!rightSide) return
-
-  rightSide.addEventListener('click', event => {
-    const target = event.target.closest('.disable-todo-item-link')
-    if (!target) return
-
-    event.preventDefault()
-
-    // Find the item to be removed (equivalent to $(this).parents('li, div.topic_message').last())
-    const item = target.closest('li') || target.closest('div.topic_message')
-    if (!item) return
-
-    // Find previous item for focus management
-    const todoList = target.closest('.to-do-list')
-    let toFocus
-
-    if (todoList) {
-      const parentLi = target.closest('li')
-      const prevItem = parentLi.previousElementSibling
-      if (prevItem) {
-        toFocus = prevItem.querySelector('.disable-todo-item-link')
-      }
-    }
-
-    if (!toFocus) {
-      toFocus = document.querySelector('.todo-list-header')
-    }
-
-    // Get data attributes
-    const url = target.dataset.apiHref
-    const flashMessage = target.dataset.flashMessage
-
-    // This is a complex part because confirmDelete is a jQuery plugin
-    // We need to use the jQuery implementation for now since creating a full
-    // native confirmation dialog with AJAX would be too complex
-    const $item = $(item)
-    $item.confirmDelete({
-      url: url,
-      noMessage: true,
-      success() {
-        if (flashMessage) {
-          $.flashMessage(flashMessage)
-        }
-
-        // Use jQuery for animation for now (slideUp with callback)
-        $(this).slideUp(function () {
-          this.remove()
-          toFocus?.focus()
-        })
-      },
-    })
-  })
-}
-
 // this really belongs in enhanced-user-content2/instructure_helper
 // but it uses FilePreview to render the file preview overlay, and
 // that has so many dependencies on things like @canvas/files/backbone/models/File.js
@@ -661,7 +605,6 @@ export function enhanceTheEntireUniverse() {
     makeDatesPretty,
     doThingsToModuleSequenceFooter,
     showRightSideHiddenItemsWhenClicked,
-    confirmAndDeleteRightSideTodoItemsWhenClicked,
     makeAllExternalLinksExternalLinks,
     wireUpFilePreview,
     setDialogCloseText,

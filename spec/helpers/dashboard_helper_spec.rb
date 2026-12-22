@@ -49,12 +49,6 @@ describe DashboardHelper do
       expect(user_dashboard_view).to eq "activity"
     end
 
-    it "returns 'planner' if set" do
-      @current_user.dashboard_view = "planner"
-      @current_user.save!
-      expect(user_dashboard_view).to eq "planner"
-    end
-
     it "is backwards compatible with the deprecated 'show_recent_activity' preference" do
       @current_user.preferences[:recent_activity_dashboard] = true
       @current_user.save!

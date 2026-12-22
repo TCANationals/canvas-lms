@@ -25,7 +25,6 @@ import ShowFolder from '../legacy/components/ShowFolder'
 import File from '@canvas/files/backbone/models/File'
 import FilePreview from '@canvas/files/react/components/FilePreview'
 import DirectShareCourseTray from '@canvas/direct-sharing/react/components/DirectShareCourseTray'
-import DirectShareUserModal from '@canvas/direct-sharing/react/components/DirectShareUserModal'
 import FolderChild from './FolderChild'
 import FileUpload from './FileUpload'
 import ColumnHeaders from './ColumnHeaders'
@@ -100,11 +99,6 @@ ShowFolder.renderFolderChildOrEmptyContainer = function () {
         onCopyToClick={model => {
           if (model instanceof File) {
             this.setState({copyFileId: model.id})
-          }
-        }}
-        onSendToClick={model => {
-          if (model instanceof File) {
-            this.setState({sendFileId: model.id})
           }
         }}
       />
@@ -193,17 +187,6 @@ ShowFolder.render = function () {
         <LoadingIndicator isLoading={foldersNextPageOrFilesNextPage} />
         {this.renderFilePreview()}
       </div>
-
-      {this.state.sendFileId && (
-        <DirectShareUserModal
-          contentShare={{content_id: this.state.sendFileId, content_type: 'attachment'}}
-          courseId={ENV.COURSE_ID}
-          onDismiss={() => {
-            this.setState({sendFileId: null})
-          }}
-          open={!!this.state.sendFileId}
-        />
-      )}
 
       {this.state.copyFileId && (
         <DirectShareCourseTray

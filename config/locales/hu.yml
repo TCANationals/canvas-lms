@@ -2924,14 +2924,9 @@ hu:
   allows_user_to_view_user_sis_ids_in_a_course_peopl_fc145ade: "Engedélyezi a felhasználó számára a felhasználói SIS-azonosítók megtekintését a kurzus Résztvevők oldalán."
   allows_user_to_weight_assignment_groups_95cb11b2: "Engedélyezi a felhasználó számára súly-hozzárendelési csoportokat."
   allows_users_to_add_a_friendly_description_to_outc_7acf6286: "Engedélyezi a felhasználók számára, hogy barátságos leírást adjanak az eredményekhez a tanulói és szülői nézetben a tanulói tanulási mesteri osztályzatban."
-  allows_users_to_add_a_temporary_enrollment_with_a__22f73d4: |-
-      Engedélyezi a felhasználók számára, hogy ideiglenes beiratkozást adjanak hozzá kezdeti dátummal,
-                végdátummal és szerepkörrel.
   allows_users_to_add_lti_tools_with_conference_sele_c38545ab: "Engedélyezi a felhasználók számára, hogy LTI-eszközöket adjanak hozzá Conference_selection elhelyezéstípussal"
   allows_users_to_archive_outcomes_and_outcome_group_313b6b4e: "Engedélyezi a felhasználók számára a már nem használt eredmények és eredménycsoportok archiválását.\n\
       \x20       "
-  allows_users_to_delete_a_temporary_enrollment_7fd33cdd: "Engedélyezi a felhasználók számára az ideiglenes beiratkozás törlését."
-  allows_users_to_edit_an_existing_temporary_enrollm_b3543354: "Engedélyezi a felhasználók számára egy meglévő ideiglenes beiratkozás szerkesztését."
   allows_users_to_enable_the_launch_speedgrader_filt_7e1b442: "Segítségével a felhasználók engedélyezhetik a \"Gyorsértékelő Hallgatói csoportok szerinti szűrésének elindítása\" kurzusfunkciót a kurzusbeállításokban. Bekapcsolt állapotban a Gyorsértékelő csak azokat a hallgatókat fogja betölteni, akik az Új osztálynaplóban kiválasztott adott hallgatói csoportba tartoznak."
   allows_users_to_import_groups_in_a_course_a8b5c73e: "Engedélyezi a felhasználók számára, hogy csoportokat importáljanak egy kurzusba."
   allows_users_to_merge_multiple_accounts_together_g_e4ceeae6: "Engedélyezi a felhasználók számára több fiók egyesítését (megfelelő hitelesítő adatok birtokában)."
@@ -3494,11 +3489,6 @@ hu:
   assign_module_to_individuals_or_sections_bd638c03: "Modul hozzárendelése egyénekhez vagy szekciókhoz."
   assign_reviews_3fb2932a: "Értékelések hozzárendelése"
   assign_reviews_on_date_7e48ec50: "Értékelés hozzárendelése dátumhoz"
-  assign_temporary_enrollments_bdaaa58a: "Ideiglenes beiratkozások hozzárendelése"
-  assign_temporary_enrollments_to_count_users_5da4f30d: 
-    one: "Ideiglenes beiratkozások hozzárendelése ehhez: %{recipient}"
-    zero: "Ideiglenes beiratkozások hozzárendelése ehhez: %{recipient}"
-  assign_temporary_enrollments_to_recipient_b25cb6be: "Ideiglenes beiratkozások hozzárendelése ehhez: %{recipient}"
   assign_this_assignment_ac3ca379: "A feladat hozzárendelése"
   assign_this_module_a4685e57: "A modul hozzárendelése"
   assign_this_quiz_e7d789f: "A kvíz hozzárendelése"
@@ -4659,7 +4649,6 @@ hu:
   bookmark_bank_46d729be: "%{bank} könyvjelzőzése"
   bookmark_service: 
     default_title: "Nincs cím"
-  bookmarks_5b5b81c9: Könyvjelzők
   boone_assignment_submission_87d53fc0: "Boone-hozzárendelés benyújtása"
   boston_students_access_report_bd285b2e: "Boston Students Access Report"
   both_discussions_create_and_discussions_moderate_a_482e4c7e: "Mind a Fórumok – létrehozása, mind a Fórumok– moderálása lehetővé teszi a felhasználó számára, hogy vitát hozzanak létre a Fórumok oldalon."
@@ -5298,7 +5287,6 @@ hu:
   canceled_5a6e0ec8: Megszakítva
   canceling_this_attempt_will_permanently_delete_any_21ce850c: "A kísérlet megszakítása véglegesen törli a kísérlet során végrehajtott összes munkát. Szeretné folytatni és törölni a munkáját?"
   cannot_access_group_in_concluded_course_90a8db52: "Lezárult kurzushoz tartozó csoporthoz nem lehet hozzáférni."
-  cannot_add_a_temporary_enrollment_to_a_concluded_c_459a44fa: "Nem lehet ideiglenes beiratkozást hozzáadni egy lezárt kurzushoz."
   cannot_add_role_name_name_already_in_use_a523639c: "A szerepkör neve %{name} nem adható hozzá: már használatban van"
   cannot_add_section_to_a_non_section_specific_discu_d2a7f263: "Nem szekcióspecifikus fórumhoz nem lehet hozzáadni szekciót"
   cannot_autograde_at_this_time_a146ad9d: "Jelenleg nem lehetséges az automatikus osztályzás"
@@ -5320,7 +5308,6 @@ hu:
   cannot_change_the_due_date_of_an_override_in_a_clo_4b3a4dcd: "A felülbírálási határidő nem módosítható zárt osztályozási időszakon belüli dátumra"
   cannot_change_the_due_date_to_a_date_within_a_clos_61eb0951: "Nem lehet megváltoztatni a határidőt egy lezárt osztályzási időszakhoz tartozó dátumra"
   cannot_change_the_due_date_when_due_in_a_closed_gr_965b99cb: "Nem lehet megváltoztatni a határidőt, ha az egy lezárt osztályzási időszakban van"
-  cannot_create_a_temporary_enrollment_with_an_inact_c471bfbe: "Nem lehet ideiglenes beiratkozást létrehozni inaktív szerepkörrel"
   cannot_create_an_appointment_group_for_a_concluded_f4da02e3: "nem lehet létrehozni olyan megbeszélés-csoportot, ami egy lezárt kurzushoz tartozik"
   cannot_create_event_for_deleted_course_c800f310: "törölt kurzushoz nem lehet létrehozni eseményt"
   cannot_create_or_change_reservation_for_past_appoi_45870c16: "Nem lehet létrehozni vagy módosítani a múltbeli időpontra vonatkozó foglalást"
@@ -8321,7 +8308,6 @@ hu:
   create_a_new_domain_lookup_1830a512: "Hozzon létre egy új domain keresést"
   create_a_new_module_6f31b0fe: "Új modul létrehozása"
   create_a_new_user_for_address_7487e9c9: "Hozzon létre egy új felhasználót a következőhöz: \"%{address}\""
-  create_a_temporary_enrollment_167f05f1: "Ideiglenes beiratkozás létrehozása"
   create_account_263ec6: "Fiók létrehozása"
   create_an_ba36d171: "Hozzon létre egy"
   create_and_edit_line_items_cacad0fa: "Sorelemek létrehozása és szerkesztése"
@@ -8375,8 +8361,6 @@ hu:
   create_rubric_ec33ddf9: "Értékelőtábla létrehozása"
   create_slots_71dbb2f8: "Időintervallumok létrehozása"
   create_subject_86de5618: "Tárgy létrehozása"
-  create_temporary_enrollment_68eff9e8: "Ideiglenes beiratkozás létrehozása"
-  create_temporary_enrollment_pairing_for_name_33086b8b: "Ideiglenes beiratkozási párosítás létrehozása %{name} számára"
   create_theme_based_on_40651ed3: "Téma létrehozása ez alapján: "
   create_users_view: 
     required: "Kérjük, írjon be e-mail címeket"
@@ -10121,7 +10105,6 @@ hu:
     low_score: "Legalacsonyabb pontszám "
   enhances_the_color_contrast_of_text_buttons_etc_88e22e61: "Növeli a szöveg, a gombok stb. színkontrasztját."
   enroll_in_subject_9c1f1c18: "Jelentkezzen a Tárgyba"
-  enroll_will_receive_temporary_enrollments_from_use_f0aa66a2: "%{enroll} ideiglenes beiratkozásokat fog kapni %{user}-től."
   enrolled_a6a517cd: Beiratkozott
   enrolled_as_272da3b9: "Beiratkozott mint"
   enrolled_as_enrollment_type_a008e44a: "Regisztrálva: %{enrollment_type}"
@@ -10220,13 +10203,10 @@ hu:
   enter_the_areas_or_topics_you_want_the_summary_to__a4769216: "Adja meg azokat a területeket vagy témákat, amelyekre az összefoglalót összpontosítani szeretné"
   enter_the_date_you_would_like_to_navigate_to_a712de47: "Adja meg azt a dátumot, amire ugrani szeretne"
   enter_the_description_91ececc1: "Írja be a leírást"
-  enter_the_email_address_of_the_user_you_would_like_92112560: "Adja meg annak a felhasználónak az e-mail címét, akit ideiglenesen regisztrálni szeretne."
   enter_the_email_addresses_of_the_users_you_would_l_f76448a6: "Adja meg a hozzáadni kívánt felhasználók e-mail címét, vesszővel vagy sortöréssel elválasztva"
   enter_the_grade_41d5c97d: "Adja meg az osztályzatot"
-  enter_the_login_id_of_the_user_you_would_like_to_t_46938400: "Adja meg annak a felhasználónak a bejelentkezési azonosítóját, akit ideiglenesen be szeretne jegyezni."
   enter_the_login_ids_of_the_users_you_would_like_to_502fcbc5: "Adja meg a hozzáadni kívánt felhasználók bejelentkezési azonosítóit, vesszővel vagy sortöréssel elválasztva"
   enter_the_name_c86bd140: "Adja meg a nevet"
-  enter_the_sis_id_of_the_user_you_would_like_to_tem_efab1e87: "Adja meg annak a felhasználónak a SIS-azonosítóját, akit ideiglenesen be szeretne jegyezni."
   enter_the_sis_ids_of_the_users_you_would_like_to_a_25e441f1: "Adja meg a hozzáadni kívánt felhasználók SIS-azonosítóit, vesszővel vagy sortöréssel elválasztva"
   enter_url_e8bb8a33: "URL megadása"
   enter_web_url_483c2cbb: "Web URL megadása"
@@ -10677,9 +10657,6 @@ hu:
   failed_to_create_domain_lookup_4d40fa17: "Nem sikerült létrehozni a tartománykeresést"
   failed_to_create_internal_setting_f60fb462: "Nem sikerült létrehozni a belső beállítást"
   failed_to_create_new_role_e336e461: "Nem sikerült létrehozni az új szerepet"
-  failed_to_create_temporary_enrollment_pairing_617dd0c3: "Nem sikerült létrehozni az ideiglenes beiratkozási párosítást"
-  failed_to_create_temporary_enrollment_pairing_due__a2bf61a: "Ismeretlen hiba miatt nem sikerült létrehozni az ideiglenes beiratkozási párosítást."
-  failed_to_create_temporary_enrollment_please_try_a_4d765613: "Nem sikerült létrehozni az ideiglenes beiratkozást, kérjük, próbálja meg később újra."
   failed_to_create_webhook_b766cf5c: "Webhook létrehozása sikertelen."
   failed_to_delete_auth_tokens_on_canvas_side_1d871f46: "Nem sikerült törölni a hitelesítési tokeneket a Canvas oldalán"
   failed_to_delete_auth_tokens_on_catalog_side_54aa9a8c: "Nem sikerült törölni a hitelesítési tokenek katalógus oldalán"
@@ -10690,8 +10667,6 @@ hu:
   failed_to_delete_name_4abd2ed5: "Nem sikerült ezt törölni %{name}."
   failed_to_delete_role_label_27959de3: "Nem sikerült törölni a szerepet %{label}"
   failed_to_delete_selected_pages_26fa87db: "Nem sikerült törölni a kiválasztott oldalakat"
-  failed_to_delete_temporary_enrollment_a448a32a: "Nem sikerült törölni az ideiglenes beiratkozást"
-  failed_to_delete_temporary_enrollment_due_to_an_un_45295b0f: "Ismeretlen hiba miatt nem sikerült törölni az ideiglenes beiratkozást"
   failed_to_delete_to_do_64edff49: "Nem sikerült a tennivaló törlése"
   failed_to_execute_search_e1557799: "A keresés végrehajtása sikertelen:"
   failed_to_export_blueprint_course_settings_1ced8c6: "Nem sikerült exportálni a blueprint kurzus beállításait"
@@ -10699,10 +10674,7 @@ hu:
   failed_to_export_course_paces_e17583ba: "Nem sikerült exportálni a kurzus ütemét"
   failed_to_fetch_content_for_import_a042cc27: "Nem sikerült lekérni az importálandó tartalmat."
   failed_to_fetch_migration_issues_data_a896da98: "Nem sikerült lekérni a migrációs problémák adatait."
-  failed_to_fetch_temporary_enrollment_data_9422003: "Nem sikerült lekérni az ideiglenes beiratkozási adatokat"
   failed_to_get_new_activity_17e7ec7c: "Nem sikerült új tevékenységet szerezni"
-  failed_to_get_temporary_enrollments_for_provider_617a73ea: "Nem sikerült ideiglenes beiratkozásokat szerezni a szolgáltató számára"
-  failed_to_get_temporary_enrollments_for_recipient_1baf62d3: "Nem sikerült ideiglenes beiratkozást kapnia a címzettnek"
   failed_to_ignore_assignment_46565fa3: "Nem sikerült figyelmen kívül hagyni a hozzárendelést"
   failed_to_import_media_objects_4c1fcb4f: "Médiaobjektumok importálása sikertelen"
   failed_to_import_some_lti_resource_links_ab124c3f: "Nem sikerült importálni néhány LTI-erőforrás hivatkozást"
@@ -10742,8 +10714,6 @@ hu:
   failed_to_remove_the_image_please_try_again_bd3ca65d: "Nem sikerült eltávolítani a képet, próbálkozzon újra."
   failed_to_remove_user_7ce5e427: "Nem sikerült eltávolítani a felhasználót"
   failed_to_report_the_image_please_try_again_92398b47: "Nem sikerült bejelenteni a képet, próbálja újra."
-  failed_to_retrieve_temporary_enrollment_pairing_du_fc18a97b: "Ismeretlen hiba miatt nem sikerült lekérni az ideiglenes beiratkozási párosítást."
-  failed_to_retrieve_temporary_enrollment_pairing_ecb274d: "Nem sikerült lekérni az ideiglenes beiratkozási párosítást"
   failed_to_save_changes_errors_6920f334: "Nem sikerült menteni a változtatásokat: %{errors}%"
   failed_to_save_dashboard_selection_32e71c72: "Nem sikerült menteni a vezérlőpult kiválasztását"
   failed_to_save_please_try_again_later_bb7070fb: "A mentés sikertelen, kérjük, próbálja újra később"
@@ -10999,8 +10969,6 @@ hu:
       bookmark_search: "Könyvjelző keresése: %{service_name}"
   find_8d605019: Keresés
   find_a_course_94301b4d: "Kurzus keresése"
-  find_a_recipient_of_temporary_enrollments_fcc649c9: "Az ideiglenes beiratkozások címzettjének keresése"
-  find_a_recipient_of_temporary_enrollments_from_nam_3451f654: "%{name} ideiglenes beiratkozások címzettjének keresése"
   find_an_existing_grading_scheme_d836ea: "Létező osztályzási rendszer megkeresése"
   find_an_outcome_919328e6: "Tanulási eredmény keresése"
   find_and_replace_rce_plugin_23b67e6c: "RCE Plugin keresése és cseréje"
@@ -14220,9 +14188,6 @@ hu:
   manage_students_for_the_course_3b1bc4f0: "A kurzus hallgatóinak kezelése"
   manage_subject_coursecontext_2328e1ff: "%{courseContext}tárgy kezelése"
   manage_subject_f9835769: "Tárgy kezelése"
-  manage_temporary_enrollment_providers_for_name_eb2a6f43: "Ideiglenes beiratkozási szolgáltatók kezelése %{name} számára"
-  manage_temporary_enrollment_recipients_for_name_61dd34d4: "Ideiglenes beiratkozási címzettek kezelése %{name} számára"
-  manage_temporary_enrollments_4c4f21ef: "Ideiglenes beiratkozások kezelése"
   manage_update_23de23a1: "Frissítés kezelése"
   manage_update_for_toolname_f8e3b2fb: "Frissítés kezelése ehhez: %{toolName}"
   manage_usage_rights_c5a8c216: "Felhasználói jogosultságok kezelése"
@@ -16604,7 +16569,6 @@ hu:
   name_is_currently_status_9065c996: "*név* jelenleg **státusz** státuszú."
   name_is_locked_click_to_unlock_7aad9928: "%{name}zárolva. Kattintson a zárolás feloldásához."
   name_is_locked_click_to_unlock_bbebf03e: "%{name}zárolva. Kattintson a zárolás feloldásához."
-  name_is_ready_to_be_assigned_temporary_enrollments_f39a6cf6: "%{name} készen áll az ideiglenes beiratkozások kiosztására."
   name_is_required_4341f774: "A név kötelező"
   name_is_required_ba379522: "A név megadása kötelező"
   name_is_too_long_48daa8db: "A név túl hosszú"
@@ -18205,9 +18169,6 @@ hu:
     send_messages: "Üzenetek küldése egyénileg a kurzusrésztvevőknek"
     send_messages_all: "Üzenetek küldése az egész osztálynak"
     share_banks_with_subaccounts: "Item bankok megosztása alfiókokkal"
-    temporary_enrollments_add: "Ideiglenes beiratkozások hozzáadása"
-    temporary_enrollments_delete: "Ideiglenes beiratkozások törlése"
-    temporary_enrollments_edit: "Ideiglenes beiratkozások szerkesztése"
     undelete_courses: "Kurzusok törlésének visszavonása"
     view_all_grades: "Összes értékelés megtekintése"
     view_course_changes: "Kurzus módosítási előzményeinek megtekintése"
@@ -18833,25 +18794,6 @@ hu:
   pointspossible_pts_624a6733: "%{pointsPossible} pont"
   poland_48_e77cc14d: "Lengyelország (+48)"
   polish_4cf2ecaf: Lengyel
-  poll_sessions_516c4c26: "Felmérés ülések"
-  pollchoices_f1cd038c: PollChoices
-  polling: 
-    poll_sessions: 
-      errors: 
-        course_required: "Kurzus megadása kötelező!"
-      validations: 
-        section_belongs_to_course: "Az a kurzusszekció nem tartozik létező kurzushoz."
-    poll_submissions: 
-      validations: 
-        poll_choice_belongs_to_poll: "Ez a választási lehetőség nem része a létező felmérésnek."
-        poll_is_published: "Ez a felmérési szakasz nincs megnyitva a feltöltéshez."
-  polling/poll_submission: 
-    polling: 
-      poll_submissions: 
-        validations: 
-          user_and_poll_session_uniqueness: "szavazásonként csak egy választást küldhet el."
-  polls_d8096fb7: Kérdőívek
-  pollsubmissions_ce0ef4d: PollSubmissions
   poor_1150a0f8: Gyenge
   poor_score_715306e2: "Gyenge pontszám"
   port_75f69d1: Port
@@ -21357,9 +21299,6 @@ hu:
       send_messages_all: "Üzenetek küldése az egész osztálynak"
       share_banks_with_subaccounts: "Item bankok megosztása alfiókokkal"
       suspend_accounts: "Fiókok felfüggesztése"
-      temporary_enrollments_add: "Ideiglenes beiratkozások hozzáadása"
-      temporary_enrollments_delete: "Ideiglenes beiratkozások törlése"
-      temporary_enrollments_edit: "Ideiglenes beiratkozások szerkesztése"
       undelete_courses: "Kurzusok törlésének visszavonása"
       view_all_grades: "Összes értékelés megtekintése"
       view_analytics: "Analitika - oldalak megtekintése"
@@ -23090,8 +23029,6 @@ hu:
   show_only_disabled_calendars_cb8e2bdc: "Csak a letiltott naptárak megjelenítése"
   show_only_enabled_calendars_8caef0df: "Csak engedélyezett naptárak megjelenítése"
   show_only_public_courses_517ad255: "Csak a publikus kurzusok megjelenítése"
-  show_only_temporary_enrollment_providers_f25e70b9: "Csak ideiglenes beiratkozási szolgáltatók megjelenítése"
-  show_only_temporary_enrollment_recipients_620b3174: "Csak az ideiglenes beiratkozás kedvezményezettjeinek megjelenítése"
   show_outcomes_statistics_3c2b34eb: "Tanulási eredmény statisztikák megjelenítése"
   show_params_3401895b: "paraméterek megjelenítése"
   show_quartiles_for_grades_and_use_them_for_box_and_e9be0a23: "Mutassa meg az osztályzatok kvartiliseit, és használja őket a doboz és a whiskerek számára."
@@ -24278,16 +24215,7 @@ hu:
   template_account_is_not_a_template_account_d80200ae: "A sablonfiók nem sablonfiók"
   template_account_not_found_7144542c: "Sablon fiók nem található"
   templates_4ca13d07: Sablonok
-  temporarily_enroll_a_user_into_a_course_this_tempo_990488f8: " Egy felhasználó ideiglenes beiratkozása egy kurzusra. "
   temporary_9c54e959: "Ideiglenes:"
-  temporary_enrollment_enrollmenttype_for_username_a5410ed7: "Ideiglenes beiratkozás %{enrollmentType} %{userName} számára"
-  temporary_enrollment_option_links_eb9b8b2e: "Ideiglenes beiratkozási lehetőség linkjei"
-  temporary_enrollment_pairings_56f35f5c: "Ideiglenes beiratkozási párosítások"
-  temporary_enrollment_was_successfully_created_78b48a7a: "Az ideiglenes beiratkozás sikeresen létrejött."
-  temporary_enrollments_add_373181b7: "Ideiglenes beiratkozások - hozzáadás"
-  temporary_enrollments_delete_52ffaae4: "Ideiglenes beiratkozások - törlés"
-  temporary_enrollments_edit_67c01325: "Ideiglenes beiratkozások - szerkesztés"
-  temporary_enrollments_f0937c5a: "Ideiglenes beiratkozások"
   tenant_d2a41f78: Bérlő
   tenant_missing_or_sync_disabled_check_the_microsof_7ac198e5: " A bérlő hiányzik vagy a szinkronizálás letiltva. "
   tenant_name_e174f404: "Bérlő neve"
@@ -24720,9 +24648,6 @@ hu:
       A Szinkronizálás a SIS-szel beállítást nem lehetett engedélyezni a "%{assignment_name}"
                                     feladathoz, amelynek nincs esedékességi dátuma.
   the_team_could_be_not_be_created_because_the_micro_1b5d2bea: " A csapatot nem lehetett létrehozni, mivel a Microsoft-csoportnak nincsenek tulajdonosai. Ez időszakos hiba lehet: próbálkozzon újra a szinkronizálással, és ha a probléma továbbra is fennáll, lépjen kapcsolatba az ügyfélszolgálattal."
-  the_temporarily_enrolled_user_can_only_view_and_pa_a5bf0184: |-
-      Az ideiglenesen beiratkozott felhasználó csak az ideiglenes beiratkozáskor kiválasztott kezdő és
-                befejező dátum között tekintheti meg a kurzust, és vehet részt benne.
   the_term_for_export_data_5aad7a0a: "Az exportadatok féléve"
   the_term_for_grade_export_data_d55a6be7: "A félév az osztályzat exportálásához"
   the_term_id_to_report_on_4479d2fc: "A félév id a jelentéshez"
@@ -26895,7 +26820,6 @@ hu:
   users_can_add_this_calendar_to_their_other_calenda_69daaa69: "A felhasználók hozzáadhatják ezt a naptárat az \"Egyéb naptárak\" listához."
   users_can_now_archive_grading_schemes_preventing_t_48605092: " A felhasználók mostantól archiválhatják az osztályozási sémákat, megakadályozva ezzel, hogy azokat hozzáadják a kurzusokhoz/feladatokhoz. "
   users_can_now_set_the_default_due_date_for_a_cours_875e2615: "A felhasználók mostantól beállíthatják, hogy egy kurzus alapértelmezett esedékességi dátuma percekben legyen megadva."
-  users_can_temporarily_enroll_another_user_in_a_cou_ce9b48ed: " A felhasználók ideiglenesen beírhatnak egy másik felhasználót egy kurzusba. "
   users_d1b60cb0: Felhasználók
   users_designers_22195c6f: "Felhasználók - Tervezők"
   users_do_not_receive_updated_notifications_when_ed_11038e1a: " A felhasználók nem kapnak frissített értesítéseket, ha szerkesztenek egy hirdetményt.\n\
@@ -26913,7 +26837,6 @@ hu:
   users_students_ecbb43eb: "Felhasználók - hallgatók"
   users_tas_27117894: "Felhasználók - Segédoktatók"
   users_teachers_a5d5d1af: "Felhasználók - Oktatók"
-  users_temporary_enrollments_88c4b8da: "Felhasználók - Ideiglenes beiratkozások"
   users_view_list_861c7a3f: "Felhasználók - lista áttekintése"
   users_view_login_ids_a2e6a85: "Felhasználók - belépési azonosítók áttekintése"
   users_view_primary_email_address_14f4978f: "Felhasználók - elsődleges email cím megnézése"

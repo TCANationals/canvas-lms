@@ -316,8 +316,6 @@
 #
 class EnrollmentsApiController < ApplicationController
   before_action :get_course_from_section, :require_context
-  skip_before_action :get_course_from_section, only: [:bulk_temporary_enrollment_status]
-  skip_before_action :require_context, only: [:bulk_temporary_enrollment_status]
   @@errors = {
     missing_parameters: "No parameters given",
     missing_user_id: "Can't create an enrollment without a user. Include enrollment[user_id] to create an enrollment",
@@ -503,16 +501,7 @@ class EnrollmentsApiController < ApplicationController
         if use_bookmarking?
           enrollments = enrollments.select("users.sortable_name AS sortable_name")
 
-          if @domain_root_account&.feature_enabled?(:temporary_enrollments)
-            temp_enroll_params = params.slice(:temporary_enrollments_for_recipient,
-                                              :temporary_enrollment_recipients_for_provider)
-          end
-
-          sorting_column = if temp_enroll_params.present?
-                             { type: { skip_collation: true }, start_at: { type: :datetime, null: false }, end_at: { type: :datetime, null: false } }
-                           else
-                             { type: { skip_collation: true }, sortable_name: { type: :string, null: false } }
-                           end
+          sorting_column = { type: { skip_collation: true }, sortable_name: { type: :string, null: false } }
 
           bookmarker = BookmarkedCollection::SimpleBookmarker.new(Enrollment, sorting_column, :id)
           ShardedBookmarkedCollection.build(bookmarker, enrollments, always_use_bookmarks: true)
@@ -736,8 +725,6 @@ class EnrollmentsApiController < ApplicationController
       :enrollment_state,
       :section,
       :limit_privileges_to_course_section,
-      :temporary_enrollment_source_user_id,
-      :temporary_enrollment_pairing_id,
       :role,
       :start_at,
       :end_at,
@@ -1008,100 +995,7 @@ class EnrollmentsApiController < ApplicationController
     end
   end
 
-  # @API Show Temporary Enrollment recipient and provider status
-  # @beta
-  #
-  # Returns a JSON Object containing the temporary enrollment status for a user.
-  #
-  # @argument account_id [Optional, String]
-  #  The ID of the account to check for temporary enrollment status.
-  #  Defaults to the domain root account if not provided.
-  #
-  # @example_response
-  #   {
-  #     "is_provider": false, "is_recipient": true, "can_provide": false
-  #   }
-  def show_temporary_enrollment_status
-    GuardRail.activate(:secondary) do
-      if (user = api_find(User, params[:user_id])) && @domain_root_account&.feature_enabled?(:temporary_enrollments)
-        if user.grants_right?(@current_user, session, :api_show_user)
-          scope = temporary_enrollment_scope
-          is_provider = scope.temporary_enrollment_recipients_for_provider(user).exists?
-          is_recipient = scope.temporary_enrollments_for_recipient(user).exists?
-          can_provide = scope.active_by_date.for_user(user.id).present?
-
-          render json: { is_provider:, is_recipient:, can_provide: }
-        else
-          render_unauthorized_action and return false
-        end
-      end
-    end
-  end
-
-  # @API Bulk Temporary Enrollment Status
-  #
-  # Returns temporary enrollment statuses for multiple users at once.
-  #
-  # @argument user_ids[] [Required, String]
-  #  The IDs of the users to check temporary enrollment status for.
-  #
-  # @argument account_id [Optional, String]
-  #  The ID of the account to scope the check to.
-  #
-  # @argument limit [Optional, Integer]
-  #  The maximum number of user IDs to process. Defaults to 10, max 100.
-  #
-  # @example_response
-  #   {
-  #     "53": { "is_provider": false, "is_recipient": false, "can_provide": true },
-  #     "54": { "is_provider": true, "is_recipient": false, "can_provide": true }
-  #   }
-  def bulk_temporary_enrollment_status
-    return render json: {} unless @domain_root_account&.feature_enabled?(:temporary_enrollments)
-    return render json: {}, status: :bad_request unless params[:user_ids].present?
-
-    limit = [(params[:limit] || Api::PER_PAGE).to_i, Api::MAX_PER_PAGE].min
-    user_ids = Array.wrap(params[:user_ids]).map(&:to_i).uniq.first(limit)
-
-    GuardRail.activate(:secondary) do
-      users = User.where(id: user_ids).to_a
-      authorized_user_ids = users.filter_map { |u| u.id if u.grants_right?(@current_user, session, :api_show_user) }
-
-      scope = temporary_enrollment_scope
-      provider_ids, recipient_ids, can_provide_ids = bulk_temporary_enrollment_sets(scope, authorized_user_ids)
-
-      result = {}
-      authorized_user_ids.each do |uid|
-        result[uid.to_s] = {
-          is_provider: provider_ids.include?(uid),
-          is_recipient: recipient_ids.include?(uid),
-          can_provide: can_provide_ids.include?(uid),
-        }
-      end
-
-      render json: result
-    end
-  end
-
   protected
-
-  def temporary_enrollment_scope
-    if params[:account_id].present?
-      account = api_find(Account, params[:account_id])
-      Enrollment.all_active_or_pending.joins(:course).where(courses: { account_id: account.id })
-    else
-      Enrollment.all_active_or_pending
-    end
-  end
-
-  def bulk_temporary_enrollment_sets(scope, user_ids)
-    provider_ids = scope.temporary_enrollment_recipients_for_provider(user_ids)
-                        .distinct.pluck(:temporary_enrollment_source_user_id).to_set
-    recipient_ids = scope.temporary_enrollments_for_recipient(user_ids).distinct.pluck(:user_id).to_set
-    can_provide_ids = scope.active_by_date.for_user(user_ids).distinct.pluck(:user_id).to_set
-
-    [provider_ids, recipient_ids, can_provide_ids]
-  end
 
   # Internal: Collect course enrollments that @current_user has permissions to
   # read.
@@ -1133,22 +1027,6 @@ class EnrollmentsApiController < ApplicationController
   # Returns an ActiveRecord scope of enrollments on success, false on failure.
   def user_index_enrollments(course: nil)
     user = api_find(User, params[:user_id])
-
-    if user && @domain_root_account&.feature_enabled?(:temporary_enrollments)
-      temp_enroll_params = params.slice(:temporary_enrollments_for_recipient,
-                                        :temporary_enrollment_recipients_for_provider)
-      if temp_enroll_params.present?
-        enrollments = temporary_enrollment_conditions(user, temp_enroll_params)
-        return Enrollment.none unless enrollments.present?
-
-        authorized_enrollments = enrollments.select do |e|
-          e.course.account.grants_any_right?(@current_user, *RoleOverride::MANAGE_TEMPORARY_ENROLLMENT_PERMISSIONS)
-        end
-        return Enrollment.where(id: authorized_enrollments) if authorized_enrollments.present?
-
-        render_unauthorized_action and return false
-      end
-    end
 
     if user == @current_user
       if params[:state].present?
@@ -1271,24 +1149,6 @@ class EnrollmentsApiController < ApplicationController
     end
 
     [clauses.join(" AND "), replacements]
-  end
-
-  # Internal: Collect provider and recipient enrollments that @current_user
-  # has permissions to read.
-  #
-  # Returns an ActiveRecord scope of enrollments if present, otherwise false.
-  def temporary_enrollment_conditions(user, temp_enroll_params)
-    if value_to_boolean(temp_enroll_params[:temporary_enrollments_for_recipient])
-      enrollments = Enrollment.temporary_enrollments_for_recipient(user)
-    elsif value_to_boolean(temp_enroll_params[:temporary_enrollment_recipients_for_provider])
-      enrollments = Enrollment.temporary_enrollment_recipients_for_provider(user)
-    end
-
-    if params[:state].present?
-      enrollments = enrollments.joins(:enrollment_state).where(enrollment_states: { state: enrollment_states_for_state_param })
-    end
-
-    enrollments
   end
 
   def enrollment_states_for_state_param

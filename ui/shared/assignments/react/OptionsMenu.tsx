@@ -21,7 +21,6 @@ import {showFlashError} from '@canvas/alerts'
 import {SET_WORKFLOW} from '@canvas/assignments/graphql/teacher/Mutations'
 import ItemAssignToTray from '@canvas/context-modules/differentiated-modules/react/Item/ItemAssignToTray'
 import DirectShareCourseTray from '@canvas/direct-sharing/react/components/DirectShareCourseTray'
-import DirectShareUserModal from '@canvas/direct-sharing/react/components/DirectShareUserModal'
 import DownloadSubmissionsModal from '@canvas/download-submissions-modal'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import useBoolean from '@canvas/util/react/hooks/useBoolean'
@@ -59,7 +58,6 @@ const OptionsMenu = ({
   const [setWorkFlowState] = useMutation(SET_WORKFLOW)
   const [menuWidth, setMenuWidth] = useState(window.innerWidth)
   const buttonRef = useRef<HTMLButtonElement | null>(null)
-  const [sendToModal, setSendToModalOpen, setSendToModalClose] = useBoolean(false)
   const [copyToTray, setCopyToTrayOpen, setCopyToTrayClose] = useBoolean(false)
   const [assignToTray, setAssignToTrayOpen, setAssignToTrayClose] = useBoolean(false)
   const [
@@ -180,13 +178,6 @@ const OptionsMenu = ({
         )}
         {isSavedView && (
           // @ts-expect-error
-          <Menu.Item value="Send To" onClick={setSendToModalOpen} data-testid="send-to-option">
-            <IconUserLine size="x-small" />
-            <View margin="0 0 0 x-small">{I18n.t('Send To')}</View>
-          </Menu.Item>
-        )}
-        {isSavedView && (
-          // @ts-expect-error
           <Menu.Item value="Copy To" onClick={setCopyToTrayOpen} data-testid="copy-to-option">
             <IconDuplicateLine size="x-small" />
             <View margin="0 0 0 x-small">{I18n.t('Copy To')}</View>
@@ -233,18 +224,6 @@ const OptionsMenu = ({
             onDismiss={() => {
               // @ts-expect-error
               setCopyToTrayClose()
-              buttonRef.current?.focus()
-            }}
-          />
-          {/* @ts-expect-error */}
-          <DirectShareUserModal
-            data-testid="send-to-modal"
-            open={sendToModal}
-            sourceCourseId={assignment.course?.lid}
-            contentShare={{content_type: 'assignment', content_id: assignment?.lid}}
-            onDismiss={() => {
-              // @ts-expect-error
-              setSendToModalClose()
               buttonRef.current?.focus()
             }}
           />

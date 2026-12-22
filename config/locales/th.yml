@@ -3194,11 +3194,8 @@ th:
   allows_users_to_access_interact_with_and_use_the_a_f42f7655: "ผู้ใช้สามารถสืบค้น มีปฏิสัมพันธ์และใช้ Ask Your Data จาก Intelligent Insights"
   allows_users_to_access_the_ask_your_data_feature_o_b90c942d: "ผู้ใช้สามารถใช้งาน Ask Your Data จาก Intelligent Insights"
   allows_users_to_add_a_friendly_description_to_outc_7acf6286: อนุญาตให้ผู้ใช้เพิ่มรายละเอียดที่เป็นมิตรไปยังผลลัพธ์สำหรับผู้เรียนและมุมมองสำหรับผู้ปกครองในสมุดบันทึกเกรดความเชี่ยวชาญด้านการเรียนรู้
-  allows_users_to_add_a_temporary_enrollment_with_a__22f73d4: "อนุญาตให้ผู้ใช้เพิ่มการลงทะเบียนชั่วคราวพร้อมลงวันที่เริ่มต้น วันที่สิ้นสุดและบทบาท"
   allows_users_to_add_lti_tools_with_conference_sele_c38545ab: "อนุญาตให้ผู้ใช้เพิ่มเครื่องมือ LTI พร้อมประเภทการจัดวาง conference_selection"
   allows_users_to_archive_outcomes_and_outcome_group_313b6b4e: ผู้ใช้สามารถจัดเก็บผลลัพธ์และกลุ่มผลลัพธ์ที่ไม่ได้ใช้งานแยกไว้เฉพาะ
-  allows_users_to_delete_a_temporary_enrollment_7fd33cdd: อนุญาตให้ผู้ใช้ลบการลงทะเบียนชั่วคราว
-  allows_users_to_edit_an_existing_temporary_enrollm_b3543354: อนุญาตให้ผู้ใช้แก้ไขการลงทะเบียนชั่วคราวในปัจจุบัน
   allows_users_to_enable_the_launch_speedgrader_filt_7e1b442: "อนุญาตให้ผู้ใช้เปิดใช้งานตัวเลือก “เรียกใช้ SpeedGrader ที่คัดกรองจากกลุ่มผู้เรียน” สำหรับหน้าค่าปรับตั้งบทเรียน ขณะใช้งานและเลือกกลุ่มผู้เรียนไว้ในสมดบันทึกเกรดใหม่ SpeedGrader จะโหลดเฉพาะผู้เรียนในกลุ่มที่เลือก"
   allows_users_to_enable_the_rolling_transcript_for__fc94d9e1: "ผู้ใช้สามารถเปิดดูบทพูดเรียลไทม์สำหรับมีเดียจาก Canvas และแจ้งขอคำบรรยายสำหรับมีเดียที่เพิ่มไปยังเนื้อหา RCE"
   allows_users_to_import_groups_in_a_course_a8b5c73e: ผู้ใช้สามารถนำเข้ากลุ่มในบทเรียน
@@ -3992,13 +3989,6 @@ th:
   assign_module_to_individuals_or_sections_bd638c03: กำหนดหน่วยการเรียนสำหรับบุคคลหรือกลุ่มย่อย
   assign_reviews_3fb2932a: กำหนดความคิดเห็น
   assign_reviews_on_date_7e48ec50: กำหนดการพิจารณาในวันที่
-  assign_temporary_enrollments_bdaaa58a: จัดสรรการลงทะเบียนชั่วคราว
-  assign_temporary_enrollments_to_count_users_5da4f30d: 
-    one: "จัดสรรการลงทะเบียนชั่วคราวให้แก่ %{recipient}"
-    other: "จัดสรรการลงทะเบียนชั่วคราวให้แก่ผู้ใช้ %{count} ราย"
-    zero: "จัดสรรการลงทะเบียนชั่วคราวให้แก่ %{recipient}"
-  assign_temporary_enrollments_to_name_e8b43c5c: "จัดสรรการลงทะเบียนชั่วคราวให้แก่ %{name}"
-  assign_temporary_enrollments_to_recipient_b25cb6be: "จัดสรรการลงทะเบียนชั่วคราวให้แก่ %{recipient}"
   assign_this_assignment_ac3ca379: มอบหมายภารกิจนี้
   assign_this_module_a4685e57: จัดสรรหน่วยการเรียนนี้
   assign_this_quiz_e7d789f: จัดสรรแบบทดสอบนี้
@@ -5196,11 +5186,8 @@ th:
   bold_34b9d97e: หนา
   bolivia_591_9b8a7a5c: "โบลิเวีย (+591)"
   bookmark_bank_46d729be: "บุ๊กมาร์ก %{bank}"
-  bookmark_id_4dbb3ed3: "ID บุ๊กมาร์ก"
   bookmark_service: 
     default_title: ไม่มีชื่อ
-  bookmarks_5b5b81c9: บุ๊กมาร์ก
-  bookmarks_saved_by_the_subject_in_canvas_f5e34460: "บุ๊กมาร์กที่บันทึกจากวิชาใน Canvas"
   boone_assignment_submission_87d53fc0: "ผลงานจัดส่งภารกิจของ Boone"
   border_5b08b06d: ขอบ
   bosnian_6603d3e6: บอสเนีย
@@ -5891,7 +5878,6 @@ th:
   canceling_this_attempt_will_permanently_delete_any_21ce850c: "การยกเลิกการดำเนินการนี้เป็นการลบงานที่ดำเนินการที่เกี่ยวข้องกันนี้ไปอย่างถาวร ต้องการดำเนินการต่อและลบงานของคุณหรือไม่"
   cancelled_move_of_item_6fc9a757: "ยกเลิกการเคลื่อนย้าย %{item}"
   cannot_access_group_in_concluded_course_90a8db52: ไม่สามารถสืบค้นกลุ่มในบทเรียนที่สรุป
-  cannot_add_a_temporary_enrollment_to_a_concluded_c_459a44fa: ไม่สามารถเพิ่มการลงทะเบียนชั่วคราวไปยังบทเรียนที่สรุปแล้ว
   cannot_add_role_name_name_already_in_use_a523639c: "ไม่สามารถเพิ่มชื่อบทบาท %{name}: ถูกใช้อยู่แล้ว"
   cannot_add_section_to_a_non_section_specific_discu_d2a7f263: ไม่สามารถเพิ่มกลุ่มย่อยไปยังการพูดคุยที่ไม่เฉพาะสำหรับกลุ่มย่อยใดโดยเฉพาะ
   cannot_autograde_at_this_time_a146ad9d: ไม่สามารถให้เกรดอัตโนมัติในเวลานี้
@@ -5922,7 +5908,6 @@ th:
   cannot_change_the_due_date_of_an_override_in_a_clo_4b3a4dcd: ไม่สามารถแก้ไขวันครบกำหนดของส่วนการบอกล้างในระยะเวลาการให้เกรดที่สรุปไปแล้ว
   cannot_change_the_due_date_to_a_date_within_a_clos_61eb0951: ไม่สามารถแก้ไขวันครบกำหนดไปยังวันที่ภายในระยะเวลาการให้เกรดที่สรุปแล้ว
   cannot_change_the_due_date_when_due_in_a_closed_gr_965b99cb: ไม่สามารถแก้ไขวันครบกำหนดหากวันครบกำหนดอยู่ในระยะเวลาการให้เกรดที่สรุปไปแล้ว
-  cannot_create_a_temporary_enrollment_with_an_inact_c471bfbe: ไม่สามารถจัดทำส่วนการลงทะเบียนชั่วคราวที่มีบทบาทที่ไม่ใช้งาน
   cannot_create_an_appointment_group_for_a_canvas_ca_bd4feea5: "ไม่สามารถจัดทำกลุ่มภารกิจสำหรับบทเรียน Canvas Career"
   cannot_create_an_appointment_group_for_a_concluded_f4da02e3: ไม่สามารถจัดทำกลุ่มนัดหมายสำหรับบทเรียนที่สรุปไปแล้ว
   cannot_create_an_appointment_group_for_a_horizon_c_7b07de9f: "ไม่สามารถจัดทำกลุ่มนัดหมายสำหรับบทเรียน Horizon"
@@ -8542,16 +8527,9 @@ th:
     other: "การเปลี่ยนแปลงที่ไม่ได้บันทึก %{count} รายการ"
   count_unsynced_changes_1fc147e5: "%{count} การเปลี่ยนแปลงที่ไม่ได้ซิงค์"
   count_users_374d6e47: "(%{count} ผู้ใช้)"
-  count_users_are_ready_to_be_assigned_temporary_enr_b2eccee: 
-    one: ผู้ใช้หนึ่งรายพร้อมรับการจัดสรรส่วนการลงทะเบียนชั่วคราว
-    other: "ผู้ใช้ %{count} รายพร้อมรับการจัดสรรส่วนการลงทะเบียนชั่วคราว"
-    zero: "ไม่มีผู้ใช้ที่พร้อม เลือกผู้ใช้จากสำเนาด้านล่าง"
   count_users_available_e7f67e76: 
     one: "1 ผู้ใช้ที่มี"
     other: "%{count} ผู้ใช้ที่มี"
-  count_users_will_receive_temporary_enrollments_fro_6603cb6c: 
-    one: "%{enroll} จะได้รับแจ้งการลงทะเบียนชั่วคราวจาก %{user}"
-    other: "ผู้ใช้ %{count} รายจะได้รับข้อมูลการลงทะเบียนชั่วคราวจาก %{user}"
   count_weeks_11fbd2dc: 
     one: "1 สัปดาห์"
     other: "%{count} สัปดาห์"
@@ -9446,9 +9424,6 @@ th:
   create_a_parent_account_d2234b14: จัดทำบัญชีพ่อแม่ผู้ปกครอง
   create_a_student_account_1d21a00: จัดทำบัญชีผู้เรียน
   create_a_teacher_account_212622b9: จัดทำบัญชีผู้สอน
-  create_a_temporary_enrollment_167f05f1: จัดทำการลงทะเบียนชั่วคราว
-  create_a_temporary_enrollment_43de562a: จัดทำการลงทะเบียนชั่วคราว
-  create_a_temporary_enrollment_for_name_2c9828f7: "จัดทำรายการลงทะเบียนชั่วคราวสำหรับ %{name}"
   create_account_263ec6: จัดทำบัญชีผู้ใช้
   create_ai_experience_940a7936: "จัดทำ AI Experience"
   create_ai_rubric_93a23236: "จัดทำเกณฑ์การให้คะแนน AI (AI Rubric)"
@@ -9529,10 +9504,6 @@ th:
   create_subject_86de5618: จัดทำวิชา
   create_tag_b0b3d96f: จัดทำหมายเหตุกำกับ
   create_teacher_account_a7ea06e7: จัดทำบัญชีผู้สอน
-  create_temporary_enrollment_3d4eaa33: จัดทำการลงทะเบียนชั่วคราว
-  create_temporary_enrollment_68eff9e8: จัดทำส่วนการลงทะเบียนชั่วคราว
-  create_temporary_enrollment_based_on_name_5291381e: "จัดทำส่วนการลงทะเบียนชั่วคราวอิงกับ %{name}"
-  create_temporary_enrollment_pairing_for_name_33086b8b: "จัดทำการเข้าคู่การลงทะเทียนชั่วคราวสำหรับ %{name}"
   create_theme_based_on_40651ed3: จัดทำธีมอ้างอิงกับ
   create_update_delete_ab4ba2f4: "จัดทำ / อัพเดต / ลบ"
   create_update_delete_view_245d1ed: "จัดทำ / อัพเดต / ลบ / ดู"
@@ -11835,7 +11806,6 @@ th:
   enhances_the_readability_of_text_for_users_with_dy_9caf549b: ช่วยเพิ่มความสะดวกในการอ่านข้อความสำหรับผู้ใช้ที่มีภาวะบกพร่องในการเรียนรู้
   enroll_in_a_course_301c4edd: ลงทะเบียนบทเรียน
   enroll_in_subject_9c1f1c18: ลงทะเบียนวิชา
-  enroll_will_receive_temporary_enrollments_from_use_f0aa66a2: "%{enroll} จะได้รับแจ้งการลงทะเบียนชั่วคราวจาก %{user}"
   enrolled_a6a517cd: ลงทะเบียนแล้ว
   enrolled_as_272da3b9: ลงทะเบียนเป็น
   enrolled_as_enrollment_type_a008e44a: "ลงทะเบียนเป็น: %{enrollment_type}"
@@ -11980,20 +11950,14 @@ th:
   enter_the_areas_or_topics_you_want_the_summary_to__a4769216: กรอกประเด็นหรือหัวข้อที่้ต้องการเน้นย้ำข้อมูลสรุป
   enter_the_date_you_would_like_to_navigate_to_a712de47: กรอกวันที่ที่ต้องการเข้าไป
   enter_the_description_91ececc1: กรอกรายละเอียด
-  enter_the_email_address_of_the_user_you_would_like_92112560: กรอกอีเมลแอดเดรสของผู้ใช้ที่คุณต้องการลงทะเบียนชั่วคราว
-  enter_the_email_addresses_of_the_users_you_would_l_dc8b239a: กรอกอีเมลแอดเดรสของผู้ใช้ที่คุณต้องการลงทะเบียนชั่วคราว
   enter_the_email_addresses_of_the_users_you_would_l_f76448a6: "กรอกอีเมลแอดเดรสของผู้ใช้ที่คุณต้องการเพิ่ม คั่นด้วยจุลภาคหรือการเคาะเว้นบรรทัด"
   enter_the_grade_41d5c97d: กรอกเกรด
   enter_the_high_water_mark_value_optional_2308ae75: "กรอกค่าลายน้ำที่สูง (เผื่อเลือก)"
   enter_the_identifier_for_the_rate_limit_e_g_utid_c_348fb150: "กรอกรหัสสำหรับการกำหนดข้อจำกัด (เช่น UTID, ID ไคลเอนท์)"
-  enter_the_login_id_of_the_user_you_would_like_to_t_46938400: "กรอก ID ล็อกอินสำหรับผู้ใช้ที่คุณต้องการลงทะเบียนชั่วคราว"
   enter_the_login_ids_of_the_users_you_would_like_to_502fcbc5: "กรอก ID ล็อกอินของผู้ใช้ที่ต้องการเพิ่ม คั่นด้วยจุลภาคหรือการเคาะเว้นบรรทัด"
-  enter_the_login_ids_of_the_users_you_would_like_to_dbfad417: "กรอก ID ล็อกอินสำหรับผู้ใช้ที่คุณต้องการลงทะเบียนชั่วคราว"
   enter_the_name_c86bd140: กรอกชื่อ
   enter_the_outflow_rate_value_optional_9da2c6f9: "กรอกค่าการติดต่อขาออก (เผื่อเลือก)"
-  enter_the_sis_id_of_the_user_you_would_like_to_tem_efab1e87: "กรอก SIS ID ของผู้ใช้ที่คุณต้องการลงทะเบียนชั่วคราว"
   enter_the_sis_ids_of_the_users_you_would_like_to_a_25e441f1: "กรอก SIS ID ของผู้ใช้ที่คุณต้องการเพิ่ม คั่นด้วยจุลภาคหรือการเคาะเว้นบรรทัด"
-  enter_the_sis_ids_of_the_users_you_would_like_to_t_18e5d3f6: "กรอก SIS ID ของผู้ใช้ที่คุณต้องการลงทะเบียนชั่วคราว"
   enter_the_title_for_your_ai_experience_36d96509: "กรอกชื่อสำหรับส่วนการทำงาน AI ของคุณ"
   enter_url_e8bb8a33: "กรอก URL"
   enter_user_id_e36217a2: "กรอก ID ผู้ใช้"
@@ -12622,10 +12586,6 @@ th:
   failed_to_create_page_76bba4d7: ไม่สามารถจัดทำเพจได้
   failed_to_create_rate_limit_setting_f5edf2ec: ไม่สามารถจัดทำค่าปรับตั้งการกำหนดข้อจำกัด
   failed_to_create_section_94e3dc58: ไม่สามารถจัดทำกลุ่มย่อยได้
-  failed_to_create_temporary_enrollment_pairing_617dd0c3: ไม่สามารถจัดทำคู่การลงทะเบียนชั่วคราว
-  failed_to_create_temporary_enrollment_pairing_due__a2bf61a: ไม่สามารถจัดทำคู่การลงทะเบียนชั่วคราวเนื่องจากข้อผิดพลาดที่ไม่ทราบ
-  failed_to_create_temporary_enrollment_please_try_a_4d765613: "ไม่สามารถจัดทำส่วนการลงทะเบียนชั่วคราว กรุณาลองใหม่อีกครั้งในภายหลัง"
-  failed_to_create_temporary_enrollment_please_try_a_ad6fefb0: "ไม่สามารถจัดทำรายการลงทะเบียนชั่วคราวได้ กรุณาลองใหม่อีกครั้ง"
   failed_to_create_to_do_item_please_try_again_38b4b19: "ไม่สามารถจัดทำรายการสิ่งที่ต้องทำ กรุณาลองใหม่อีกครั้งในภายหลัง"
   failed_to_cross_list_section_4162b0b3: ไม่สามารถอ้างอิงโยงกลุ่มย่อยได้
   failed_to_de_cross_list_section_fb549318: ไม่สามารถยกเลิกการแสดงรายการโยงกลุ่มย่อย
@@ -12654,8 +12614,6 @@ th:
   failed_to_delete_role_label_27959de3: "ไม่สามารถลบบทบาท %{label}"
   failed_to_delete_section_152a9f09: ไม่สามารถลบกลุ่มย่อยได้
   failed_to_delete_selected_pages_26fa87db: ไม่สามารถลบเพจที่เลือก
-  failed_to_delete_temporary_enrollment_a448a32a: ไม่สามารถลบส่วนการลงทะเบียนชั่วคราว
-  failed_to_delete_temporary_enrollment_due_to_an_un_45295b0f: ไม่สามารถลบส่วนการลงทะเบียนชั่วคราวเนื่องจากข้อผิดพลาดที่ไม่ทราบ
   failed_to_delete_the_selected_item_please_try_agai_7de90099: "ไม่สามารถลบรายการที่เลือก กรุณาลองใหม่อีกครั้งในภายหลัง"
   failed_to_delete_to_do_64edff49: ไม่สามารถลบรายการสิ่งที่ต้องทำ
   failed_to_download_jwks_from_url_7401e843: "ไม่สามารถดาวน์โหลด JWKS จาก %{url}"
@@ -12679,14 +12637,11 @@ th:
   failed_to_fetch_matching_products_2c135237: ไม่สามารถสืบค้นผลิตภัณฑ์ที่ตรงกัน
   failed_to_fetch_migration_issues_data_a896da98: ไม่สามารถสืบค้นข้อมูลปัญหาการโอนย้าย
   failed_to_fetch_quizzes_6a469b90: ไม่สามารถสืบค้นแบบทดสอบได้
-  failed_to_fetch_temporary_enrollment_data_9422003: ไม่สามารถสืบค้นข้อมูลการลงทะเบียนชั่วคราว
   failed_to_gather_and_compress_files_7fab00aa: ไม่สามารถรวบรวมและบีบอัดไฟล์
   failed_to_generate_alt_text_a7d0e8ef: ไม่สามารถจัดทำข้อความเผื่อเลือก
   failed_to_generate_criteria_2cc9e8a7: ไม่สามารถจัดทำเกณฑ์พิจารณา
   failed_to_get_image_4129d48c: ไม่สามารถสืบค้นภาพ
   failed_to_get_new_activity_17e7ec7c: ไม่สามารถสืบค้นกิจกรรมใหม่
-  failed_to_get_temporary_enrollments_for_provider_617a73ea: ไม่สามารถสืบค้นส่วนการลงทะเบียนชั่วคราวสำหรับผู้จัดหา
-  failed_to_get_temporary_enrollments_for_recipient_1baf62d3: ไม่สามารถสืบค้นส่วนการลงทะเบียนชั่วคราวสำหรับผู้รับ
   failed_to_ignore_assignment_46565fa3: ไม่สามารถละเว้นภารกิจได้
   failed_to_import_media_objects_4c1fcb4f: ไม่สามารถนำเข้าออบเจคต์สื่อ
   failed_to_import_some_lti_resource_links_ab124c3f: "ไม่สามารถนำเข้าลิงค์ทรัพยากร LTI บางส่วน"
@@ -12792,8 +12747,6 @@ th:
   failed_to_retrieve_folder_information_7eebdc0c: ไม่สามารถเรียกค้นข้อมูลโฟลเดอร์
   failed_to_retrieve_history_67e65267: ไม่สามารถเรียกค้นประวัติได้
   failed_to_retrieve_page_list_a425e67e: "ไม่สามารถเรียกค้นรายการเพจ (Page List)"
-  failed_to_retrieve_temporary_enrollment_pairing_du_fc18a97b: ไม่สามารถเรียกค้นคู่การลงทะเบียนชั่วคราวเนื่องจากข้อผิดพลาดที่ไม่ทราบ
-  failed_to_retrieve_temporary_enrollment_pairing_ecb274d: ไม่สามารถเรียกค้นคู่การลงทะเบียนชั่วคราว
   failed_to_revert_account_please_try_again_6ef1f42c: "ไม่สามารถย้อนคืนบัญชีผู้ใช้ กรุณาลองใหม่อีกครั้งในภายหลัง"
   failed_to_revert_sub_account_please_try_again_5451d2ef: "ไม่สามารถย้อนคืนบัญชีย่อย กรุณาลองใหม่อีกครั้งในภายหลัง"
   failed_to_save_ai_experience_error_ae7e1de2: "ไม่สามารถบันทึก AI Experience: %{error}"
@@ -13160,9 +13113,6 @@ th:
       bookmark_search: "ค้นหาบุ๊กมาร์ก: %{service_name}"
   find_8d605019: ค้นหา
   find_a_course_94301b4d: ค้นหาบทเรียน
-  find_a_recipient_of_temporary_enrollments_fcc649c9: "ค้นหาผู้รับของส่วนการลงทะเบียนชั่วคราว (Temporary Enrollments)"
-  find_a_recipient_of_temporary_enrollments_from_nam_3451f654: "ค้นหาผู้รับส่วนการลงทะเบียนชั่วคราวจาก %{name}"
-  find_an_assignee_of_temporary_enrollments_from_nam_ba08bb2b: "ค้นหาผู้รับมอบการลงทะเบียนชั่วคราวจาก %{name}"
   find_an_existing_grading_scheme_d836ea: ค้นหารูปแบบการให้เกรดที่มีอยู่
   find_an_outcome_919328e6: ค้นหาผลลัพธ์
   find_and_replace_rce_plugin_23b67e6c: "ค้นหาและแทนที่ปลั๊กอิน RCE"
@@ -13187,8 +13137,6 @@ th:
       find_outcome: ค้นหาผลลัพธ์
   find_outcome_746cc57e: ค้นหาผลลัพธ์
   find_questions_4930b38f: ค้นหาคำถาม
-  find_recipient_s_of_temporary_enrollments_from_nam_a42e5260: "ค้นหาผู้รับการลงทะเบียนชั่วคราวจาก %{name}"
-  find_recipients_of_temporary_enrollments_697dbc3a: "ค้นหาผู้รับจาก การลงทะเบียนชั่วคราว (Temporary Enrollment)"
   find_role_7a6fb821: ค้นหาบทบาท
   find_rubric_98ba2ce: ค้นหาเกณฑ์การให้คะแนน
   find_training_resources_and_more_help_f148612c: ค้นหาข้อมูลการฝึกอบรมและความช่วยเหลือเพิ่มเติม
@@ -17373,8 +17321,6 @@ th:
   manage_lti_8fcdc6ba: "จัดการ LTI"
   manage_module_name_dfe16816: "จัดการ %{module_name}"
   manage_name_7f55f792: "จัดการ %{name}"
-  manage_name_s_temporary_enrollment_providers_dcae7962: "จัดการผู้จัดบริการลงทะเบียนชั่วคราวของ %{name}"
-  manage_name_s_temporary_enrollment_recipients_e4eca781: "จัดการผู้รับสำหรับการลงทะเบียนชั่วคราวของ %{name}"
   manage_options_for_name_83278ad0: "จัดการตัวเลือกสำหรับ %{name}"
   manage_pages_4d2adeb6: จัดการเพจ
   manage_profile_pictures_40c958ce: จัดการภาพโพรไฟล์
@@ -17390,9 +17336,6 @@ th:
   manage_subject_coursecontext_2328e1ff: "จัดการวิชา: %{courseContext}"
   manage_subject_f9835769: จัดการวิชา
   manage_tags_51a9d0fd: จัดการแท็กเฉพาะ
-  manage_temporary_enrollment_providers_for_name_eb2a6f43: "จัดการผู้จัดการลงทะเบียนชั่วคราวสำหรับ %{name}"
-  manage_temporary_enrollment_recipients_for_name_61dd34d4: "จัดการผู้รับการลงทะเบียนชั่วคราวสำหรับ %{name}"
-  manage_temporary_enrollments_4c4f21ef: จัดการการลงทะเบียนชั่วคราว
   manage_update_23de23a1: จัดการการอัพเดต
   manage_update_for_toolname_f8e3b2fb: "จัดการการอัพเดตสำหรับ %{toolName}"
   manage_usage_rights_c5a8c216: จัดการสิทธิ์การใช้งาน
@@ -19905,7 +19848,6 @@ th:
   name_is_currently_status_9065c996: "*ชื่อ*ปัจจุบันอยู่ใน**สถานะ**"
   name_is_locked_click_to_unlock_7aad9928: "%{name} ถูกล็อคอยู่ คลิกเพื่อปลดล็อค"
   name_is_locked_click_to_unlock_bbebf03e: "%{name} ถูกล็อคอยู่ คลิกเพื่อปลดล็อค"
-  name_is_ready_to_be_assigned_temporary_enrollments_f39a6cf6: "%{name} พร้อมสำหรับการจัดสรรการลงทะเบียนชั่วคราวแล้ว"
   name_is_required_4341f774: ต้องระบุชื่อ
   name_is_required_ba379522: ต้องระบุชื่อ
   name_is_required_cec146b: ต้องระบุชื่อ
@@ -19935,8 +19877,6 @@ th:
   name_removed_1db8aca8: "ลบ %{name} แล้ว"
   name_reply_to_topic_65235b4a: "%{name} (ตอบกลับไปยังหัวข้อ)"
   name_required_replies_cc3fc744: "%{name} (การตอบกลับที่กำหนด)"
-  name_s_temporary_enrollment_providers_b8dbe61e: "ผู้ให้บริการลงทะเบียนชั่วคราวของ %{name}"
-  name_s_temporary_enrollment_recipients_2af382a9: "ผู้รับลงทะเบียนชั่วคราวของ %{name}"
   name_selected_843590e9: "%{name} ถูกเลือกไว้"
   name_successfully_moved_to_foldername_90eec95f: "%{name} ย้ายไปยัง %{folderName} เสร็จสิ้น"
   name_template_8bfc30ec: "แม่แบบ %{name}"
@@ -20461,7 +20401,6 @@ th:
   no_teacher_interaction_de8d91bc: ไม่มีการโต้ตอบของผู้สอน
   no_template_accounts_in_this_region_5e84955d: ไม่มีบัญชีแม่แบบในพื้นที่นี้
   no_template_selected_f59e797: ไม่มีแม่แบบที่เลือกไว้
-  no_temporary_enrollment_click_to_create_one_a6bafdf4: "ไม่มีการลงทะเบียนชั่วคราว คลิกเพื่อจัดทำ"
   no_terms_eab5ee7b: ไม่มีเทอม
   no_text_8ecc1274: ไม่มีข้อความ
   no_time_limit_for_long_running_conferences_d49fdfad: "ไม่มีจำกัดเวลา (สำหรับการประชุมต่อเนื่องเป็นเวลานาน)"
@@ -22023,9 +21962,6 @@ th:
     send_messages: ส่งข้อความไปยังสมาชิกในบทเรียนแต่ละราย
     send_messages_all: ส่งข้อความไปยังชั้นเรียนทั้งหมด
     share_banks_with_subaccounts: แชร์แถวรายการกับบัญชีย่อย
-    temporary_enrollments_add: เพิ่มการลงทะเบียนชั่วคราว
-    temporary_enrollments_delete: ลบการลงทะเบียนชั่วคราว
-    temporary_enrollments_edit: แก้ไขการลงทะเบียนชั่วคราว
     undelete_courses: ยกเลิกการลบบทเรียน
     unified_tool_id_bulk_load: "โหลดรวม ID เครื่องมือแบบบูรณาการ (ปลายทางผู้ใช้บริการ)"
     users_facilitators: "ผู้ใช้ - ผู้จัดกิจกรรม"
@@ -22849,25 +22785,6 @@ th:
   pointsprefix_points_pointsinputvalue_out_of_totalp_c3cc9125: "%{pointsPrefix} คะแนน %{pointsInputValue} จาก %{totalPointsValue}"
   poland_48_e77cc14d: "โปแลนด์ (+48)"
   polish_4cf2ecaf: โปแลนด์
-  poll_sessions_516c4c26: ส่วนการสำรวจความเห็น
-  pollchoices_f1cd038c: ตัวเลือกแบบสำรวจ
-  polling: 
-    poll_sessions: 
-      errors: 
-        course_required: ต้องมีบทเรียน
-      validations: 
-        section_belongs_to_course: กลุ่มย่อยของบทเรียนดังกล่าวไม่ได้เป็นของบทเรียนในปัจจุบัน
-    poll_submissions: 
-      validations: 
-        poll_choice_belongs_to_poll: ตัวเลือกโพลล์ดังกล่าวไม่ได้เป็นของโพลล์ในปัจจุบัน
-        poll_is_published: ส่วนทำรายการของโพลล์ไม่ได้เปิดสำหรับการจัดส่ง
-  polling/poll_submission: 
-    polling: 
-      poll_submissions: 
-        validations: 
-          user_and_poll_session_uniqueness: จัดส่งได้หนึ่งตัวเลือกต่อส่วนทำรายการของโพล์เท่านั้น
-  polls_d8096fb7: แบบสำรวจ
-  pollsubmissions_ce0ef4d: การจัดส่งแบบสำรวจ
   poor_1150a0f8: ไม่ดี
   poor_score_715306e2: คะแนนไม่ดี
   pop_up_message_content_60c9e87c: เนื้อหาข้อความป๊อปอัพ
@@ -23366,7 +23283,6 @@ th:
   provider_attribute_b1cad655: คุณลักษณะของผู้ให้บริการ
   provider_enforces_mfa_when_logging_in_through_this_54adcd1d: "ผู้ให้บริการบังคับใช้ MFA *ขณะล็อกอินผ่านผู้ให้บรริการนี้ Canvas จะข้ามการใช้ MFA กรณีนี้ควรใช้ก็ต่อเมื่อผู้ให้บริการมีการรับประกัน MFA ก่อนทำ SSO เข้าสู่ Canvas*"
   provider_icon_5064fa6e: ไอคอนผู้ให้บริการ
-  provider_of_temporary_enrollment_click_to_edit_44c04b85: "ผู้ให้บริการลงทะเบียนชั่วคราว คลิกเพื่อแก้ไข"
   provides_a_button_which_navigates_straight_to_the__5891d96a: จัดหาปุ่มเพื่อสืบค้นไปยังหน้าจอการจัดทำในเมนูเคบับสำหรับรายการแบบทดสอบใหม่จากเพจหน่วยการเรียน
   provides_a_button_which_navigates_straight_to_the__ec46e3b7: "จัดหาปุ่มเพื่อสืบค้นไปยังหน้าจอการจัดทำ (Build) ในเมนูเคบับสำหรับรายการแบบทดสอบใหม่ (New Quizzes) จากเพจหน่วยการเรียน (Module) ภารกิจ (Assignments) และ แบบทดสอบ (Quizzes)"
   provides_a_flag_on_the_developer_key_to_support_in_3abeae8f: "ระบุหมายเหตุกำกับที่คีย์สำหรับผู้พัฒนาระบบ (Developer Key) เพื่อรองรับคำขอ รวมพารามิเตอร์ใน API"
@@ -24925,7 +24841,6 @@ th:
       other: "%{count} กลุ่มย่อย"
   recipient_is_required_b827adc4: ต้องระบุผู้รับ
   recipient_name_93fa7115: ชื่อผู้รับ
-  recipient_of_temporary_enrollment_click_to_edit_88614233: "ผู้รับลงทะเบียนชั่วคราว คลิกเพื่อแก้ไข"
   recipients_a69b5e55: "ผู้รับ:"
   recipients_restricted_by_role_22c4c843: จำกัดผู้รับตามบทบาท
   recipients_students_who_have_not_joined_a_group_a0c6a3c: "ผู้รับ: ผู้เรียนที่ไม่ได้เข้าร่วมกลุ่ม"
@@ -25694,9 +25609,6 @@ th:
       manage_site_settings: จัดการค่าปรับตั้งทั้งไซต์และปลั๊กอิน
       manage_storage_quotas: จัดการโควต้าพื้นที่จัดเก็บ
       manage_students: เพิ่ม/ลบผู้เรียนสำหรับบทเรียน
-      manage_temp_enroll_add: เพิ่มการลงทะเบียนชั่วคราว
-      manage_temp_enroll_delete: ลบการลงทะเบียนชั่วคราว
-      manage_temp_enroll_edit: แก้ไขการลงทะเบียนชั่วคราว
       manage_user_logins: แก้ไขรายละเอียดล็อกอินสำหรับผู้ใช้
       manage_user_notes: จัดการรายการบันทึกสำหรับวิชา
       manage_user_observers: จัดการผู้สังเกตการณ์สำหรับผู้ใช้
@@ -25715,9 +25627,6 @@ th:
       send_messages_all: ส่งข้อความไปยังชั้นเรียนทั้งหมด
       share_banks_with_subaccounts: แชร์แถวรายการกับบัญชีย่อย
       suspend_accounts: ระงับบัญชี
-      temporary_enrollments_add: เพิ่มการลงทะเบียนชั่วคราว
-      temporary_enrollments_delete: ลบการลงทะเบียนชั่วคราว
-      temporary_enrollments_edit: แก้ไขการลงทะเบียนชั่วคราว
       undelete_courses: ยกเลิกการลบบทเรียน
       view_all_grades: ดูเกรดทั้งหมด
       view_analytics: "ข้อมูลวิเคราะห์ - ดูเพจ"
@@ -27621,8 +27530,6 @@ th:
   show_only_disabled_calendars_cb8e2bdc: แสดงเฉพาะปฏิทินที่ปิดใช้งาน
   show_only_enabled_calendars_8caef0df: แสดงเฉพาะปฏิทินที่เปิดใช้งาน
   show_only_public_courses_517ad255: แสดงเฉพาะบทเรียนสาธารณะ
-  show_only_temporary_enrollment_providers_f25e70b9: แสดงเฉพาะผู้ให้บริการลงทะเบียนชั่วคราว
-  show_only_temporary_enrollment_recipients_620b3174: แสดงเฉพาะผู้รับลงทะเบียนชั่วคราว
   show_outcome_distribution_a2c0d80: แสดงการกระจายผลลัพธ์
   show_outcome_information_db2c0c3f: แสดงข้อมูลผลลัพธ์
   show_outcomes_statistics_3c2b34eb: แสดงสถิติผลลัพธ์
@@ -29162,25 +29069,7 @@ th:
   template_name_fba74b9c: ชื่อแม่แบบ
   template_quick_look_734f92bc: "แม่แบบ: เปิดดูเร่งด่วน"
   templates_4ca13d07: แม่แบบ
-  temporarily_enroll_a_user_into_a_course_this_tempo_990488f8: "ลงทะเบียนผู้ใช้ชั่วคราวไปยังบทเรียน การลงทะเบียนชั่วคราวนี้จะถูกเข้าคู่กับการลงทะเบียนอื่นภายในบทเรียนดังกล่าว"
-  temporarily_enroll_name_8acb66ce: "การลงทะเบียนชั่วคราว %{name}"
   temporary_9c54e959: "ชั่วคราว:"
-  temporary_active_94fbe167: "ชั่วคราว - ใช้งาน"
-  temporary_completed_983c2f4b: "ชั่วคราว - เสร็จสิ้น"
-  temporary_enrollment_enrollmenttype_for_username_a5410ed7: "การลงทะเบียนชั่วคราว %{enrollmentType} สำหรับ %{userName}"
-  temporary_enrollment_option_links_eb9b8b2e: ลิงค์ตัวเลือกการลงทะเบียนชั่วคราว
-  temporary_enrollment_pairings_56f35f5c: การจับคู่การลงทะเบียนชั่วคราว
-  temporary_enrollment_status_5df96f90: สถานะการลงทะเบียนชั่วคราว
-  temporary_enrollment_was_successfully_created_78b48a7a: จัดทำการลงทะเบียนชั่วคราวเสร็จสิ้น
-  temporary_enrollment_was_successfully_updated_9ea3705a: อัพเดตรายการลงทะเบียนชั่วคราวเสร็จสิ้น
-  temporary_enrollments_add_373181b7: "การลงทะเบียนชั่วคราว - เพิ่ม"
-  temporary_enrollments_delete_52ffaae4: "การลงทะเบียนชั่วคราว - ลบ"
-  temporary_enrollments_edit_67c01325: "การลงทะเบียนชั่วคราว - แก้ไข"
-  temporary_enrollments_f0937c5a: การลงทะเบียนชั่วคราว
-  temporary_enrollments_were_successfully_created_7e0f3178: จัดทำส่วนการลงทะเบียนชั่วคราวแล้ว
-  temporary_future_170e2ced: "ชั่วคราว - อนาคต"
-  temporary_inactive_3ff93d03: "ชั่วคราว - ไม่ได้ใช้งาน"
-  temporary_rolename_c67d0df4: "ชั่วคราว: %{roleName}"
   tenant_d2a41f78: Tenant
   tenant_missing_or_sync_disabled_check_the_microsof_7ac198e5: "Tenant ไม่มีอยู่หรือปิดการซิงค์ไว้ ตรวจสอบค่าการผสานรวมของ Microsoft Sync สำหรับบทเรียนและบัญชีผู้ใช้"
   tenant_name_e174f404: "ชื่อ Tenant"
@@ -29779,7 +29668,6 @@ th:
   the_sync_encountered_an_error_and_did_not_complete_538790b9: การซิงค์เกิดข้อผิดพลาดและดำเนินการไม่เสร็จสิ้น
   the_sync_to_sis_setting_could_not_be_enabled_for_t_b2be4b66: "ค่าปรับตั้ง ซิงค์ไป SIS ไม่สามารถเปิดใช้งานได้สำหรับภารกิจ \"%{assignment_name}\" โดยไม่มีวันครบกำหนด"
   the_team_could_be_not_be_created_because_the_micro_1b5d2bea: "ไม่ควรจัดทำทีมเนื่องจากกลุ่มของ Microsoft ไม่มีผู้ดูแล อาจเป็นข้อผิดพลาดเพียงชั่วคราว: กรุณาซิงค์อีกครั้ง หากยังเกิดปัญหาอยู่ กรุณาติดต่อฝ่ายบริการ"
-  the_temporarily_enrolled_user_can_only_view_and_pa_a5bf0184: ผู้ใช้ที่ลงทะเบียนชั่วคราวจะสามารถดูและเข้าร่วมบทเรียนได้ระหว่างวันที่เริ่มต้นและสิ้นสุดที่เราเลือกไว้ขณะทำการลงทะเบียนชั่วคราวเท่านั้น
   the_term_for_export_data_5aad7a0a: เทอมสำหรับข้อมูลส่งออก
   the_term_for_grade_export_data_d55a6be7: เทอมสำหรับข้อมูลส่งออกเกรด
   the_term_id_to_report_on_4479d2fc: "Id เทอมสำหรับแจ้ง"
@@ -29806,7 +29694,6 @@ th:
   the_url_a_sufficiently_priviledged_user_could_use__e6b02c56: "Url ที่มีสิทธิพิเศษเพียงพอสามารถใช้การสวมบทบาทในฐานะผู้ใช้ที่แจ้งข้อมูลในเพจเดียวกันเพื่อลองหรือจำลองปัญหาซ้ำ"
   the_url_of_the_page_the_user_was_on_when_they_repo_11dfa92f: "URL ของเพจที่ผู้ใช้เข้าไปขณะแจ้งข้อผิดพลาด"
   the_url_submission_is_missing_or_invalid_9e4d7a78: "ไม่มีการส่ง URL หรือข้อมูลไม่ถูกต้อง"
-  the_user_below_is_ready_to_be_assigned_temporary_e_fd6bb909: ผู้ใช้ด้านล่างนี้พร้อมสำหรับการลงทะเบียนชั่วคราวที่จัดสรร
   the_user_can_immediately_re_authenticate_to_access_a7fbf25c: "ผู้ใช้สามารถตรวจรับรองใหม่ได้ทันทีเพื่อเข้าใช้งาน Canvas อีกครั้งหากมีข้อมูลล็อกอินที่ถูกต้อง การดำเนินการนี้ไม่สามารถยกเลิกได้ ส่วนประสานการทำงานทั้งหมดจะต้องผ่านการรับรองใหม่แยกกันโดยผู้ใช้เพื่อกู้คืนการใช้งาน "
   the_user_found_matches_the_provider_please_search__60e29949: "พบผู้ใช้ที่ตรงกับผู้ให้บริการ กรุณาค้นหาผู้ใช้ที่เป็นผู้รับใหม่"
   the_user_found_matches_the_provider_please_search__7a2c46b8: "พบผู้ใช้ที่ตรงกับผู้ให้บริการ กรุณาค้นหาผู้ใช้อื่น"
@@ -30569,7 +30456,6 @@ th:
   this_user_has_not_generated_any_access_tokens_f7325ae6: "ผู้ใช้นี้ไม่ได้จัดทำชุดข้อมูลการใช้งานใด ๆ"
   this_user_has_not_yet_accepted_the_invitation_to_t_7aef5391: ผู้ใช้รายนี้ยังไม่ได้ตอบรับคำเชิญสำหรับบทเรียน
   this_user_is_currently_not_able_to_access_the_cour_39cabed1: ผู้ใช้นี้ปัจจุบันไม่สามารถเข้าไปยังบทเรียนได้
-  this_user_is_ready_to_be_assigned_temporary_enroll_a83b1ae0: ผู้ใช้นี้พร้อมสำหรับการลงทะเบียนชั่วคราวที่จัดสรร
   this_user_s_last_activity_in_the_course_was_dateti_74d3ac3b: "กิจกรรมล่าสุดของผู้ใช้รายนี้ในบทเรียนคือ %{datetime}"
   this_user_s_page_view_data_is_not_available_for_ex_74009a3f: ข้อมูลมุมมองเพจของผู้ใช้นี้ไม่พร้อมส่งออก
   this_user_will_be_created_in_3b2a2b52: "ผู้ใช้นี้จะถูกจัดทำใน:"
@@ -32438,7 +32324,6 @@ th:
   username_could_not_be_found_6c3e8383: ไม่พบชื่อผู้ใช้
   username_is_required_b2706c6b: ต้องระบุชื่อผู้ใช้
   username_must_be_max_characters_or_fewer_60fb777f: "ชื่อผู้ใช้จะต้องยาวไม่เกิน %{max} อักขระ"
-  username_s_temporary_enrollment_enrollmenttype_20165bec: "การลงทะเบียนชั่วคราวของ %{userName} %{enrollmentType}"
   username_saved_successfully_9303974f: "บันทึก *%{userName}* เสร็จสิ้น!"
   username_saved_successfully_they_should_receive_an_877e31e: "บันทึก *%{userName}* เสร็จสิ้น! คนเหล่านี้ควรได้รับอีเมลยืนยันในไม่ช้า"
   users: 
@@ -32662,7 +32547,6 @@ th:
   users_can_now_set_the_default_due_date_for_a_cours_875e2615: ตอนนี้ผู้ใช้สามารถกำหนดวันครบกำหนดเริ่มต้นสำหรับบทเรียนเป็นหน่วยนาที
   users_can_still_rearrange_and_hide_custom_links_wi_d1c5938d: ผู้ใช้ยังสามารถจัดเรียงใหม่และซ่อนลิงค์กำหนดเองโดยไม่ต้องอาศัยสิทธิ์อนุญาตนี้
   users_can_still_rearrange_custom_links_without_thi_9179a68: ผู้ใช้ยังสามารถจัดเรียงลิงค์กำหนดเองใหม่โดยไม่ต้องอาศัยสิทธิ์อนุญาตนี้
-  users_can_temporarily_enroll_another_user_in_a_cou_ce9b48ed: "ผู้ใช้สามารถลงทะเบียนผู้ใช้อื่นชั่วคราวไปยังบทเรียน ผู้ใช้ที่กำหนดจะถูกลบจากบทเรียนเมื่อการลงทะเบียนครบกำหนด"
   users_create_dsr_export_9b00fc85: "ผู้ใช้ - จัดทำข้อมูลส่งออก DSR"
   users_d1b60cb0: ผู้ใช้
   users_designers_22195c6f: "ผู้ใช้ - ผู้ออกแบบ"
@@ -32682,7 +32566,6 @@ th:
   users_successfully_added_to_the_course_fc06253: เพิ่มผู้ใช้ไปยังบทเรียนเสร็จสิ้น
   users_tas_27117894: "ผู้ใช้ - TA"
   users_teachers_a5d5d1af: "ผู้ใช้ - ผู้สอน"
-  users_temporary_enrollments_88c4b8da: "ผู้ใช้ - การลงทะเบียนชั่วคราว"
   users_view_list_861c7a3f: "ผู้ใช้ - ดูรายการ"
   users_view_login_ids_a2e6a85: "ผู้ใช้ - ดู ID ล็อกอิน"
   users_view_primary_email_address_14f4978f: "ผู้ใช้ - ดูอีเมลแอดเดรสหลัก"

@@ -157,17 +157,6 @@ describe('SearchResults', () => {
       })
     })
 
-    describe('Send To item', () => {
-      it('renders', () => {
-        expect(menuItems.some(i => i.textContent === 'Send To...')).toEqual(true)
-      })
-
-      it('renders a modal for sending the file, when clicked', () => {
-        ref.current.setState({sendFileId: '1'})
-        expect(document.body.querySelector('[role="dialog"][aria-label="Send To..."]')).toBeTruthy()
-      })
-    })
-
     describe('Copy To item', () => {
       it('renders', () => {
         expect(menuItems.some(i => i.textContent === 'Copy To...')).toEqual(true)

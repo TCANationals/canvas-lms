@@ -918,7 +918,6 @@ module DeveloperKeyStubs
       testkey = DeveloperKey.where(name: default_key_name).first_or_initialize
       return nil if testkey.new_record? && !create_if_missing
 
-      testkey.sns_arn = "arn:aws:s3:us-east-1:12345678910:foo/bar"
       testkey.save! if testkey.changed?
       return @special_keys[default_key_name] = testkey
     end

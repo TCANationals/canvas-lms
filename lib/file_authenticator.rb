@@ -45,14 +45,6 @@ class FileAuthenticator
     @oauth_host = oauth_host # host against which inst-fs should oauth the user
   end
 
-  def fingerprint
-    # NOTE: this does _not_ incorporate the users' updated_at values like
-    # putting the user object in the cache key would, because this fingerprint
-    # is not intended to differentiate caches of information _about_ the user.
-    # just to differentiate caches _across_ user identities.
-    Digest::SHA256.hexdigest("#{@user&.global_id}|#{@acting_as&.global_id}|#{@oauth_host}")
-  end
-
   def instfs_bearer_token
     InstFS.bearer_token({
                           user: @user,

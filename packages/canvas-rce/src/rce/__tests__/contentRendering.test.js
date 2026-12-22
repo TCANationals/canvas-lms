@@ -17,7 +17,13 @@
  */
 
 import * as contentRendering from '../contentRendering'
-import {audioFromTray, audioFromUpload, videoFromTray, videoFromUpload} from './contentHelpers'
+import {
+  audioFromTray,
+  audioFromUpload,
+  expectMediaFrame,
+  videoFromTray,
+  videoFromUpload,
+} from './contentHelpers'
 import {videoDefaultSize} from '../plugins/instructure_record/MediaOptionsTray/TrayController'
 
 jest.mock('../plugins/instructure_record/MediaOptionsTray/TrayController', () => {
@@ -274,17 +280,26 @@ describe('contentRendering', () => {
     it('builds html from tray video data with attachmentId', () => {
       const video = videoFromTray()
       const html = contentRendering.renderVideo(video, canvasOrigin)
-      expect(html).toEqual(
-        `<iframe allow="fullscreen" allowfullscreen="" data-media-id="17" data-media-type="video" loading="lazy" src="/media_attachments_iframe/17?type=video&amp;embedded=true" style="width:${width};height:${height};display:inline-block;" title="Video player for filename.mov"></iframe>`,
-      )
+      expectMediaFrame(html, 'video', '17', '17', width, height)
     })
 
     it('builds html from uploaded video data with attachmentId', () => {
       const video = videoFromUpload()
       const html = contentRendering.renderVideo(video, canvasOrigin)
-      expect(html).toEqual(
-        `<iframe allow="fullscreen" allowfullscreen="" data-media-id="m-media-id" data-media-type="video" loading="lazy" src="/media_attachments_iframe/35?type=video&amp;embedded=true" style="width:${width};height:${height};display:inline-block;" title="Video player for filename.mov"></iframe>`,
-      )
+      expectMediaFrame(html, 'video', '35', 'm-media-id', width, height)
+    })
+
+    it('keeps markup in media titles and IDs inside escaped attributes', () => {
+      const title = '"><img src=x onerror="alert(1)"> & friends'
+      const media_id = '" srcdoc="unsafe'
+      const html = contentRendering.renderVideo({...videoFromUpload(), title, media_id}, canvasOrigin)
+      const doc = new DOMParser().parseFromString(html, 'text/html')
+      const frame = doc.querySelector('iframe')
+      expect(frame.title).toBe(`Video player for ${title}`)
+      expect(frame.dataset.mediaId).toBe(media_id)
+      expect(frame.hasAttribute('srcdoc')).toBe(false)
+      expect(doc.querySelector('img')).toBeNull()
+      expect(html).toContain('?type=video&amp;embedded=true')
     })
   })
 
@@ -292,17 +307,13 @@ describe('contentRendering', () => {
     it('builds the html from tray audio data with attachmentId', () => {
       const audio = audioFromTray()
       const rendered = contentRendering.renderAudio(audio, canvasOrigin)
-      expect(rendered).toEqual(
-        '<iframe allow="fullscreen" allowfullscreen="" data-media-id="29" data-media-type="audio" loading="lazy" src="/media_attachments_iframe/29?type=audio&amp;embedded=true" style="width:320px;height:228px;display:inline-block;" title="Audio player for filename.mp3"></iframe>',
-      )
+      expectMediaFrame(rendered, 'audio', '29', '29', '320px', '228px')
     })
 
     it('builds the html from uploaded audio data with attachmentId', () => {
       const audio = audioFromUpload()
       const rendered = contentRendering.renderAudio(audio, canvasOrigin)
-      expect(rendered).toEqual(
-        '<iframe allow="fullscreen" allowfullscreen="" data-media-id="m-media-id" data-media-type="audio" loading="lazy" src="/media_attachments_iframe/35?type=audio&amp;embedded=true" style="width:320px;height:228px;display:inline-block;" title="Audio player for filename.mp3"></iframe>',
-      )
+      expectMediaFrame(rendered, 'audio', '35', 'm-media-id', '320px', '228px')
     })
   })
 })

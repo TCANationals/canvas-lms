@@ -34,13 +34,10 @@ ready(() => {
           <K5Dashboard
             currentUser={ENV.current_user}
             currentUserRoles={ENV.current_user_roles}
-            plannerEnabled={ENV.STUDENT_PLANNER_ENABLED}
-            timeZone={ENV.TIMEZONE}
             hideGradesTabForStudents={ENV.HIDE_K5_DASHBOARD_GRADES_TAB}
             createPermission={ENV.CREATE_COURSES_PERMISSIONS.PERMISSION}
             restrictCourseCreation={ENV.CREATE_COURSES_PERMISSIONS.RESTRICT_TO_MCC_ACCOUNT}
             viewableAccountIds={ENV.CREATE_COURSES_PERMISSIONS.VIEWABLE_ACCOUNT_IDS}
-            openTodosInNewTab={ENV.OPEN_TEACHER_TODOS_IN_NEW_TAB}
           />
         </QueryClientProvider>
       </K5ThemeProvider>,

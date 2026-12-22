@@ -20,18 +20,7 @@ import React from 'react'
 import {render} from '@testing-library/react'
 import K5DashboardCard, {
   DashboardCardHeaderHero,
-  AssignmentLinks,
 } from '../K5DashboardCard'
-import K5DashboardContext from '@canvas/k5/react/K5DashboardContext'
-
-const defaultContext = {
-  assignmentsDueToday: {},
-  assignmentsMissing: {},
-  assignmentsCompletedForToday: {},
-  loadingOpportunities: false,
-  isStudent: true,
-}
-
 const defaultProps = {
   id: 'test',
   href: '/courses/test',
@@ -78,74 +67,10 @@ describe('K-5 Dashboard Card', () => {
     expect(getByText('test course')).toBeInTheDocument()
   })
 
-  it('displays "Nothing due today" if no assignments are due today', async () => {
-    const {findByText} = render(
-      <K5DashboardContext.Provider value={defaultContext}>
-        <K5DashboardCard {...defaultProps} />
-      </K5DashboardContext.Provider>,
-    )
-    const message = await findByText('Nothing due today')
-    expect(message).toBeInTheDocument()
-  })
-
-  it('displays a link to the schedule tab if any assignments are due today', async () => {
-    const {findByRole} = render(
-      <K5DashboardContext.Provider value={{...defaultContext, assignmentsDueToday: {test: 3}}}>
-        <K5DashboardCard {...defaultProps} />
-      </K5DashboardContext.Provider>,
-    )
-    const link = await findByRole('link', {name: 'View 3 items due today for course test course'})
-    expect(link).toBeInTheDocument()
-    expect(link.getAttribute('href')).toMatch('/courses/test?focusTarget=today#schedule')
-  })
-
-  it('displays "Nothing else due" if all assignments due today are completed', async () => {
-    const {findByText, queryByText} = render(
-      <K5DashboardContext.Provider
-        value={{...defaultContext, assignmentsCompletedForToday: {test: 2}}}
-      >
-        <K5DashboardCard {...defaultProps} />
-      </K5DashboardContext.Provider>,
-    )
-    expect(await findByText('Nothing else due')).toBeInTheDocument()
-    expect(queryByText('Nothing due today')).not.toBeInTheDocument()
-  })
-
-  it('displays a link to the schedule tab if any assignments are missing', async () => {
-    const {findByRole} = render(
-      <K5DashboardContext.Provider value={{...defaultContext, assignmentsMissing: {test: 2}}}>
-        <K5DashboardCard {...defaultProps} />
-      </K5DashboardContext.Provider>,
-    )
-    const link = await findByRole('link', {name: 'View 2 missing items for course test course'})
-    expect(link).toBeInTheDocument()
-    expect(link.getAttribute('href')).toMatch('/courses/test?focusTarget=missing-items#schedule')
-  })
-
-  it("doesn't display anything in the assignment links section if the user is not a student", async () => {
-    const requestTabChange = vi.fn()
-    const {queryByText} = render(
-      <K5DashboardContext.Provider value={{...defaultContext, isStudent: false}}>
-        <K5DashboardCard {...defaultProps} requestTabChange={requestTabChange} />
-      </K5DashboardContext.Provider>,
-    )
-    expect(queryByText('Nothing due today')).not.toBeInTheDocument()
-  })
-
   it('defaults color if no course color or image are provided', () => {
     const {getByTestId} = render(<K5DashboardCard {...defaultProps} />)
     expect(getByTestId('k5-dashboard-card-hero').style.getPropertyValue('background-color')).toBe(
       'rgb(51, 68, 81)',
     )
-  })
-})
-
-describe('AssignmentLinks', () => {
-  it('renders loading skeleton while loading', () => {
-    const {getByText, queryByText} = render(
-      <AssignmentLinks id="1" loading={true} color="red" courseName="test" numMissing={2} />,
-    )
-    expect(getByText('Loading missing assignments link')).toBeInTheDocument()
-    expect(queryByText('2 missing')).not.toBeInTheDocument()
   })
 })

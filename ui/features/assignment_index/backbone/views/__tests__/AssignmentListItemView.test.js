@@ -233,9 +233,8 @@ describe('AssignmentListItemViewSpec', () => {
     expect(view.editAssignmentView).toBeFalsy()
   })
 
-  test('does not show sharing and copying menu items if not DIRECT_SHARE_ENABLED', () => {
+  test('does not show the copying menu item if not DIRECT_SHARE_ENABLED', () => {
     const view = createView(assignment1(), {directShareEnabled: false})
-    expect(view.$('.send_assignment_to')).toHaveLength(0)
     expect(view.$('.copy_assignment_to')).toHaveLength(0)
   })
 
@@ -665,24 +664,6 @@ describe('AssignmentListItemViewSpec', () => {
 })
 
 // Skipped QUnit Tests Converted to Jest
-
-// TODO: React component not rendering - dialog component requires complex initialization
-describe.skip('AssignmentListItemViewSpec - opens and closes the direct share send to user dialog', () => {
-  test('opens and closes the dialog correctly', async () => {
-    // Create mount point before creating the view
-    $('#fixtures').append('<div id="send-to-mount-point" />')
-    const model = buildAssignment({
-      id: 1,
-      title: 'Test Assignment',
-      can_manage: true,
-    })
-    const view = createView(model, {directShareEnabled: true})
-    view.$('.send_assignment_to').click()
-    expect(await findByText(document.body, 'Send to:')).toBeTruthy()
-    getByText(document.body, 'Close').click()
-    await waitForElementToBeRemoved(() => queryByText(document.body, 'Send to:'))
-  })
-})
 
 // TODO: React component not rendering - tray component requires complex initialization
 describe.skip('AssignmentListItemViewSpec - opens and closes the direct share copy to course tray', () => {

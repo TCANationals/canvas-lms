@@ -49,11 +49,9 @@ module CC
           meta_fields[:workflow_state] = page.workflow_state
           meta_fields[:front_page] = page.is_front_page?
           meta_fields[:module_locked] = page.locked_by_module_item?(@user, deep_check_if_needed: true).present?
-          meta_fields[:todo_date] = page.todo_date
           meta_fields[:publish_at] = page.publish_at
           meta_fields[:unlock_at] = page.unlock_at
           meta_fields[:lock_at] = page.lock_at
-
           File.open(path, "w") do |file|
             file << if page.block_editor
                       @html_exporter.json_page(page.block_editor, page.title, meta_fields)

@@ -32,7 +32,6 @@ class AbstractAssignment < ApplicationRecord
   include DatesOverridable
   include SearchTermHelper
   include Canvas::DraftStateValidations
-  include Plannable
   include DuplicatingObjects
   include LockedFor
   include LinkedAttachmentHandler
@@ -70,7 +69,6 @@ class AbstractAssignment < ApplicationRecord
   has_one :rubric_association, -> { where(purpose: "grading").order(:created_at).preload(:rubric) }, as: :association, inverse_of: :association_object
   has_one :rubric, -> { merge(RubricAssociation.active) }, through: :rubric_association
   has_one :teacher_enrollment, -> { preload(:user).where(enrollments: { workflow_state: "active", type: "TeacherEnrollment" }) }, class_name: "TeacherEnrollment", foreign_key: "course_id", primary_key: "context_id", inverse_of: false
-  has_many :ignores, as: :asset
   belongs_to :context, polymorphic: [:course]
   belongs_to :grading_standard
   belongs_to :group_category, inverse_of: :assignments
@@ -170,7 +168,7 @@ class AbstractAssignment < ApplicationRecord
   # These are:
   #
   # attachments, submissions
-  # ignores, teacher_enrollment
+  # teacher_enrollment
   # TODO: Try to get more of that stuff duplicated
   def duplicate(opts = {})
     raise "This assignment can't be duplicated" unless can_duplicate?
@@ -182,7 +180,6 @@ class AbstractAssignment < ApplicationRecord
     result.saving_user = opts[:user]
     result.all_submissions.clear
     result.attachments.clear
-    result.ignores.clear
     %i[integration_data
        integration_id
        migration_id
@@ -1946,31 +1943,6 @@ class AbstractAssignment < ApplicationRecord
     else
       all
     end
-  }
-
-  scope :not_ignored_by, lambda { |user, purpose|
-    where.not(Ignore.where(asset_type: "Assignment",
-                           user_id: user,
-                           purpose:).where("asset_id=assignments.id")
-                       .arel.exists)
-  }
-
-  # This should only be used in the course drop down to show assignments needing a submission
-  scope :need_submitting_info, lambda { |user_id, limit|
-    chain = where("NOT EXISTS (SELECT 1 FROM #{Submission.quoted_table_name}
-            WHERE assignment_id = assignments.id
-            AND submissions.workflow_state <> 'deleted'
-            AND (submission_type IS NOT NULL OR excused = ?)
-            AND user_id = ?)",
-                  true,
-                  user_id)
-            .limit(limit)
-            .order("assignments.due_at")
-
-    # select doesn't work with include() in rails3, and include(:context)
-    # doesn't work because of the polymorphic association. So we'll preload
-    # context for the assignments in a single query.
-    chain.preload(:context)
   }
 
   scope :expecting_submission, lambda { |additional_excludes: []|

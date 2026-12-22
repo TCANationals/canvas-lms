@@ -37,13 +37,11 @@ import {
   IconDownloadLine,
   IconTrashLine,
   IconEditLine,
-  IconUserLine,
   IconDuplicateLine,
   IconPermissionsLine,
   IconCloudLockLine,
   IconExpandItemsLine,
 } from '@instructure/ui-icons'
-import DirectShareUserTray from './DirectShareUserTray'
 import DirectShareCourseTray from './DirectShareCourseTray'
 import MoveModal from './MoveModal'
 import UsageRightsModal from './UsageRightsModal'
@@ -65,7 +63,6 @@ type ActionMenuModalOrTrayId =
   | 'rename'
   | 'delete'
   | 'copy-to'
-  | 'send-to'
   | 'move-to'
   | 'manage-usage-rights'
   | 'permissions'
@@ -157,7 +154,7 @@ const ActionMenuButton = ({
   )
 
   const has_usage_rights = userCanEditFilesForContext && usageRightsRequiredForContext
-  const send_copy_permissions = contextType === 'course' && userCanEditFilesForContext
+  const canCopyToCourse = contextType === 'course' && userCanEditFilesForContext
   const isAccessRestricted = getFilesEnv().userFileAccessRestricted
 
   const filteredItems = useMemo(
@@ -190,15 +187,9 @@ const ActionMenuButton = ({
               onClick: createSetModalOrTrayCallback('manage-usage-rights'),
             },
             {
-              icon: IconUserLine,
-              text: I18n.t('Send To...'),
-              visible: send_copy_permissions,
-              onClick: createSetModalOrTrayCallback('send-to'),
-            },
-            {
               icon: IconDuplicateLine,
               text: I18n.t('Copy To...'),
-              visible: send_copy_permissions,
+              visible: canCopyToCourse,
               onClick: createSetModalOrTrayCallback('copy-to'),
             },
             {
@@ -262,34 +253,22 @@ const ActionMenuButton = ({
       createSetModalOrTrayCallback,
       userCanRestrictFilesForContext,
       has_usage_rights,
-      send_copy_permissions,
+      canCopyToCourse,
       userCanDeleteFilesForContext,
       isAccessRestricted,
     ],
   )
 
   const buildTrays = useCallback(() => {
-    if (!isFile(row)) return null
+    if (!isFile(row) || !ENV.COURSE_ID) return null
 
     return (
-      <>
-        {ENV.COURSE_ID && (
-          <DirectShareUserTray
-            open={modalOrTray === 'send-to'}
-            onDismiss={onDismissModalOrTray}
-            courseId={ENV.COURSE_ID}
-            file={row}
-          />
-        )}
-        {ENV.COURSE_ID && (
-          <DirectShareCourseTray
-            open={modalOrTray === 'copy-to'}
-            onDismiss={onDismissModalOrTray}
-            courseId={ENV.COURSE_ID}
-            file={row}
-          />
-        )}
-      </>
+      <DirectShareCourseTray
+        open={modalOrTray === 'copy-to'}
+        onDismiss={onDismissModalOrTray}
+        courseId={ENV.COURSE_ID}
+        file={row}
+      />
     )
   }, [modalOrTray, onDismissModalOrTray, row])
 

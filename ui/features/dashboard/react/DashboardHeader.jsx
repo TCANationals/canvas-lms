@@ -22,15 +22,9 @@ import {useScope as createI18nScope} from '@canvas/i18n'
 import axios from '@canvas/axios'
 import classnames from 'classnames'
 import {bool, func, string, object, oneOf, arrayOf} from 'prop-types'
-import {
-  initializePlanner,
-  loadPlannerDashboard,
-  renderToDoSidebar,
-  responsiviser,
-} from '@canvas/planner'
+import responsiviser from '@canvas/util/responsiviser'
 import {asAxios, getPrefetchedXHR} from '@canvas/util/xhr'
-import {showFlashAlert, showFlashError} from '@canvas/alerts'
-import apiUserContent from '@canvas/util/jquery/apiUserContent'
+import {showFlashError} from '@canvas/alerts'
 import DashboardOptionsMenu from './DashboardOptionsMenu'
 import {CardDashboardLoader} from '@canvas/dashboard-card'
 import $ from 'jquery'
@@ -39,7 +33,6 @@ import {CreateCourseModal} from '@canvas/create-course-modal/react/CreateCourseM
 import {Heading} from '@instructure/ui-heading'
 import {Flex} from '@instructure/ui-flex'
 import {Button} from '@instructure/ui-buttons'
-import {dateString, datetimeString, timeString} from '@canvas/datetime/date-functions'
 
 const I18n = createI18nScope('dashboard')
 
@@ -49,16 +42,13 @@ const [show, hide] = ['block', 'none'].map(displayVal => id => {
 })
 
 /**
- * This component renders the header and the to do sidebar for the user
+ * This component renders the header and the sidebar for the user
  * dashboard and loads the current dashboard.
  */
 class DashboardHeader extends React.Component {
   static propTypes = {
     dashboard_view: string,
-    planner_enabled: bool.isRequired,
-    screenReaderFlashMessage: func,
     allowElementaryDashboard: bool,
-    env: object,
     loadDashboardSidebar: func,
     responsiveSize: oneOf(['small', 'medium', 'large']),
     startNewCourseVisible: bool,
@@ -68,8 +58,6 @@ class DashboardHeader extends React.Component {
 
   static defaultProps = {
     dashboard_view: 'cards',
-    screenReaderFlashMessage: () => {},
-    env: {},
     loadDashboardSidebar,
     responsiveSize: 'large',
   }
@@ -77,60 +65,15 @@ class DashboardHeader extends React.Component {
   constructor(...args) {
     super(...args)
     this.cardDashboardLoader = new CardDashboardLoader()
-    this.planner_init_promise = undefined
-    this.plannerLoaded = false
-    if (this.props.planner_enabled) {
-      this.planner_init_promise = initializePlanner({
-        changeDashboardView: this.changeDashboard,
-        getActiveApp: this.getActiveApp,
-        flashError: message => showFlashAlert({message, type: 'error'}),
-        flashMessage: message => showFlashAlert({message, type: 'info'}),
-        srFlashMessage: this.props.screenReaderFlashMessage,
-        convertApiUserContent: apiUserContent.convert,
-        dateTimeFormatters: {
-          dateString,
-          timeString,
-          datetimeString,
-        },
-        externalFallbackFocusable: this.menuButtonFocusable,
-        env: this.props.env,
-      })
-    }
   }
 
   state = {
-    currentDashboard: ['cards', 'activity', this.props.planner_enabled && 'planner']
-      .filter(Boolean)
-      .includes(this.props.dashboard_view)
-      ? this.props.dashboard_view
-      : 'cards',
+    currentDashboard: this.props.dashboard_view === 'activity' ? 'activity' : 'cards',
     loadedViews: [],
   }
 
   componentDidMount() {
     this.showDashboard(this.state.currentDashboard)
-  }
-
-  ready = () => {
-    if (this.props.planner_enabled) {
-      return this.planner_init_promise
-    } else {
-      return Promise.resolve()
-    }
-  }
-
-  getActiveApp = () => this.state.currentDashboard
-
-  resetClasses(newDashboard) {
-    if (newDashboard === 'planner') {
-      document.body.classList.add('dashboard-is-planner')
-    } else {
-      document.body.classList.remove('dashboard-is-planner')
-    }
-  }
-
-  loadPlannerComponent() {
-    loadPlannerDashboard()
   }
 
   loadCardDashboard(preloadedCards) {
@@ -168,26 +111,14 @@ class DashboardHeader extends React.Component {
   loadDashboard(newView) {
     if (this.state.loadedViews.includes(newView)) return
 
-    if (newView === 'planner' && this.props.planner_enabled) {
-      this.planner_init_promise
-        .then(() => {
-          if (!this.plannerLoaded) {
-            this.loadPlannerComponent()
-            this.plannerLoaded = true
-          }
-        })
-        .catch(_ex => {
-          showFlashAlert({message: I18n.t('Failed initializing dashboard'), type: 'error'})
-        })
-    } else if (newView === 'cards') {
+    if (newView === 'cards') {
       this.loadCardDashboard(this.props.preloadedCards)
     } else if (newView === 'activity') {
       this.loadStreamItemDashboard()
     }
 
     // also load the sidebar if we need to
-    // (no sidebar is shown in planner dashboard)
-    if (newView !== 'planner' && !this.sidebarHasLoaded) {
+    if (!this.sidebarHasLoaded) {
       this.props.loadDashboardSidebar()
       this.sidebarHasLoaded = true
     }
@@ -223,7 +154,6 @@ class DashboardHeader extends React.Component {
       this.saveDashboardView(newView)
       this.switchDashboard(newView)
     }
-    return this.ready()
   }
 
   switchDashboard = newView => {
@@ -236,9 +166,7 @@ class DashboardHeader extends React.Component {
   }
 
   showDashboard = newView => {
-    this.resetClasses(newView)
     const elements = {
-      planner: ['dashboard-planner', 'dashboard-planner-header', 'dashboard-planner-header-aux'],
       activity: ['dashboard-activity', 'right-side-wrapper'],
       cards: ['DashboardCard_Container', 'right-side-wrapper'],
     }
@@ -264,25 +192,13 @@ class DashboardHeader extends React.Component {
           </Flex.Item>
           <Flex.Item>
             <div className="ic-Dashboard-header__actions">
-              {this.props.planner_enabled && (
-                <div
-                  id="dashboard-planner-header"
-                  className="CanvasPlanner__HeaderContainer"
-                  style={{display: this.state.currentDashboard === 'planner' ? 'block' : 'none'}}
-                />
-              )}
               <div id="DashboardOptionsMenu_Container">
                 <DashboardOptionsMenu
                   view={this.state.currentDashboard}
-                  planner_enabled={this.props.planner_enabled}
                   onDashboardChange={this.changeDashboard}
-                  menuButtonRef={ref => {
-                    this.menuButtonFocusable = ref
-                  }}
                   canEnableElementaryDashboard={canEnableElementaryDashboard}
                 />
               </div>
-              {this.props.planner_enabled && <div id="dashboard-planner-header-aux" />}
             </div>
           </Flex.Item>
         </Flex>
@@ -324,29 +240,12 @@ class DashboardHeader extends React.Component {
                 <div id="DashboardOptionsMenu_Container">
                   <DashboardOptionsMenu
                     view={this.state.currentDashboard}
-                    planner_enabled={this.props.planner_enabled}
                     onDashboardChange={this.changeDashboard}
-                    menuButtonRef={ref => {
-                      this.menuButtonFocusable = ref
-                    }}
                     canEnableElementaryDashboard={canEnableElementaryDashboard}
                     responsiveSize={this.props.responsiveSize}
                   />
                 </div>
               </Flex.Item>
-              <span
-                style={{
-                  display:
-                    this.props.planner_enabled && this.state.currentDashboard == 'planner'
-                      ? 'block'
-                      : 'none',
-                }}
-              >
-                <Flex.Item overflowY="visible">
-                  <span id="dashboard-planner-header" />
-                  <span id="dashboard-planner-header-aux" />
-                </Flex.Item>
-              </span>
               {this.props.startNewCourseVisible && (
                 <Flex.Item overflowY="visible">
                   <Button
@@ -359,7 +258,6 @@ class DashboardHeader extends React.Component {
                   </Button>
                 </Flex.Item>
               )}
-              {this.state.currentDashboard != 'planner' && (
                 <Flex.Item overflowY="visible">
                   <Button
                     id="ic-Dashboard-header__view_grades_button"
@@ -369,7 +267,6 @@ class DashboardHeader extends React.Component {
                     {I18n.t('View Grades')}
                   </Button>
                 </Flex.Item>
-              )}
             </Flex>
           </Flex.Item>
         </Flex>
@@ -411,11 +308,6 @@ function loadDashboardSidebar() {
       // inject the erb html we got from the server
       rightSide.html(html)
       newCourseForm()
-
-      // the injected html has a .Sidebar__TodoListContainer element in it,
-      // render the canvas-planner ToDo list into it
-      const container = document.querySelector('.Sidebar__TodoListContainer')
-      if (container) renderToDoSidebar(container)
 
       loadStartNewCourseHandler()
     }).catch(showFlashError(I18n.t('Failed to load the dashboard sidebar'))),

@@ -4,7 +4,7 @@
     "aarch64-linux"
   ],
   "lockfiles": {
-    "Gemfile.lock": "b41a54f4d7ba6909513cbeea77b115b0286ef0ec1cc82be2e2be21e303c44be6"
+    "Gemfile.lock": "ef47b867af6b36144ac81f7d8b944718eca72209da876b63e3f446008ac342e2"
   },
   "packages": [
     {
@@ -525,20 +525,6 @@
         "LICENSE.txt"
       ],
       "sha256": "6a755d7377978525758b3c29185ca6a10128ce2b07555ca37c4549de10c2f1c7"
-    },
-    {
-      "name": "aws-sdk-sns",
-      "version": "1.113.0",
-      "platform": "ruby",
-      "role": "direct",
-      "source": "https://rubygems.org/gems/aws-sdk-sns-1.113.0.gem",
-      "licenses": [
-        "Apache-2.0"
-      ],
-      "notices": [
-        "LICENSE.txt"
-      ],
-      "sha256": "15fe37d010e86f4c28b4c2f2133c463ce5c14189ec3673a1f43c30dfee511b0f"
     },
     {
       "name": "aws-sdk-sqs",

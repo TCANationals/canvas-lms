@@ -33,7 +33,6 @@ describe('WikiPageIndex', () => {
       const model = new WikiPage()
       const view = new WikiPageIndexItemView({
         model,
-        collectionHasTodoDate: () => {},
         selectedPages: {},
       })
       expect(model.view).toBe(view)
@@ -45,7 +44,6 @@ describe('WikiPageIndex', () => {
       const model = new WikiPage()
       const view = new WikiPageIndexItemView({
         model,
-        collectionHasTodoDate: () => {},
         selectedPages: {},
       })
       view.render()
@@ -63,7 +61,6 @@ describe('WikiPageIndex', () => {
       })
       const view = new WikiPageIndexItemView({
         model,
-        collectionHasTodoDate: () => {},
         selectedPages: {},
       })
       const stub = vi.spyOn(model, 'setFrontPage').mockImplementation()
@@ -72,21 +69,19 @@ describe('WikiPageIndex', () => {
       stub.mockRestore()
     })
 
-    test('only shows direct share menu items if enabled', () => {
+    test('allows copying without sending pages to other users', () => {
       const view = new WikiPageIndexItemView({
         model: new WikiPage(),
-        collectionHasTodoDate: () => {},
         selectedPages: {},
         WIKI_RIGHTS: {read: true, manage: true, update: true},
         CAN: {MANAGE: true},
       })
       view.render()
-      expect(view.$('.send-wiki-page-to')).toHaveLength(0)
       expect(view.$('.copy-wiki-page-to')).toHaveLength(0)
 
       ENV.DIRECT_SHARE_ENABLED = true
       view.render()
-      expect(view.$('.send-wiki-page-to').length).toBeGreaterThan(0)
+      expect(view.$('.send-wiki-page-to')).toHaveLength(0)
       expect(view.$('.copy-wiki-page-to').length).toBeGreaterThan(0)
     })
   })
@@ -99,7 +94,6 @@ describe('WikiPageIndex', () => {
           model,
           contextName: options.contextName,
           WIKI_RIGHTS: options.WIKI_RIGHTS,
-          collectionHasTodoDate: () => {},
           selectedPages: {},
         })
         const json = view.toJSON()
@@ -210,7 +204,6 @@ describe('WikiPageIndex', () => {
       })
       const view = new WikiPageIndexItemView({
         model,
-        collectionHasTodoDate: () => {},
         selectedPages: {42: model},
       })
       expect(view.toJSON().isChecked).toBe(true)

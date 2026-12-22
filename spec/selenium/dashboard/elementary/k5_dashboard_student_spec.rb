@@ -48,7 +48,6 @@ describe "student k5 dashboard" do
 
       expect(welcome_title).to be_present
       expect(homeroom_tab).to be_displayed
-      expect(schedule_tab).to be_displayed
       expect(grades_tab).to be_displayed
       expect(resources_tab).to be_displayed
     end
@@ -69,44 +68,6 @@ describe "student k5 dashboard" do
 
 
   context "dashboard cards" do
-    it "shows 1 assignment due today" do
-      create_dated_assignment(@subject_course, "assignment three", Time.zone.today, 10)
-
-      get "/"
-
-      expect(subject_items_due(@subject_course_title)).to include_text("1 due today")
-    end
-
-    it "navigates to the planner for subject when due today is clicked", custom_timeout: 30 do
-      create_dated_assignment(@subject_course, "assignment three", Time.zone.today, 10)
-
-      get "/"
-
-      expect(element_value_for_attr(subject_items_due(@subject_course_title), "href")).to include("/courses/#{@subject_course.id}?focusTarget=today#schedule")
-
-      click_duetoday_subject_item(@subject_course_title)
-      expect(driver.current_url).to include("/courses/#{@subject_course.id}#schedule")
-    end
-
-    it "shows 1 assignment missing today" do
-      create_dated_assignment(@subject_course, "assignment three", 3.days.ago, 10)
-
-      get "/"
-
-      expect(subject_items_missing(@subject_course_title)).to include_text("1 missing")
-    end
-
-    it "navigates to the planner for subject when assignment missing clicked" do
-      create_dated_assignment(@subject_course, "assignment three", 3.days.ago, 10)
-
-      get "/"
-
-      expect(subject_items_missing(@subject_course_title).attribute("href")).to include("/courses/#{@subject_course.id}?focusTarget=missing-items#schedule")
-
-      click_missing_subject_item(@subject_course_title)
-      expect(driver.current_url).to include("/courses/#{@subject_course.id}#schedule")
-    end
-
     it "shows subject course on dashboard" do
       get "/"
 
@@ -122,32 +83,6 @@ describe "student k5 dashboard" do
       wait_for_ajaximations
 
       expect(driver.current_url).to eq(subject_href)
-    end
-
-    it "shows no assignments due today" do
-      create_dated_assignment(@subject_course, "assignment three", 1.week.from_now(Time.zone.now), 10)
-
-      get "/"
-
-      expect(nothing_due(@subject_course_title)).to be_displayed
-    end
-  end
-
-  context "schedule tab" do
-    it "dashboard tabs are sticky when scrolling down on planner view" do
-      5.times do
-        create_dated_assignment(@subject_course, "old assignment", 1.week.from_now(Time.zone.now), 10)
-      end
-
-      get "/"
-      select_schedule_tab
-      wait_for_ajaximations
-
-      driver.execute_script("window.scrollTo(0, document.body.scrollHeight)")
-      wait_for_ajaximations
-
-      expect(welcome_title).to be_present
-      expect(homeroom_tab).to be_displayed
     end
   end
 

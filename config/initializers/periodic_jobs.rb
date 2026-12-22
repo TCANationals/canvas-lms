@@ -166,25 +166,12 @@ Rails.configuration.after_initialize do
     end
   end
 
-  Delayed::Periodic.cron "Ignore.cleanup", "45 23 * * *" do
-    with_each_shard_by_database(Ignore, :cleanup, local_offset: true)
-  end
-
 
   Delayed::Periodic.cron "BounceNotificationProcessor.process", "*/5 * * * *" do
     DatabaseServer.send_in_each_region(
       BounceNotificationProcessor,
       :process,
       { run_current_region_asynchronously: true }
-    )
-  end
-
-  Delayed::Periodic.cron "NotificationFailureProcessor.process", "*/5 * * * *" do
-    DatabaseServer.send_in_each_region(
-      NotificationFailureProcessor,
-      :process,
-      { run_current_region_asynchronously: true,
-        singleton: "NotificationFailureProcessor.process" }
     )
   end
 

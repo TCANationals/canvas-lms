@@ -454,13 +454,6 @@ module ApplicationHelper
     super
   end
 
-  # return enough group data for the planner to display items associated with groups
-  def map_groups_for_planner(groups)
-    groups.map do |g|
-      { id: g.id, assetString: g.asset_string, name: g.name, url: "/groups/#{g.id}" }
-    end
-  end
-
   def show_feedback_link?
     Setting.get("show_feedback_link", "false") == "true"
   end
@@ -951,12 +944,6 @@ module ApplicationHelper
              NEW_USER_TUTORIALS: { is_enabled: },
              NEW_USER_TUTORIALS_ENABLED_AT_ACCOUNT: { is_enabled: is_user_tutorial_enabled }
            })
-  end
-
-  def planner_enabled?
-    return false if @current_user&.student_in_limited_access_account?
-
-    !!@current_user&.has_student_enrollment?
   end
 
   def will_paginate(collection, options = {})

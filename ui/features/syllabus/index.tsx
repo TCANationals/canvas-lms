@@ -24,7 +24,6 @@ import {map} from 'es-toolkit/compat'
 import SyllabusBehaviors from '@canvas/syllabus/backbone/behaviors/SyllabusBehaviors'
 import SyllabusCollection from './backbone/collections/SyllabusCollection'
 import SyllabusAssignmentsCollection from './backbone/collections/SyllabusAssignmentsCollection'
-import SyllabusPlannerCollection from './backbone/collections/SyllabusPlannerCollection'
 import SyllabusView from './backbone/views/SyllabusView'
 import type {SyllabusCollectionLike} from './backbone/types'
 import ready from '@instructure/ready'
@@ -33,20 +32,18 @@ import {Spinner} from '@instructure/ui-spinner'
 
 const I18n = createI18nScope('syllabus')
 
-type SyllabusCollectionSet = SyllabusAssignmentsCollection | SyllabusPlannerCollection
 
 ready(() => {
   const showCourseSummary = !!document.getElementById('syllabusContainer')
   const canRead = 'CAN_READ' in ENV && ENV.CAN_READ === true
 
-  const collections: SyllabusCollectionSet[] = []
+  const collections: SyllabusAssignmentsCollection[] = []
   let deferreds: JQuery.Deferred<void>[] = []
 
   if (showCourseSummary) {
     if (canRead) {
       collections.push(new SyllabusAssignmentsCollection(ENV.context_asset_string.split('_')[1]))
     }
-    collections.push(new SyllabusPlannerCollection([ENV.context_asset_string]))
 
     // Perform a fetch on each collection
     //   The fetch continues fetching until no next link is returned

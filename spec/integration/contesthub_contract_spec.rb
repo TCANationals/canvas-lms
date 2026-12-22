@@ -34,6 +34,9 @@ RSpec.describe "ContestHub installation contract" do
         expect(paths.grep(%r{#{Regexp.escape(path)}(?:/|\(|$)})).to be_empty
       end
       expect(ActiveRecord::Base.connection.tables & removed.fetch("tables", [])).to be_empty
+      removed.fetch("columns", {}).each do |table, columns|
+        expect(ActiveRecord::Base.connection.columns(table).map(&:name) & columns).to be_empty
+      end
       expect(ContentMigration.migration_plugins.map { |plugin| plugin.id.to_s } & removed.fetch("plugins", [])).to be_empty
     end
   end

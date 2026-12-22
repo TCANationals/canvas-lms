@@ -449,17 +449,6 @@ describe CommunicationChannel do
       cc2.send_merge_notification!
     end
 
-    it "does not return users for push channels" do
-      user2 = User.create!
-      communication_channel(user2, { username: "push", path_type: CommunicationChannel::TYPE_PUSH, active_cc: true })
-      Account.default.pseudonyms.create!(user: user2, unique_id: "user2")
-      user3 = User.create!
-      communication_channel(user3, { username: "push", path_type: CommunicationChannel::TYPE_PUSH, active_cc: true })
-      Account.default.pseudonyms.create!(user: user3, unique_id: "user3")
-
-      expect(cc1.has_merge_candidates?).to be_falsey
-    end
-
     describe ".bounce_for_path" do
       it "flags paths with too many bounces and doesn't process subsequent bounces" do
         @cc1 = communication_channel_model(path: "not_as_bouncy@example.edu")
@@ -748,29 +737,6 @@ describe CommunicationChannel do
     end
   end
 
-  describe "#otp_impaired?" do
-    let(:us_cc) { communication_channel(user_model, { username: "8015555555@txt.att.net", path_type: CommunicationChannel::TYPE_SMS }) }
-    let(:eu_cc) { communication_channel(user_model, { username: "+353872337277", path_type: CommunicationChannel::TYPE_SMS }) }
-    let(:new_us_format) { communication_channel(user_model, { username: "8015555555", path_type: CommunicationChannel::TYPE_SMS }) }
-    let(:malformed_number) { communication_channel(user_model, { username: "8015555abc", path_type: CommunicationChannel::TYPE_SMS }) }
-
-    it "returns false for US channels with old format" do
-      expect(us_cc.otp_impaired?).to be false
-    end
-
-    it "returns true for EU channels" do
-      expect(eu_cc.otp_impaired?).to be true
-    end
-
-    it "returns false for US channels with new format" do
-      expect(new_us_format.otp_impaired?).to be false
-    end
-
-    it "returns false for malformed numbers" do
-      expect(malformed_number.otp_impaired?).to be false
-    end
-  end
-
   describe "#e164_path" do
     let(:sms_user) { user_model }
 
@@ -795,6 +761,29 @@ describe CommunicationChannel do
     end
   end
 
+  describe "#otp_impaired?" do
+    let(:us_cc) { communication_channel(user_model, { username: "8015555555@txt.att.net", path_type: CommunicationChannel::TYPE_SMS }) }
+    let(:eu_cc) { communication_channel(user_model, { username: "+353872337277", path_type: CommunicationChannel::TYPE_SMS }) }
+    let(:new_us_format) { communication_channel(user_model, { username: "8015555555", path_type: CommunicationChannel::TYPE_SMS }) }
+    let(:malformed_number) { communication_channel(user_model, { username: "8015555abc", path_type: CommunicationChannel::TYPE_SMS }) }
+
+    it "returns false for US channels with old format" do
+      expect(us_cc.otp_impaired?).to be false
+    end
+
+    it "returns true for EU channels" do
+      expect(eu_cc.otp_impaired?).to be true
+    end
+
+    it "returns false for US channels with new format" do
+      expect(new_us_format.otp_impaired?).to be false
+    end
+
+    it "returns false for malformed numbers" do
+      expect(malformed_number.otp_impaired?).to be false
+    end
+  end
+
   describe "#send_otp!" do
     let(:user) do
       user_model
@@ -803,39 +792,7 @@ describe CommunicationChannel do
       communication_channel(user, { username: "8015555555@txt.att.net", path_type: CommunicationChannel::TYPE_SMS })
     end
 
-    it "sends directly via SMS if configured" do
-      expect(cc.e164_path).to eq "+18015555555"
-      allow(InstStatsd::Statsd).to receive(:increment)
-      account = double
-      allow(account).to receive_messages(feature_enabled?: true, global_id: "totes_an_ID", shard: Shard.current)
-      expect(Services::NotificationService).to receive(:process).with(
-        "otp:#{cc.global_id}",
-        anything,
-        "sms",
-        cc.e164_path,
-        priority: true
-      )
-      expect(cc).not_to receive(:send_otp_via_sms_gateway!)
-      cc.send_otp!("123456", account)
-      expect(InstStatsd::Statsd).to have_received(:increment).with(
-        "message.deliver.sms.one_time_password",
-        {
-          short_stat: "message.deliver",
-          tags: { path_type: "sms", notification_name: "one_time_password" }
-        }
-      )
-
-      expect(InstStatsd::Statsd).to have_received(:increment).with(
-        "message.deliver.sms.totes_an_ID",
-        {
-          short_stat: "message.deliver_per_account",
-          tags: { path_type: "sms", cluster: "test" }
-        }
-      )
-    end
-
-    it "sends via email if not configured" do
-      expect(Services::NotificationService).not_to receive(:process)
+    it "delivers verification codes through the mail gateway" do
       expect(cc).to receive(:send_otp_via_sms_gateway!).once
       cc.send_otp!("123456")
     end

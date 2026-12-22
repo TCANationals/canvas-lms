@@ -355,33 +355,6 @@ describe ProfileController do
     end
   end
 
-  describe "content_shares" do
-    before :once do
-      teacher_in_course(active_all: true)
-      student_in_course(active_all: true)
-    end
-
-    it "shows if user has any non-student enrollments" do
-      allow(DynamicSettings).to receive(:find).and_return(DynamicSettings::FallbackProxy.new({ "base_url" => "the_ccv_url" }))
-      user_session(@teacher)
-      get "content_shares", params: { user_id: @teacher.id }
-      expect(response).to render_template("content_shares")
-      expect(assigns.dig(:js_env, :COMMON_CARTRIDGE_VIEWER_URL)).to eq("the_ccv_url")
-    end
-
-    it "shows if the user has an account membership" do
-      user_session(account_admin_user)
-      get "content_shares", params: { user_id: @admin.id }
-      expect(response).to render_template("content_shares")
-    end
-
-    it "404s if user has only student enrollments" do
-      user_session(@student)
-      get "content_shares", params: { user_id: @student.id }
-      expect(response).to be_not_found
-    end
-  end
-
   describe "settings" do
     before :once do
       @account = Account.create!(name: "new acct")

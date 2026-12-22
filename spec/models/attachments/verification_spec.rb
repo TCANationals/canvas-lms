@@ -144,9 +144,9 @@ describe Attachments::Verification do
   end
 
   describe "#monitor_cross_domain_access" do
-    let(:referer) { "https://other.canvas.example/files/1" }
+    let(:referer) { "https://other.canvas.example/files/1?verifier=secret" }
     let(:request_host) { "this.canvas.example" }
-    let(:request_url) { "https://this.canvas.example/files/2" }
+    let(:request_url) { "https://this.canvas.example/files/2?verifier=secret" }
     let(:request) do
       instance_double(
         ActionDispatch::Request,
@@ -241,7 +241,7 @@ describe Attachments::Verification do
         it "emits a cross_domain_file_access event" do
           expect(InstStatsd::Statsd).to have_received(:event).with(
             "File accessed from different Canvas domain",
-            "Referrer: https://other.canvas.example/files/1, Request URL: https://this.canvas.example/files/2",
+            "Referrer host: other.canvas.example, Request host: this.canvas.example",
             type: "cross_domain_file_access",
             alert_type: :warning
           )
@@ -259,10 +259,10 @@ describe Attachments::Verification do
   end
 
   describe "#monitor_uuid_verifier_usage" do
-    let(:referer) { "https://other.canvas.example/files/1" }
-    let(:request_url) { "https://this.canvas.example/files/2" }
+    let(:referer) { "https://other.canvas.example/files/1?verifier=secret" }
+    let(:request_url) { "https://this.canvas.example/files/2?verifier=secret" }
     let(:request) do
-      instance_double(ActionDispatch::Request, referer:, url: request_url)
+      instance_double(ActionDispatch::Request, referer:, host: "this.canvas.example", url: request_url)
     end
 
     before do
@@ -289,7 +289,7 @@ describe Attachments::Verification do
         v.monitor_uuid_verifier_usage(request)
         expect(InstStatsd::Statsd).to have_received(:event).with(
           "File accessed with UUID verifier",
-          "Referrer: https://other.canvas.example/files/1, Request URL: https://this.canvas.example/files/2",
+          "Referrer host: other.canvas.example, Request host: this.canvas.example",
           type: "uuid_verifier_usage",
           alert_type: :info
         )

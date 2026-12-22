@@ -29,7 +29,6 @@ import {renderDatetimeField} from '@canvas/datetime/jquery/DatetimeField'
 import 'jqueryui/dialog'
 import '@canvas/rails-flash-notifications'
 import '@canvas/jquery/jquery.instructure_misc_plugins' /* ifExists, confirmDelete */
-import DirectShareUserModal from '@canvas/direct-sharing/react/components/DirectShareUserModal'
 import DirectShareCourseTray from '@canvas/direct-sharing/react/components/DirectShareCourseTray'
 import ItemAssignToManager from '@canvas/context-modules/differentiated-modules/react/Item/ItemAssignToManager'
 import {
@@ -203,27 +202,6 @@ $(document).ready(function () {
       }),
     )
   })
-
-  function openSendTo(event, open = true) {
-    if (event) event.preventDefault()
-
-    const container = document.getElementById('direct-share-mount-point')
-    const root = render(
-      <DirectShareUserModal
-        open={open}
-        sourceCourseId={ENV.COURSE_ID}
-        contentShare={{content_type: 'quiz', content_id: ENV.QUIZ.id}}
-        onDismiss={() => {
-          root.unmount()
-          openSendTo(null, false)
-          $('.al-trigger').focus()
-        }}
-      />,
-      container,
-    )
-  }
-
-  $('.direct-share-send-to-menu-item').click(openSendTo)
 
   function openCopyTo(event, open = true) {
     if (event) event.preventDefault()

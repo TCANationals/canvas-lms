@@ -49,7 +49,6 @@ class SetReplicaIdentities < ActiveRecord::Migration[7.0]
     set_replica_identity :group_categories
     set_replica_identity :group_memberships
     set_replica_identity :groups
-    set_replica_identity :inbox_settings
     set_replica_identity :oauth_client_configs
     set_replica_identity :pseudonyms
     set_replica_identity :role_overrides
@@ -59,7 +58,6 @@ class SetReplicaIdentities < ActiveRecord::Migration[7.0]
     set_replica_identity :rubric_imports
     set_replica_identity :scheduled_posts
     set_replica_identity :standard_grade_statuses
-    set_replica_identity :temporary_enrollment_pairings
     set_replica_identity :user_account_associations
     set_replica_identity :users
     set_replica_identity :wiki_page_lookups

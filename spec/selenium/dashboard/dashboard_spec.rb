@@ -191,30 +191,6 @@ describe "dashboard" do
         expect(f("#future_enrollments_table")).not_to include_text(@c2.name) # shouldn't be included at all
       end
     end
-
-    it "displays assignment to grade in to do list for a teacher", priority: "1" do
-      assignment = assignment_model({ submission_types: "online_text_entry", course: @course })
-      student = user_with_pseudonym(active_user: true, username: "student@example.com", password: "qwertyuiop")
-      @course.enroll_user(student, "StudentEnrollment", enrollment_state: "active")
-      assignment.reload
-      assignment.submit_homework(student, { submission_type: "online_text_entry", body: "ABC" })
-      assignment.reload
-
-      User.where(id: @teacher).update_all(updated_at: 1.day.ago) # ensure cache refresh
-      enable_cache do
-        get "/"
-
-        # verify assignment is in to do list
-        expect(f(".to-do-list > li")).to include_text("Grade " + assignment.title)
-
-        student.enrollments.first.destroy
-
-        get "/"
-
-        # verify todo list is updated
-        expect(f("#content")).not_to contain_css(".to-do-list > li")
-      end
-    end
   end
 
   context "start course button" do

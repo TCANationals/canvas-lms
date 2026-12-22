@@ -602,29 +602,6 @@ describe ApplicationHelper do
     end
   end
 
-  describe "map_groups_for_planner" do
-    context "with planner enabled" do
-      before do
-        @account = Account.default
-      end
-
-      it "returns the list of groups the user belongs to" do
-        user = user_model
-        group1 = @account.groups.create! name: "Account group"
-        course1 = @account.courses.create!
-        group2 = course1.groups.create! name: "Course group"
-        group3 = @account.groups.create! name: "Another account group"
-        groups = [group1, group2, group3]
-
-        @current_user = user
-        course1.enroll_student(@current_user)
-        groups.each { |g| g.add_user(user) }
-        user_account_groups = map_groups_for_planner(groups)
-        expect(user_account_groups.pluck(:id)).to eq [group1.id, group2.id, group3.id]
-      end
-    end
-  end
-
   describe "tutorials_enabled?" do
     before do
       @domain_root_account = Account.default
@@ -657,66 +634,6 @@ describe ApplicationHelper do
         @current_user.enable_feature!(:new_user_tutorial_on_off)
         expect(tutorials_enabled?).to be true
       end
-    end
-  end
-
-  describe "planner_enabled?" do
-    before do
-      @domain_root_account = Account.default
-    end
-
-    it "returns false when a user has no student enrollments" do
-      course_with_teacher(active_all: true)
-      @current_user = @user
-      expect(planner_enabled?).to be false
-    end
-
-    it "returns true when there is at least one student enrollment" do
-      course_with_student(active_all: true)
-      @current_user = @user
-      expect(planner_enabled?).to be true
-    end
-
-    it "returns true for past student enrollments" do
-      enrollment = course_with_student
-      enrollment.workflow_state = "completed"
-      enrollment.save!
-      @current_user = @user
-      expect(planner_enabled?).to be true
-    end
-
-    it "returns true for invited student enrollments" do
-      enrollment = course_with_student
-      enrollment.workflow_state = "invited"
-      enrollment.save!
-      @current_user = @user
-      expect(planner_enabled?).to be true
-    end
-
-    it "returns true for future student enrollments" do
-      enrollment = course_with_student
-      enrollment.start_at = 2.months.from_now
-      enrollment.end_at = 3.months.from_now
-      enrollment.workflow_state = "active"
-      enrollment.save!
-      @course.restrict_student_future_view = true
-      @course.restrict_enrollments_to_course_dates = true
-      @course.save!
-      @current_user = @user
-      expect(planner_enabled?).to be true
-    end
-
-    it "returns false with no user" do
-      expect(planner_enabled?).to be false
-    end
-
-    it "returns false for student in at least one limited access account" do
-      course_with_student(active_all: true)
-      @current_user = @user
-      @course.root_account.enable_feature!(:allow_limited_access_for_students)
-      @course.account.settings[:enable_limited_access_for_students] = true
-      @course.account.save!
-      expect(planner_enabled?).to be false
     end
   end
 

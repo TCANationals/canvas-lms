@@ -83,14 +83,6 @@ class TeacherViewPageV2
     end
 
 
-    def send_to_option
-      f("button[data-testid='send-to-option']")
-    end
-
-    def send_to_modal
-      f("span[data-testid='send-to-modal']")
-    end
-
     def copy_to_option
       f("button[data-testid='copy-to-option']")
     end

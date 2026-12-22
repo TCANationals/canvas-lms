@@ -58,10 +58,6 @@ module AssignmentsIndexPage
     f("#assignment_#{assignment_id}_settings_copy_to")
   end
 
-  def send_assignment_menu_link(assignment_id)
-    f("#assignment_#{assignment_id}_settings_share_user")
-  end
-
   def assignment_groups_div
     f("div.item-group-container")
   end

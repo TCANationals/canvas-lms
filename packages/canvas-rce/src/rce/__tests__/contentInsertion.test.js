@@ -17,7 +17,13 @@
  */
 
 import * as contentInsertion from '../contentInsertion'
-import {audioFromTray, audioFromUpload, videoFromTray, videoFromUpload} from './contentHelpers'
+import {
+  audioFromTray,
+  audioFromUpload,
+  expectMediaFrame,
+  videoFromTray,
+  videoFromUpload,
+} from './contentHelpers'
 
 describe('contentInsertion', () => {
   let editor, node
@@ -490,21 +496,15 @@ describe('contentInsertion', () => {
       expect.any(String),
       {skip_focus: true},
     )
-    const doc = new DOMParser().parseFromString(editor.execCommand.mock.calls[0][2], 'text/html')
-    const frame = doc.querySelector('iframe')
     const video = type === 'video'
-    expect(frame.getAttribute('src')).toBe(
-      `/media_attachments_iframe/${attachmentId}?type=${type}&embedded=true`,
+    expectMediaFrame(
+      editor.execCommand.mock.calls[0][2],
+      type,
+      attachmentId,
+      mediaId,
+      video ? '480px' : '320px',
+      video ? '300px' : '228px',
     )
-    expect(frame.dataset.mediaId).toBe(mediaId)
-    expect(frame.dataset.mediaType).toBe(type)
-    expect(frame.title).toBe(video ? 'Video player for filename.mov' : 'Audio player for filename.mp3')
-    expect(frame.getAttribute('loading')).toBe('lazy')
-    expect(frame.getAttribute('allow')).toBe('fullscreen')
-    expect(frame.hasAttribute('allowfullscreen')).toBe(true)
-    expect(frame.style.width).toBe(video ? '480px' : '320px')
-    expect(frame.style.height).toBe(video ? '300px' : '228px')
-    expect(frame.style.display).toBe('inline-block')
   }
 
   describe('insertVideo', () => {

@@ -33,7 +33,6 @@ export interface EnvAccountsAdminTools {
     can_create_users: boolean
     can_manage_groups: boolean
     can_read_roster: boolean
-    can_view_temporary_enrollments: boolean
     manage_grading_schemes: boolean
     set_grading_scheme: boolean
     manage_rubrics: boolean

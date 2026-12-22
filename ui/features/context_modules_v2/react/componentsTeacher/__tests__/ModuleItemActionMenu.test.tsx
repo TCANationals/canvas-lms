@@ -44,7 +44,6 @@ const setUp = (
         handleMoveTo={() => {}}
         handleDecreaseIndent={() => {}}
         handleIncreaseIndent={() => {}}
-        handleSendTo={() => {}}
         handleCopyTo={() => {}}
         handleRemove={() => {}}
       />
@@ -100,7 +99,6 @@ describe('ModuleItemActionMenu', () => {
         'Move to...',
         'Decrease indent',
         'Increase indent',
-        'Send To...',
         'Copy To...',
         'Remove',
       ],
@@ -122,7 +120,6 @@ describe('ModuleItemActionMenu', () => {
         'Move to...',
         'Decrease indent',
         'Increase indent',
-        'Send To...',
         'Copy To...',
         'Remove',
       ],
@@ -143,7 +140,6 @@ describe('ModuleItemActionMenu', () => {
         'Move to...',
         'Decrease indent',
         'Increase indent',
-        'Send To...',
         'Copy To...',
         'Remove',
       ],
@@ -161,7 +157,6 @@ describe('ModuleItemActionMenu', () => {
         'SpeedGrader',
         'Assign To...',
         'Duplicate',
-        'Send To...',
         'Copy To...',
       ],
     })
@@ -177,7 +172,6 @@ describe('ModuleItemActionMenu', () => {
         'Decrease indent',
         'Increase indent',
         'Remove',
-        'Send To...',
         'Copy To...',
       ],
       hiddenItems: [

@@ -418,59 +418,6 @@ describe "context module items", :ignore_js_errors do
       end
     end
 
-    context "send to kebab form" do
-      before do
-        student_in_course
-        @first_user = @course.students.first
-        # First item of the module item list is the one used for testing
-        @item = @module1.content_tags[0]
-      end
-
-      it "send item form is shown" do
-        go_to_modules
-        module_header_expand_toggles.first.click
-        wait_for_ajaximations
-        manage_module_item_button(@item.id).click
-        module_item_action_menu_link("Send To...").click
-
-        expect(send_to_modal).to be_displayed
-      end
-
-      it "send item form is shown for file items" do
-        @file = @course.attachments.create!(display_name: "some file", uploaded_data: default_uploaded_data)
-        file_item = @module1.add_item(type: "file", id: @file.id)
-        go_to_modules
-        module_header_expand_toggles.first.click
-        wait_for_ajaximations
-        manage_module_item_button(file_item.id).click
-        module_item_action_menu_link("Send To...").click
-
-        expect(send_to_modal).to be_displayed
-      end
-
-      it "module item is correctly sent" do
-        go_to_modules
-        module_header_expand_toggles.first.click
-        wait_for_ajaximations
-        manage_module_item_button(@item.id).click
-        module_item_action_menu_link("Send To...").click
-
-        set_value(send_to_modal_input, "User")
-        option_list_id = send_to_modal_input.attribute("aria-controls")
-
-        expect(ff("##{option_list_id} [role='option']").count).to eq 1
-        fj("##{option_list_id} [role='option']:contains(#{@first_user.first_name})").click
-        selected_element = send_to_form_selected_elements.first
-
-        expect(selected_element.text).to eq("User")
-
-        fj("button:contains('Send')").click
-
-        wait_for_ajaximations
-        expect(f("body")).not_to contain_css(send_to_modal_modal_selector)
-      end
-    end
-
     context "copy to kebab form" do
       before do
         course = @course

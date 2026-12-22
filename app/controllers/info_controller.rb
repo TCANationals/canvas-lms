@@ -22,7 +22,9 @@ class InfoController < ApplicationController
   skip_before_action :check_pending_otp, only: %i[web_app_manifest]
   skip_before_action :load_account, only: %i[health_check readiness deep]
   skip_before_action :load_user, only: %i[health_check readiness deep browserconfig]
-  skip_before_action :require_user
+  skip_before_action :require_user, only: %i[message_redirect help_links health_check health_prognosis
+                                             browserconfig test_error web_app_manifest readiness deep]
+  before_action(only: :shard_info) { require_site_admin_with_permission(:manage_site_settings) }
 
   def message_redirect
     m = AssetSignature.find_by_signature(Message, params[:id])

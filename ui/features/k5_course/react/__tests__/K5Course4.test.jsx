@@ -198,29 +198,6 @@ afterEach(() => {
 })
 
 describe('K-5 Subject Course', () => {
-  describe('Schedule tab', () => {
-    // Skipped: PlannerPreview is lazy-loaded via React.lazy() and the dynamic
-    // import doesn't resolve in Vitest test environment
-    it.skip('shows a planner preview scoped to a single course if user has no student enrollments', async () => {
-      const {findByTestId, getByText, queryByText} = render(
-        <K5Course
-          {...defaultProps}
-          defaultTab={TAB_IDS.SCHEDULE}
-          canManage={true}
-          canReadAsAdmin={true}
-          userIsStudent={false}
-        />,
-      )
-      expect(await findByTestId('kinder-panda')).toBeInTheDocument()
-      expect(getByText('Schedule Preview')).toBeInTheDocument()
-      expect(
-        getByText('Below is an example of how students will see their schedule'),
-      ).toBeInTheDocument()
-      expect(queryByText('Math')).not.toBeInTheDocument()
-      expect(getByText('A wonderful assignment')).toBeInTheDocument()
-    })
-  })
-
   describe('Modules tab', () => {
     it('shows modules content if modules tab is selected', async () => {
       const {getByText} = render(<K5Course {...defaultProps} defaultTab={TAB_IDS.MODULES} />)

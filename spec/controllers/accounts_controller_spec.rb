@@ -694,14 +694,14 @@ describe AccountsController do
       post "update", params: { id: @subaccount.id,
                                account: {
                                  settings: {
-                                   default_dashboard_view: "planner",
+                                   default_dashboard_view: "cards",
                                    force_default_dashboard_view: true
                                  }
                                } }
       run_jobs
       expect([@subaccount.reload.default_dashboard_view,
               @teacher.dashboard_view(@subaccount),
-              @student.reload.dashboard_view(@subaccount)]).to match_array(Array.new(3, "planner"))
+              @student.reload.dashboard_view(@subaccount)]).to match_array(Array.new(3, "cards"))
     end
 
     it "doesn't overwrite stuck sis fields" do
@@ -1077,78 +1077,6 @@ describe AccountsController do
           get "settings", params: { account_id: @account }
           expect(response).to be_successful
         end
-      end
-    end
-
-    context "external_integration_keys" do
-      before(:once) do
-        ExternalIntegrationKey.key_type :external_key0, rights: { write: true }
-        ExternalIntegrationKey.key_type :external_key1, rights: { write: false }
-        ExternalIntegrationKey.key_type :external_key2, rights: { write: true }
-      end
-
-      before do
-        user_factory
-        user_session(@user)
-        @account = Account.create!
-        Account.site_admin.account_users.create!(user: @user)
-
-        @eik = ExternalIntegrationKey.new
-        @eik.context = @account
-        @eik.key_type = :external_key0
-        @eik.key_value = "42"
-        @eik.save
-      end
-
-      it "loads account external integration keys" do
-        get "settings", params: { account_id: @account }
-        expect(response).to be_successful
-
-        external_integration_keys = assigns[:external_integration_keys]
-        expect(external_integration_keys).to have_key(:external_key0)
-        expect(external_integration_keys).to have_key(:external_key1)
-        expect(external_integration_keys).to have_key(:external_key2)
-        expect(external_integration_keys[:external_key0]).to eq @eik
-      end
-
-      it "creates a new external integration key" do
-        key_value = "2142"
-        post "update", params: { id: @account.id,
-                                 account: { external_integration_keys: {
-                                   external_key0: "42",
-                                   external_key2: key_value
-                                 } } }
-        @account.reload
-        eik = @account.external_integration_keys.where(key_type: :external_key2).first
-        expect(eik).not_to be_nil
-        expect(eik.key_value).to eq "2142"
-      end
-
-      it "updates an existing external integration key" do
-        key_value = "2142"
-        post "update", params: { id: @account.id,
-                                 account: { external_integration_keys: {
-                                   external_key0: key_value,
-                                   external_key1: key_value,
-                                   external_key2: key_value
-                                 } } }
-        @account.reload
-
-        # Should not be able to edit external_key1.  The user does not have the rights.
-        eik = @account.external_integration_keys.where(key_type: :external_key1).first
-        expect(eik).to be_nil
-
-        eik = @account.external_integration_keys.where(key_type: :external_key0).first
-        expect(eik.id).to eq @eik.id
-        expect(eik.key_value).to eq "2142"
-      end
-
-      it "deletes an external integration key when not provided or the value is blank" do
-        post "update", params: { id: @account.id,
-                                 account: { external_integration_keys: {
-                                   external_key0: nil
-                                 } } }
-        expect(@account.external_integration_keys.count).to eq 0
       end
     end
   end

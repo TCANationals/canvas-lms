@@ -70,7 +70,6 @@ module DataFixup::PopulateRootAccountIdOnModels
       ContentMigration => %i[account course group],
       ContentParticipation => :content,
       ContentParticipationCount => :course,
-      ContentShare => [:course, :group],
       ContextModule => :context,
       ContextModuleProgression => :context_module,
       CourseAccountAssociation => :account,

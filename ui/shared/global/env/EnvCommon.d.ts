@@ -155,7 +155,6 @@ export interface EnvCommon {
   flashAlertTimeout?: number
   KILL_JOY: boolean
   DIRECT_SHARE_ENABLED: boolean
-  CAN_VIEW_CONTENT_SHARES: boolean
   current_user: {
     id: string
     anonymous_id: string

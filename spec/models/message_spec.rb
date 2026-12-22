@@ -252,8 +252,6 @@ describe Message do
     end
 
     it "cancels stale queued notifications without sending to any transport" do
-      Account.site_admin.enable_feature!(:notification_service)
-      expect(Services::NotificationService).not_to receive(:process)
       expect(Mailer).not_to receive(:create_message)
       recipient = user_factory(active_all: true)
       %w[email push slack sms].each do |path|

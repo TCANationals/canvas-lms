@@ -72,10 +72,6 @@ class AssignmentPage
       fj("button:contains('Manage')")
     end
 
-    def send_to_menuitem
-      fj("li:contains('Send To...')")
-    end
-
     def copy_to_menuitem
       fj("li:contains('Copy To...')")
     end

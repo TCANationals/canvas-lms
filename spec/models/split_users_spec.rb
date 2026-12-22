@@ -193,14 +193,6 @@ describe SplitUsers do
         expect(at.reload.user_id).to eq restored_user.id
       end
 
-      it "handles polls" do
-        poll = Polling::Poll.create!(user: restored_user, question: "A Test Poll", description: "A test description.")
-        UserMerge.from(restored_user).into(source_user)
-        expect(poll.reload.user_id).to eq source_user.id
-        SplitUsers.split_db_users(source_user)
-        expect(poll.reload.user_id).to eq restored_user.id
-      end
-
       it "handles favorites" do
         course1.enroll_user(restored_user)
         fav = Favorite.create!(user: restored_user, context: course1)
@@ -208,16 +200,6 @@ describe SplitUsers do
         expect(source_user.favorites.take.context_id).to eq course1.id
         SplitUsers.split_db_users(source_user)
         expect(fav.reload.user_id).to eq restored_user.id
-      end
-
-      it "handles ignores" do
-        course1.enroll_user(restored_user)
-        assignment2 = assignment_model(course: course1)
-        ignore = Ignore.create!(asset: assignment2, user: restored_user, purpose: "submitting")
-        UserMerge.from(restored_user).into(source_user)
-        expect(ignore.reload.user_id).to eq source_user.id
-        SplitUsers.split_db_users(source_user)
-        expect(ignore.reload.user_id).to eq restored_user.id
       end
 
       it "handles attachments" do

@@ -103,23 +103,6 @@ describe Attachments::GarbageCollector do
       expect(att3.reload).to be_deleted
     end
 
-    it "doesn't delete if content export is from a direct share" do
-      export = course.content_exports.create!
-      att = attachment_model(
-        context: export,
-        folder: nil,
-        root_attachment_id: nil,
-        uploaded_data: stub_file_data("folder.zip", "hi", "application/zip")
-      )
-      export.attachment = att
-      export.save
-      Attachment.where(id: att.id).update_all(created_at: 1.year.ago)
-      SentContentShare.create!(name: "content export", read_state: "read", user: user_model, content_export: export)
-
-      gc.delete_content
-      expect(att.reload).not_to be_deleted
-    end
-
     it "nulls out ContentExport attachment_ids" do
       Attachment.where(id: att.id).update_all(created_at: 2.days.ago)
       gc.delete_content

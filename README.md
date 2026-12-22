@@ -43,6 +43,17 @@ starts a worker and Puma, and requests the health endpoint, assets and login.
 The `s3` run uses a disposable TLS object store to check signed uploads, size
 limits, CORS, private downloads, expiry and copied files after an app restart.
 It does not replace the browser and isolated AWS checks in the operations guide.
+
+On a private host, build the test image from the same revision. Stage only the
+six original `tca-*-export.imscc` inputs in a private Docker volume readable by
+UID 9999. Keep inputs and logs out of CI. The drill restores a synthetic contest
+and transfers the exports to a second clean installation with no source access:
+
+```sh
+git -c core.autocrlf=false archive HEAD | docker build --build-arg RUBY_BASE=contesthub-base:local \
+  -f build/contesthub-test.Dockerfile -t contesthub:private-tests -
+bash script/contesthub/private_acceptance contesthub:private-tests "$ARCHIVE_VOLUME"
+```
 CI compares two uncached builds. Compare runtime dependencies and public file
 digests, not layer timestamps. Investigate differences before releasing.
 
@@ -77,6 +88,17 @@ From a clean checkout with full history, run
 `python3 -I script/contesthub/scan image contesthub:candidate`. Provision
 scanner images and advisory data with network access; the actual scan containers
 have no network. Treat incomplete coverage as a failed gate.
+
+Keep the source and history scans unfiltered. `script/contesthub/secret-reviews.json`
+records reviewed noncredentials by rationale, whole-file SHA-256 (`dir`) or
+immutable commit (`git`), exact scanner path, rule and line numbers, including
+repeated hits. A changed file or new commit requires fresh review. Never add
+a baseline from scan output, paste matched text into logs, or assume that a
+test file or old commit is safe. Unverified findings block release: notify the
+credential owner privately, revoke or rotate exposed credentials and investigate
+use. Preserve Git history. The production build strips only four expired JWT
+examples from a checksum-pinned AWS SDK documentation file before image scanning;
+review the upstream comments and checksum again on SDK updates.
 
 ## Run a reviewed image
 

@@ -2832,7 +2832,6 @@ el:
   body_shadow_d36e8c2e: "Σκίαση Κυρίου Μέρους"
   bookmark_service: 
     default_title: "Δεν υπάρχει Τίτλος"
-  bookmarks_5b5b81c9: Σελιδοδείκτες
   bounce_count_reset_c4c2218f: "Επαναφορά αριθμού επιστροφών!"
   bounce_reason_689ed4c6: "Λόγος επιστροφής"
   breadcrumb_1_cb3c504: "Ιχνηλάτηση 1"
@@ -11166,17 +11165,6 @@ el:
   points_pts_e5596bf7: "%{points} μόρια"
   pointspossible_points_possible_964c8592: "%{pointsPossible} Δυνατά Μόρια"
   pointspossible_pts_624a6733: "%{pointsPossible} μόρια"
-  polling: 
-    poll_sessions: 
-      errors: 
-        course_required: "Το μάθημα είναι προαπαιτούμενο."
-      validations: 
-        section_belongs_to_course: "Αυτή η ενότητα μαθήματος δεν ανήκει στο υπάρχον μάθημα."
-    poll_submissions: 
-      validations: 
-        poll_choice_belongs_to_poll: "Αυτή η επιλογή ερώτησης γκάλοπ δεν ανήκει στο υπάρχον γκάλοπ."
-        poll_is_published: "Αυτή η συνεδρία γκάλοπ δεν δέχεται υποβολές."
-  polls_d8096fb7: Δημοσκοπήσεις
   poor_score_715306e2: "Χαμηλή βαθμολογία"
   port_75f69d1: Θύρα
   position_f9c9b93c: Θέση

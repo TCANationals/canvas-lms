@@ -168,61 +168,6 @@
       "version": "1.2.0"
     },
     {
-      "bom-ref": "mirror/graphael.git-067542642fa240925e4e3dd13153333ae1d3ad60",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://github.com/instructure/graphael.git#067542642fa240925e4e3dd13153333ae1d3ad60"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "f622a8869626b0306c9996fdbb91f989bcfd69d7c2b8364095f574ff4eb26704"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "graphael",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/graphael.git-067542642fa240925e4e3dd13153333ae1d3ad60"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:commit",
-          "value": "067542642fa240925e4e3dd13153333ae1d3ad60"
-        },
-        {
-          "name": "contesthub:vendored",
-          "value": "true"
-        }
-      ],
-      "type": "library",
-      "version": "1.2.0"
-    },
-    {
       "bom-ref": "mirror/reactour-b908434fe544703e26bc67c67c4111252c401f92",
       "externalReferences": [
         {
@@ -17241,6 +17186,17 @@
         {
           "type": "distribution",
           "url": "https://registry.npmjs.org/@humanfs/types/-/types-0.15.0.tgz"
+        },
+        {
+          "comment": "licenses/cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30.txt",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+            }
+          ],
+          "type": "license",
+          "url": "https://raw.githubusercontent.com/apache/maven/175069f4e9e803641d10010cd94b1aaa35bc67e8/LICENSE"
         }
       ],
       "hashes": [
@@ -17385,6 +17341,17 @@
         {
           "type": "distribution",
           "url": "https://registry.npmjs.org/@icons/material/-/material-0.2.4.tgz"
+        },
+        {
+          "comment": "licenses/0ddbd95fe0a3dcb47ae472fff558e7594f9344fbc39ede793c8ee71b11887e56.txt",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "0ddbd95fe0a3dcb47ae472fff558e7594f9344fbc39ede793c8ee71b11887e56"
+            }
+          ],
+          "type": "license",
+          "url": "https://raw.githubusercontent.com/at-icons/material/eb0ee2393f200b544900d7360741ef760a6db48c/LICENSE"
         }
       ],
       "hashes": [
@@ -25964,6 +25931,17 @@
         {
           "type": "distribution",
           "url": "https://registry.npmjs.org/@mediapipe/tasks-vision/-/tasks-vision-0.10.20.tgz"
+        },
+        {
+          "comment": "licenses/8707eef0533987efc5b155d64761eeb6e20793f50b9bd1a68dad1cf4719d0ed8.txt",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "8707eef0533987efc5b155d64761eeb6e20793f50b9bd1a68dad1cf4719d0ed8"
+            }
+          ],
+          "type": "license",
+          "url": "https://raw.githubusercontent.com/google-ai-edge/mediapipe/0f808998a178edde401b3af2c944441a9c0a3b85/LICENSE"
         }
       ],
       "hashes": [
@@ -27895,6 +27873,17 @@
         {
           "type": "distribution",
           "url": "https://registry.npmjs.org/@open-draft/deferred-promise/-/deferred-promise-2.2.0.tgz"
+        },
+        {
+          "comment": "licenses/76c336153ddc1200bb6a3f824efce83683155f52df3851e0861fa873b1e9d1d3.txt",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "76c336153ddc1200bb6a3f824efce83683155f52df3851e0861fa873b1e9d1d3"
+            }
+          ],
+          "type": "license",
+          "url": "https://raw.githubusercontent.com/open-draft/deferred-promise/21dfbc504dbfbd205f87605b21a089697f328ac0/LICENSE.md"
         }
       ],
       "hashes": [
@@ -32737,6 +32726,17 @@
         {
           "type": "distribution",
           "url": "https://registry.npmjs.org/@repeaterjs/repeater/-/repeater-3.0.6.tgz"
+        },
+        {
+          "comment": "licenses/123e3ba9ae3aa1e0c2b28eec6b5cfa8941ddf6147a2d6914f906d063e34b5119.txt",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "123e3ba9ae3aa1e0c2b28eec6b5cfa8941ddf6147a2d6914f906d063e34b5119"
+            }
+          ],
+          "type": "license",
+          "url": "https://raw.githubusercontent.com/repeaterjs/repeater/638a53f2729f5197875ec12a9d578c274c5f6709/LICENSE"
         }
       ],
       "hashes": [
@@ -37806,6 +37806,17 @@
         {
           "type": "distribution",
           "url": "https://registry.npmjs.org/@tybys/wasm-util/-/wasm-util-0.10.1.tgz"
+        },
+        {
+          "comment": "licenses/09e436100bf926e78df875ec80cf3d0c643dfec779b52cfe2aa96afa0de714cb.txt",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "09e436100bf926e78df875ec80cf3d0c643dfec779b52cfe2aa96afa0de714cb"
+            }
+          ],
+          "type": "license",
+          "url": "https://raw.githubusercontent.com/toyobayashi/wasm-util/a16b188d44ae43cc91edb71996ba2b43ff0996d9/LICENSE"
         }
       ],
       "hashes": [
@@ -39678,6 +39689,17 @@
         {
           "type": "distribution",
           "url": "https://registry.npmjs.org/@types/json5/-/json5-0.0.29.tgz"
+        },
+        {
+          "comment": "licenses/0a48f63d7d32a49d196dce4b2e0cbc236c2cc8fef42cb20e005e4d5f813cc8f6.txt",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "0a48f63d7d32a49d196dce4b2e0cbc236c2cc8fef42cb20e005e4d5f813cc8f6"
+            }
+          ],
+          "type": "license",
+          "url": "https://raw.githubusercontent.com/DefinitelyTyped/DefinitelyTyped/26ccc6e0f01269fd7f20f36b3962ac44cf2989d1/LICENSE"
         }
       ],
       "hashes": [
@@ -44699,6 +44721,17 @@
         {
           "type": "distribution",
           "url": "https://registry.npmjs.org/@yarnpkg/lockfile/-/lockfile-1.1.0.tgz"
+        },
+        {
+          "comment": "licenses/ae09761b5d27e237571245437653b483bbb85de3cc64b802e8ef47d03aabec1e.txt",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "ae09761b5d27e237571245437653b483bbb85de3cc64b802e8ef47d03aabec1e"
+            }
+          ],
+          "type": "license",
+          "url": "https://raw.githubusercontent.com/yarnpkg/yarn/3405cdebd0425faa4d5ca38be63acb369c6d5721/LICENSE"
         }
       ],
       "hashes": [
@@ -52925,6 +52958,17 @@
         {
           "type": "distribution",
           "url": "https://registry.npmjs.org/cache-content-type/-/cache-content-type-1.0.1.tgz"
+        },
+        {
+          "comment": "licenses/db1cb24ed79e242f829c4c123dfdf1023ed760bc8e88607e1b0316ca8cd6a906.txt",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "db1cb24ed79e242f829c4c123dfdf1023ed760bc8e88607e1b0316ca8cd6a906"
+            }
+          ],
+          "type": "license",
+          "url": "https://raw.githubusercontent.com/node-modules/cache-content-type/919c1f36b9873b6a3606b90ac49f4e4462b3a55c/LICENSE"
         }
       ],
       "hashes": [
@@ -53416,6 +53460,17 @@
         {
           "type": "distribution",
           "url": "https://registry.npmjs.org/callsite/-/callsite-1.0.0.tgz"
+        },
+        {
+          "comment": "licenses/52d31bec4bb1a1d6175de0c75d50fcc3f30a5d9f360703a5ce666dc1fe8a6ec8.txt",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "52d31bec4bb1a1d6175de0c75d50fcc3f30a5d9f360703a5ce666dc1fe8a6ec8"
+            }
+          ],
+          "type": "license",
+          "url": "https://raw.githubusercontent.com/tj/callsite/8d7615a28a6507c3ef0731f072d3f1a100b3fe27/LICENSE"
         }
       ],
       "hashes": [
@@ -60451,6 +60506,17 @@
         {
           "type": "distribution",
           "url": "https://registry.npmjs.org/cssfontparser/-/cssfontparser-1.2.1.tgz"
+        },
+        {
+          "comment": "licenses/f818dfa546f2360e1bd53f7c49d47152235b202606fa4036a63755cb79dbae7d.txt",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "f818dfa546f2360e1bd53f7c49d47152235b202606fa4036a63755cb79dbae7d"
+            }
+          ],
+          "type": "license",
+          "url": "https://raw.githubusercontent.com/tmpvar/cssfontparser/acc0ebc703774d545cf2c9e82a5448a448f0d420/LICENSE.txt"
         }
       ],
       "hashes": [
@@ -68352,47 +68418,6 @@
       "version": "1.8.1"
     },
     {
-      "bom-ref": "mirror/eve-raphael-0.5.0.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/eve-raphael/-/eve-raphael-0.5.0.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "d7b82da8487f579c74c4fe38ff713e0469562283d5d241bbd6155fed09750ebb"
-        }
-      ],
-      "name": "eve-raphael",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/eve-raphael-0.5.0.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/eve-raphael@0.5.0",
-      "type": "library",
-      "version": "0.5.0"
-    },
-    {
       "bom-ref": "mirror/event-emitter-0.3.5.tgz",
       "externalReferences": [
         {
@@ -74997,6 +75022,13 @@
           "content": "ff22a19b6d0499572955906bb6435c2657aa2f5127ff90d59f2435d876af3bfb"
         }
       ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
       "name": "gglobby",
       "properties": [
         {
@@ -75222,6 +75254,17 @@
         {
           "type": "distribution",
           "url": "https://registry.npmjs.org/glob-to-regex.js/-/glob-to-regex.js-1.3.1.tgz"
+        },
+        {
+          "comment": "licenses/cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30.txt",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+            }
+          ],
+          "type": "license",
+          "url": "https://raw.githubusercontent.com/apache/maven/175069f4e9e803641d10010cd94b1aaa35bc67e8/LICENSE"
         }
       ],
       "hashes": [
@@ -78678,6 +78721,17 @@
         {
           "type": "distribution",
           "url": "https://registry.npmjs.org/html-parse-stringify/-/html-parse-stringify-3.0.1.tgz"
+        },
+        {
+          "comment": "licenses/f51aa7a410f3d3ff9352a5422b76c072588ac76b63861f59447502caeacacc16.txt",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "f51aa7a410f3d3ff9352a5422b76c072588ac76b63861f59447502caeacacc16"
+            }
+          ],
+          "type": "license",
+          "url": "https://raw.githubusercontent.com/henrikjoreteg/html-parse-stringify/a2659e6eac3603ba8b46958e0bd35b337108261f/LICENSE"
         }
       ],
       "hashes": [
@@ -83127,6 +83181,17 @@
         {
           "type": "distribution",
           "url": "https://registry.npmjs.org/is-in-browser/-/is-in-browser-1.1.3.tgz"
+        },
+        {
+          "comment": "licenses/fe78d30fe8703b6a43f60b8cb87d534d71b07ff28fecdb5d3b3a481340d7988e.txt",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "fe78d30fe8703b6a43f60b8cb87d534d71b07ff28fecdb5d3b3a481340d7988e"
+            }
+          ],
+          "type": "license",
+          "url": "https://raw.githubusercontent.com/tuxsudo/is-in-browser/56378377a3767c5822313a6aac846e9b10abb6ed/LICENSE"
         }
       ],
       "hashes": [
@@ -83463,6 +83528,17 @@
         {
           "type": "distribution",
           "url": "https://registry.npmjs.org/is-my-ip-valid/-/is-my-ip-valid-1.0.0.tgz"
+        },
+        {
+          "comment": "licenses/68f0255875514897c20ef7c5a7261e5d37503ab344a63e254a9f4d344e772b7a.txt",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "68f0255875514897c20ef7c5a7261e5d37503ab344a63e254a9f4d344e772b7a"
+            }
+          ],
+          "type": "license",
+          "url": "https://raw.githubusercontent.com/LinusU/is-my-ip-valid/5a9a18540278a8fb0e51543dd79bb407dbe187a0/LICENSE"
         }
       ],
       "hashes": [
@@ -86978,6 +87054,17 @@
         {
           "type": "distribution",
           "url": "https://registry.npmjs.org/jest-canvas-mock/-/jest-canvas-mock-2.3.1.tgz"
+        },
+        {
+          "comment": "licenses/7abbeba99c1fc07d7fd0f80217a88d875125d4e28286322f82e2bf809375d826.txt",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "7abbeba99c1fc07d7fd0f80217a88d875125d4e28286322f82e2bf809375d826"
+            }
+          ],
+          "type": "license",
+          "url": "https://raw.githubusercontent.com/hustcc/jest-canvas-mock/4d4c99be5f0acfb9d21e17618ea1032b8269d3c4/LICENSE"
         }
       ],
       "hashes": [
@@ -92690,6 +92777,17 @@
         {
           "type": "distribution",
           "url": "https://registry.npmjs.org/keycon/-/keycon-1.4.0.tgz"
+        },
+        {
+          "comment": "licenses/77f98221f8531e87aa227c0a8d63c17c903dd4d36daf24bdc48296b09e06a25e.txt",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "77f98221f8531e87aa227c0a8d63c17c903dd4d36daf24bdc48296b09e06a25e"
+            }
+          ],
+          "type": "license",
+          "url": "https://raw.githubusercontent.com/daybrush/keycon/99ce1caac667e6350efa0e9d53ae64ac9f5b90f5/LICENSE"
         }
       ],
       "hashes": [
@@ -92786,6 +92884,17 @@
         {
           "type": "distribution",
           "url": "https://registry.npmjs.org/keyv/-/keyv-4.5.4.tgz"
+        },
+        {
+          "comment": "licenses/1f7dca26d2d328c3dbb9b6fe3b15ec3cda08ffe2288e47b73d617454b256f959.txt",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "1f7dca26d2d328c3dbb9b6fe3b15ec3cda08ffe2288e47b73d617454b256f959"
+            }
+          ],
+          "type": "license",
+          "url": "https://raw.githubusercontent.com/jaredwray/keyv/e4d608eccdfc094b80f6e9545c5307ee0810af72/LICENSE"
         }
       ],
       "hashes": [
@@ -93122,6 +93231,17 @@
         {
           "type": "distribution",
           "url": "https://registry.npmjs.org/koa-compose/-/koa-compose-4.1.0.tgz"
+        },
+        {
+          "comment": "licenses/44a7ca64cb59fbe6481a7260e4317ff0177127a6e50e6077a9bfa60f89f905a2.txt",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "44a7ca64cb59fbe6481a7260e4317ff0177127a6e50e6077a9bfa60f89f905a2"
+            }
+          ],
+          "type": "license",
+          "url": "https://raw.githubusercontent.com/koajs/compose/903480c36957776f8561a33a840cdd0a06ad611f/LICENSE"
         }
       ],
       "hashes": [
@@ -93458,6 +93578,17 @@
         {
           "type": "distribution",
           "url": "https://registry.npmjs.org/koa-static/-/koa-static-5.0.0.tgz"
+        },
+        {
+          "comment": "licenses/442e977f185ffd2f3301186e6a29316953e16e5889fe3d4686c4eb072be7d785.txt",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "442e977f185ffd2f3301186e6a29316953e16e5889fe3d4686c4eb072be7d785"
+            }
+          ],
+          "type": "license",
+          "url": "https://raw.githubusercontent.com/koajs/static/9477121cd7e398f5ab18cc53a88065977add63a3/LICENSE"
         }
       ],
       "hashes": [
@@ -93554,6 +93685,17 @@
         {
           "type": "distribution",
           "url": "https://registry.npmjs.org/language-subtag-registry/-/language-subtag-registry-0.3.23.tgz"
+        },
+        {
+          "comment": "licenses/36ffd9dc085d529a7e60e1276d73ae5a030b020313e6c5408593a6ae2af39673.txt",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "36ffd9dc085d529a7e60e1276d73ae5a030b020313e6c5408593a6ae2af39673"
+            }
+          ],
+          "type": "license",
+          "url": "https://raw.githubusercontent.com/github/gitignore/2dd7806f98e9d52e8568c52afe126c0721f38dcf/LICENSE"
         }
       ],
       "hashes": [
@@ -109918,54 +110060,6 @@
       "version": "1.2.1"
     },
     {
-      "bom-ref": "mirror/raphael-2.3.0.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/raphael/-/raphael-2.3.0.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "0100bbfd229950e6ef94e560aa65335d2dcaa76a257bbdf8952d485c6d02c51f"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "raphael",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/raphael-2.3.0.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/raphael@2.3.0",
-      "type": "library",
-      "version": "2.3.0"
-    },
-    {
       "bom-ref": "mirror/raw-body-2.5.3.tgz",
       "externalReferences": [
         {
@@ -111891,6 +111985,17 @@
         {
           "type": "distribution",
           "url": "https://registry.npmjs.org/react-remove-scroll-bar/-/react-remove-scroll-bar-2.3.8.tgz"
+        },
+        {
+          "comment": "licenses/a79aae0c0f21990d9d963bb3c5a79cdcea9a46f8523ba55c58d7fe776b6ebc84.txt",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "a79aae0c0f21990d9d963bb3c5a79cdcea9a46f8523ba55c58d7fe776b6ebc84"
+            }
+          ],
+          "type": "license",
+          "url": "https://raw.githubusercontent.com/theKashey/react-remove-scroll-bar/40feef13e0eb9df430e0e425c5664de93dc2750b/LICENSE"
         }
       ],
       "hashes": [
@@ -113638,6 +113743,17 @@
         {
           "type": "distribution",
           "url": "https://registry.npmjs.org/redux-devtools-extension/-/redux-devtools-extension-2.13.9.tgz"
+        },
+        {
+          "comment": "licenses/52a08ef33e71f14b082bc9bc9451371d14bf7dec2d7de94d4d66ccd59728d75f.txt",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "52a08ef33e71f14b082bc9bc9451371d14bf7dec2d7de94d4d66ccd59728d75f"
+            }
+          ],
+          "type": "license",
+          "url": "https://raw.githubusercontent.com/zalmoxisus/redux-devtools-extension/955cfc4f9c2ed7b4212ad8ff50883ad322051678/LICENSE"
         }
       ],
       "hashes": [
@@ -121550,6 +121666,17 @@
         {
           "type": "distribution",
           "url": "https://registry.npmjs.org/spdx-license-ids/-/spdx-license-ids-3.0.9.tgz"
+        },
+        {
+          "comment": "licenses/36ffd9dc085d529a7e60e1276d73ae5a030b020313e6c5408593a6ae2af39673.txt",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "36ffd9dc085d529a7e60e1276d73ae5a030b020313e6c5408593a6ae2af39673"
+            }
+          ],
+          "type": "license",
+          "url": "https://raw.githubusercontent.com/github/gitignore/2dd7806f98e9d52e8568c52afe126c0721f38dcf/LICENSE"
         }
       ],
       "hashes": [
@@ -122953,6 +123080,17 @@
         {
           "type": "distribution",
           "url": "https://registry.npmjs.org/string-hash/-/string-hash-1.1.3.tgz"
+        },
+        {
+          "comment": "licenses/36ffd9dc085d529a7e60e1276d73ae5a030b020313e6c5408593a6ae2af39673.txt",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "36ffd9dc085d529a7e60e1276d73ae5a030b020313e6c5408593a6ae2af39673"
+            }
+          ],
+          "type": "license",
+          "url": "https://raw.githubusercontent.com/github/gitignore/2dd7806f98e9d52e8568c52afe126c0721f38dcf/LICENSE"
         }
       ],
       "hashes": [
@@ -125844,7 +125982,7 @@
       "licenses": [
         {
           "license": {
-            "name": "(MIT OR GPL-2.0)"
+            "name": "MIT"
           }
         }
       ],
@@ -128089,6 +128227,17 @@
         {
           "type": "distribution",
           "url": "https://registry.npmjs.org/toggle-selection/-/toggle-selection-1.0.6.tgz"
+        },
+        {
+          "comment": "licenses/771e50e27b24269923639e8e0cc650e7187ffeab5726f6a6f47d9ea83865089d.txt",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "771e50e27b24269923639e8e0cc650e7187ffeab5726f6a6f47d9ea83865089d"
+            }
+          ],
+          "type": "license",
+          "url": "https://raw.githubusercontent.com/sudodoki/toggle-selection/538dc4e9de40b8aee41f1e9066a4c5de3f4adc0a/LICENSE"
         }
       ],
       "hashes": [
@@ -128377,6 +128526,17 @@
         {
           "type": "distribution",
           "url": "https://registry.npmjs.org/tr46/-/tr46-0.0.3.tgz"
+        },
+        {
+          "comment": "licenses/eeed1ca176eebad5c73870e233cfff03981fecd319c969475dfa3633036c336b.txt",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "eeed1ca176eebad5c73870e233cfff03981fecd319c969475dfa3633036c336b"
+            }
+          ],
+          "type": "license",
+          "url": "https://raw.githubusercontent.com/Sebmaster/tr46.js/3a6f29721e7063b9ffd421e461a54beae6170001/LICENSE.md"
         }
       ],
       "hashes": [
@@ -128658,47 +128818,6 @@
       "purl": "pkg:npm/trim-newlines@3.0.1",
       "type": "library",
       "version": "3.0.1"
-    },
-    {
-      "bom-ref": "mirror/trim-0.0.3.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/trim/-/trim-0.0.3.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "0aa19275ed3cb5650b888262ed08aa45e27865f7eeb65b7ca7d004bd34c7e277"
-        }
-      ],
-      "name": "trim",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/trim-0.0.3.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/trim@0.0.3",
-      "type": "library",
-      "version": "0.0.3"
     },
     {
       "bom-ref": "mirror/ts-api-utils-1.4.3.tgz",
@@ -140194,40 +140313,6 @@
       "version": "1.0.0"
     },
     {
-      "bom-ref": "ui/shared/content-sharing/package.json",
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "f36f34f08bd5c10053264609c4a970ff391bc8a238173875d2adb8b447b8b5d0"
-        }
-      ],
-      "name": "@canvas/content-sharing",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "workspace"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "ui/shared/content-sharing/package.json"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "type": "library",
-      "version": "1.0.0"
-    },
-    {
       "bom-ref": "ui/shared/context-cards/package.json",
       "hashes": [
         {
@@ -143254,40 +143339,6 @@
       "version": "1.0.0"
     },
     {
-      "bom-ref": "ui/shared/planner/package.json",
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "7933b2d7bf39555d3ca952eb26dcd694141c3f5a7f37879e0d22590e9a42b90d"
-        }
-      ],
-      "name": "@canvas/planner",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "workspace"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "ui/shared/planner/package.json"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "type": "library",
-      "version": "1.0.0"
-    },
-    {
       "bom-ref": "ui/shared/positions/package.json",
       "hashes": [
         {
@@ -144630,40 +144681,6 @@
         {
           "name": "contesthub:path",
           "value": "ui/shared/syllabus/package.json"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "type": "library",
-      "version": "1.0.0"
-    },
-    {
-      "bom-ref": "ui/shared/temporary-enrollment/package.json",
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "6b1bcf80a29e62d77ef0df7316d5fa1b3ec52fed6e695ab8c15505e305666896"
-        }
-      ],
-      "name": "@canvas/temporary-enrollment",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "workspace"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "ui/shared/temporary-enrollment/package.json"
         },
         {
           "name": "contesthub:os",
@@ -155442,10 +155459,6 @@
       "ref": "mirror/etag-1.8.1.tgz"
     },
     {
-      "dependsOn": [],
-      "ref": "mirror/eve-raphael-0.5.0.tgz"
-    },
-    {
       "dependsOn": [
         "mirror/d-1.0.1.tgz",
         "mirror/es5-ext-0.10.64.tgz"
@@ -156543,12 +156556,6 @@
     {
       "dependsOn": [],
       "ref": "mirror/graceful-fs-4.2.12.tgz"
-    },
-    {
-      "dependsOn": [
-        "mirror/raphael-2.3.0.tgz"
-      ],
-      "ref": "mirror/graphael.git-067542642fa240925e4e3dd13153333ae1d3ad60"
     },
     {
       "dependsOn": [],
@@ -161096,12 +161103,6 @@
     },
     {
       "dependsOn": [
-        "mirror/eve-raphael-0.5.0.tgz"
-      ],
-      "ref": "mirror/raphael-2.3.0.tgz"
-    },
-    {
-      "dependsOn": [
         "mirror/bytes-3.1.2.tgz",
         "mirror/http-errors-2.0.1.tgz",
         "mirror/iconv-lite-0.4.24.tgz",
@@ -163552,10 +163553,6 @@
     },
     {
       "dependsOn": [],
-      "ref": "mirror/trim-0.0.3.tgz"
-    },
-    {
-      "dependsOn": [],
       "ref": "mirror/trim-newlines-3.0.1.tgz"
     },
     {
@@ -165232,7 +165229,6 @@
         "ui/shared/confetti/package.json",
         "ui/shared/content-locks/package.json",
         "ui/shared/content-migrations/package.json",
-        "ui/shared/content-sharing/package.json",
         "ui/shared/context-cards/package.json",
         "ui/shared/context-module-file-drop/package.json",
         "ui/shared/context-modules/package.json",
@@ -165322,7 +165318,6 @@
         "ui/shared/panda-pub-poller/package.json",
         "ui/shared/parse-link-header/package.json",
         "ui/shared/permissions/package.json",
-        "ui/shared/planner/package.json",
         "ui/shared/positions/package.json",
         "ui/shared/post-assignment-grades-tray/package.json",
         "ui/shared/progress/package.json",
@@ -165363,7 +165358,6 @@
         "ui/shared/submission-sticker/package.json",
         "ui/shared/svg-wrapper/package.json",
         "ui/shared/syllabus/package.json",
-        "ui/shared/temporary-enrollment/package.json",
         "ui/shared/terminate-sessions/package.json",
         "ui/shared/test-utils/package.json",
         "ui/shared/theme-editor/package.json",
@@ -165846,10 +165840,6 @@
     },
     {
       "dependsOn": [],
-      "ref": "ui/shared/content-sharing/package.json"
-    },
-    {
-      "dependsOn": [],
       "ref": "ui/shared/context-cards/package.json"
     },
     {
@@ -166206,10 +166196,6 @@
     },
     {
       "dependsOn": [],
-      "ref": "ui/shared/planner/package.json"
-    },
-    {
-      "dependsOn": [],
       "ref": "ui/shared/positions/package.json"
     },
     {
@@ -166370,10 +166356,6 @@
     },
     {
       "dependsOn": [],
-      "ref": "ui/shared/temporary-enrollment/package.json"
-    },
-    {
-      "dependsOn": [],
       "ref": "ui/shared/terminate-sessions/package.json"
     },
     {
@@ -166471,7 +166453,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "022d2eaa061ebfb0f03d481ca1335ec236b9a5e3d22ef38f94af83304275f7dc"
+          "content": "4718201bf66ab2a36bb6c0f29196924c3d650bb37f89ed844ea749593c71e8c7"
         }
       ],
       "licenses": [
@@ -166509,7 +166491,7 @@
         },
         {
           "name": "contesthub:yarn.lock:sha256",
-          "value": "6b977130e7a20a5922dd414b3ef64060324cfb4f23c7b0cb5cba7b2f9854eec5"
+          "value": "c3ddaff61a71084bffe5f7709d24b653adbfaf83641fb15b591647c135cc2df5"
         }
       ],
       "type": "application",

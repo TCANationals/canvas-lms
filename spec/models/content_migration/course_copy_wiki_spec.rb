@@ -27,7 +27,6 @@ describe ContentMigration do
       page = @copy_from.wiki_pages.create!(title: "title",
                                            body: "<address><ul></ul></address>",
                                            editing_roles: "teachers",
-                                           todo_date: Time.zone.now,
                                            publish_at: 1.week.from_now.beginning_of_day,
                                            unlock_at: 1.week.from_now.beginning_of_day,
                                            lock_at: 2.weeks.from_now.beginning_of_day)
@@ -36,11 +35,10 @@ describe ContentMigration do
 
       page_to = @copy_to.wiki_pages.where(migration_id: mig_id(page)).first
 
-      attrs = %i[title body editing_roles todo_date publish_at unlock_at lock_at]
+      attrs = %i[title body editing_roles publish_at unlock_at lock_at]
       expect(page.attributes.slice(*attrs)).to eq page_to.attributes.slice(*attrs)
       expect(page_to.body.strip).to eq "<address><ul></ul></address>"
     end
-
     context "block editor copying" do
       it "copies a linked block editor (Course Copy)" do
         block_editor_page_with_media

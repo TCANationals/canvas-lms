@@ -69,6 +69,25 @@ describe ErrorsController do
       assert_recorded_error
     end
 
+    it "does not let a client select an existing report or its owner" do
+      owner = user_factory
+      original = ErrorReport.create!(user: owner, message: "original")
+      post :create, params: { error: { id: original.id, user_id: owner.id, message: "new" } }, format: :json
+      created = ErrorReport.find(response.parsed_body["id"])
+      expect(created.user_id).to be_nil
+      expect(created.message).to eq "new"
+      expect(original.reload.message).to eq "original"
+    end
+
+    it "attaches feedback only to the session's last error and preserves the server trace" do
+      original = ErrorReport.create!(backtrace: "server trace")
+      session[:last_error_id] = original.id
+      post :create, params: { error: { comments: "details", backtrace: "client trace" } }, format: :json
+      expect(original.reload.comments).to eq "details"
+      expect(original.backtrace).to include("server trace", "client trace")
+      expect(session[:last_error_id]).to be_nil
+    end
+
     it "does not choke on non-integer ids" do
       post "create", params: { error: { id: "garbage" } }
       assert_recorded_error
@@ -76,12 +95,14 @@ describe ErrorsController do
     end
 
     it "does not return nil.id if report creation failed" do
+      session[:last_error_id] = 1
       expect(ErrorReport).to receive(:where).once.and_raise("failed!")
       post "create", params: { error: { id: 1 } }, format: "json"
       expect(response.parsed_body).to eq({ "logged" => true, "id" => nil })
     end
 
     it "does not record the user as nil.id if report creation failed" do
+      session[:last_error_id] = 1
       expect(ErrorReport).to receive(:where).once.and_raise("failed!")
       post "create", params: { error: { id: 1 } }
       expect(ErrorReport.last.user_id).to be_nil
@@ -90,6 +111,7 @@ describe ErrorsController do
     it "records the user if report creation failed" do
       user = User.create!
       user_session(user)
+      session[:last_error_id] = 1
       expect(ErrorReport).to receive(:where).once.and_raise("failed!")
       post "create", params: { error: { id: 1 } }
       expect(ErrorReport.last.user_id).to eq user.id

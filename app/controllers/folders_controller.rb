@@ -235,10 +235,10 @@ class FoldersController < ApplicationController
       file_scope_copy = file_scope_copy.left_outer_joins(:usage_rights).select("attachments.*, usage_rights.use_justification AS use_justification")
     end
 
-    folder_bookmarker = Plannable::Bookmarker.new(Folder, folder_desc, folder_sort, :id)
+    folder_bookmarker = SortableBookmarker.new(Folder, folder_desc, folder_sort, :id)
     folders_collection = BookmarkedCollection.wrap(folder_bookmarker, folder_scope_copy)
 
-    file_bookmarker = Plannable::Bookmarker.new(Attachment, file_desc, file_sort, :id)
+    file_bookmarker = SortableBookmarker.new(Attachment, file_desc, file_sort, :id)
     files_collection = BookmarkedCollection.wrap(file_bookmarker, file_scope_copy)
 
     [

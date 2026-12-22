@@ -16,6 +16,29 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+export function expectMediaFrame(html, type, attachmentId, mediaId, width, height) {
+  const doc = new DOMParser().parseFromString(html, 'text/html')
+  expect(doc.body.childNodes).toHaveLength(1)
+  const frame = doc.body.firstElementChild
+  expect(frame.tagName).toBe('IFRAME')
+  expect(frame.getAttribute('src')).toBe(
+    `/media_attachments_iframe/${attachmentId}?type=${type}&embedded=true`,
+  )
+  expect(frame.dataset.mediaId).toBe(mediaId)
+  expect(frame.dataset.mediaType).toBe(type)
+  expect(frame.title).toBe(
+    type === 'video' ? 'Video player for filename.mov' : 'Audio player for filename.mp3',
+  )
+  expect(frame.getAttribute('loading')).toBe('lazy')
+  expect(frame.getAttribute('allow')).toBe('fullscreen')
+  expect(frame.hasAttribute('allowfullscreen')).toBe(true)
+  expect(frame.getAttribute('sandbox')).toBe('allow-same-origin')
+  expect(frame.hasAttribute('srcdoc')).toBe(false)
+  expect(frame.style.width).toBe(width)
+  expect(frame.style.height).toBe(height)
+  expect(frame.style.display).toBe('inline-block')
+}
+
 export function videoFromTray() {
   return {
     class: 'instructure_file_link', // if from tray

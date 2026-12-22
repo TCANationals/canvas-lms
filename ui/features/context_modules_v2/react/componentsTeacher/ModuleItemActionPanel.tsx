@@ -28,10 +28,8 @@ import {
   handleMoveTo,
   handleDecreaseIndent,
   handleIncreaseIndent,
-  handleSendTo,
   handleCopyTo,
 } from '../handlers/moduleItemActionHandlers'
-import DirectShareUserModal from '@canvas/direct-sharing/react/components/DirectShareUserModal'
 import DirectShareCourseTray from '@canvas/direct-sharing/react/components/DirectShareCourseTray'
 import {queryClient} from '@canvas/query'
 import {useScope as createI18nScope} from '@canvas/i18n'
@@ -44,7 +42,6 @@ import {useContextModule} from '../hooks/useModuleContext'
 import {
   focusModuleItemTitleLinkById,
   mapContentSelection,
-  mapContentTypeForSharing,
 } from '../utils/utils'
 import PublishCloud from '@canvas/files/react/components/PublishCloud'
 import ModuleFile from '@canvas/files/backbone/models/ModuleFile'
@@ -88,7 +85,6 @@ const ModuleItemActionPanel: React.FC<ModuleItemActionPanelProps> = ({
   moduleTitle = '',
 }) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
-  const [isDirectShareOpen, setIsDirectShareOpen] = useState(false)
   const [isDirectShareCourseOpen, setIsDirectShareCourseOpen] = useState(false)
   const [isPublishButtonEnabled, setIsPublishButtonEnabled] = useState(true)
 
@@ -153,10 +149,6 @@ const ModuleItemActionPanel: React.FC<ModuleItemActionPanelProps> = ({
   const handleIncreaseIndentRef = useCallback(() => {
     handleIncreaseIndent(itemId, moduleId, courseId, setIsMenuOpen)
   }, [itemId, moduleId, courseId, setIsMenuOpen])
-
-  const handleSendToRef = useCallback(() => {
-    handleSendTo(setIsDirectShareOpen, setIsMenuOpen)
-  }, [setIsDirectShareOpen, setIsMenuOpen])
 
   const handleCopyToRef = useCallback(() => {
     handleCopyTo(setIsDirectShareCourseOpen, setIsMenuOpen)
@@ -266,14 +258,13 @@ const ModuleItemActionPanel: React.FC<ModuleItemActionPanelProps> = ({
               handleMoveTo={handleMoveToRef}
               handleDecreaseIndent={handleDecreaseIndentRef}
               handleIncreaseIndent={handleIncreaseIndentRef}
-              handleSendTo={handleSendToRef}
               handleCopyTo={handleCopyToRef}
               handleRemove={handleRemoveRef}
             />
           </Flex.Item>
         )}
       </Flex>
-      {[
+      {isDirectShareCourseOpen && content?._id && [
         'assignment',
         'attachment',
         'file',
@@ -282,35 +273,16 @@ const ModuleItemActionPanel: React.FC<ModuleItemActionPanelProps> = ({
         'module',
         'module_item',
       ].includes(content?.type?.toLowerCase() || '') && (
-        <>
-          {isDirectShareOpen && (
-            <DirectShareUserModal
-              id={moduleId}
-              open={isDirectShareOpen}
-              sourceCourseId={courseId}
-              courseId={courseId}
-              contentShare={{
-                content_type: mapContentTypeForSharing(content?.type || ''),
-                content_id: content?._id,
-              }}
-              onDismiss={() => {
-                setIsDirectShareOpen(false)
-              }}
-            />
-          )}
-          {isDirectShareCourseOpen && content?._id && (
-            <DirectShareCourseTray
-              open={isDirectShareCourseOpen}
-              sourceCourseId={courseId}
-              contentSelection={
-                mapContentSelection(content?._id, content?.type?.toLowerCase() || '') || {}
-              }
-              onDismiss={() => {
-                setIsDirectShareCourseOpen(false)
-              }}
-            />
-          )}
-        </>
+        <DirectShareCourseTray
+          open={isDirectShareCourseOpen}
+          sourceCourseId={courseId}
+          contentSelection={
+            mapContentSelection(content?._id, content?.type?.toLowerCase() || '') || {}
+          }
+          onDismiss={() => {
+            setIsDirectShareCourseOpen(false)
+          }}
+        />
       )}
     </>
   )

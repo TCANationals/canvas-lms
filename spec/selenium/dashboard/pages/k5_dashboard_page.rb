@@ -149,14 +149,6 @@ module K5DashboardPageObject
     "#tab-tab-homeroom"
   end
 
-  def items_due_selector(subject_title)
-    "//*[@aria-label = '#{subject_title}']//*[@data-testid = 'number-due-today']"
-  end
-
-  def items_missing_selector(subject_title)
-    "//*[@aria-label = '#{subject_title}']//*[@data-testid = 'number-missing']"
-  end
-
   def k5_tablist_selector
     "[role='tablist']"
   end
@@ -179,10 +171,6 @@ module K5DashboardPageObject
 
   def manage_home_button_selector
     "[data-testid = 'manage-home-button'"
-  end
-
-  def missing_item_href_selector(course_id, assignment_id)
-    "//*[contains(@href, '/courses/#{course_id}/assignments/#{assignment_id}')]"
   end
 
   def modules_tab_selector
@@ -213,10 +201,6 @@ module K5DashboardPageObject
     "[aria-label='Create Subject']"
   end
 
-  def nothing_due_selector(subject_course_title)
-    "//*[@aria-label = '#{subject_course_title}']//*[text() = 'Nothing due today']"
-  end
-
   def pairing_modal_selector
     "[aria-label='Pair with student']"
   end
@@ -225,20 +209,12 @@ module K5DashboardPageObject
     "//button[contains(@id,'DF6B91')]"
   end
 
-  def planner_assignment_header_selector
-    ".Grouping-styles__overlay"
-  end
-
   def resources_tab_selector
     "#tab-tab-resources"
   end
 
   def selected_color_input_selector
     "[name='course[course_color]']"
-  end
-
-  def schedule_tab_selector
-    "#tab-tab-schedule"
   end
 
   def student_view_button_selector
@@ -447,10 +423,6 @@ module K5DashboardPageObject
     fxpath(new_course_modal_create_selector)
   end
 
-  def nothing_due(subject_course_title)
-    fxpath(nothing_due_selector(subject_course_title))
-  end
-
   def pairing_modal
     f(pairing_modal_selector)
   end
@@ -467,20 +439,8 @@ module K5DashboardPageObject
     f(selected_color_input_selector)
   end
 
-  def schedule_tab
-    f(schedule_tab_selector)
-  end
-
   def student_view_button
     f(student_view_button_selector)
-  end
-
-  def subject_items_due(subject_title)
-    fxpath(items_due_selector(subject_title))
-  end
-
-  def subject_items_missing(subject_title)
-    fxpath(items_missing_selector(subject_title))
   end
 
   def subject_title_link(subject_title)
@@ -515,10 +475,6 @@ module K5DashboardPageObject
     wait_for_ajaximations
   end
 
-  def click_duetoday_subject_item(title)
-    subject_items_due(title).click
-  end
-
   def click_group_join_button(button_selector)
     button_selector.click
   end
@@ -534,10 +490,6 @@ module K5DashboardPageObject
 
   def click_manage_groups_button
     manage_groups_button.click
-  end
-
-  def click_missing_subject_item(title)
-    subject_items_missing(title).click
   end
 
   def click_nav_tray_close
@@ -608,10 +560,6 @@ module K5DashboardPageObject
 
   def select_resources_tab
     resources_tab.click
-  end
-
-  def select_schedule_tab
-    schedule_tab.click
   end
 
   #------------------------------Retrieve Text----------------------#

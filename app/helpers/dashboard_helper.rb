@@ -29,10 +29,6 @@ module DashboardHelper
     user_dashboard_view == "cards"
   end
 
-  def show_planner?
-    user_dashboard_view == "planner" || k5_user?
-  end
-
   def show_recent_activity?
     user_dashboard_view == "activity"
   end
@@ -101,20 +97,6 @@ module DashboardHelper
     else
       raise "Unknown activity category"
     end
-  end
-
-  def todo_ignore_dropdown_type?(activity_type)
-    activity_type.to_sym == :grading
-  end
-
-  def todo_ignore_api_url(activity_type, item)
-    permanent = 1 unless todo_ignore_dropdown_type?(activity_type)
-
-    api_v1_users_todo_ignore_url(item.asset_string, activity_type, { permanent: })
-  end
-
-  def todo_link_classes(activity_type)
-    todo_ignore_dropdown_type?(activity_type) ? "al-trigger disable_item_link" : "disable_item_link disable-todo-item-link"
   end
 
   def map_courses_for_menu(courses, opts = {})

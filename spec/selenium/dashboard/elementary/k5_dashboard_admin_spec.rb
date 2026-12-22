@@ -20,14 +20,12 @@
 require_relative "../../common"
 require_relative "../pages/k5_dashboard_page"
 require_relative "../pages/k5_dashboard_common_page"
-require_relative "../pages/k5_schedule_tab_page"
 require_relative "../../../helpers/k5_common"
 
 describe "admin k5 dashboard" do
   include_context "in-process server selenium tests"
   include K5DashboardPageObject
   include K5DashboardCommonPageObject
-  include K5ScheduleTabPageObject
   include K5Common
 
   before :once do
@@ -43,7 +41,6 @@ describe "admin k5 dashboard" do
       get "/"
       expect(welcome_title).to be_present
       expect(homeroom_tab).to be_displayed
-      expect(schedule_tab).to be_displayed
       expect(grades_tab).to be_displayed
       expect(resources_tab).to be_displayed
     end
@@ -154,17 +151,4 @@ describe "admin k5 dashboard" do
     end
   end
 
-  context "admin schedule" do
-    it "shows an empty state for the admin (teacher) view of the course schedule tab with no enrollments" do
-      get "/#schedule"
-
-      expect(empty_dashboard).to be_displayed
-    end
-
-    it "shows a sample preview for admin (teacher) view of the course schedule tab" do
-      get "/courses/#{@subject_course.id}#schedule"
-
-      expect(teacher_preview).to be_displayed
-    end
-  end
 end

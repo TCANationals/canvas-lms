@@ -24,7 +24,6 @@ module Api::V1::Assignment
   include Api::V1::Locked
   include Api::V1::AssignmentOverride
   include SubmittablesGradingPeriodProtection
-  include Api::V1::PlannerOverride
   include Api::V1::AvailabilityStatus
 
   ALL_DATES_LIMIT = 25
@@ -100,7 +99,6 @@ module Api::V1::Assignment
       override_dates: true,
       needs_grading_count_by_section: false,
       exclude_response_fields: [],
-      include_planner_override: false,
       include_can_edit: false,
     )
 
@@ -350,11 +348,6 @@ module Api::V1::Assignment
       hash["submissions_download_url"] = submissions_download_url(assignment.context, assignment)
     end
 
-
-    if opts[:include_planner_override]
-      override = assignment.planner_override_for(user)
-      hash["planner_override"] = planner_override_json(override, user, session)
-    end
 
     hash["post_manually"] = assignment.post_manually?
 

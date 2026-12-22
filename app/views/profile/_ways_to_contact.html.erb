@@ -119,10 +119,10 @@
     <% @other_channels.each do |c| %>
       <tr class="channel <%= "unconfirmed" if c.state == :unconfirmed %> pseudonym_<%= c.pseudonym_id %>" id="channel_<%= c.id %>">
         <td>
-          <% if c.path_type == 'push' || (c.path_type == 'sms' && c.state != :unconfirmed) %>
-            <div class="path contact_channel_path ellipsis"><%= c.path_description %></div>
+          <% if c.path_type == 'sms' && c.state != :unconfirmed %>
+            <div class="path contact_channel_path ellipsis"><%= c.path %></div>
           <% else %>
-            <a href="#" class="path contact_channel_path ellipsis"><%= c.path_description %></a>
+            <a href="#" class="path contact_channel_path ellipsis"><%= c.path %></a>
           <% end %>
         </td>
         <td><%= c.path_type %></td>

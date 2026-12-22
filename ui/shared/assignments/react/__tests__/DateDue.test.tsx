@@ -30,7 +30,6 @@ function renderComponent(overrides: Partial<DateDueProps> = {}) {
     multipleDueDates: false,
     allDates: [],
     singleSectionDueDate: null,
-    todoDate: null,
     linkHref: '/courses/1/assignments/1',
     ...overrides,
   }
@@ -45,13 +44,7 @@ describe('DateDue', () => {
       expect(screen.getByText('Due')).toBeInTheDocument()
     })
 
-    it('renders "To do" label with date when todoDate is set', () => {
-      renderComponent({todoDate: futureDate})
-
-      expect(screen.getByText('To do')).toBeInTheDocument()
-    })
-
-    it('renders nothing when no due date or todo date', () => {
+    it('renders nothing when no due date is set', () => {
       const {container} = renderComponent()
 
       expect(container.textContent).toBe('')

@@ -2315,6 +2315,18 @@ describe FilesController do
       expect(response).to be_redirect
     end
 
+    it "does not authorize anonymous thumbnail requests with a UUID, even before disabling verifiers" do
+      enable_cache do
+        image.root_account.disable_feature!(:disable_file_verifier_access)
+        get :image_thumbnail, params: { uuid: image.uuid, id: image.id }
+        expect(response).to redirect_to("/images/no_pic.gif")
+
+        image.root_account.enable_feature!(:disable_file_verifier_access)
+        get :image_thumbnail, params: { uuid: image.uuid, id: image.id }
+        expect(response).to redirect_to("/images/no_pic.gif")
+      end
+    end
+
     it "returns different jwt if requested twice" do
       enable_cache do
         user_session @teacher
@@ -2508,14 +2520,11 @@ describe FilesController do
       expect(response).to have_http_status(:unauthorized)
     end
 
-    it "sends the thumbnail file is authorized by old UUID format" do
-      # TODO: remove when file_association_access FF is removed
+    it "denies a different user with only a local thumbnail UUID" do
       local_storage!
-      @teacher.update(avatar_image_source: "attachment", avatar_image_url: "http://host.instructure.com/images/thumbnails/#{image.id}")
       user_session(user)
-      expect_any_instance_of(FilesController).to receive(:safe_send_file)
-        .with(thumbnail.full_filename, content_type: thumbnail.content_type).and_return(nil)
-      expect { get :show_thumbnail, params: { id: thumbnail.id, uuid: thumbnail.uuid } }.not_to raise_error
+      get :show_thumbnail, params: { id: thumbnail.id, uuid: thumbnail.uuid }
+      expect(response).to have_http_status(:unauthorized)
     end
 
     it "sends the thumbnail file if authorized by location" do

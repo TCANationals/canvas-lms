@@ -20,50 +20,13 @@ import './jquery/index'
 import React from 'react'
 import {render} from '@canvas/react'
 import ready from '@instructure/ready'
-import ManageTempEnrollButton from '@canvas/temporary-enrollment/react/ManageTempEnrollButton'
 import {CreateDSRModal} from '@canvas/dsr'
 import {Button} from '@instructure/ui-buttons'
 import {IconExportLine} from '@instructure/ui-icons'
 import TerminateSessions from '@canvas/terminate-sessions/react'
 
 ready(() => {
-
   const permissions = ENV.PERMISSIONS
-
-  const modifyPermissions = {
-    canAdd: permissions?.can_add_temporary_enrollments ?? false,
-    canEdit: permissions?.can_edit_temporary_enrollments ?? false,
-    canDelete: permissions?.can_delete_temporary_enrollments ?? false,
-    canView: permissions?.can_view_temporary_enrollments ?? false,
-  }
-
-  const rolePermissions = {
-    teacher: permissions?.can_add_teacher ?? false,
-    ta: permissions?.can_add_ta ?? false,
-    student: permissions?.can_add_student ?? false,
-    designer: permissions?.can_add_designer ?? false,
-  }
-
-  const roles = Array.prototype.slice.call(ENV.COURSE_ROLES as unknown)
-
-  if (modifyPermissions.canView !== undefined) {
-    const temp_enrollments_container = document.getElementById(
-      'manage-temp-enrollments-mount-point',
-    )
-
-    if (temp_enrollments_container) {
-      render(
-        <ManageTempEnrollButton
-          user={{id: ENV.USER_ID!, name: ENV.CONTEXT_USER_DISPLAY_NAME!}}
-          modifyPermissions={modifyPermissions}
-          roles={roles}
-          rolePermissions={rolePermissions}
-          can_read_sis={permissions?.can_read_sis ?? false}
-        />,
-        temp_enrollments_container,
-      )
-    }
-  }
 
   if (permissions?.can_manage_dsr_requests) {
     const dsrModalContainer = document.getElementById('dsr-modal-mount-point')

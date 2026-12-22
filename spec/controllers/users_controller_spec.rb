@@ -1104,6 +1104,20 @@ describe UsersController do
     end
   end
 
+  describe "POST 'report_avatar_image'" do
+    it "requires authentication" do
+      post :report_avatar_image, params: { user_id: user_factory.id }, format: :json
+      assert_status(401)
+    end
+
+    it "denies reporting an unrelated user's avatar" do
+      other = user_factory
+      course_with_student_logged_in(active_all: true)
+      post :report_avatar_image, params: { user_id: other.id }, format: :json
+      assert_forbidden
+    end
+  end
+
   describe "GET 'avatar_image'" do
     it "redirects to no-pic if avatars are disabled" do
       course_with_student_logged_in(active_all: true)
@@ -1713,45 +1727,6 @@ describe UsersController do
   end
 
   describe "#user_dashboard" do
-    context "with student planner feature enabled" do
-      before(:once) do
-        @account = Account.default
-      end
-
-      it "sets ENV.STUDENT_PLANNER_ENABLED to false when user has no student enrollments" do
-        user_factory(active_all: true)
-        user_session(@user)
-        @current_user = @user
-        get "user_dashboard"
-        expect(assigns[:js_env][:STUDENT_PLANNER_ENABLED]).to be_falsey
-      end
-
-      it "sets ENV.STUDENT_PLANNER_ENABLED to true when user has a student enrollment" do
-        course_with_student_logged_in(active_all: true)
-        @current_user = @user
-        get "user_dashboard"
-        expect(assigns[:js_env][:STUDENT_PLANNER_ENABLED]).to be_truthy
-      end
-
-      it "sets ENV.STUDENT_PLANNER_COURSES" do
-        course_with_student_logged_in(active_all: true)
-        @current_user = @user
-        get "user_dashboard"
-        courses = assigns[:js_env][:STUDENT_PLANNER_COURSES]
-        expect(courses.pluck(:id)).to eq [@course.id]
-      end
-
-      it "sets ENV.STUDENT_PLANNER_GROUPS" do
-        course_with_student_logged_in(active_all: true)
-        @current_user = @user
-        group = @account.groups.create! name: "Account group"
-        group.add_user(@current_user)
-        get "user_dashboard"
-        groups = assigns[:js_env][:STUDENT_PLANNER_GROUPS]
-        expect(groups.pluck(:id)).to eq [group.id]
-      end
-    end
-
     context "data preloading" do
       before do
         course_with_student_logged_in(active_all: true)
@@ -2027,18 +2002,8 @@ describe UsersController do
     let(:user2) { user_with_pseudonym(active_all: true) }
     let(:admin) { account_admin_user(active_all: true)  }
 
-    def add_mobile_access_token(user)
-      user.access_tokens.create!(purpose: "active mobile token")
-      user.access_tokens.create!(purpose: "expired mobile token", permanent_expires_at: 1.day.ago)
-
-      @sns_client = instance_double(Aws::SNS::Client)
-      allow(DeveloperKey).to receive(:sns).and_return(@sns_client)
-      allow(@sns_client).to receive(:create_platform_endpoint).and_return(endpoint_arn: "arn")
-      user.access_tokens.each_with_index { |ac, i| ac.notification_endpoints.create!(token: "token #{i}") }
-    end
-
     before do
-      add_mobile_access_token(user)
+      user.access_tokens.create!(purpose: "active service token")
     end
 
     it "rejects unauthenticated users" do
@@ -2061,66 +2026,6 @@ describe UsersController do
 
       expect(user.reload.last_logged_out).not_to be_nil
       expect(user.access_tokens.take.permanent_expires_at).to be <= Time.zone.now
-    end
-
-    it "allows admin to expire mobile sessions" do
-      user_session(admin)
-      starting_notification_endpoints_count = user.notification_endpoints.count
-      expect(starting_notification_endpoints_count).to be > 0
-      delete "expire_mobile_sessions", format: :json
-
-      expect(response).to have_http_status :ok
-      expect(user.reload.access_tokens.take.permanent_expires_at).to be <= Time.zone.now
-      expect(user.reload.notification_endpoints.count).to eq(starting_notification_endpoints_count)
-    end
-
-    it "allows admin to expire mobile sessions for one user" do
-      add_mobile_access_token(user2)
-      user_session(admin)
-      delete "expire_mobile_sessions", params: { id: user.id }, format: :json
-
-      expect(response).to have_http_status :ok
-      expect(user.reload.access_tokens.take.permanent_expires_at).to be <= Time.zone.now
-      expect(user2.reload.access_tokens.take.permanent_expires_at).to be_nil
-    end
-
-    it "does not allow admins to expire mobile sessions for users in other accounts" do
-      other_account = Account.create!(name: "Other Account")
-      other_user = user_with_pseudonym(active_all: true, account: other_account)
-      add_mobile_access_token(other_user)
-
-      user_session(admin)
-      delete "expire_mobile_sessions", params: { id: other_user.id }, format: :json
-
-      expect(response).to have_http_status :not_found
-      expect(other_user.reload.access_tokens.take.permanent_expires_at).to be_nil
-    end
-
-    it "allows admin to expire mobile sessions for everyone except active admins" do
-      other_admin = account_admin_user(user: user_with_pseudonym, active_all: true)
-      add_mobile_access_token(other_admin)
-
-      user2.account_users.create! account: Account.default, workflow_state: "deleted"
-      add_mobile_access_token(user2)
-
-      user_session(admin)
-      delete "expire_mobile_sessions", params: { skip_admins: "1" }, format: :json
-      expect(response).to have_http_status :ok
-      expect(user.reload.access_tokens.take.permanent_expires_at).to be <= Time.zone.now
-      expect(user2.reload.access_tokens.take.permanent_expires_at).to be <= Time.zone.now
-      expect(other_admin.reload.access_tokens.take.permanent_expires_at).to be_nil
-    end
-
-    it "only expires access tokens associated to mobile app developer keys" do
-      dev_key = DeveloperKey.create!(name: "dev key")
-      user2.access_tokens.create!(developer_key: dev_key)
-
-      user_session(admin)
-      delete "expire_mobile_sessions", format: :json
-
-      expect(response).to have_http_status :ok
-      expect(user.reload.access_tokens.take.permanent_expires_at).to be <= Time.zone.now
-      expect(user2.reload.access_tokens.take.permanent_expires_at).to be_nil
     end
   end
 

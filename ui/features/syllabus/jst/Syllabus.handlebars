@@ -36,9 +36,7 @@
     {{#if start_at}}
     {{#if due_at}}
     <span class="tooltip-time-mount" data-datetime="{{unfudge due_at}}" data-time-text="{{tTimeHours due_at}}" data-label="{{t "due by"}}"></span>
-    {{else}}{{#if todo_at}}
-    <span class="tooltip-time-mount" data-datetime="{{unfudge todo_at}}" data-time-text="{{tTimeHours todo_at}}" data-label="{{t "to do:"}}"></span>
-    {{/if}}{{/if}}
+    {{/if}}
     {{else}}
     &nbsp;
     {{/if}}

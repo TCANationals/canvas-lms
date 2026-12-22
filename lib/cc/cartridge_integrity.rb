@@ -37,6 +37,8 @@ module CC
 
         File.open(path, "rb") { |io| new(zip, root, io).process! }
       end
+    rescue Zip::EntrySizeError
+      raise Canvas::Migration::Error, I18n.t("Invalid cartridge entry size.")
     rescue Zip::Error, Zlib::Error, EOFError, ArgumentError, Errno::EEXIST, Errno::ENOTDIR, Errno::EINVAL
       raise Canvas::Migration::Error, I18n.t("Invalid cartridge ZIP archive.")
     end

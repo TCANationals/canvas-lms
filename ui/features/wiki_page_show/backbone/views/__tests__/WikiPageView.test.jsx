@@ -164,25 +164,6 @@ describe('WikiPageView', () => {
     })
 
     // fails with jsdom 25 - jquery.simulate incompatibility
-    test.skip('opens and closes user share modal', () => {
-      const model = new WikiPage({
-        page_id: '42',
-        url: 'foo',
-      })
-      const view = new WikiPageView({model, course_id: '123', PAGE_RIGHTS: {update_content: true}})
-      view.render()
-      view.$('.al-trigger').simulate('click')
-      view.$('.direct-share-send-to-menu-item').simulate('click')
-
-      const props = canvasReact.legacyRender.mock.calls[0][0].props
-      expect(props.open).toBe(true)
-      expect(props.sourceCourseId).toBe('123')
-      expect(props.contentShare).toEqual({content_type: 'page', content_id: '42'})
-      props.onDismiss()
-
-      expect(canvasReact.legacyRender.mock.lastCall[0].props.open).toBe(false)
-    })
-
     test.skip('opens and closes copy to tray', () => {
       const model = new WikiPage({
         page_id: '42',

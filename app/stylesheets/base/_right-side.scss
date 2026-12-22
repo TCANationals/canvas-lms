@@ -150,41 +150,9 @@
       height: 1px;
     }
   }
-
-  &.to-do-list {
-    li {
-      position: relative;
-      a.item {
-        display: flex;
-      }
-    }
-  }
-}
-
-#right-side .todo-list-header {
-  margin-top: 1.0625rem; // magic number to align with header bottom border
-}
-#right-side .right-side-list .todo-badge-wrapper {
-  display: inline-block;
-  vertical-align: top;
-  min-width: 40px;
-  text-align: direction(right);
-  padding-#{direction(right)}: $ic-sp;
-  box-sizing: border-box;
-}
-// this is the ignore x-icon on todo list
-#right-side .right-side-list .disable_item_link {
-  position: absolute;
-  #{direction(right)}: 0;
-  top: 0.5rem;
-  z-index: 2;
-  padding: 0;
-
-  @include overwrite-default-icon-size(0.75rem);
 }
 
 @mixin sidebar-logo {display: block;}
-
 .ic-sidebar-logo {
   display: none;
   margin-bottom: $ic-sp*2;

@@ -162,8 +162,6 @@ export default class CourseEvent extends Backbone.Model {
         return I18n.t('field_label.course_code', 'Course Code')
       case 'default_view':
         return I18n.t('field_label.default_view', 'Default View')
-      case 'abstract_course_id':
-        return I18n.t('field_label.abstract_course_id', 'Abstract Course Id')
       case 'root_account_id':
         return I18n.t('field_label.root_account_id', 'Root Account Id')
       case 'enrollment_term_id':

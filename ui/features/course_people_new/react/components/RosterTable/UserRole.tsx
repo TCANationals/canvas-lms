@@ -20,25 +20,12 @@ import React, {type FC} from 'react'
 import {Text} from '@instructure/ui-text'
 import {getRoleName} from '../../../util/utils'
 import type {Enrollment} from '../../../types'
-import {useScope as createI18nScope} from '@canvas/i18n'
-
-const I18n = createI18nScope('course_people')
 
 const UserRole: FC<{enrollments: Enrollment[]}> = ({enrollments}) =>
-  enrollments.map(enrollment => {
-    const {_id: id, sisRole, temporaryEnrollmentSourceUserId} = enrollment
-
-    let roleName = getRoleName(sisRole)
-
-    if (temporaryEnrollmentSourceUserId) {
-      roleName = I18n.t('Temporary: %{roleName}', {roleName})
-    }
-
-    return (
-      <Text as="div" key={`enrollment-${id}`}>
-        {roleName}
-      </Text>
-    )
-  })
+  enrollments.map(({_id, sisRole}) => (
+    <Text as="div" key={`enrollment-${_id}`}>
+      {getRoleName(sisRole)}
+    </Text>
+  ))
 
 export default UserRole

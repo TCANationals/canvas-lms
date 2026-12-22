@@ -4533,7 +4533,6 @@ fa:
   bookmark_service: 
     default_title: "عنوان موجود نیست"
   bookmark_this_question_bank_dc414a82: "نشانه گذاری این مخزن پرسش"
-  bookmarks_5b5b81c9: نشانه‌ها
   boone_assignment_submission_87d53fc0: "ارسال تکلیف بون"
   boston_students_access_report_bd285b2e: "گزارش دسترسی دانشجویان بوستون"
   both_discussions_create_and_discussions_moderate_a_482e4c7e: "هر دو بحث - ایجاد و بحث - معتدل به کاربر اجازه می دهد تا یک بحث در صفحه بحث ایجاد کند."
@@ -18078,26 +18077,6 @@ fa:
   poland_48_e77cc14d: "لهستان (+48)"
   poland_b43b9d20: لهستان
   polish_4cf2ecaf: لهستانی
-  poll_sessions_516c4c26: "جلسات رأی گیری"
-  pollchoices_f1cd038c: نظرسنجی‌ها
-  polling: 
-    poll_sessions: 
-      errors: 
-        course_required: "درس لازم است."
-      validations: 
-        section_belongs_to_course: "این بخش درس متعلق به درس فعلی نیست."
-    poll_submissions: 
-      validations: 
-        poll_choice_belongs_to_poll: "این حق رأی به رأی گیری فعلی تعلق ندارد."
-        poll_is_published: "این جلسه رأی گیری برای موردهای ارسالی باز نیست."
-        user_and_poll_session_uniqueness: "فقط می توان یک رأی برای هر جلسه رأی گیری ارسال کرد."
-  polling/poll_submission: 
-    polling: 
-      poll_submissions: 
-        validations: 
-          user_and_poll_session_uniqueness: "فقط می توان یک رأی برای هر جلسه رأی گیری ارسال کرد."
-  polls_d8096fb7: "آرا "
-  pollsubmissions_ce0ef4d: نظرسنجی‌ها
   poor_1150a0f8: ضعیف
   poor_score_715306e2: "نمره ضعیف"
   port_75f69d1: درگاه

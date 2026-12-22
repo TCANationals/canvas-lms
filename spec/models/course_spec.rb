@@ -1436,53 +1436,6 @@ describe Course do
     end
   end
 
-  describe "users_visible_to with temporary enrollments" do
-    before :once do
-      Account.default.enable_feature!(:temporary_enrollments)
-      @provider = user_factory(active_all: true)
-      @course = course_with_teacher(active_all: true, user: @provider).course
-      @pairing = TemporaryEnrollmentPairing.create!(root_account: Account.default, created_by: account_admin_user)
-    end
-
-    def create_temp_enrollment(user, start_at: nil, end_at: nil)
-      enrollment = @course.enroll_user(
-        user,
-        "TeacherEnrollment",
-        {
-          role: teacher_role,
-          temporary_enrollment_source_user_id: @provider.id,
-          temporary_enrollment_pairing_id: @pairing.id,
-        }
-      )
-      enrollment.update!(start_at:, end_at:) if start_at
-      enrollment
-    end
-
-    it "includes users with future temporary enrollments" do
-      recipient = user_factory(active_all: true)
-      create_temp_enrollment(recipient, start_at: 1.day.from_now, end_at: 1.week.from_now)
-
-      visible_ids = @course.users_visible_to(@provider).pluck(:id)
-      expect(visible_ids).to include(recipient.id)
-    end
-
-    it "includes users with active temporary enrollments" do
-      recipient = user_factory(active_all: true)
-      create_temp_enrollment(recipient, start_at: 1.day.ago, end_at: 1.week.from_now)
-
-      visible_ids = @course.users_visible_to(@provider).pluck(:id)
-      expect(visible_ids).to include(recipient.id)
-    end
-
-    it "includes users with non-temporary enrollments" do
-      student = user_factory(active_all: true)
-      @course.enroll_student(student, enrollment_state: "active")
-
-      visible_ids = @course.users_visible_to(@provider).pluck(:id)
-      expect(visible_ids).to include(student.id)
-    end
-  end
-
   describe "course_section_visibility" do
     before :once do
       @course = Account.default.courses.create!
@@ -3037,33 +2990,6 @@ describe Course do
     end
 
     context "section_visibilities_for" do
-      before :once do
-        @course.root_account.enable_feature!(:temporary_enrollments)
-        temporary_enrollment_pairing = TemporaryEnrollmentPairing.create!(root_account: @course.root_account, created_by: @teacher)
-        @temp_enrollment = @course.enroll_teacher(
-          @teacher,
-          section: @other_section,
-          temporary_enrollment_source_user_id: @ta.id,
-          temporary_enrollment_pairing_id: temporary_enrollment_pairing.id,
-          limit_privileges_to_course_section: true,
-          allow_multiple_enrollments: true
-        )
-      end
-
-      it "filters out sections from non active temporary enrolments" do
-        @temp_enrollment.enrollment_state.update(state: "inactive")
-
-        section_ids = @course.section_visibilities_for(@teacher).pluck(:course_section_id)
-        expect(section_ids).to match_array([@course.default_section.id])
-      end
-
-      it "returns temp enrollment section if enrollment_state of that is active" do
-        @temp_enrollment.enrollment_state.update(state: "active")
-
-        section_ids = @course.section_visibilities_for(@teacher).pluck(:course_section_id)
-        expect(section_ids).to match_array([@course.default_section.id, @other_section.id])
-      end
-
       it "filters out concluded enrollments when include_concluded is false" do
         section1 = @course.course_sections.create!(name: "Section 1")
         section2 = @course.course_sections.create!(name: "Section 2")

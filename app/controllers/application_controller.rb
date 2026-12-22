@@ -321,7 +321,6 @@ class ApplicationController < ActionController::Base
 
         cached_features = cached_js_env_account_features
         @js_env[:DIRECT_SHARE_ENABLED] = @context.respond_to?(:grants_right?) && @context.grants_right?(@current_user, session, :direct_share)
-        @js_env[:CAN_VIEW_CONTENT_SHARES] = @current_user&.can_view_content_shares?
         @js_env[:FEATURES] = cached_features.merge(
           canvas_k6_theme: @context.try(:feature_enabled?, :canvas_k6_theme)
         )
@@ -400,7 +399,6 @@ class ApplicationController < ActionController::Base
     permanent_page_links
     rce_a11y_resize
     rce_find_replace
-    render_both_to_do_lists
     scheduled_feedback_releases
     validate_call_to_action
   ].freeze
@@ -1673,10 +1671,7 @@ class ApplicationController < ActionController::Base
     begin
       status_code = interpret_status(response_code)
       status = status_code
-      if exception.is_a?(ActionController::InvalidAuthenticityToken)
-        status = "AUT"
-        Rails.logger.warn "Cookie token is #{request.cookies[:_csrf_token]}"
-      end
+      status = "AUT" if exception.is_a?(ActionController::InvalidAuthenticityToken)
       type = nil
       type = "404" if status == "404 Not Found"
       opts = { type: }

@@ -31,7 +31,6 @@ import {showConfirmDelete} from '../../react/ConfirmDeleteModal'
 import StickyHeaderMixin from '@canvas/wiki/backbone/views/StickyHeaderMixin'
 import splitAssetString from '@canvas/util/splitAssetString'
 import DirectShareCourseTray from '@canvas/direct-sharing/react/components/DirectShareCourseTray'
-import DirectShareUserModal from '@canvas/direct-sharing/react/components/DirectShareUserModal'
 import '@canvas/jquery/jquery.disableWhileLoading'
 import ItemAssignToManager from '@canvas/context-modules/differentiated-modules/react/Item/ItemAssignToManager'
 import {View} from '@instructure/ui-view'
@@ -60,7 +59,6 @@ export default class WikiPageIndexView extends PaginatedCollectionView {
         '.no-pages a:first-child': '$noPagesLink',
         '.header-row a[data-sort-field]': '$sortHeaders',
         '#copy-to-mount-point': '$copyToMountPoint',
-        '#send-to-mount-point': '$sendToMountPoint',
         '#assign-to-mount-point': '$assignToMountPoint',
       },
     })
@@ -80,7 +78,6 @@ export default class WikiPageIndexView extends PaginatedCollectionView {
 
     // Poor man's dependency injection just so we can stub out the react components
     this.DirectShareCourseTray = DirectShareCourseTray
-    this.DirectShareUserModal = DirectShareUserModal
 
     if (!this.WIKI_RIGHTS) this.WIKI_RIGHTS = {}
 
@@ -88,10 +85,8 @@ export default class WikiPageIndexView extends PaginatedCollectionView {
     this.itemViewOptions.indexView = this
     this.itemViewOptions.collection = this.collection
     this.itemViewOptions.WIKI_RIGHTS = this.WIKI_RIGHTS
-    this.itemViewOptions.collectionHasTodoDate = this.collectionHasTodoDate
     this.focusAfterRenderSelector = null
 
-    this.contextAssetString = options != null ? options.contextAssetString : undefined
     if (this.contextAssetString) {
       ;[this.contextName, this.contextId] = Array.from(splitAssetString(this.contextAssetString))
     }
@@ -327,28 +322,6 @@ export default class WikiPageIndexView extends PaginatedCollectionView {
     )
   }
 
-  setSendToItem(newSendToItem, returnFocusTo) {
-    const handleDismiss = () => {
-      this.setSendToItem(null)
-      // focus still gets mucked up even with shouldReturnFocus={false}, so set it later.
-      setTimeout(() => returnFocusTo.focus(), 100)
-    }
-
-    const pageId = newSendToItem?.id
-    const {DirectShareUserModal: UserModal} = this
-
-    legacyRender(
-      <UserModal
-        open={newSendToItem !== null}
-        courseId={ENV.COURSE_ID}
-        contentShare={{content_type: 'page', content_id: pageId}}
-        shouldReturnFocus={false}
-        onDismiss={handleDismiss}
-      />,
-      this.$sendToMountPoint[0],
-    )
-  }
-
   setAssignToItem(open, newAssignToItem, returnFocusTo) {
     // not supported in group contexts
     if (ENV.COURSE_ID == null) {
@@ -379,10 +352,6 @@ export default class WikiPageIndexView extends PaginatedCollectionView {
     )
   }
 
-  collectionHasTodoDate() {
-    return !!this.collection.find(m => m.has('todo_date'))
-  }
-
   toJSON() {
     const json = super.toJSON(...arguments)
     json.CAN = {
@@ -398,12 +367,10 @@ export default class WikiPageIndexView extends PaginatedCollectionView {
 
     json.fetched = !!this.fetched
     json.fetchedLast = !!this.fetchedLast
-    json.collectionHasTodoDate = this.collectionHasTodoDate()
 
     json.block_editor_is_preferred = window.ENV.text_editor_preference === 'block_editor'
     json.rce_is_preferred = window.ENV.text_editor_preference === 'rce'
     json.no_preferred_editor = !json.block_editor_is_preferred && !json.rce_is_preferred
-
     json.block_editor =
       ENV.EDITOR_FEATURE === 'block_editor' || ENV.EDITOR_FEATURE === 'block_content_editor'
     return json

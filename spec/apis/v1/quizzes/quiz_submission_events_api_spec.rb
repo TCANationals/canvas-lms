@@ -141,12 +141,12 @@ describe Quizzes::QuizSubmissionEventsApiController, type: :request do
         assert_status(204)
       end
 
-      it "allows anonymous event submission" do
+      it "denies anonymous event submission" do
         temp_code = "tmp_#{Digest::SHA256.hexdigest("#{Time.now.to_i}_#{rand}")}"
         @quiz_submission = @quiz.generate_submission(temp_code)
         @user = nil
         api_create({ raw: true }, { "quiz_submission_events" => events_data })
-        assert_status(204)
+        assert_status(401)
       end
     end
   end

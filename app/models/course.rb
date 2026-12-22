@@ -42,7 +42,6 @@ class Course < ApplicationRecord
     root_account_id
     wiki_id
     enrollment_term_id
-    abstract_course_id
     grading_standard_id
     template_course_id
     replacement_course_id
@@ -71,7 +70,6 @@ class Course < ApplicationRecord
   serialize :tab_configuration
   serialize :settings, type: Hash
   belongs_to :root_account, class_name: "Account"
-  belongs_to :abstract_course
   belongs_to :enrollment_term
   belongs_to :template_course, class_name: "Course"
   has_many :templated_courses, class_name: "Course", foreign_key: "template_course_id", inverse_of: :template_course
@@ -214,7 +212,6 @@ class Course < ApplicationRecord
   has_many :gradebook_filters, inverse_of: :course, dependent: :destroy
 
   has_many :content_participation_counts, as: :context, inverse_of: :context, dependent: :destroy
-  has_many :poll_sessions, class_name: "Polling::PollSession", dependent: :destroy
   has_many :grading_period_groups, dependent: :destroy
   has_many :grading_periods, through: :grading_period_groups
   has_many :usage_rights, as: :context, inverse_of: :context, class_name: "UsageRights", dependent: :destroy
@@ -2187,9 +2184,6 @@ class Course < ApplicationRecord
     raise ArgumentError, "Invalid enrollment type" unless Enrollment.typed_enrollment(type)
 
     enrollment_state = opts[:enrollment_state]
-    if opts[:temporary_enrollment_source_user_id] && user.registered?
-      enrollment_state ||= "active"
-    end
     section = opts[:section]
     limit_privileges_to_course_section = opts[:limit_privileges_to_course_section] || false
 
@@ -2208,12 +2202,6 @@ class Course < ApplicationRecord
     Course.unique_constraint_retry do
       course_scope = all_enrollments.where(user_id: user, type:, role_id: role)
       section_scope = section.all_enrollments.where(user_id: user, type:, role_id: role)
-
-      if root_account.feature_enabled?(:temporary_enrollments) && opts[:temporary_enrollment_source_user_id] &&
-         opts[:temporary_enrollment_pairing_id]
-        source_user_id = opts[:temporary_enrollment_source_user_id]
-        pairing_id = opts[:temporary_enrollment_pairing_id]
-      end
 
       # Try to find an existing enrollment for this user/role in the target section.
       # If not found AND allow_multiple_enrollments is NOT set, fall back to any enrollment in this course.
@@ -2253,8 +2241,6 @@ class Course < ApplicationRecord
           limit_privileges_to_course_section:
         )
       end
-      e.temporary_enrollment_source_user_id = source_user_id
-      e.temporary_enrollment_pairing_id = pairing_id
       e.role = role
       e.start_at = start_at
       e.end_at = end_at
@@ -2293,8 +2279,7 @@ class Course < ApplicationRecord
     enroll_user(user, "TeacherEnrollment", opts)
   end
 
-  def resubmission_for(asset)
-    asset.ignores.where(purpose: "grading", permanent: false).delete_all
+  def resubmission_for
     instructors.clear_cache_keys(:todo_list)
   end
 
@@ -2488,19 +2473,7 @@ class Course < ApplicationRecord
       enrollment_rows = all_enrollments
                         .where(user:)
                         .where.not(workflow_state: workflow_not)
-                        .preload(:enrollment_state)
-
-      enrollment_rows = enrollment_rows.filter do |e|
-        # only keep temporary enrollments if they are active, and keep all permanent enrollments
-        e.temporary_enrollment? ? e.enrollment_state.active? : true
-      end
-
-      enrollment_rows = enrollment_rows.pluck(
-        :course_section_id,
-        :limit_privileges_to_course_section,
-        :type,
-        :workflow_state
-      )
+                        .pluck(:course_section_id, :limit_privileges_to_course_section, :type, :workflow_state)
 
       enrollment_rows.map do |section_id, limit_privileges, type, workflow_state|
         {

@@ -192,16 +192,17 @@ class ContentTag < ApplicationRecord
     ["Assignment", "Quizzes::Quiz", "WikiPage"].include?(content_type)
   end
 
-  def direct_shareable?
-    content_id.to_i > 0 && direct_share_type
-  end
+  COURSE_COPY_SELECTIONS = {
+    "Assignment" => "assignments",
+    "Attachment" => "attachments",
+    "WikiPage" => "pages",
+    "Quizzes::Quiz" => "quizzes",
+    "ContextModule" => "modules",
+    "ContentTag" => "module_items"
+  }.freeze
 
-  def direct_share_type
-    ContentShare::CLASS_NAME_TO_TYPE[content_type]
-  end
-
-  def direct_share_select_class
-    direct_share_type.pluralize
+  def course_copy_selection
+    COURSE_COPY_SELECTIONS[content_type] if content_id.to_i.positive?
   end
 
   def content_type_class

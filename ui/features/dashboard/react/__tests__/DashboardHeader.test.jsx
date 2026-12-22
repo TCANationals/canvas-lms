@@ -20,17 +20,6 @@ import React from 'react'
 import {render, act, fireEvent} from '@testing-library/react'
 import {DashboardHeader} from '../DashboardHeader'
 import injectGlobalAlertContainers from '@canvas/util/react/testing/injectGlobalAlertContainers'
-import {resetPlanner} from '@canvas/planner'
-
-vi.mock('@canvas/planner', async () => {
-  const actual = await vi.importActual('@canvas/planner')
-  return {
-    ...actual,
-    resetPlanner: vi.fn(),
-    initializePlanner: vi.fn().mockResolvedValue(),
-    loadPlannerDashboard: vi.fn(),
-  }
-})
 
 injectGlobalAlertContainers()
 
@@ -44,17 +33,13 @@ const defaultEnv = {
 }
 
 const defaultProps = {
-  dashboard_view: 'planner',
-  planner_enabled: true,
   allowElementaryDashboard: false,
-  env: defaultEnv,
 }
 
 const FakeDashboardHeader = props => (
   <>
     <DashboardHeader id="dashboard_header_container" {...props} />
     <div id="flashalert_message_holder" style={{display: 'block'}} />
-    <div id="dashboard-planner" style={{display: 'block'}} />
     <div id="dashboard-activity" style={{display: 'block'}} />
     <div id="DashboardCard_Container" style={{display: 'block'}} />
     <div id="application" />
@@ -62,7 +47,6 @@ const FakeDashboardHeader = props => (
 )
 
 describe('DashboardHeader', () => {
-  let plannerSpy
   let saveDashboardViewSpy
   let cardLoadSpy
 
@@ -72,19 +56,13 @@ describe('DashboardHeader', () => {
       MOMENT_LOCALE: 'en',
       TIMEZONE: 'UTC',
       PREFERENCES: {},
-      STUDENT_PLANNER_COURSES: [],
     }
-    resetPlanner()
-    plannerSpy = vi.spyOn(DashboardHeader.prototype, 'loadPlannerComponent')
     saveDashboardViewSpy = vi
       .spyOn(DashboardHeader.prototype, 'saveDashboardView')
       .mockImplementation(() => {})
     cardLoadSpy = vi.spyOn(DashboardHeader.prototype, 'loadCardDashboard')
     document.body.innerHTML = ''
     document.body.innerHTML = `
-      <div id="dashboard-planner" style="display: none;"></div>
-      <div id="dashboard-planner-header" style="display: none;"></div>
-      <div id="dashboard-planner-header-aux" style="display: none;"></div>
       <div id="dashboard-activity" style="display: block;"></div>
       <div id="DashboardCard_Container" style="display: none;"></div>
       <div id="right-side-wrapper" style="display: none;"></div>
@@ -92,23 +70,21 @@ describe('DashboardHeader', () => {
   })
 
   afterEach(() => {
-    plannerSpy.mockRestore()
     saveDashboardViewSpy.mockRestore()
     cardLoadSpy.mockRestore()
-    resetPlanner()
     document.body.innerHTML = ''
   })
 
   it('renders', () => {
     const {container} = render(
-      <DashboardHeader planner_enabled={true} planner_selected={true} env={window.ENV} />,
+      <DashboardHeader />,
     )
     expect(container).toBeTruthy()
   })
 
   it('switches between dashboard views', async () => {
     const {getByRole} = render(
-      <FakeDashboardHeader planner_enabled={false} dashboard_view="activity" />,
+      <FakeDashboardHeader dashboard_view="activity" />,
     )
 
     const dashboardActivity = document.getElementById('dashboard-activity')
@@ -145,39 +121,6 @@ describe('DashboardHeader', () => {
 
     // Should show activity view again
     expect(dashboardActivity.style.display).toBe('block')
-    expect(dashboardCards.style.display).toBe('none')
-  })
-
-  it('shows planner view when enabled', async () => {
-    const {getByRole} = render(
-      <FakeDashboardHeader planner_enabled={true} dashboard_view="activity" />,
-    )
-
-    const dashboardPlanner = document.getElementById('dashboard-planner')
-    const dashboardPlannerHeader = document.getElementById('dashboard-planner-header')
-    const dashboardActivity = document.getElementById('dashboard-activity')
-    const dashboardCards = document.getElementById('DashboardCard_Container')
-
-    // Initial state
-    expect(dashboardPlanner.style.display).toBe('none')
-    expect(dashboardPlannerHeader.style.display).toBe('none')
-    expect(dashboardActivity.style.display).toBe('block')
-
-    // Switch to planner view
-    const menuButton = getByRole('button', {name: /dashboard options/i})
-    await act(async () => {
-      fireEvent.click(menuButton)
-    })
-
-    const plannerButton = getByRole('menuitemradio', {name: /list view/i})
-    await act(async () => {
-      fireEvent.click(plannerButton)
-    })
-
-    // Should show planner view
-    expect(dashboardPlanner.style.display).toBe('block')
-    expect(dashboardPlannerHeader.style.display).toBe('block')
-    expect(dashboardActivity.style.display).toBe('none')
     expect(dashboardCards.style.display).toBe('none')
   })
 })

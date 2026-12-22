@@ -48,7 +48,6 @@ import '@instructure/date-js' /* Date.parse */
 import 'jqueryui/sortable'
 import '@canvas/rails-flash-notifications'
 import DirectShareCourseTray from '@canvas/direct-sharing/react/components/DirectShareCourseTray'
-import DirectShareUserModal from '@canvas/direct-sharing/react/components/DirectShareUserModal'
 import {
   initPublishButton,
   onContainerOverlapped,
@@ -357,9 +356,7 @@ window.modules = (function () {
                 })
               }
               if (info.todo_date != null && info.points_possible == null) {
-                data.due_date_display = dateString(info.todo_date)
-              } else if (info.due_date != null) {
-                if (info.past_due != null) {
+              if (info.due_date != null) {
                   $context_module_item.data('past_due', true)
                 }
                 data.due_date_display = dateString(info.due_date)
@@ -1663,20 +1660,14 @@ modules.initModuleManagement = async function (duplicate) {
   function initNewItemDirectShare($item, data) {
     const $copyToMenuItem = $item.find('.module_item_copy_to')
     if ($copyToMenuItem.length === 0) return // feature not enabled, probably
-    const $sendToMenuItem = $item.find('.module_item_send_to')
     const content_id = data.content_id
     const content_type = data.type.replace(/^wiki_/, '')
     const select_class = content_type === 'quiz' ? 'quizzes' : `${content_type}s`
     if (['assignment', 'page', 'quiz'].includes(content_type)) {
-      // make the direct share menu items work!
       $copyToMenuItem.data('select-class', select_class)
       $copyToMenuItem.data('select-id', content_id)
-      $sendToMenuItem.data('content-type', content_type)
-      $sendToMenuItem.data('content-id', content_id)
     } else {
-      // not direct shareable; remove the menu items
       $copyToMenuItem.closest('li').remove()
-      $sendToMenuItem.closest('li').remove()
     }
   }
 
@@ -1964,27 +1955,6 @@ function renderCopyToTray(open, contentSelection, returnFocusTo) {
       contentSelection={contentSelection}
       onDismiss={() => {
         renderCopyToTray(false, contentSelection, returnFocusTo)
-        returnFocusTo.focus()
-      }}
-    />
-  )
-  if (!mountPoint.reactRoot) {
-    mountPoint.reactRoot = render(element, mountPoint)
-  } else {
-    rerender(mountPoint.reactRoot, element)
-  }
-}
-
-function renderSendToTray(open, contentSelection, returnFocusTo) {
-  const mountPoint = document.getElementById('direct-share-mount-point')
-  if (!mountPoint) return
-  const element = (
-    <DirectShareUserModal
-      open={open}
-      sourceCourseId={ENV.COURSE_ID}
-      contentShare={contentSelection}
-      onDismiss={() => {
-        renderSendToTray(false, contentSelection, returnFocusTo)
         returnFocusTo.focus()
       }}
     />
@@ -2335,14 +2305,6 @@ function initContextModules() {
     renderCopyToTray(true, selection, returnFocusTo)
   })
 
-  $(document).on('click', '.module_send_to', event => {
-    event.preventDefault()
-    const moduleId = $(event.target).closest('.context_module').data('module-id').toString()
-    const selection = {content_type: 'module', content_id: moduleId}
-    const returnFocusTo = $(event.target).closest('ul').prev('.al-trigger')
-    renderSendToTray(true, selection, returnFocusTo)
-  })
-
   $(document).on('click', '.assign_module_link, .view_assign_link', async function (event) {
     event.preventDefault()
     const returnFocusTo = $(event.target).closest('ul').prev('.al-trigger')
@@ -2370,15 +2332,6 @@ function initContextModules() {
     const selection = {[select_class]: [select_id]}
     const returnFocusTo = $(event.target).closest('ul').prev('.al-trigger')
     renderCopyToTray(true, selection, returnFocusTo)
-  })
-
-  $(document).on('click', '.module_item_send_to', event => {
-    event.preventDefault()
-    const content_id = $(event.target).data('content-id')
-    const content_type = $(event.target).data('content-type')
-    const selection = {content_id, content_type}
-    const returnFocusTo = $(event.target).closest('ul').prev('.al-trigger')
-    renderSendToTray(true, selection, returnFocusTo)
   })
 
   $(document).on('click keyclick', '.module-item-assign-to-link', function (event) {

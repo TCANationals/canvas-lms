@@ -96,11 +96,6 @@ class RoleOverride < ApplicationRecord
     manage_assignments_edit
     manage_assignments_delete
   ].freeze
-  MANAGE_TEMPORARY_ENROLLMENT_PERMISSIONS = %i[
-    temporary_enrollments_add
-    temporary_enrollments_edit
-    temporary_enrollments_delete
-  ].freeze
   GRANULAR_MANAGE_TAGS_PERMISSIONS = %i[manage_tags_add manage_tags_manage manage_tags_delete].freeze
   GRANULAR_COURSE_ENROLLMENT_PERMISSIONS = %i[
     add_ta_to_course

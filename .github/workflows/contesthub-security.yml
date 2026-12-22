@@ -23,6 +23,8 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Check secret review boundaries and log redaction
+        run: python3 -I script/contesthub/test_scan.py
       # Only redacted JSON lines go to the job log. Never publish raw reports.
       - name: Scan tracked source, history, lockfiles and vendor inventories
         run: python3 -I script/contesthub/scan source

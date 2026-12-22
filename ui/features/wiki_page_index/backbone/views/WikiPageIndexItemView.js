@@ -45,7 +45,6 @@ export default class WikiPageIndexItemView extends Backbone.View {
       'click .use-as-front-page-menu-item': 'useAsFrontPage',
       'click .unset-as-front-page-menu-item': 'unsetAsFrontPage',
       'click .duplicate-wiki-page': 'duplicateWikiPage',
-      'click .send-wiki-page-to': 'sendWikiPageTo',
       'click .copy-wiki-page-to': 'copyWikiPageTo',
       'click .assign-wiki-page-to': 'assignWikiPageTo',
       'change .select-page-checkbox': 'changeSelectPageCheckbox',
@@ -56,7 +55,6 @@ export default class WikiPageIndexItemView extends Backbone.View {
     this.optionProperty('WIKI_RIGHTS')
     this.optionProperty('contextName')
     this.optionProperty('selectedPages')
-    this.optionProperty('collectionHasTodoDate')
     this.optionProperty('editModalRoot')
   }
 
@@ -88,7 +86,6 @@ export default class WikiPageIndexItemView extends Backbone.View {
 
     json.show_assign_to = this.contextName === 'courses'
     json.isChecked = this.selectedPages.hasOwnProperty(this.model.get('page_id'))
-    json.collectionHasTodoDate = this.collectionHasTodoDate()
     json.frontPageText = ENV.K5_SUBJECT_COURSE ? I18n.t('Subject Home') : I18n.t('Front Page')
     json.block_editor =
       ENV.EDITOR_FEATURE === 'block_editor' || ENV.EDITOR_FEATURE === 'block_content_editor'
@@ -244,11 +241,6 @@ export default class WikiPageIndexItemView extends Backbone.View {
       delete this.selectedPages[this.model.id]
       this.changeSelectPageCheckbox()
     })
-  }
-
-  sendWikiPageTo(ev) {
-    ev.preventDefault()
-    this.indexView.setSendToItem(this.model, this.$settingsMenu)
   }
 
   copyWikiPageTo(ev) {

@@ -29,7 +29,6 @@ class WikiPage < ApplicationRecord
   include HasContentTags
   include CopyAuthorizedLinks
   include ContextModuleItem
-  include Plannable
   include DuplicatingObjects
   include SearchTermHelper
   include LockedFor
@@ -77,10 +76,6 @@ class WikiPage < ApplicationRecord
     where("title ILIKE ?", "#{title}%")
   }
 
-  scope :not_ignored_by, lambda { |user, purpose|
-    where.not(Ignore.where(asset_type: "WikiPage", user_id: user, purpose:).where("asset_id=wiki_pages.id").arel.exists)
-  }
-  scope :todo_date_between, ->(starting, ending) { where(todo_date: starting...ending) }
 
   scope :visible_to_user_in_courses, lambda { |user_id, course_ids|
     context_pages = where(wiki_id: Course.where(id: course_ids).select(:wiki_id))
@@ -577,7 +572,6 @@ class WikiPage < ApplicationRecord
                             saving_user: opts[:user],
                             protected_editing:,
                             editing_roles:,
-                            todo_date:,
                           })
 
     if block_editor

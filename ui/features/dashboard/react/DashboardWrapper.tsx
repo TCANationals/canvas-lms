@@ -29,11 +29,6 @@ interface DashboardWrapperProps {
   dashboard_view: string
   allowElementaryDashboard: boolean
   isElementaryUser: boolean
-  planner_enabled: boolean
-  flashError: any
-  flashMessage: any
-  screenReaderFlashMessage: any
-  env: any
   props: any
 }
 
@@ -41,11 +36,6 @@ const DashboardWrapper = ({
   dashboard_view,
   allowElementaryDashboard,
   isElementaryUser,
-  planner_enabled,
-  flashError,
-  flashMessage,
-  screenReaderFlashMessage,
-  env,
   props,
 }: DashboardWrapperProps) => {
   const userID = ENV.current_user_id
@@ -81,11 +71,6 @@ const DashboardWrapper = ({
       dashboard_view={dashboard_view}
       allowElementaryDashboard={allowElementaryDashboard}
       isElementaryUser={isElementaryUser}
-      planner_enabled={planner_enabled}
-      flashError={flashError}
-      flashMessage={flashMessage}
-      screenReaderFlashMessage={screenReaderFlashMessage}
-      env={env}
       {...props}
       preloadedCards={cards}
     />

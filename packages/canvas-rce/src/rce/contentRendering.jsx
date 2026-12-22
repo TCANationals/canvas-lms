@@ -25,6 +25,7 @@ import {
   AUDIO_PLAYER_SIZE,
 } from './plugins/instructure_record/MediaOptionsTray/TrayController'
 import {mediaPlayerURLFromFile} from './plugins/shared/fileTypeUtils'
+import {MEDIA_PLAYER_SANDBOX} from './plugins/shared/iframeUtils'
 import {prepEmbedSrc, prepLinkedSrc, absoluteToRelativeUrl} from '../common/fileUrl'
 
 export function renderLink(data, contents, canvasOrigin) {
@@ -118,6 +119,7 @@ function renderMedia(media, canvasOrigin, type, size) {
       data-media-id={getMediaId(media)}
       data-media-type={type}
       loading="lazy"
+      sandbox={MEDIA_PLAYER_SANDBOX}
       src={src}
       style={{...size, display: 'inline-block'}}
       title={type === 'video' ? formatMessage('Video player for {title}', {title}) : formatMessage('Audio player for {title}', {title})}

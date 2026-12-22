@@ -24,7 +24,6 @@ import denver from 'timezone/America/Denver'
 import newYork from 'timezone/America/New_York'
 import SyllabusCollection from '../../collections/SyllabusCollection'
 import SyllabusAssignmentsCollection from '../../collections/SyllabusAssignmentsCollection'
-import SyllabusPlannerCollection from '../../collections/SyllabusPlannerCollection'
 import SyllabusView from '../SyllabusView'
 import SyllabusViewPrerendered from '@canvas/syllabus/SyllabusViewPrerendered'
 import fakeENV from '@canvas/test-utils/fakeENV'
@@ -47,8 +46,6 @@ const setupServerResponses = () => {
 
       if (url.pathname === '/api/v1/courses/1/assignments') {
         response = SyllabusViewPrerendered.assignments
-      } else if (url.pathname.includes('/api/v1/planner/items')) {
-        response = SyllabusViewPrerendered.planner_items
       }
 
       return HttpResponse.json(response, {
@@ -98,7 +95,6 @@ describe('SyllabusView', () => {
     // Fill the collections
     const collections = [
       new SyllabusAssignmentsCollection('1'),
-      new SyllabusPlannerCollection([ENV.context_asset_string]),
     ]
 
     // @ts-expect-error TS2345 - collection types not assignable to SyllabusCollectionLike[] in tests
@@ -152,8 +148,6 @@ describe('SyllabusView', () => {
         expect((link as HTMLAnchorElement).href).toBeTruthy()
       })
 
-      // Check for specific event types
-      expect(view.$el.find('.syllabus_wiki_page').length).toBeGreaterThan(0)
       expect(view.$el.find('.syllabus_assignment')).toHaveLength(3)
     }, 30000) // Increase timeout to 30 seconds
 

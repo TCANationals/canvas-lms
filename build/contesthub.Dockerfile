@@ -31,6 +31,12 @@ COPY --from=source --chown=docker:docker /source/script/contesthub ./script/cont
 RUN --mount=type=bind,source=vendor/contesthub/ruby,target=/mirror \
     BUNDLE_JOBS=4 sh script/contesthub/ruby_install /mirror && \
     rm -rf vendor/cache "$BUNDLE_PATH"/ruby/*/cache script/contesthub
+# Only remove expired JWT samples from generated usage comments. The pinned
+# source hash forces review on SDK updates. Leave the image scanner unfiltered.
+RUN --network=none set -eu; \
+    client="$(bundle info aws-sdk-core --path)/lib/aws-sdk-ssooidc/client.rb"; \
+    printf '%s  %s\n' 2fedc9069dbfb5a70943be7fe2e06902363ba59b38fdbdd4b71d158c2c741249 "$client" | sha256sum --strict --check --quiet; \
+    sed -i -E '754s/^ *#.*/#/;790s/^ *#.*/#/;802s/^ *#.*/#/;830s/^ *#.*/#/' "$client"
 COPY --from=source --chown=docker:docker /source/app ./app
 COPY --from=source --chown=docker:docker /source/bin ./bin
 COPY --from=source --chown=docker:docker /source/config ./config

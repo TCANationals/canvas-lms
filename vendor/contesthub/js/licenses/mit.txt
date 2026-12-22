@@ -1,7 +1,17 @@
 MIT License
 
 xsslint: Copyright (c) 2015 Jon Jensen
-g.Raphael: Copyright (c) 2009-2012 Dmitry Baranovskiy (http://g.raphaeljs.com)
+@cfcs/core: Copyright (c) 2022-present NAVER Corp.
+aphrodite: Copyright (c) 2016 Khan Academy
+cuint: Copyright (C) 2013, Pierre Curto
+gglobby: Copyright (c) 2015 Jon Jensen
+jsdom-global: © 2016+, Rico Sta. Cruz.
+language-tags: Copyright (c) 2013, Matthew Caruana Galizia.
+native-promise-only: (c) Kyle Simpson
+natural-compare: Copyright (c) 2012-2015 Lauri Rooden <lauri@rooden.ee>
+tablesorter: Copyright (c) 2007 Christian Bach.
+theming: © Vladimir Starkov
+use-media-set: © Charley Kline
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

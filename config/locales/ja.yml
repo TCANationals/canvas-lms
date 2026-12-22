@@ -4018,12 +4018,9 @@ ja:
   allows_users_to_access_interact_with_and_use_the_a_f42f7655: "ユーザー者がIntelligent InsightsのAsk Your Data機能にアクセス、操作、利用できるようにします。"
   allows_users_to_access_the_ask_your_data_feature_o_b90c942d: "ユーザーが Intelligent Insights の Ask Your Data 機能にアクセスできるようにします。"
   allows_users_to_add_a_friendly_description_to_outc_7acf6286: "ユーザーが Student Learning Mastery Gradebook（学生学習達成度評定表）の生徒と保護者のビューのアウトカムにわかりやすい説明を追加できるようにします。"
-  allows_users_to_add_a_temporary_enrollment_with_a__22f73d4: 開始日、終了日、およびロールを持つ一時的な登録を追加できるようにします。
   allows_users_to_add_conferences_from_the_calendar_f36c5008: ユーザーが予定表から会議を追加できるようにします
   allows_users_to_add_lti_tools_with_conference_sele_c38545ab: ユーザーがconference_selection配置タイプを使用してLTIツールを追加できるようにします
   allows_users_to_archive_outcomes_and_outcome_group_313b6b4e: 使用されなくなったアウトカムとアウトカムグループをアーカイブできるようにします。
-  allows_users_to_delete_a_temporary_enrollment_7fd33cdd: ユーザーが一時的な登録を削除できるようにします。
-  allows_users_to_edit_an_existing_temporary_enrollm_b3543354: ユーザーが一時的な登録を編集できるようにして
   allows_users_to_edit_conferences_2d3c960c: ユーザーが会議を編集できるようにします。
   allows_users_to_enable_the_launch_speedgrader_filt_7e1b442: "ユーザーは、コース設定ページのコース用 「受講者グループ別にフィルタリングした SpeedGrader の開始」オプションを有効にすることができます。有効になており、また受講者グループが新評定帳で選択されている場合、 SpeedGrader は、選択したグループの受講者のみ読み込みます。"
   allows_users_to_enable_the_rolling_transcript_for__fc94d9e1: ユーザーがCanvasメディアのローリングトランスクリプトを有効にし、RCEコンテンツに追加されたメディアのキャプションをリクエストできるようにします。
@@ -4964,13 +4961,6 @@ ja:
   assign_module_to_individuals_or_sections_bd638c03: 個人またはセクションにモジュールを割り当てます。
   assign_reviews_3fb2932a: レビューの割り当て
   assign_reviews_on_date_7e48ec50: レビュー割り当て日付
-  assign_temporary_enrollments_bdaaa58a: 仮登録を割り当てる
-  assign_temporary_enrollments_to_count_users_5da4f30d: 
-    one: "%{recipient}へ仮登録を割り当てる"
-    other: "%{count}ユーザーへ仮登録をに割り当てる"
-    zero: "%{recipient}へ仮登録を割り当てる"
-  assign_temporary_enrollments_to_name_e8b43c5c: "%{name} への仮登録を割り当てる"
-  assign_temporary_enrollments_to_recipient_b25cb6be: "%{recipient}へ仮登録を割り当てる"
   assign_this_assignment_ac3ca379: この課題を割り当てる
   assign_this_module_a4685e57: このモジュールを割り当てる
   assign_this_quiz_e7d789f: この小テストを割り当てる
@@ -6594,13 +6584,10 @@ ja:
   bolivia_567898d8: ボリビア
   bolivia_591_9b8a7a5c: "ボリビア (+591)"
   bookmark_bank_46d729be: "ブックマーク%{bank}"
-  bookmark_id_4dbb3ed3: "ブックマーク ID"
   bookmark_service: 
     default_title: タイトルなし
   bookmark_this_question_bank_dc414a82: この問題バンクにブックマークを付ける
   bookmarking_for_enrollments_index_api_840be156: 登録インデックスAPIのブックマーク
-  bookmarks_5b5b81c9: ブックマーク
-  bookmarks_saved_by_the_subject_in_canvas_f5e34460: "Canvas で対象者が保存したブックマーク。"
   boone_assignment_submission_87d53fc0: "Boone 課題提出"
   border_5b08b06d: ボーダー
   bosnian_6603d3e6: ボスニア語
@@ -7449,7 +7436,6 @@ ja:
   canceling_this_attempt_will_permanently_delete_any_21ce850c: この試行をキャンセルすると、この試行で実行されたすべての作業が完全に削除されます。続行して作業を削除しますか？
   cancelled_move_of_item_6fc9a757: "%{item}の移動をキャンセルする"
   cannot_access_group_in_concluded_course_90a8db52: 終了したコースではグループにアクセスできない
-  cannot_add_a_temporary_enrollment_to_a_concluded_c_459a44fa: 終了したコースに一時的な登録を追加することはできません
   cannot_add_role_name_name_already_in_use_a523639c: "ロール名 %{name}を追加できません： 既に使用中です"
   cannot_add_section_to_a_non_section_specific_discu_d2a7f263: 非セクション特定のディスカッションにはセクションを追加することはできません
   cannot_autograde_at_this_time_a146ad9d: 現在自己採点できません
@@ -7482,7 +7468,6 @@ ja:
   cannot_change_the_due_date_of_an_override_in_a_clo_4b3a4dcd: 上書き締め切り日を終了した採点期間内の日付に変更することはできません
   cannot_change_the_due_date_to_a_date_within_a_clos_61eb0951: 締め切り日を終了した採点期間内の日付に変更することはできません
   cannot_change_the_due_date_when_due_in_a_closed_gr_965b99cb: 締め切り日を終了した採点期間の締め切り後に変更することはできません
-  cannot_create_a_temporary_enrollment_with_an_inact_c471bfbe: アクティブではないロールで仮登録を作成することはできません
   cannot_create_an_appointment_group_for_a_canvas_ca_bd4feea5: "Canvas Career キャリアコースの予約グループを作成することはできません"
   cannot_create_an_appointment_group_for_a_concluded_f4da02e3: 終了したコースの予約グループを作成することはできません
   cannot_create_an_appointment_group_for_a_horizon_c_7b07de9f: 水平コースの予約グループを作成することはできません
@@ -10480,16 +10465,9 @@ ja:
   count_unsynced_changes_1fc147e5: "%{count} 同期されていない変更内容"
   count_unsynched_changes_3a1249ba: "%{count} 同期されていない変更"
   count_users_374d6e47: "(%{count} ユーザー)"
-  count_users_are_ready_to_be_assigned_temporary_enr_b2eccee: 
-    one: 1人のユーザーが一時的な登録を割り当てられる準備ができています。
-    other: "%{count}人のユーザーに一時的な登録を割り当てる準備ができています。"
-    zero: 準備ができているユーザーがいません。下の重複からユーザーを選択してください。
   count_users_available_e7f67e76: 
     one: "%{count}ユーザーが利用できます"
     other: "%{count}ユーザーが利用できます"
-  count_users_will_receive_temporary_enrollments_fro_6603cb6c: 
-    one: "%{count}ユーザーが%{user}から仮登録を受け取ります"
-    other: "%{count}ユーザーが%{user}から仮登録を受け取ります"
   count_weeks_11fbd2dc: 
     one: "%{count}週間"
     other: "%{count}週間"
@@ -11691,9 +11669,6 @@ ja:
   create_a_parent_account_d2234b14: "ペアレント（親） アカウントを作成する"
   create_a_student_account_1d21a00: 受講者アカウントを作成する
   create_a_teacher_account_212622b9: 講師アカウントを作成する
-  create_a_temporary_enrollment_167f05f1: 一時登録を作成
-  create_a_temporary_enrollment_43de562a: 一時登録を作成する
-  create_a_temporary_enrollment_for_name_2c9828f7: "%{name}の一時登録を作成"
   create_account_263ec6: アカウントを作成
   create_ai_experience_940a7936: AIエクスペリエンスを作成する
   create_ai_rubric_93a23236: AIルーブリックを作成する
@@ -11812,10 +11787,6 @@ ja:
   create_subject_86de5618: 件名を作成
   create_tag_b0b3d96f: タグを作成
   create_teacher_account_a7ea06e7: 講師アカウントを作成する
-  create_temporary_enrollment_3d4eaa33: 一時登録を作成
-  create_temporary_enrollment_68eff9e8: 仮登録を作成する
-  create_temporary_enrollment_based_on_name_5291381e: "%{name}に基づいて仮登録を作成する"
-  create_temporary_enrollment_pairing_for_name_33086b8b: "一時的な %{name} の登録ペアリングを作成"
   create_theme_based_on_40651ed3: を基にテーマを作成
   create_theme_based_on_name_7b1bd318: "%{name}に基づくテーマを作成"
   create_update_delete_ab4ba2f4: 作成/更新/削除
@@ -14587,7 +14558,6 @@ ja:
   enhances_the_readability_of_text_for_users_with_dy_9caf549b: ディスレクシアのあるユーザーのテキストの読みやすさを向上させます
   enroll_in_a_course_301c4edd: コースに登録する
   enroll_in_subject_9c1f1c18: 科目に登録
-  enroll_will_receive_temporary_enrollments_from_use_f0aa66a2: "%{enroll}は、%{user}からの一時的な登録を受け取ります。"
   enrolled_a6a517cd: 登録済み
   enrolled_as_272da3b9: 登録のロールタイプ
   enrolled_as_enrollment_type_a008e44a: "（）として登録：%{enrollment_type}"
@@ -14800,23 +14770,17 @@ ja:
   enter_the_areas_or_topics_you_want_the_summary_to__a4769216: サマリーに焦点を当てたい分野またはトピックを入力する
   enter_the_date_you_would_like_to_navigate_to_a712de47: 移動する先の日付を入力してください。
   enter_the_description_91ececc1: 説明を入力する
-  enter_the_email_address_of_the_user_you_would_like_92112560: 一時的に登録したいユーザーのメールアドレスを入力します
   enter_the_email_addresses_of_the_users_you_would_l_17cef6a0: 追加したいユーザーのメールアドレスを、コンマで区切って入力します
-  enter_the_email_addresses_of_the_users_you_would_l_dc8b239a: 仮登録したいユーザーのメールアドレスを入力します
   enter_the_email_addresses_of_the_users_you_would_l_f76448a6: 追加したいユーザーのメールアドレスを、コンマまたは改行で区切って入力します
   enter_the_grade_41d5c97d: 評定を入力する
   enter_the_high_water_mark_value_optional_2308ae75: 上限値（ハイウォーターマーク）を入力（任意）
   enter_the_identifier_for_the_rate_limit_e_g_utid_c_348fb150: レート制限の識別子を入力（例：UTID、クライアントID）
-  enter_the_login_id_of_the_user_you_would_like_to_t_46938400: "一時的に登録したいユーザーのログイン ID を入力します"
   enter_the_login_ids_of_the_users_you_would_like_to_502fcbc5: "追加したいユーザーのログイン ID を、コンマまたは改行で区切って入力します"
   enter_the_login_ids_of_the_users_you_would_like_to_d39fb0f7: "追加したいユーザーのログイン ID をコンマで区切って入力します"
-  enter_the_login_ids_of_the_users_you_would_like_to_dbfad417: "仮登録したいユーザーのログイン ID を入力します"
   enter_the_name_c86bd140: 名前を入力する
   enter_the_outflow_rate_value_optional_9da2c6f9: 流出率値を入力（任意）
-  enter_the_sis_id_of_the_user_you_would_like_to_tem_efab1e87: "一時的に登録したいユーザーの SIS ID を入力します"
   enter_the_sis_ids_of_the_users_you_would_like_to_a_1bdce982: "追加したいユーザーの SIS ID をコンマで区切って入力します"
   enter_the_sis_ids_of_the_users_you_would_like_to_a_25e441f1: "追加したいユーザーの SIS ID を、コンマまたは改行で区切って入力します"
-  enter_the_sis_ids_of_the_users_you_would_like_to_t_18e5d3f6: "仮登録したいユーザーの SIS ID を入力します"
   enter_the_title_for_your_ai_experience_36d96509: AIエクスペリエンスのタイトルを入力する
   enter_url_e8bb8a33: URLを入力
   enter_user_id_e36217a2: ユーザーIDを入力する
@@ -15582,10 +15546,6 @@ ja:
   failed_to_create_page_76bba4d7: ページの作成に失敗しました
   failed_to_create_rate_limit_setting_f5edf2ec: レート制限設定の作成に失敗
   failed_to_create_section_94e3dc58: セクションを作成できませんでした
-  failed_to_create_temporary_enrollment_pairing_617dd0c3: 仮登録ペアリングの作成に失敗しました
-  failed_to_create_temporary_enrollment_pairing_due__a2bf61a: 不明なエラーが発生したため、仮登録ペアの作成に失敗しました
-  failed_to_create_temporary_enrollment_please_try_a_4d765613: 仮登録の作成に失敗しました。後ほどもう一度お試しください
-  failed_to_create_temporary_enrollment_please_try_a_ad6fefb0: 一時登録の作成に失敗しました。もう一度やり直してください。
   failed_to_create_to_do_item_please_try_again_38b4b19: するべきこと項目の作成に失敗しました。もう一度やり直してください。
   failed_to_create_webhook_b766cf5c: webhookの作成に失敗しました。
   failed_to_create_zip_file_1a943d06: zipファイルの作成に失敗しました
@@ -15616,8 +15576,6 @@ ja:
   failed_to_delete_role_label_27959de3: "ロールの削除ができませんでした%{label}"
   failed_to_delete_section_152a9f09: セクションを削除できませんでした
   failed_to_delete_selected_pages_26fa87db: 選択したページを削除できませんでした
-  failed_to_delete_temporary_enrollment_a448a32a: 仮登録の削除に失敗しました
-  failed_to_delete_temporary_enrollment_due_to_an_un_45295b0f: 不明なエラーが発生したため、仮登録の削除に失敗しました
   failed_to_delete_the_selected_item_please_try_agai_7de90099: 選択した項目を削除できませんでした。もう一度やり直してください。
   failed_to_delete_to_do_64edff49: タスクの削除に失敗しました
   failed_to_download_jwks_from_url_7401e843: "%{url}からのJWKSをダウンロードできませんでした。"
@@ -15642,14 +15600,11 @@ ja:
   failed_to_fetch_matching_products_2c135237: 一致する製品の取得に失敗
   failed_to_fetch_migration_issues_data_a896da98: 移行問題データのフェッチに失敗しました。
   failed_to_fetch_quizzes_6a469b90: 小テストを取得できませんでした。
-  failed_to_fetch_temporary_enrollment_data_9422003: 仮登録データのフェッチに失敗しました
   failed_to_gather_and_compress_files_7fab00aa: ファイルの収集と圧縮に失敗しました。
   failed_to_generate_alt_text_a7d0e8ef: 代替テキストの生成に失敗しました。
   failed_to_generate_criteria_2cc9e8a7: 条件の生成に失敗しました
   failed_to_get_image_4129d48c: 画像の取得に失敗しました
   failed_to_get_new_activity_17e7ec7c: 新規アクティビティ取得に失敗しました
-  failed_to_get_temporary_enrollments_for_provider_617a73ea: 提供者の仮登録を取得できませんでした
-  failed_to_get_temporary_enrollments_for_recipient_1baf62d3: 受信者の仮登録を取得できませんでした
   failed_to_ignore_assignment_46565fa3: 「課題を無視」に失敗する
   failed_to_import_media_objects_4c1fcb4f: "メディア オブジェクトのインポートに失敗しました"
   failed_to_import_some_lti_resource_links_ab124c3f: 一部のLTIリソースリンクのインポートに失敗しました
@@ -15763,8 +15718,6 @@ ja:
   failed_to_retrieve_folder_information_7eebdc0c: フォルダ情報を取得できませんでした
   failed_to_retrieve_history_67e65267: 履歴の取得に失敗しました
   failed_to_retrieve_page_list_a425e67e: ページリストの取得に失敗しました。
-  failed_to_retrieve_temporary_enrollment_pairing_du_fc18a97b: 不明なエラーが発生したため、仮登録ペアの取得に失敗しました
-  failed_to_retrieve_temporary_enrollment_pairing_ecb274d: 仮登録ペアリングの取得に失敗しました
   failed_to_revert_account_please_try_again_6ef1f42c: アカウントを復元できませんでした。もう一度やり直してください。
   failed_to_revert_sub_account_please_try_again_5451d2ef: サブアカウントの復元に失敗しました。もう一度やり直してください。
   failed_to_save_ai_experience_error_ae7e1de2: "AIエクスペリエンスの保存に失敗しました:%{error}"
@@ -16232,9 +16185,6 @@ ja:
       bookmark_search: "ブックマーク検索: %{service_name}"
   find_8d605019: 検索
   find_a_course_94301b4d: コースを検索
-  find_a_recipient_of_temporary_enrollments_fcc649c9: 一時的な登録の受取人を検索する
-  find_a_recipient_of_temporary_enrollments_from_nam_3451f654: "臨時登録の受信者を%{name}から検索します。"
-  find_an_assignee_of_temporary_enrollments_from_nam_ba08bb2b: "%{name}からの一時的な登録の割当先を探す "
   find_an_existing_grading_scheme_d836ea: 既存の採点スキームの検索
   find_an_outcome_919328e6: アウトカムを検索する
   find_and_replace_rce_plugin_23b67e6c: RCEプラグインを検索し置換する
@@ -16259,8 +16209,6 @@ ja:
       find_outcome: アウトカムの検索
   find_outcome_746cc57e: アウトカムの検索
   find_questions_4930b38f: 問題の検索
-  find_recipient_s_of_temporary_enrollments_from_nam_a42e5260: "%{name}からの仮登録の受信者を確認する"
-  find_recipients_of_temporary_enrollments_697dbc3a: 仮登録の受信者を確認する
   find_role_7a6fb821: 役割を検索
   find_rubric_98ba2ce: ルーブリックの検索
   find_training_resources_and_more_help_f148612c: トレーニングリソースと追加のヘルプ情報を見つける
@@ -21656,8 +21604,6 @@ ja:
   manage_lti_8fcdc6ba: LTI　を管理
   manage_module_name_dfe16816: "%{module_name}を管理"
   manage_name_7f55f792: "%{name} を管理"
-  manage_name_s_temporary_enrollment_providers_dcae7962: "%{name} の仮登録プロバイダを管理"
-  manage_name_s_temporary_enrollment_recipients_e4eca781: "%{name} の仮登録受取人を管理"
   manage_options_for_name_83278ad0: "%{name}のオプションを管理"
   manage_pages_4d2adeb6: ページを管理する
   manage_profile_pictures_40c958ce: プロフィール画像の管理
@@ -21674,9 +21620,6 @@ ja:
   manage_subject_coursecontext_2328e1ff: "科目の管理：%{courseContext}"
   manage_subject_f9835769: 科目を管理する
   manage_tags_51a9d0fd: タグを管理する
-  manage_temporary_enrollment_providers_for_name_eb2a6f43: "%{name}仮登録の提供者を管理します"
-  manage_temporary_enrollment_recipients_for_name_61dd34d4: "%{name}仮登録の受信者を管理します"
-  manage_temporary_enrollments_4c4f21ef: 一時登録を管理
   manage_update_23de23a1: 更新の管理
   manage_update_for_toolname_f8e3b2fb: " %{toolName}の更新の管理"
   manage_usage_rights_c5a8c216: 使用権の管理
@@ -24706,7 +24649,6 @@ ja:
   name_is_currently_status_9065c996: "*名前* は現在 **状況** です。"
   name_is_locked_click_to_unlock_7aad9928: "%{name} ロックされています。クリックしてロック解除する"
   name_is_locked_click_to_unlock_bbebf03e: "%{name} ロックされています。クリックしてロック解除する。"
-  name_is_ready_to_be_assigned_temporary_enrollments_f39a6cf6: "%{name}に一時的な登録を割り当てる準備ができています。"
   name_is_required_4341f774: 名前は必須
   name_is_required_ba379522: 名前は必須です。
   name_is_required_cec146b: 名前の入力が必要です。
@@ -24739,8 +24681,6 @@ ja:
   name_removed_1db8aca8: "%{name}を削除済み"
   name_reply_to_topic_65235b4a: "%{name}(トピックへの返信)"
   name_required_replies_cc3fc744: "%{name} (必要な返信)"
-  name_s_temporary_enrollment_providers_b8dbe61e: "%{name}の一時登録プロバイダ"
-  name_s_temporary_enrollment_recipients_2af382a9: "%{name}一時登録の受信者"
   name_selected_843590e9: "%{name}を選択済み"
   name_successfully_moved_to_foldername_90eec95f: "%{name}は正常に%{folderName}に移動しました。"
   name_template_8bfc30ec: "%{name}テンプレート"
@@ -25303,7 +25243,6 @@ ja:
   no_teacher_interaction_de8d91bc: 教員からの交流がない
   no_template_accounts_in_this_region_5e84955d: このリージョンにはテンプレートアカウントはありません
   no_template_selected_f59e797: 選択されたテンプレートがありません
-  no_temporary_enrollment_click_to_create_one_a6bafdf4: 仮登録はありません。クリックして1つ作成します
   no_terms_eab5ee7b: 期間なし
   no_text_8ecc1274: テキストはありません
   no_time_limit_for_long_running_conferences_d49fdfad: "時間制限なし (長時間の会議用)"
@@ -27096,9 +27035,6 @@ ja:
     send_messages: "コース メンバーへのメッセージの送信"
     send_messages_all: クラス全体にメッセージを送信
     share_banks_with_subaccounts: サブアカウントでアイテムバンクを共有する
-    temporary_enrollments_add: 一時登録を追加する
-    temporary_enrollments_delete: 一時登録を削除する
-    temporary_enrollments_edit: 一時登録を編集する
     undelete_courses: コースの削除の取り消し
     unified_tool_id_bulk_load: 統合ツールID一括ロード（サービスユーザーエンドポイント）
     users_facilitators: "ユーザー - ファシリテーター"
@@ -28003,26 +27939,6 @@ ja:
   poland_48_e77cc14d: "ポーランド (+48)"
   poland_b43b9d20: ポーランド
   polish_4cf2ecaf: ポーランド語
-  poll_sessions_516c4c26: 投票セッション
-  pollchoices_f1cd038c: PollChoices（投票チョイス）
-  polling: 
-    poll_sessions: 
-      errors: 
-        course_required: コースが必要です。
-      validations: 
-        section_belongs_to_course: "そのコース セクションは、既存のコースに属していません。"
-    poll_submissions: 
-      validations: 
-        poll_choice_belongs_to_poll: その投票の選択肢は、既存の投票に属していません。
-        poll_is_published: この投票セッションは、提出を受付可能な状態ではありません。
-        user_and_poll_session_uniqueness: "各投票セッションでは1 つの選択肢のみを送信できます。"
-  polling/poll_submission: 
-    polling: 
-      poll_submissions: 
-        validations: 
-          user_and_poll_session_uniqueness: "各投票セッションでは1 つの選択肢のみを送信できます。"
-  polls_d8096fb7: 投票
-  pollsubmissions_ce0ef4d: PollSubmissions（投票提出）
   poor_1150a0f8: 低
   poor_score_715306e2: 低スコア
   pop_up_message_content_60c9e87c: ポップアップメッセージの内容
@@ -28633,7 +28549,6 @@ ja:
   provider_attribute_b1cad655: プロバイダ属性
   provider_enforces_mfa_when_logging_in_through_this_54adcd1d: "Provider enforces MFA *このプロバイダ経由でログインする場合、Canvas は MFA の実施を明示的にスキップします。これは、プロバイダが Canvas に SSO する前に、すでに MFA を保証している場合にのみ使用してください。*"
   provider_icon_5064fa6e: プロバイダーアイコン
-  provider_of_temporary_enrollment_click_to_edit_44c04b85: 仮登録の提供者、クリックして編集します
   provides_a_button_which_navigates_straight_to_the__5891d96a: モジュールページの新しい規クイズ項目のケバブメニューから作成画面に直接移動するボタンを提供します。
   provides_a_button_which_navigates_straight_to_the__ec46e3b7: 「モジュール」ページ、「課題」ページ、「小テスト」ページの「新規小テスト」アイテムのケバブメニューにある「作成」画面に直接移動するボタンを提供します。
   provides_a_flag_on_the_developer_key_to_support_in_3abeae8f: API要求の「パラメーターを含める」をサポートするために、開発者キーにフラグを提供します
@@ -30625,7 +30540,6 @@ ja:
       other: "%{count} 件のセクション"
   recipient_is_required_b827adc4: 受信者は必須です
   recipient_name_93fa7115: 受信者名
-  recipient_of_temporary_enrollment_click_to_edit_88614233: 仮登録の受信者、クリックして編集します
   recipients_a69b5e55: "受信者:"
   recipients_restricted_by_role_22c4c843: ロールによって制限された受信者
   recipients_students_who_have_not_joined_a_group_a0c6a3c: 宛先グループに未参加の受講者
@@ -31469,9 +31383,6 @@ ja:
       manage_site_settings: サイト全体の設定およびプラグインの設定の管理
       manage_storage_quotas: 記憶域のクォータの管理
       manage_students: コースに対する受講者の追加/削除
-      manage_temp_enroll_add: 一時登録を追加する
-      manage_temp_enroll_delete: 一時登録を削除する
-      manage_temp_enroll_edit: 一時登録を編集する
       manage_user_logins: ユーザのログインの詳細変更
       manage_user_notes: 講師日誌のエントリの管理
       manage_user_observers: ユーザのオブザーバを管理
@@ -31491,9 +31402,6 @@ ja:
       send_messages_all: クラス全体にメッセージを送信
       share_banks_with_subaccounts: サブアカウントでアイテムバンクを共有する
       suspend_accounts: アカウントの一時停止
-      temporary_enrollments_add: 一時登録を追加する
-      temporary_enrollments_delete: 一時登録を削除する
-      temporary_enrollments_edit: 一時登録を編集する
       undelete_courses: コースの削除の取り消し
       view_all_grades: すべての評定の表示
       view_analytics: "分析 - 表示ページ"
@@ -33894,8 +33802,6 @@ ja:
   show_only_disabled_calendars_cb8e2bdc: 無効なカレンダーのみを表示する
   show_only_enabled_calendars_8caef0df: 有効なカレンダーのみを表示する
   show_only_public_courses_517ad255: パブリックコースのみを表示する
-  show_only_temporary_enrollment_providers_f25e70b9: 一時登録提供者のみを表示する
-  show_only_temporary_enrollment_recipients_620b3174: 一時登録の受信者のみを表示する
   show_originality_report_to_students_be22f5ee: 受講生に独創性レポートを表示する
   show_outcome_distribution_a2c0d80: 成果分布を表示
   show_outcome_information_db2c0c3f: 成果情報を表示する
@@ -35627,25 +35533,7 @@ ja:
   template_name_fba74b9c: テンプレート名
   template_quick_look_734f92bc: テンプレート：クイックルック
   templates_4ca13d07: テンプレート
-  temporarily_enroll_a_user_into_a_course_this_tempo_990488f8: ユーザをコースに一時登録します。この一時登録はコース内の別の登録とペアになります。
-  temporarily_enroll_name_8acb66ce: "一時登録%{name}"
   temporary_9c54e959: 一時的：
-  temporary_active_94fbe167: "一時的 - アクティブ"
-  temporary_completed_983c2f4b: "一時的 - 完了"
-  temporary_enrollment_enrollmenttype_for_username_a5410ed7: "%{userName}の%{enrollmentType}への仮登録"
-  temporary_enrollment_option_links_eb9b8b2e: 仮登録オプションリンク
-  temporary_enrollment_pairings_56f35f5c: 一時的な登録ペアリング
-  temporary_enrollment_status_5df96f90: 一時的な登録ステータス
-  temporary_enrollment_was_successfully_created_78b48a7a: 一時登録が正常に作成されました。
-  temporary_enrollment_was_successfully_updated_9ea3705a: 仮登録は正常に更新されました。
-  temporary_enrollments_add_373181b7: "一時登録 - 追加する"
-  temporary_enrollments_delete_52ffaae4: "一時登録 - 削除する"
-  temporary_enrollments_edit_67c01325: "一時登録 - 編集する"
-  temporary_enrollments_f0937c5a: 一時登録
-  temporary_enrollments_were_successfully_created_7e0f3178: 仮登録は正常に作成されました。
-  temporary_future_170e2ced: "一時的 - 将来"
-  temporary_inactive_3ff93d03: "一時的 - 非アクティブ"
-  temporary_rolename_c67d0df4: "一時的：%{roleName}"
   tenant_d2a41f78: テナント
   tenant_missing_or_sync_disabled_check_the_microsof_7ac198e5: テナントが見つからないか、同期が無効。コースとアカウントのMicrosoft同期統合設定を確認してください。
   tenant_name_e174f404: 
@@ -36319,7 +36207,6 @@ ja:
   the_sync_encountered_an_error_and_did_not_complete_538790b9: 同期にエラーが発生し、完了しませんでした
   the_sync_to_sis_setting_could_not_be_enabled_for_t_b2be4b66: "期限なしの課題 \"%{assignment_name}\" のSISに同期設定を有効にできませんでした。"
   the_team_could_be_not_be_created_because_the_micro_1b5d2bea: "Microsoft グループに所有者がいないため、チームを作成できませんでした。これは断続的なエラーである可能性があります:同期を再試行してください。それでも問題が解決しない場合は、サポート担当者に連絡してください。"
-  the_temporarily_enrolled_user_can_only_view_and_pa_a5bf0184: 一時登録ユーザは一時登録時に選択された開始日と終了日の間のみ、コースを閲覧・参加することができます。
   the_term_for_export_data_5aad7a0a: エクスポートデータの期間
   the_term_for_grade_export_data_d55a6be7: 評定エクスポートデータの期間
   the_term_has_ended_for_this_course_f0ab367: このコースの期間は終了しました
@@ -36349,7 +36236,6 @@ ja:
   the_url_a_sufficiently_priviledged_user_could_use__e6b02c56: 十分にユーザに特権を与えたURLは、問題を試し、再現するために、同じページにいるレポーティングユーザになり切るために使用することができます。
   the_url_of_the_page_the_user_was_on_when_they_repo_11dfa92f: ユーザがエラーを報告したときにいたURLのページ
   the_url_submission_is_missing_or_invalid_9e4d7a78: "URL 提出が欠如しているか、無効です。"
-  the_user_below_is_ready_to_be_assigned_temporary_e_fd6bb909: 以下のユーザーは、一時的な登録を割り当てられる準備ができています。
   the_user_can_immediately_re_authenticate_to_access_a7fbf25c: "有効な認証情報があれば、ユーザーはすぐに再認証してCanvasへアクセスできます。この操作は元に戻すことはできません。アクセスを回復するには、すべての連携をユーザーごとに再認可する必要があります。 "
   the_user_found_matches_the_provider_please_search__60e29949: プロバイダと一致するユーザが見つかりました。新しい受信者ユーザーを検索してください。
   the_user_found_matches_the_provider_please_search__7a2c46b8: プロバイダと一致するユーザが見つかりました。別のユーザーを検索してください。
@@ -37246,7 +37132,6 @@ ja:
   this_user_has_not_yet_accepted_the_invitation_to_t_7aef5391: このユーザはまだコースへの招待を受諾していません
   this_user_is_currently_not_able_to_access_the_cour_39cabed1: このユーザーは、このコースにアクセスすることはできません。
   this_user_is_currently_not_able_to_access_the_cour_b17d5df1: 「このユーザーは、このコースにアクセスすることはできません」
-  this_user_is_ready_to_be_assigned_temporary_enroll_a83b1ae0: このユーザーは一時的な登録を割り当てる準備ができています。
   this_user_performed_actions_while_anonymous_was_of_2f3c1de1: このユーザーは、匿名がオフの間に操作を実行しました
   this_user_s_last_activity_in_the_course_was_dateti_74d3ac3b: "このユーザのコースでの最後のアクティビティは%{datetime}でした"
   this_user_s_page_view_data_is_not_available_for_ex_74009a3f: このユーザーのページ閲覧データはエクスポートできません。
@@ -39640,7 +39525,6 @@ ja:
   username_could_not_be_found_6c3e8383: ユーザーネームが見つかりませんでした
   username_is_required_b2706c6b: ユーザー名は必須です。
   username_must_be_max_characters_or_fewer_60fb777f: "ユーザー名は%{max}文字以内にしてください。"
-  username_s_temporary_enrollment_enrollmenttype_20165bec: "%{userName} の仮登録者 %{enrollmentType}"
   username_saved_successfully_9303974f: "*%{userName}*正常に保存されました！"
   username_saved_successfully_they_should_receive_an_877e31e: "*%{userName}*正常に保存されました！まもなく確認のメールが届きます。"
   users: 
@@ -39938,7 +39822,6 @@ ja:
   users_can_now_set_the_default_due_date_for_a_cours_875e2615: ユーザーはコースのデフォルト期限日を分単位で設定することができます
   users_can_still_rearrange_and_hide_custom_links_wi_d1c5938d: この権限がなくても、ユーザーはカスタムリンクの並べ替えや非表示を行うことができます。
   users_can_still_rearrange_custom_links_without_thi_9179a68: この権限がなくても、ユーザーはカスタムリンクの並べ替えを行うことができます。
-  users_can_temporarily_enroll_another_user_in_a_cou_ce9b48ed: ユーザーは、コースに他のユーザーを一時登録することができます。登録期間が終了すると、割り当てられたユーザはコースから削除されます。
   users_create_dsr_export_9b00fc85: "ユーザー - DSRエクスポートを作成する"
   users_d1b60cb0: ユーザー
   users_designers_22195c6f: "ユーザー - デザイナー"
@@ -39960,7 +39843,6 @@ ja:
   users_successfully_added_to_the_course_fc06253: ユーザーが正常にコースに追加されました。
   users_tas_27117894: "ユーザー - TA"
   users_teachers_a5d5d1af: "ユーザー - 教員"
-  users_temporary_enrollments_88c4b8da: "ユーザ - 一時登録"
   users_view_list_861c7a3f: "ユーザー - 表示リスト"
   users_view_login_ids_a2e6a85: "ユーザー - ログインIDを表示する"
   users_view_primary_email_address_14f4978f: "ユーザー - プライマリ電子メールアドレスを表示する"

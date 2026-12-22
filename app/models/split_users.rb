@@ -88,9 +88,7 @@ class SplitUsers
   private
 
   MERGE_ITEM_TYPES = { access_token: :user_id,
-                       favorite: :user_id,
-                       ignore: :user_id,
-                       "Polling::Poll": :user_id }.freeze
+                       favorite: :user_id }.freeze
   private_constant :MERGE_ITEM_TYPES
 
   def restore_merge_items

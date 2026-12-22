@@ -41,13 +41,12 @@
 #           "type": "string"
 #         },
 #         "type": {
-#           "description": "The type of communcation channel being described. Possible values are: 'email', 'push', 'sms'. This field determines the type of value seen in 'address'.",
+#           "description": "The type of communication channel being described.",
 #           "example": "email",
 #           "type": "string",
 #           "allowableValues": {
 #             "values": [
 #               "email",
-#               "push",
 #               "sms"
 #             ]
 #           }
@@ -120,21 +119,10 @@ class CommunicationChannelsController < ApplicationController
   # Creates a new communication channel for the specified user.
   #
   # @argument communication_channel[address] [Required, String]
-  #   An email address or SMS number. Not required for "push" type channels.
+  #   An email address or SMS number.
   #
-  # @argument communication_channel[type] [Required, String, "email"|"sms"|"push"]
+  # @argument communication_channel[type] [Required, String, "email"|"sms"]
   #   The type of communication channel.
-  #
-  #   In order to enable push notification support, the server must be
-  #   properly configured (via `sns_creds` in Vault) to communicate with Amazon
-  #   Simple Notification Services, and the developer key used to create
-  #   the access token from this request must have an SNS ARN configured on
-  #   it.
-  #
-  # @argument communication_channel[token] [String]
-  #   A registration id, device token, or equivalent token given to an app when
-  #   registering with a push notification provider. Only valid for "push" type channels.
-  #
   #
   # @argument skip_confirmation [Boolean]
   #   Only valid for site admins and account admins making requests; If true, the channel is
@@ -152,8 +140,10 @@ class CommunicationChannelsController < ApplicationController
   def create
     @user = api_request? ? api_find(User, params[:user_id]) : @current_user
 
-    unless can_edit_own_comm_channels? || can_manage_user_details? || params[:communication_channel][:type] == CommunicationChannel::TYPE_PUSH
-      return render_unauthorized_action
+    return render_unauthorized_action unless can_edit_own_comm_channels? || can_manage_user_details?
+
+    unless [CommunicationChannel::TYPE_EMAIL, CommunicationChannel::TYPE_SMS].include?(params.dig(:communication_channel, :type))
+      return render json: { errors: { type: t("Unsupported communication channel") } }, status: :bad_request
     end
 
     # We are doing the check here because it takes a lot of queries to get from
@@ -170,25 +160,6 @@ class CommunicationChannelsController < ApplicationController
                         (Account.site_admin.grants_right?(@current_user, :manage_students) || @domain_root_account.grants_right?(@current_user, :manage_students))
 
     InstStatsd::Statsd.distributed_increment("communication_channels.create.skip_confirmation") if skip_confirmation
-
-    if params[:communication_channel][:type] == CommunicationChannel::TYPE_PUSH
-      unless @access_token
-        return render json: { errors: { type: "Push is only supported when using an access token" } }, status: :bad_request
-      end
-      unless @access_token.developer_key.try(:sns_arn)
-        return render json: { errors: { type: "SNS is not configured for this developer key" } }, status: :bad_request
-      end
-
-      NotificationEndpoint.unique_constraint_retry do
-        unless @access_token.notification_endpoints.where("lower(token) = lower(?)", params[:communication_channel][:token]).exists?
-          @access_token.notification_endpoints.create!(token: params[:communication_channel][:token])
-        end
-      end
-
-      skip_confirmation = true
-      params[:build_pseudonym] = nil
-      params[:communication_channel][:address] = "push"
-    end
 
     # If a new pseudonym is requested, build (but don't save) a pseudonym to ensure
     # that the unique_id is valid. The pseudonym will be created on approval of the
@@ -210,7 +181,7 @@ class CommunicationChannelsController < ApplicationController
     @cc ||= @user.communication_channels.build(path: params[:communication_channel][:address],
                                                path_type: params[:communication_channel][:type])
 
-    if !@cc.new_record? && !@cc.retired? && @cc.path_type != CommunicationChannel::TYPE_PUSH
+    if !@cc.new_record? && !@cc.retired?
       @cc.errors.add(:path, "unique!")
       return render json: @cc.errors, status: :bad_request
     end
@@ -241,13 +212,14 @@ class CommunicationChannelsController < ApplicationController
 
   def confirm
     @nonce = params[:nonce]
-    cc = CommunicationChannel.unretired.where.not(path_type: CommunicationChannel::TYPE_PUSH).find_by_confirmation_code(@nonce)
+    cc = CommunicationChannel.unretired.find_by_confirmation_code(@nonce)
 
     # See if we can find it cross shard if it wasn't found on this shard
-    cc ||= @current_user && @current_user.communication_channels.unretired.where.not(path_type: CommunicationChannel::TYPE_PUSH).find_by_confirmation_code(@nonce)
+    cc ||= @current_user && @current_user.communication_channels.unretired.find_by_confirmation_code(@nonce)
 
     @headers = false
-    if (!cc || (cc.path_type == "email" && !EmailAddressValidator.valid?(cc.path))) ||
+    # Expiring codes are issued for password recovery, not registration.
+    if !cc || cc.confirmation_code_expires_at || (cc.path_type == "email" && !EmailAddressValidator.valid?(cc.path)) ||
        (@domain_root_account.allow_additional_email_at_registration? &&
         params.dig(:pseudonym, :personal_email).present? &&
         !EmailAddressValidator.valid?(params[:pseudonym][:personal_email]))
@@ -568,28 +540,6 @@ class CommunicationChannelsController < ApplicationController
       end
     else
       render json: @cc.errors, status: :bad_request
-    end
-  end
-
-  # @API Delete a push notification endpoint
-  #
-  # @example_request
-  #     curl https://<canvas>/api/v1/users/self/communication_channels/push
-  #          -H 'Authorization: Bearer <token>
-  #          -X DELETE
-  #          -d 'push_token=<push_token>'
-  #
-  # @returns {success: true}
-  def delete_push_token
-    @cc = @current_user.communication_channels.unretired.of_type(CommunicationChannel::TYPE_PUSH).take
-    raise ActiveRecord::RecordNotFound unless @cc
-
-    endpoints = @current_user.notification_endpoints.shard(@current_user).where("lower(token) = ?", params[:push_token].downcase)
-    if endpoints&.destroy_all
-      @current_user.touch
-      render json: { success: true }
-    else
-      render json: endpoints.errors, status: :bad_request
     end
   end
 

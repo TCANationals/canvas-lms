@@ -20,7 +20,6 @@ require_relative "../common"
 require_relative "page_objects/wiki_index_page"
 require_relative "../shared_components/copy_to_tray_page"
 require_relative "../shared_components/commons_fav_tray"
-require_relative "../shared_components/send_to_dialog_page"
 require_relative "page_objects/wiki_page"
 
 describe "course wiki pages" do
@@ -29,9 +28,8 @@ describe "course wiki pages" do
   include CourseWikiPage
   include CopyToTrayPage
   include CommonsFavoriteTray
-  include SendToDialogPage
 
-  context "with direct share FF ON" do
+  context "course copy" do
     before do
       course_with_teacher_logged_in
       @course.save!
@@ -45,20 +43,12 @@ describe "course wiki pages" do
       user_session(@teacher)
     end
 
-    it "displays direct share options in index page" do
+    it "offers only course copy in the index menu" do
       visit_course_wiki_index_page(@course.id)
       manage_wiki_page_item_button(@wiki_page1.title).click
 
-      expect(wiki_page_item_settings_menu.text).to include("Send to...")
+      expect(wiki_page_item_settings_menu.text).not_to include("Send to...")
       expect(wiki_page_item_settings_menu.text).to include("Copy to...")
-    end
-
-    it "can open send-to dialog from individual wiki page menu" do
-      visit_wiki_page_view(@course.id, @wiki_page1.title)
-      wiki_page_settings_button.click
-
-      wiki_page_send_to_menu.click
-      expect(wiki_page_body).to contain_css(send_to_dialog_css_selector)
     end
 
     it "can open copy-to tray from individual wiki page menu" do

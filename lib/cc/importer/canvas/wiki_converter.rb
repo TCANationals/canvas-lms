@@ -68,7 +68,6 @@ module CC::Importer::Canvas
       wiki[:front_page] = meta["front_page"] == "true"
       wiki[:text] = body if body
       wiki[:url_name] = wiki_name
-      wiki[:todo_date] = meta["todo_date"]
       wiki[:publish_at] = meta["publish_at"]
       wiki[:unlock_at] = meta["unlock_at"]
       wiki[:lock_at] = meta["lock_at"]

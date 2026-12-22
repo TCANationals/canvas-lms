@@ -34,15 +34,6 @@
             <option value="members,public"{{#if IS.ANYONE_ROLE}} selected{{/if}}>{{#t "editing_roles.anyone"}}Anyone{{/t}}</option>
           {{/if}}
         </select>
-        {{#if ENV.CAN_SET_TODO_DATE}}
-          <div class="controls-section">
-            <label for="student_planner_checkbox" class="checkbox">
-            <input value="1" type="checkbox" id="student_planner_checkbox" name="student_planner_checkbox" {{checkedIf todo_date}} />
-              {{#t}}Add to student to-do{{/t}}
-            </label>
-            <div id="todo_date_container"></div>
-          </div>
-        {{/if}}
         {{#if CAN.PUBLISH}}
           {{#if ENV.FEATURES.scheduled_page_publication}}
             <div class="controls-section">

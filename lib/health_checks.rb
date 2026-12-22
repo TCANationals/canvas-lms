@@ -163,12 +163,6 @@ module HealthChecks
         end
       end
 
-      if Account.site_admin.feature_enabled?(:notification_service)
-        ret[:notification_queue] = lambda do
-          !Services::NotificationService.process(Account.site_admin.global_id, nil, "noop", "nobody").nil?
-        end
-      end
-
       if ReleaseNote.enabled?
         ret[:release_notes] = lambda do
           !ReleaseNote.ddb_client.update_item(

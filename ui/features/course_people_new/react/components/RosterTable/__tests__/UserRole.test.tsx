@@ -28,10 +28,6 @@ describe('UserRole', () => {
     enrollmentId: '2',
     sisRole: 'teacher',
   })
-  const temporaryEnrollment: Enrollment = mockEnrollment({
-    isTemporaryEnrollment: true,
-    sisRole: 'teacher',
-  })
 
   it('renders single role', () => {
     const {getByText} = render(<UserRole enrollments={[studentEnrollment]} />)
@@ -43,11 +39,6 @@ describe('UserRole', () => {
     const {getByText} = render(<UserRole enrollments={multipleEnrollments} />)
     expect(getByText('Student')).toBeInTheDocument()
     expect(getByText('Teacher')).toBeInTheDocument()
-  })
-
-  it('renders temporary enrollment with corresponding prefix', () => {
-    const {getByText} = render(<UserRole enrollments={[temporaryEnrollment]} />)
-    expect(getByText('Temporary: Teacher')).toBeInTheDocument()
   })
 
   it('renders nothing when enrollments array is empty', () => {

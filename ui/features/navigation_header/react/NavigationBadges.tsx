@@ -24,15 +24,11 @@ import {getUnreadCount} from './queries/unreadCountQuery'
 import {getSetting} from '@canvas/settings-query/react/settingsQuery'
 import {useQuery} from '@tanstack/react-query'
 import {sessionStoragePersister} from '@canvas/query'
-import {useBroadcastQuery} from '@canvas/query/broadcast'
 
 const I18n = createI18nScope('Navigation')
 
 const unreadReleaseNotesCountElement = document.querySelector(
   '#global_nav_help_link .menu-item__badge',
-)
-const unreadSharesCountElement = document.querySelector(
-  '#global_nav_profile_link .menu-item__badge',
 )
 
 export default function NavigationBadges() {
@@ -47,19 +43,6 @@ export default function NavigationBadges() {
     persister: sessionStoragePersister.persisterFn,
   })
 
-  const {data: unreadContentSharesCount, isSuccess: hasUnreadContentSharesCount} = useQuery({
-    queryKey: ['unread_count', 'content_shares'],
-    queryFn: getUnreadCount,
-    staleTime: 60 * 60 * 1000, // 1 hour
-    enabled: countsEnabled && ENV.CAN_VIEW_CONTENT_SHARES,
-    persister: sessionStoragePersister.persisterFn,
-    refetchOnWindowFocus: true,
-  })
-
-  useBroadcastQuery({
-    queryKey: ['unread_count', 'content_shares'],
-  })
-
   const {data: unreadReleaseNotesCount, isSuccess: hasUnreadReleaseNotesCount} = useQuery({
     queryKey: ['unread_count', 'release_notes'],
     queryFn: getUnreadCount,
@@ -68,44 +51,24 @@ export default function NavigationBadges() {
   })
 
   return (
-    <>
-      <Portal
-        open={hasUnreadContentSharesCount && unreadContentSharesCount > 0}
-        mountNode={unreadSharesCountElement}
-      >
-        <ScreenReaderContent>
-          <>
-            {I18n.t(
-              {
-                one: 'One unread share.',
-                other: '%{count} unread shares.',
-              },
-              {count: unreadContentSharesCount},
-            )}
-          </>
-        </ScreenReaderContent>
-        <PresentationContent>{unreadContentSharesCount}</PresentationContent>
-      </Portal>
-
-      <Portal
-        open={
-          hasUnreadReleaseNotesCount && unreadReleaseNotesCount > 0 && !releaseNotesBadgeDisabled
-        }
-        mountNode={unreadReleaseNotesCountElement}
-      >
-        <ScreenReaderContent>
-          <>
-            {I18n.t(
-              {
-                one: 'One unread release note.',
-                other: '%{count} unread release notes.',
-              },
-              {count: unreadReleaseNotesCount},
-            )}
-          </>
-        </ScreenReaderContent>
-        <PresentationContent>{unreadReleaseNotesCount}</PresentationContent>
-      </Portal>
-    </>
+    <Portal
+      open={
+        hasUnreadReleaseNotesCount && unreadReleaseNotesCount > 0 && !releaseNotesBadgeDisabled
+      }
+      mountNode={unreadReleaseNotesCountElement}
+    >
+      <ScreenReaderContent>
+        <>
+          {I18n.t(
+            {
+              one: 'One unread release note.',
+              other: '%{count} unread release notes.',
+            },
+            {count: unreadReleaseNotesCount},
+          )}
+        </>
+      </ScreenReaderContent>
+      <PresentationContent>{unreadReleaseNotesCount}</PresentationContent>
+    </Portal>
   )
 }

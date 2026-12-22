@@ -65,12 +65,4 @@ shared_examples_for "a message" do
       generate_message(notification_name, path_type, asset, message_data_with_default)
     end
   end
-
-  describe ".push" do
-    let(:path_type) { :push }
-
-    it "renders" do
-      generate_message(notification_name, path_type, asset, message_data_with_default)
-    end
-  end
 end

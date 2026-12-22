@@ -23,10 +23,6 @@ import '@canvas/rails-flash-notifications'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import React from 'react'
 import {legacyRender, render} from '@canvas/react'
-import {initializePlanner, renderToDoSidebar} from '@canvas/planner'
-import {showFlashAlert} from '@canvas/alerts'
-import apiUserContent from '@canvas/util/jquery/apiUserContent'
-import {dateString, datetimeString, timeString} from '@canvas/datetime/date-functions'
 import CourseDifferentiationTagConverterMessage from '@canvas/differentiation-tags/react/DifferentiationTagConverterMessage/course-conversion/CourseDifferentiationTagConverterMessage'
 
 const I18n = createI18nScope('courses_show')
@@ -100,37 +96,10 @@ class ChooseHomePageButton extends React.Component<
   }
 }
 
-const addToDoSidebar = (parent: Element): void => {
-  initializePlanner({
-    env: window.ENV, // missing STUDENT_PLANNER_COURSES, which is what we want
-    flashError: (message: string) => showFlashAlert({message, type: 'error'}),
-    flashMessage: (message: string) => showFlashAlert({message, type: 'info'}),
-    srFlashMessage: $.screenReaderFlashMessage,
-    convertApiUserContent: apiUserContent.convert,
-    dateTimeFormatters: {
-      dateString,
-      timeString,
-      datetimeString,
-    },
-    forCourse: ENV.COURSE?.id,
-  })
-    .then(() => {
-      renderToDoSidebar(parent)
-    })
-    .catch(() => {
-      showFlashAlert({message: I18n.t('Failed to load the To Do Sidebar'), type: 'error'})
-    })
-}
-
 $(() => {
   const container = document.getElementById('choose_home_page')
   if (container) {
     legacyRender(<ChooseHomePageButton store={defaultViewStore} />, container)
-  }
-
-  const todo_container = document.querySelector('.todo-list')
-  if (todo_container) {
-    addToDoSidebar(todo_container)
   }
 
   const diffTagOverrideConversionContainer = document.getElementById(

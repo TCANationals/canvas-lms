@@ -54,7 +54,6 @@ class Quizzes::QuizSubmission < ApplicationRecord
   after_save :save_assignment_submission
   after_save :context_module_action
   before_create :assign_validation_token
-  after_save :delete_ignores
 
   has_many :attachments, as: :context, inverse_of: :context, dependent: :destroy
   has_many :attachment_associations, as: :context, inverse_of: :context, dependent: :destroy
@@ -121,14 +120,6 @@ class Quizzes::QuizSubmission < ApplicationRecord
     submission.update_attribute(:workflow_state, "graded")
   end
 
-  after_update :update_planner_override
-
-  def update_planner_override
-    return unless saved_change_to_workflow_state?
-    return unless workflow_state == "complete"
-
-    PlannerHelper.complete_planner_override_for_quiz_submission(self)
-  end
 
   serialize :quiz_data
   serialize :submission_data
@@ -892,17 +883,9 @@ class Quizzes::QuizSubmission < ApplicationRecord
     self.validation_token = SecureRandom.hex(32)
   end
 
-  def delete_ignores
-    if completed?
-      Ignore.where(asset_type: "Quizzes::Quiz", asset_id: quiz_id, user_id:, purpose: "submitting").delete_all
-    end
-    true
-  end
-
   def valid_token?(token)
     validation_token.blank? || validation_token == token
   end
-
   # TODO: this could probably be put in as a convenience method in simply_versioned
   def save_with_versioning!
     with_versioning { save! }

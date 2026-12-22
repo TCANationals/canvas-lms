@@ -18,7 +18,6 @@
 # with this program. If not, see <http://www.gnu.org/licenses/>.
 #
 
-require "aws-sdk-sns"
 
 class DeveloperKey < ApplicationRecord
   class CacheOnAssociation < ActiveRecord::Associations::BelongsToAssociation
@@ -115,17 +114,6 @@ class DeveloperKey < ApplicationRecord
       end
     end
 
-    # for now, only one AWS account for SNS is supported
-    def sns(region:)
-      @sns ||= {}
-
-      unless @sns[region].present?
-        settings = Rails.application.credentials.sns_creds
-        @sns[region] = Aws::SNS::Client.new(settings.merge(region:)) if settings
-      end
-      @sns[region]
-    end
-
     def test_cluster_checks_enabled?
       Setting.get("dev_key_test_cluster_checks_enabled", nil).present?
     end
@@ -137,13 +125,6 @@ class DeveloperKey < ApplicationRecord
           DeveloperKey.find_by(id: global_id)
         end
       end or raise ActiveRecord::RecordNotFound
-    end
-
-    def mobile_app_keys(active: true)
-      GuardRail.activate(:secondary) do
-        keys = shard(Shard.default).where.not(sns_arn: nil)
-        active ? keys.nondeleted : keys
-      end
     end
   end
 

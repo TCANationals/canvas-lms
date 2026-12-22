@@ -579,6 +579,12 @@ describe PseudonymsController, type: :request do
                         format: "json" }
     end
 
+    it "requires an authenticated API caller" do
+      @user = nil
+      raw_api_call(:post, @path, @path_options, { email: "student@example.com" })
+      assert_status(401)
+    end
+
     context "an authorized user" do
       it "is able to request password reset" do
         json = api_call(:post, @path, @path_options, {

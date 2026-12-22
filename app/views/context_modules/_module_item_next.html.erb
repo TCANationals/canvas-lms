@@ -30,7 +30,6 @@
     'delete' => "<i class='icon-end'></i>".html_safe,
     'duplicate' => "<i class='icon-copy-course'></i>".html_safe,
     'copy_to' => "<i class='icon-duplicate'></i>".html_safe,
-    'send_to' => "<i class='icon-user'></i>".html_safe,
     'speed_grader' => "<i class='icon-speed-grader'></i>".html_safe,
     'assign_to' => "<i class='icon-permissions'></i>".html_safe,
     'move_to' => "<i class='icon-updown'></i>".html_safe
@@ -215,7 +214,7 @@
     <% if !@can_view %>
       <div class="module-item-status-icon"></div> <%# going to set this in JS-land, not here %>
     <% end %>
-    <% if @can_view || module_item.nil? || can_direct_share && module_item.direct_shareable? %>
+    <% if @can_view || module_item.nil? || can_direct_share && module_item.course_copy_selection %>
       <div class="ig-admin">
         <% if @can_view || module_item.nil? %>
           <span
@@ -287,24 +286,13 @@
               <li role="presentation"><a href="<%= context_url(@context, :context_url) %>/modules/items/<%= module_item ? module_item.id : "{{ id }}" %>" class="outdent_item_link" title="<%= t('Decrease indent') %>"><%= @module_item_image_tags['outdent'] %> <%= t('Decrease indent') %></a></li>
               <li role="presentation"><a href="<%= context_url(@context, :context_url) %>/modules/items/<%= module_item ? module_item.id : "{{ id }}" %>" class="indent_item_link" title="<%= t('Increase indent') %>"><%= @module_item_image_tags['indent'] %> <%= t('Increase indent') %></a></li>
               <%end%>
-              <% if can_direct_share && (!module_item || module_item.direct_shareable?) %>
-                <li role="presentation">
-                  <a
-                    href="#"
-                    class="module_item_send_to"
-                    data-content-id="<%= module_item&.content_id.to_s %>"
-                    data-content-type="<%= module_item&.direct_share_type %>"
-                    title="<%= t("Send this module item to another user...") %>"
-                    aria-label="<%= t("Send this module item to another user...") %>"
-                    ><%= @module_item_image_tags['send_to'] %> <%= t('Send To...') %>
-                  </a>
-                </li>
+              <% if can_direct_share && (!module_item || module_item.course_copy_selection) %>
                 <li role="presentation">
                   <a
                     href="#"
                     class="module_item_copy_to"
                     data-select-id="<%= module_item&.content_id.to_s %>"
-                    data-select-class="<%= module_item&.direct_share_select_class %>"
+                    data-select-class="<%= module_item&.course_copy_selection %>"
                     title="<%= t('Copy this module item to a course...') %>"
                     aria-label="<%= t('Copy this module item to a course...') %>"
                     ><%= @module_item_image_tags['copy_to'] %> <%= t('Copy To...') %>
@@ -335,24 +323,13 @@
               <% if @can_delete || module_item.nil? %>
                 <li role="presentation"><a href="<%= context_url(@context, :context_url) %>/modules/items/<%= module_item ? module_item.id : "{{ id }}" %>" class="delete_item_link delete_link" title="<%= t('Remove this item from the module') %>"><i class="icon-trash"></i> <%= t('Remove') %></a></li>
               <% end %>
-              <% if can_direct_share && (!module_item || module_item.direct_shareable?) %>
-                <li role="presentation">
-                  <a
-                    href="#"
-                    class="module_item_send_to"
-                    data-content-id="<%= module_item&.content_id.to_s %>"
-                    data-content-type="<%= module_item&.direct_share_type %>"
-                    title="<%= t("Send this module item to another user...") %>"
-                    aria-label="<%= t("Send this module item to another user...") %>"
-                    ><%= @module_item_image_tags['send_to'] %> <%= t('Send To...') %>
-                  </a>
-                </li>
+              <% if can_direct_share && (!module_item || module_item.course_copy_selection) %>
                 <li role="presentation">
                   <a
                     href="#"
                     class="module_item_copy_to"
                     data-select-id="<%= module_item&.content_id.to_s %>"
-                    data-select-class="<%= module_item&.direct_share_select_class %>"
+                    data-select-class="<%= module_item&.course_copy_selection %>"
                     title="<%= t('Copy this module item to a course...') %>"
                     aria-label="<%= t('Copy this module item to a course...') %>"
                     ><%= @module_item_image_tags['copy_to'] %> <%= t('Copy To...') %>

@@ -1201,40 +1201,6 @@
     },
     {
       "type": "library",
-      "bom-ref": "aws-sdk-sns:ruby",
-      "name": "aws-sdk-sns",
-      "version": "1.113.0",
-      "purl": "pkg:gem/aws-sdk-sns@1.113.0",
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "15fe37d010e86f4c28b4c2f2133c463ce5c14189ec3673a1f43c30dfee511b0f"
-        }
-      ],
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "direct"
-        },
-        {
-          "name": "contesthub:platform",
-          "value": "ruby"
-        },
-        {
-          "name": "contesthub:source",
-          "value": "https://rubygems.org/gems/aws-sdk-sns-1.113.0.gem"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "Apache-2.0"
-          }
-        }
-      ]
-    },
-    {
-      "type": "library",
       "bom-ref": "aws-sdk-sqs:ruby",
       "name": "aws-sdk-sqs",
       "version": "1.112.0",
@@ -12086,13 +12052,6 @@
       "dependsOn": [
         "aws-sdk-core:ruby",
         "aws-sdk-kms:ruby",
-        "aws-sigv4:ruby"
-      ]
-    },
-    {
-      "ref": "aws-sdk-sns:ruby",
-      "dependsOn": [
-        "aws-sdk-core:ruby",
         "aws-sigv4:ruby"
       ]
     },

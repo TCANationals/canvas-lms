@@ -450,18 +450,4 @@ class ProfileController < ApplicationController
   end
   private :require_user_for_private_profile
 
-  def content_shares
-    return not_found unless @current_user.can_view_content_shares?
-
-    @user ||= @current_user
-    set_active_tab "content_shares"
-    @context = @user.profile
-
-    ccv_settings = DynamicSettings.find("common_cartridge_viewer") || {}
-    js_env({
-             COMMON_CARTRIDGE_VIEWER_URL: ccv_settings["base_url"]
-           })
-    render :content_shares
-  end
-
 end

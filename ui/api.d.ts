@@ -538,15 +538,10 @@ export type EnrollmentTerms = Readonly<{
 }>
 
 // '/api/v1/users/self/tabs',
-type TabCountsObj = Readonly<{
-  [key: string]: number | undefined
-}>
-
 export type ProfileTab = Readonly<{
   id: string
   label: string
   html_url: string
-  counts: TabCountsObj
   type?: 'internal' | 'external'
 }>
 

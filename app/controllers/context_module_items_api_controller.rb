@@ -237,7 +237,6 @@ class ContextModuleItemsApiController < ApplicationController
   skip_before_action :require_user, only: %i[index item_sequence show]
   before_action :find_student, only: %i[index show]
   include Api::V1::ContextModule
-  include PlannerApiHelper
 
   PAGE_TYPES = ["Page", "WikiPage"].freeze
 
@@ -583,7 +582,6 @@ class ContextModuleItemsApiController < ApplicationController
     if authorized_action(@context, @current_user, :read)
       get_module_item
       @item.context_module_action(@current_user, :done)
-      sync_planner_completion(@item.content, @current_user, true) if planner_enabled?
       render json: { message: t("OK") }
     end
   end
@@ -594,7 +592,6 @@ class ContextModuleItemsApiController < ApplicationController
       if (progression = @item.progression_for_user(@current_user))
         progression.uncomplete_requirement(params[:id].to_i)
         progression.evaluate
-        sync_planner_completion(@item.content, @current_user, false) if planner_enabled?
       end
       render json: { message: t("OK") }
     end

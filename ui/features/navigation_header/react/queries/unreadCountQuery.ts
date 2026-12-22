@@ -21,7 +21,6 @@ import doFetchApi from '@canvas/do-fetch-api-effect'
 import type {QueryFunctionContext} from '@tanstack/react-query'
 
 const URL_MAP: Record<string, string> = {
-  content_shares: '/api/v1/users/self/content_shares/unread_count',
   release_notes: '/api/v1/release_notes/unread_count',
 }
 

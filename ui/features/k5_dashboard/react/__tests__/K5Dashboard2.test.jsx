@@ -17,14 +17,12 @@
  */
 
 import {resetCardCache} from '@canvas/dashboard-card'
-import {resetPlanner} from '@canvas/planner'
 import {act, screen, render as testingLibraryRender, waitFor} from '@testing-library/react'
 import {setupServer} from 'msw/node'
 import {http, HttpResponse} from 'msw'
 import React from 'react'
 import {
-  MOCK_TODOS,
-  createPlannerMocks,
+  dashboardCardsHandler,
   defaultEnv,
   defaultK5DashboardProps as defaultProps,
 } from './mocks'
@@ -94,13 +92,12 @@ beforeAll(() => {
 beforeEach(() => {
 
   server.use(
-    ...createPlannerMocks(),
+    dashboardCardsHandler,
     http.get(/\/api\/v1\/users\/self\/courses.*/, () => HttpResponse.json(gradeCourses)),
     http.get('api/v1/courses/2', () =>
       HttpResponse.json({id: '2', syllabus_body: syllabus.syllabus_body}),
     ),
     http.get(/\/api\/v1\/courses\/2\/users.*/, () => HttpResponse.json(staff)),
-    http.get(/\/api\/v1\/users\/self\/todo.*/, () => HttpResponse.json(MOCK_TODOS)),
     http.put('/api/v1/users/self/settings', () => HttpResponse.json({})),
     http.put(/\/api\/v1\/users\/\d+\/colors.*/, () => HttpResponse.json([])),
   )
@@ -110,7 +107,6 @@ beforeEach(() => {
 afterEach(() => {
   server.resetHandlers()
   fakeENV.teardown()
-  resetPlanner()
   resetCardCache()
   queryClient.clear()
   sessionStorage.clear()
@@ -180,23 +176,4 @@ describe('K-5 Dashboard', () => {
     })
   })
 
-  describe('Todos Section', () => {
-    it('displays todo tab to teachers', async () => {
-      const {findByText} = render(<K5Dashboard {...defaultProps} currentUserRoles={['teacher']} />)
-      const todoTab = await findByText('To Do')
-      expect(todoTab).toBeInTheDocument()
-      act(() => todoTab.click())
-
-      const gradeButton = await findByText('Grade Plant a plant')
-      expect(gradeButton).toBeInTheDocument()
-    })
-
-    it('does not show the todos tab to students or admins', async () => {
-      const {findByRole, queryByRole} = render(
-        <K5Dashboard {...defaultProps} currentUserRoles={['admin', 'student']} />,
-      )
-      expect(await findByRole('tab', {name: 'Homeroom', selected: true})).toBeInTheDocument()
-      expect(queryByRole('tab', {name: 'To Do'})).not.toBeInTheDocument()
-    })
-  })
 })

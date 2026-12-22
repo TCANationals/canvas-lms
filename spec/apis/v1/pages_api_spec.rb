@@ -356,88 +356,6 @@ describe "Pages API", type: :request do
           expect(test_pages.pluck("title")).to eq ["Same Revised 2", "Same Revised 1"]
         end
 
-        context "planner feature enabled" do
-          it "creates a page with a todo_date" do
-            todo_date = Time.zone.local(2008, 9, 1, 12, 0, 0)
-            json = api_call(:post,
-                            "/api/v1/courses/#{@course.id}/pages",
-                            { controller: "wiki_pages_api",
-                              action: "create",
-                              format: "json",
-                              course_id: @course.to_param },
-                            { wiki_page: { title: "New Wiki Page!",
-                                           student_planner_checkbox: "1",
-                                           body: "hello new page",
-                                           student_todo_at: todo_date } })
-            page = @course.wiki_pages.where(url: json["url"]).first!
-            expect(page.todo_date).to eq todo_date
-          end
-
-          it "creates a new front page with a todo date" do
-            # we need a new course that does not already have a front page, in an account with planner enabled
-            course_with_teacher(active_all: true, account: @course.account)
-            todo_date = 1.week.from_now.beginning_of_day
-            api_call(:put,
-                     "/api/v1/courses/#{@course.id}/front_page",
-                     { controller: "wiki_pages_api",
-                       action: "update_front_page",
-                       format: "json",
-                       course_id: @course.to_param },
-                     { wiki_page: { title: "New Wiki Page!",
-                                    student_planner_checkbox: "1",
-                                    body: "hello new page",
-                                    student_todo_at: todo_date } })
-            page = @course.wiki.front_page
-            expect(page.todo_date).to eq todo_date
-          end
-
-          it "updates a page with a todo_date" do
-            todo_date = Time.zone.local(2008, 9, 1, 12, 0, 0)
-            todo_date_2 = Time.zone.local(2008, 9, 2, 12, 0, 0)
-            page = @course.wiki_pages.create!(title: "hrup", todo_date:)
-
-            api_call(:put,
-                     "/api/v1/courses/#{@course.id}/pages/#{page.url}",
-                     { controller: "wiki_pages_api",
-                       action: "update",
-                       format: "json",
-                       course_id: @course.to_param,
-                       url_or_id: page.url },
-                     { wiki_page: { student_todo_at: todo_date_2, student_planner_checkbox: "1" } })
-
-            page.reload
-            expect(page.todo_date).to eq todo_date_2
-          end
-
-          it "unsets page todo_date" do
-            page = @course.wiki_pages.create!(title: "hrup", todo_date: Time.zone.now)
-            api_call(:put,
-                     "/api/v1/courses/#{@course.id}/pages/#{page.url}",
-                     { controller: "wiki_pages_api",
-                       action: "update",
-                       format: "json",
-                       course_id: @course.to_param,
-                       url_or_id: page.url },
-                     { wiki_page: { student_planner_checkbox: false } })
-            page.reload
-            expect(page.todo_date).to be_nil
-          end
-
-          it "unsets page todo_date only if explicitly asked for" do
-            now = Time.zone.now
-            page = @course.wiki_pages.create!(title: "hrup", todo_date: now)
-            api_call(:put,
-                     "/api/v1/courses/#{@course.id}/pages/#{page.url}",
-                     { controller: "wiki_pages_api",
-                       action: "update",
-                       format: "json",
-                       course_id: @course.to_param,
-                       url_or_id: page.url },
-                     { wiki_page: {} })
-            page.reload
-            expect(page.todo_date).to eq now
-          end
-        end
       end
     end
 
@@ -472,7 +390,6 @@ describe "Pages API", type: :request do
                      "front_page" => false,
                      "locked_for_user" => false,
                      "page_id" => @hidden_page.id,
-                     "todo_date" => nil,
                      "publish_at" => nil }
         expect(json).to eq expected
       end
@@ -528,7 +445,6 @@ describe "Pages API", type: :request do
                      "front_page" => true,
                      "locked_for_user" => false,
                      "page_id" => page.id,
-                     "todo_date" => nil,
                      "publish_at" => nil }
         expect(json).to eq expected
       end
@@ -1408,22 +1324,6 @@ describe "Pages API", type: :request do
       expect(json.map { |entry| entry.slice(*%w[hide_from_students url created_at updated_at title]) }).to eq(
         [{ "hide_from_students" => false, "url" => @front_page.url, "created_at" => @front_page.created_at.as_json, "updated_at" => @front_page.revised_at.as_json, "title" => @front_page.title }]
       )
-    end
-
-    it "does not allow update to page todo_date if student" do
-      todo_date = Time.zone.local(2008, 9, 1, 12, 0, 0)
-      page = @course.wiki_pages.create!(title: "hrup", todo_date:)
-      api_call(:put,
-               "/api/v1/courses/#{@course.id}/pages/#{page.url}",
-               { controller: "wiki_pages_api",
-                 action: "update",
-                 format: "json",
-                 course_id: @course.to_param,
-                 url_or_id: page.url },
-               { wiki_page: { student_planner_checkbox: "0" } })
-      expect(response).to be_forbidden
-      page.reload
-      expect(page.todo_date).to eq todo_date
     end
 
     it "paginates excluding hidden" do

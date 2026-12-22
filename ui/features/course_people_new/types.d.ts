@@ -120,7 +120,6 @@ export type Enrollment = {
     _id: string
     name: string
   }
-  temporaryEnrollmentSourceUserId: string | null
 }
 
 export type CustomLink = {

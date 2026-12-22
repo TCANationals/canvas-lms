@@ -25,37 +25,8 @@
 %>
 
 <% provide :page_title do %><%= dashboard_title %><% end %>
-<%
-  if show_planner?
-    # fire off these `fetch` requests now so they are ready sooner
-    six_months_ago = CGI.escape Time.now.utc.at_beginning_of_day.months_ago(6).iso8601(3)
-    beginning_of_day = CGI.escape Time.zone.now.at_beginning_of_day.utc.iso8601(3)
-    beginning_of_week = CGI.escape Time.zone.now.beginning_of_week(:sunday).utc.iso8601(3)
-    end_of_week = CGI.escape Time.zone.now.end_of_week(:sunday).utc.iso8601(3)
-    next_year = CGI.escape Time.zone.now.utc.at_beginning_of_day.years_since(1).iso8601(3)
-    last_year = CGI.escape Time.zone.now.utc.at_beginning_of_day.years_ago(1).iso8601(3)
-    if k5_user?
-%>
-      <%if !Account.site_admin.feature_enabled?(:dashboard_graphql_integration) %>
-        <%= prefetch_xhr("/api/v1/dashboard/dashboard_cards") %>
-      <% end %>
-      <%= prefetch_xhr("/api/v1/planner/items?start_date=#{last_year}&order=asc&per_page=1") %>
-      <%= prefetch_xhr("/api/v1/planner/items?end_date=#{next_year}&order=desc&per_page=1") %>
-      <%= prefetch_xhr("/api/v1/planner/items?start_date=#{beginning_of_week}&end_date=#{end_of_week}&per_page=100") %>
-      <%= prefetch_xhr('/api/v1/users/self/missing_submissions?include%5B%5D=planner_overrides&filter%5B%5D=current_grading_period&filter%5B%5D=submittable&per_page=100') %>
-    <% else %>
-      <%if !Account.site_admin.feature_enabled?(:dashboard_graphql_integration) %>
-        <%= prefetch_xhr("/api/v1/dashboard/dashboard_cards") %>
-      <% end %>
-      <%= prefetch_xhr("/api/v1/planner/items?start_date=#{six_months_ago}&filter=new_activity&order=asc") %>
-      <%= prefetch_xhr("/api/v1/planner/items?end_date=#{beginning_of_day}&order=desc&per_page=1") %>
-      <%= prefetch_xhr("/api/v1/planner/items?start_date=#{beginning_of_day}") %>
-      <%= prefetch_xhr('/api/v1/users/self/missing_submissions?include%5B%5D=planner_overrides&filter%5B%5D=current_grading_period&filter%5B%5D=submittable') %>
-    <% end %>
-  <% end %>
-
 <% provide :right_side do %>
-  <% if !show_planner? and !k5_user? %>
+  <% if !k5_user? %>
     <div class="placeholder"></div>
   <% end %>
 <% end %>
@@ -83,9 +54,6 @@
     <% end %>
 
     <div id="dashboard_header_container" class="ic-Dashboard-header" data-props="<%=dashboard_header_container_props.to_json%>"></div>
-    <% if planner_enabled? %>
-      <div id="dashboard-planner" class="StudentPlanner__Container" style="display: <%= show_planner? ? 'block' : 'none' %>"></div>
-    <% end %>
     <div
       id="dashboard-activity"
       class="ic-Dashboard-Activity"

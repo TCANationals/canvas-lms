@@ -19,9 +19,7 @@
 import {useScope as createI18nScope} from '@canvas/i18n'
 import PropTypes from 'prop-types'
 import React, {forwardRef, useEffect, useLayoutEffect, useRef, useState} from 'react'
-import {Provider, connect} from 'react-redux'
 
-import {store} from '@canvas/planner'
 import {AccessibleContent} from '@instructure/ui-a11y-content'
 import {Button} from '@instructure/ui-buttons'
 import {Flex} from '@instructure/ui-flex'
@@ -29,7 +27,6 @@ import {Heading} from '@instructure/ui-heading'
 import {
   IconAddLine,
   IconBankLine,
-  IconCalendarMonthLine,
   IconEditSolid,
   IconGroupLine,
   IconHomeLine,
@@ -46,11 +43,8 @@ import {View} from '@instructure/ui-view'
 import {showFlashError} from '@canvas/alerts'
 import {InstUIModal as Modal} from '@canvas/instui-bindings'
 import GroupsPage from '@canvas/k5/react/GroupsPage'
-import K5DashboardContext from '@canvas/k5/react/K5DashboardContext'
 import K5Tabs, {scrollElementIntoViewIfCoveredByHeader} from '@canvas/k5/react/K5Tabs'
 import ResourcesPage from '@canvas/k5/react/ResourcesPage'
-import SchedulePage from '@canvas/k5/react/SchedulePage'
-import usePlanner from '@canvas/k5/react/hooks/usePlanner'
 import useTabState from '@canvas/k5/react/hooks/useTabState'
 import {
   DEFAULT_COURSE_COLOR,
@@ -58,7 +52,6 @@ import {
   TAB_IDS,
   dropCourse,
 } from '@canvas/k5/react/utils'
-import {mapStateToProps} from '@canvas/k5/redux/redux-helpers'
 import {reloadWindow} from '@canvas/util/globalUtils'
 import EmptyCourse from './EmptyCourse'
 import EmptyHome from './EmptyHome'
@@ -77,11 +70,6 @@ const COURSE_TABS = [
     id: TAB_IDS.HOME,
     icon: IconHomeLine,
     label: I18n.t('Home'),
-  },
-  {
-    id: TAB_IDS.SCHEDULE,
-    icon: IconCalendarMonthLine,
-    label: I18n.t('Schedule'),
   },
   {
     id: TAB_IDS.MODULES,
@@ -107,7 +95,7 @@ const COURSE_TABS = [
 
 // Translates server-side tab IDs to their associated frontend IDs
 const translateTabId = id => {
-  if (id === '19') return TAB_IDS.SCHEDULE
+  if (id === '19') return null
   if (id === '10') return TAB_IDS.MODULES
   if (id === '7') return TAB_IDS.GROUPS
   if (id === '5') return TAB_IDS.GRADES
@@ -366,9 +354,6 @@ CourseHeaderOptions.propTypes = {
 }
 
 export function K5Course({
-  assignmentsDueToday,
-  assignmentsMissing,
-  assignmentsCompletedForToday,
   bannerImageUrl,
   cardImageUrl,
   color,
@@ -376,11 +361,9 @@ export function K5Course({
   defaultTab,
   id,
   name,
-  timeZone,
   canManage = false,
   canManageGroups,
   canReadAsAdmin,
-  plannerEnabled = false,
   hideFinalGrades,
   currentUser,
   userIsStudent,
@@ -411,13 +394,6 @@ export function K5Course({
     .filter(link => link.url && /^https?:\/\//i.test(link.url))
   const {activeTab, currentTab, handleTabChange} = useTabState(defaultTab, renderTabs)
   const [tabsRef, setTabsRef] = useState(null)
-  const plannerInitialized = usePlanner({
-    plannerEnabled,
-    isPlannerActive: () => activeTab.current === TAB_IDS.SCHEDULE,
-    focusFallback: tabsRef,
-    singleCourse: true,
-  })
-
   /* Rails renders the modules partial into #k5-modules-container. After the first render, we hide that div and
      move it into the main <View> of K5Course so the sticky tabs stick. Then show/hide it (if there's at least one
      module) based off currentTab */
@@ -527,98 +503,76 @@ export function K5Course({
   )
 
   return (
-    <K5DashboardContext.Provider
-      value={{
-        assignmentsDueToday,
-        assignmentsMissing,
-        assignmentsCompletedForToday,
-        isStudent: plannerEnabled,
-      }}
+    <View
+      as="section"
+      data-testid="main-content"
+      elementRef={e => (contentRef.current = e)}
+      onFocus={scrollElementIntoViewIfCoveredByHeader(tabsRef)}
     >
-      <View
-        as="section"
-        data-testid="main-content"
-        elementRef={e => (contentRef.current = e)}
-        onFocus={scrollElementIntoViewIfCoveredByHeader(tabsRef)}
-      >
-        <CourseHeaderOptions
-          canReadAsAdmin={canReadAsAdmin}
-          settingsPath={settingsPath}
-          showStudentView={showStudentView}
-          studentViewPath={`${studentViewPath + window.location.hash}`}
-          courseContext={name}
-          showingMobileNav={showingMobileNav}
-          ref={headerOptionsRef}
-        />
-        {!tabContentOnly && courseTabs}
-        {!renderTabs?.length && <EmptyCourse name={name} id={id} canManage={canManage} />}
-        {currentTab === TAB_IDS.HOME &&
-          (courseOverview.body || courseOverview.body?.length === 0 ? (
-            <OverviewPage
-              content={courseOverview.body}
-              url={`/courses/${id}/pages/${courseOverview.url}/edit`}
-              canEdit={courseOverview.canEdit}
-            />
-          ) : (
-            <EmptyHome
-              pagesPath={pagesPath}
-              hasWikiPages={hasWikiPages}
-              courseName={name}
-              canManage={canManage}
-            />
-          ))}
-        <SchedulePage
-          plannerEnabled={plannerEnabled}
-          plannerInitialized={plannerInitialized}
-          timeZone={timeZone}
-          userHasEnrollments={true}
-          visible={currentTab === TAB_IDS.SCHEDULE}
-          singleCourse={true}
-          contextCodes={[`course_${id}`]}
-        />
-        {currentTab === TAB_IDS.GRADES && (
-          <GradesPage
-            courseId={id}
+      <CourseHeaderOptions
+        canReadAsAdmin={canReadAsAdmin}
+        settingsPath={settingsPath}
+        showStudentView={showStudentView}
+        studentViewPath={`${studentViewPath + window.location.hash}`}
+        courseContext={name}
+        showingMobileNav={showingMobileNav}
+        ref={headerOptionsRef}
+      />
+      {!tabContentOnly && courseTabs}
+      {!renderTabs?.length && <EmptyCourse name={name} id={id} canManage={canManage} />}
+      {currentTab === TAB_IDS.HOME &&
+        (courseOverview.body || courseOverview.body?.length === 0 ? (
+          <OverviewPage
+            content={courseOverview.body}
+            url={`/courses/${id}/pages/${courseOverview.url}/edit`}
+            canEdit={courseOverview.canEdit}
+          />
+        ) : (
+          <EmptyHome
+            pagesPath={pagesPath}
+            hasWikiPages={hasWikiPages}
             courseName={name}
-            hideFinalGrades={hideFinalGrades}
-            currentUser={currentUser}
-            userIsStudent={userIsStudent}
-            userIsCourseAdmin={canReadAsAdmin}
-            gradingScheme={gradingScheme}
-            pointsBasedGradingScheme={pointsBasedGradingScheme}
-            restrictQuantitativeData={restrictQuantitativeData}
-            scalingFactor={scalingFactor}
+            canManage={canManage}
           />
-        )}
-        <ResourcesPage
-          cards={[{id, originalName: name, shortName: name, isHomeroom: false, canManage}]}
-          cardsSettled={true}
-          visible={currentTab === TAB_IDS.RESOURCES}
-          showStaff={false}
-          isSingleCourse={true}
-          customLinks={customLinks}
+        ))}
+      {currentTab === TAB_IDS.GRADES && (
+        <GradesPage
+          courseId={id}
+          courseName={name}
+          hideFinalGrades={hideFinalGrades}
+          currentUser={currentUser}
+          userIsStudent={userIsStudent}
+          userIsCourseAdmin={canReadAsAdmin}
+          gradingScheme={gradingScheme}
+          pointsBasedGradingScheme={pointsBasedGradingScheme}
+          restrictQuantitativeData={restrictQuantitativeData}
+          scalingFactor={scalingFactor}
         />
-        {currentTab === TAB_IDS.MODULES && !modulesExist && !canManage && <EmptyModules />}
-        {currentTab === TAB_IDS.GROUPS && (
-          <GroupsPage
-            courseId={id}
-            groupsPath={groupsPath}
-            showTeacherPage={canReadAsAdmin}
-            canManageGroups={canManageGroups}
-          />
-        )}
-      </View>
-    </K5DashboardContext.Provider>
+      )}
+      <ResourcesPage
+        cards={[{id, originalName: name, shortName: name, isHomeroom: false, canManage}]}
+        cardsSettled={true}
+        visible={currentTab === TAB_IDS.RESOURCES}
+        showStaff={false}
+        isSingleCourse={true}
+        customLinks={customLinks}
+      />
+      {currentTab === TAB_IDS.MODULES && !modulesExist && !canManage && <EmptyModules />}
+      {currentTab === TAB_IDS.GROUPS && (
+        <GroupsPage
+          courseId={id}
+          groupsPath={groupsPath}
+          showTeacherPage={canReadAsAdmin}
+          canManageGroups={canManageGroups}
+        />
+      )}
+    </View>
   )
 }
 
 K5Course.propTypes = {
-  assignmentsDueToday: PropTypes.object.isRequired,
-  assignmentsMissing: PropTypes.object.isRequired,
-  assignmentsCompletedForToday: PropTypes.object.isRequired,
   id: PropTypes.string.isRequired,
   name: PropTypes.string.isRequired,
-  timeZone: PropTypes.string.isRequired,
   bannerImageUrl: PropTypes.string,
   cardImageUrl: PropTypes.string,
   canManage: PropTypes.bool,
@@ -626,7 +580,6 @@ K5Course.propTypes = {
   canReadAsAdmin: PropTypes.bool.isRequired,
   color: PropTypes.string,
   defaultTab: PropTypes.string,
-  plannerEnabled: PropTypes.bool,
   courseOverview: PropTypes.shape({
     body: PropTypes.string,
     url: PropTypes.string,
@@ -651,10 +604,4 @@ K5Course.propTypes = {
   scalingFactor: PropTypes.number,
 }
 
-const WrappedK5Course = connect(mapStateToProps)(K5Course)
-
-export default props => (
-  <Provider store={store}>
-    <WrappedK5Course {...props} />
-  </Provider>
-)
+export default K5Course

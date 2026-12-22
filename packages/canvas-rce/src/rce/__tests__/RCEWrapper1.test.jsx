@@ -155,6 +155,47 @@ describe('RCEWrapper', () => {
       element = createBasicElement()
     })
 
+    it('keeps private media authenticated without granting other previews or saved frames origin access', () => {
+      const frames = [
+        ['/media_attachments_iframe/17?type=video&amp;embedded=true', 'allow-same-origin'],
+        [`${window.location.origin}/media_objects_iframe/m-audio`, 'allow-same-origin'],
+        ['https://external.example/media_attachments_iframe/17', ''],
+        ['//external.example/media_objects_iframe/m-audio', ''],
+        ['/media_attachments_iframe/17/../../private', ''],
+        ['/media_objects_iframe/m-audio%2fother', ''],
+        ['/private?path=/media_attachments_iframe/17', ''],
+        ['/media_attachments_iframe/17', '', 'srcdoc="untrusted"'],
+      ]
+      const event = {
+        content: frames
+          .map(([src, , extra = '']) =>
+            `<iframe data-media-type="video" sandbox="" src="${src}" ${extra}></iframe>`,
+          )
+          .join(''),
+      }
+      const filters = {}
+      editor.parser = {addNodeFilter: (name, filter) => (filters[name] = filter)}
+      editor.schema = {getNonEmptyElements: () => ({})}
+      element.wrapOptions({}).setup(editor)
+      editor.dispatch('PreInit')
+
+      const parse = () => new DOMParser().parseFromString(event.content, 'text/html')
+      const previews = Array.from(parse().querySelectorAll('iframe'))
+      filters.iframe(
+        previews.map(frame => ({
+          attr: (name, value) =>
+            value === undefined ? frame.getAttribute(name) ?? undefined : frame.setAttribute(name, value),
+        })),
+      )
+      editor.dispatch('PostProcess', event)
+      const saved = parse().querySelectorAll('iframe')
+      frames.forEach(([, policy], i) => {
+        expect(previews[i].getAttribute('sandbox')).toBe(policy)
+        expect(saved[i].getAttribute('sandbox')).toBe(policy)
+        expect(saved[i].getAttribute('src')).toBe(previews[i].getAttribute('src'))
+      })
+    })
+
     it('syncs content during toggle if coming back from hidden instance', () => {
       editor.hidden = true
       document.getElementById(textareaId).value = 'Some Input HTML'

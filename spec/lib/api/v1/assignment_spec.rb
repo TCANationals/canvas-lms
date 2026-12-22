@@ -87,27 +87,11 @@ describe "Api::V1::Assignment" do
       expect(json["needs_grading_count_by_section"]).to eq []
     end
 
-    it "includes an associated planner override when flag is passed" do
-      po = planner_override_model(user:, plannable: assignment)
-      json = api.assignment_json(assignment,
-                                 user,
-                                 session,
-                                 { include_planner_override: true })
-      expect(json).to have_key("planner_override")
-      expect(json["planner_override"]["id"]).to eq po.id
-    end
-
     it "includes the assignment's post policy" do
       assignment.post_policy.update!(post_manually: true)
 
       json = api.assignment_json(assignment, user, session)
       expect(json["post_manually"]).to be true
-    end
-
-    it "returns nil for planner override when flag is passed and there is no override" do
-      json = api.assignment_json(assignment, user, session, { include_planner_override: true })
-      expect(json).to have_key("planner_override")
-      expect(json["planner_override"]).to be_nil
     end
 
     describe "the allowed_attempts attribute" do

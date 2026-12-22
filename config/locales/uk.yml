@@ -13191,21 +13191,6 @@ uk:
   pointspossible_points_possible_964c8592: "%{pointsPossible} можливих балів"
   pointspossible_pts_624a6733: "%{pointsPossible} балів"
   poland_48_e77cc14d: "Польща (+48)"
-  polling: 
-    poll_sessions: 
-      errors: 
-        course_required: "Курс обов'язковий."
-      validations: 
-        section_belongs_to_course: "Цей розділ курсу не належить існуючому курсу."
-    poll_submissions: 
-      validations: 
-        poll_choice_belongs_to_poll: "Цей вибір опитування не належить до існуючого опитування."
-        poll_is_published: "Цей сеанс опитування не відкритий для подання."
-  polling/poll_submission: 
-    polling: 
-      poll_submissions: 
-        validations: 
-          user_and_poll_session_uniqueness: "може подати лише один вибір за один сеанс опитування."
   poor_1150a0f8: Бідно
   poor_score_715306e2: "Погана оцінка"
   port_75f69d1: Порт

@@ -43,13 +43,6 @@ enhanced_course_creation_account_fetching:
   display_name: 'Use a new endpoint for fetching course creation accounts'
   description: Use new improved logic to fetch all accounts a user can create courses in.
 
-render_both_to_do_lists:
-  applies_to: SiteAdmin
-  state: hidden
-  display_name: Render both To Do lists for teachers with student enrollments
-  description: |-
-    Renders both To Do lists on the dashboard sidebar for teachers with student enrollments.
-
 instui_for_import_page:
   state: hidden
   display_name: Use InstUI for the course import page
@@ -182,19 +175,3 @@ syllabus_versioning:
       state: allowed_on
     ci:
       state: allowed_on
-
-planner_submittable_completion_filter:
-  state: hidden
-  display_name: Planner Submittable Completion Filter
-  description: |-
-    When enabled, the planner's complete/incomplete filters will correctly
-    account for graded quizzes, graded discussions, and wiki page assignments
-    whose completion state is tracked via a planner override on the submittable
-    object rather than the assignment directly.
-  applies_to: SiteAdmin
-  environments:
-    development:
-      state: allowed_on
-    ci:
-      state: allowed_on
-

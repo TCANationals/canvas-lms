@@ -33,7 +33,6 @@ gem "addressable", "~> 2.8", require: false
 gem "authlogic", github: "binarylogic/authlogic", ref: "d155fff4672595af99cb3488d9731f1efc595049"
   gem "scrypt", "~> 3.0"
 gem "aws-sdk-s3", "~> 1.119", require: false
-gem "aws-sdk-sns", "~> 1.60", require: false
 gem "aws-sdk-sqs", "~> 1.53", require: false
 gem "rqrcode", "~> 3.0", require: false
 gem "bcrypt", "~> 3.1"

@@ -1510,11 +1510,6 @@ describe Account do
       expect { @account.save! }.not_to change { @account.default_dashboard_view }
     end
 
-    it "contains planner" do
-      @account.default_dashboard_view = "planner"
-      @account.save!
-      expect(@account.default_dashboard_view).to eq "planner"
-    end
   end
 
   describe "#update_user_dashboards" do
@@ -1533,14 +1528,14 @@ describe Account do
     end
 
     it "adds or overwrite all account users' dashboard_view preference" do
-      @account.default_dashboard_view = "planner"
+      @account.default_dashboard_view = "cards"
       @account.save!
       @account.reload
 
       expect([@user1.dashboard_view(@account), @user2.dashboard_view(@account)]).to match_array(["activity", "cards"])
       @account.update_user_dashboards(synchronous: true)
       @account.reload
-      expect([@user1.reload.dashboard_view(@account), @user2.reload.dashboard_view(@account)]).to match_array(Array.new(2, "planner"))
+      expect([@user1.reload.dashboard_view(@account), @user2.reload.dashboard_view(@account)]).to match_array(Array.new(2, "cards"))
     end
   end
 

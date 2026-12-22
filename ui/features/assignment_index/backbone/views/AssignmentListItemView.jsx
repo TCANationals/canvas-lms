@@ -20,7 +20,6 @@ import DateAvailable from '@canvas/assignments/react/DateAvailable'
 import DateDue from '@canvas/assignments/react/DateDue'
 import Backbone from '@canvas/backbone'
 import DirectShareCourseTray from '@canvas/direct-sharing/react/components/DirectShareCourseTray'
-import DirectShareUserModal from '@canvas/direct-sharing/react/components/DirectShareUserModal'
 import {scoreToPercentage} from '@canvas/grading/GradeCalculationHelper'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import * as MoveItem from '@canvas/move-item-tray'
@@ -61,7 +60,6 @@ export default (AssignmentListItemView = (function () {
       this.renderItemAssignToTray = this.renderItemAssignToTray.bind(this)
       this.onAssign = this.onAssign.bind(this)
       this.onDelete = this.onDelete.bind(this)
-      this.onSendAssignmentTo = this.onSendAssignmentTo.bind(this)
       this.onCopyAssignmentTo = this.onCopyAssignmentTo.bind(this)
       this.onUnlockAssignment = this.onUnlockAssignment.bind(this)
       this.onLockAssignment = this.onLockAssignment.bind(this)
@@ -101,7 +99,6 @@ export default (AssignmentListItemView = (function () {
         'click .delete_assignment': 'onDelete',
         'click .duplicate_assignment': 'onDuplicate',
         'click .assign-to-link': 'onAssign',
-        'click .send_assignment_to': 'onSendAssignmentTo',
         'click .copy_assignment_to': 'onCopyAssignmentTo',
         keydown: 'handleKeys',
         mousedown: 'stopMoveIfProtected',
@@ -279,11 +276,9 @@ export default (AssignmentListItemView = (function () {
           multipleDueDates={data.multipleDueDates}
           allDates={this.model.allDates()}
           singleSectionDueDate={data.singleSectionDueDate}
-          todoDate={data.todo_date}
           linkHref={this.model.htmlUrl()}
         />
       )
-
       if (this._dateDueRoot) {
         rerender(this._dateDueRoot, component)
       } else {
@@ -531,35 +526,6 @@ export default (AssignmentListItemView = (function () {
         this.delete()
         return this.focusOnGroupByID(id)
       }
-    }
-
-    onSendAssignmentTo(e) {
-      e.preventDefault()
-      const renderModal = open => {
-        const mountPoint = document.getElementById('send-to-mount-point')
-        if (!mountPoint) {
-          return
-        }
-
-        ReactDOM.render(
-          React.createElement(DirectShareUserModal, {
-            open,
-            courseId: ENV.COURSE_ID || ENV.COURSE.id,
-            contentShare: {content_type: 'assignment', content_id: this.model.id},
-            shouldReturnFocus: false,
-            onDismiss: dismissModal,
-          }),
-          mountPoint,
-        )
-      }
-
-      const dismissModal = () => {
-        renderModal(false)
-        // delay necessary because something else is messing with our focus, even with shouldReturnFocus: false
-        return setTimeout(() => this.$settingsButton.focus(), 100)
-      }
-
-      return renderModal(true)
     }
 
     onCopyAssignmentTo(e) {

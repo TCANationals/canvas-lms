@@ -54,13 +54,12 @@ class CommunicationChannel < ApplicationRecord
 
   # Constants for the different supported communication channels
   TYPE_EMAIL          = "email"
-  TYPE_PUSH           = "push"
   TYPE_SMS            = "sms"
   TYPE_SLACK          = "slack"
   TYPE_TWITTER        = "twitter" # NOTE: Deprecated
   TYPE_PERSONAL_EMAIL = "personal_email"
 
-  VALID_TYPES = [TYPE_EMAIL, TYPE_SMS, TYPE_TWITTER, TYPE_PUSH, TYPE_SLACK, TYPE_PERSONAL_EMAIL].freeze
+  VALID_TYPES = [TYPE_EMAIL, TYPE_SMS, TYPE_TWITTER, TYPE_SLACK, TYPE_PERSONAL_EMAIL].freeze
 
   RETIRE_THRESHOLD = 1
 
@@ -209,16 +208,6 @@ class CommunicationChannel < ApplicationRecord
     pseudonym&.account || user.pseudonym&.account
   end
 
-  # Return the 'path' for simple communication channel types like email and sms.
-  def path_description
-    case path_type
-    when TYPE_PUSH
-      t "For All Devices"
-    else
-      path
-    end
-  end
-
   def forgot_password!
     return if Rails.cache.read(["recent_password_reset", global_id].cache_key) == true
 
@@ -261,6 +250,13 @@ class CommunicationChannel < ApplicationRecord
     Mailer.create_message(m).deliver_now
   end
 
+  def e164_path
+    return path if /\A\+\d+\z/.match?(path)
+
+    number = path[/\A(\d+)(?:@.+)?\z/, 1]
+    "+#{Login::OtpHelper::DEFAULT_US_COUNTRY_CODE}#{number}" if number
+  end
+
   def otp_impaired?
     return false unless path_type == TYPE_SMS
 
@@ -276,27 +272,7 @@ class CommunicationChannel < ApplicationRecord
     message = t :body, "Your Canvas verification code is %{verification_code}", verification_code: code
     case path_type
     when TYPE_SMS
-      if Setting.get("mfa_via_sms", true) == "true" && e164_path && account&.feature_enabled?(:notification_service)
-        InstStatsd::Statsd.increment("message.deliver.sms.one_time_password",
-                                     short_stat: "message.deliver",
-                                     tags: { path_type: "sms", notification_name: "one_time_password" })
-        InstStatsd::Statsd.increment(
-          "message.deliver.sms.#{account.global_id}",
-          short_stat: "message.deliver_per_account",
-          tags: { path_type: "sms" }.merge(
-            Utils::InstStatsdUtils::Tags.tags_for(account.shard)
-          )
-        )
-        Services::NotificationService.process(
-          "otp:#{global_id}",
-          message,
-          "sms",
-          e164_path,
-          priority: true
-        )
-      else
-        delay_if_production(priority: Delayed::HIGH_PRIORITY).send_otp_via_sms_gateway!(message)
-      end
+      delay_if_production(priority: Delayed::HIGH_PRIORITY).send_otp_via_sms_gateway!(message)
     when TYPE_EMAIL
       m = messages.temp_record
       m.to = path
@@ -346,7 +322,7 @@ class CommunicationChannel < ApplicationRecord
   # Get the list of communication channels that overrides an association's default order clause.
   # This returns an unretired and properly ordered already fetch array of CommunicationChannel objects ready for usage.
   def self.all_ordered_for_display(user)
-    rank_order = [TYPE_EMAIL, TYPE_SMS, TYPE_PUSH]
+    rank_order = [TYPE_EMAIL, TYPE_SMS]
     rank_order << TYPE_SLACK if user.associated_root_accounts.any? { |a| a.settings[:encrypted_slack_key] }
     unretired.where(communication_channels: { path_type: rank_order })
              .order(Arel.sql("#{rank_sql(rank_order, "communication_channels.path_type")} ASC, communication_channels.position asc")).to_a
@@ -426,8 +402,6 @@ class CommunicationChannel < ApplicationRecord
   end
 
   def merge_candidates(break_on_first_found: false)
-    return [] if path_type == "push"
-
     shards = self.class.associated_shards(path) if Enrollment.cross_shard_invitations?
     shards ||= [shard]
     scope = CommunicationChannel.active.by_path(path).of_type(path_type)
@@ -548,20 +522,6 @@ class CommunicationChannel < ApplicationRecord
       "workflow_state <> 'retired' OR (workflow_state = 'retired' AND created_at > ?)", 1.hour.ago
     ).count
     number_channels < max_allowed_channels
-  end
-
-  def e164_path
-    # return if already in e.164 format
-    return path if /^\+\d+$/.match?(path)
-
-    is_plain_number = /^\d+$/.match?(path)
-    domain_match = path.match(/^(?<number>\d+)@(?<domain>.+)$/)
-    number = domain_match ? domain_match[:number] : (path if is_plain_number)
-
-    # return number in e.164 format with default US country code if number is present
-    return "+#{Login::OtpHelper::DEFAULT_US_COUNTRY_CODE}#{number}" if number
-
-    nil
   end
 
   class << self

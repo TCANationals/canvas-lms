@@ -312,21 +312,13 @@ export const dropCourse = url =>
 export const TAB_IDS = {
   HOME: 'tab-home',
   HOMEROOM: 'tab-homeroom',
-  SCHEDULE: 'tab-schedule',
   GRADES: 'tab-grades',
   RESOURCES: 'tab-resources',
   GROUPS: 'tab-groups',
   MODULES: 'tab-modules',
-  TODO: 'tab-todo',
-}
-
-export const FOCUS_TARGETS = {
-  TODAY: 'today',
-  MISSING_ITEMS: 'missing-items',
 }
 
 export const DEFAULT_COURSE_COLOR = '#334451'
-
 export const GradingPeriodShape = {
   id: PropTypes.string.isRequired,
   title: PropTypes.string.isRequired,

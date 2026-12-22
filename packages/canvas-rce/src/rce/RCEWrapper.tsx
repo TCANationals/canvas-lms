@@ -60,6 +60,7 @@ import KeyboardShortcutModal from './KeyboardShortcutModal'
 import AlertMessageArea from './AlertMessageArea'
 import alertHandler from './alertHandler'
 import {isFileLink, isImageEmbed} from './plugins/shared/ContentSelection'
+import {setupMediaSandbox} from './plugins/shared/iframeUtils'
 import {countShouldIgnore} from './plugins/instructure_wordcount/utils/countContent'
 import launchWordcountModal from './plugins/instructure_wordcount/clickCallback'
 import {determineOSDependentKey} from './userOS'
@@ -1689,6 +1690,7 @@ class RCEWrapper extends React.Component<RCEWrapperProps, RCEWrapperState> {
         // TinyMCE no longer accepts non_empty_elements. Preserve standalone Canvas
         // anchors, icon fonts and ruby annotations in both parser and DOM checks.
         editor.on('PreInit', () => {
+          setupMediaSandbox(editor)
           const nonEmpty = editor.schema.getNonEmptyElements()
           for (const tag of ['a', 'i', 'ruby']) {
             nonEmpty[tag] = nonEmpty[tag.toUpperCase()] = {}

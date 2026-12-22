@@ -31,7 +31,6 @@ class Quizzes::Quiz < ApplicationRecord
   include ContextModuleItem
   include DatesOverridable
   include SearchTermHelper
-  include Plannable
   include Canvas::DraftStateValidations
   include LockedFor
   include LinkedAttachmentHandler
@@ -50,7 +49,6 @@ class Quizzes::Quiz < ApplicationRecord
   belongs_to :assignment, inverse_of: :quiz, class_name: "AbstractAssignment"
   belongs_to :assignment_group
   belongs_to :root_account, class_name: "Account"
-  has_many :ignores, as: :asset
 
   validates :description, length: { maximum: maximum_long_text_length, allow_blank: true }
   validates :title, length: { maximum: maximum_string_length, allow_nil: true }
@@ -1159,29 +1157,11 @@ class Quizzes::Quiz < ApplicationRecord
       .where(user_due_date: start..ending)
   }
 
-  # Return quizzes (up to limit) that do not have any submissions
-  scope :need_submitting_info, lambda { |user_id, limit|
-    where("(SELECT COUNT(id) FROM #{Quizzes::QuizSubmission.quoted_table_name}
-            WHERE quiz_id = quizzes.id
-            AND workflow_state = 'complete'
-            AND user_id = ?) = 0",
-          user_id)
-      .limit(limit)
-      .order("quizzes.due_at")
-      .preload(:context)
-  }
-
   scope :not_locked, lambda {
     where("(quizzes.unlock_at IS NULL OR quizzes.unlock_at<:now) AND (quizzes.lock_at IS NULL OR quizzes.lock_at>:now)",
           now: Time.zone.now)
   }
 
-  scope :not_ignored_by, lambda { |user, purpose|
-    where.not(Ignore.where(asset_type: "Quizzes::Quiz",
-                           user_id: user,
-                           purpose:).where("asset_id=quizzes.id")
-                       .arel.exists)
-  }
 
   def submission_action_string
     t :submission_action_take_quiz, "Take %{title}", title:

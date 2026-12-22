@@ -34,7 +34,6 @@ class Enrollment < ApplicationRecord
   belongs_to :root_account, class_name: "Account", inverse_of: :enrollments
   belongs_to :user, inverse_of: :enrollments
   belongs_to :sis_pseudonym, class_name: "Pseudonym", inverse_of: :sis_enrollments
-  belongs_to :temporary_enrollment_pairing, inverse_of: :enrollments
 
   belongs_to :role
   include Role::AssociationHelper
@@ -214,16 +213,7 @@ class Enrollment < ApplicationRecord
 
     p.dispatch :enrollment_accepted
     p.to do |record|
-      course_admins = record.course.participating_admins.restrict_to_sections([record.course_section_id]) - [user]
-      if record.root_account.feature_enabled?(:temporary_enrollments)
-        user_ids =
-          Enrollment.joins(:enrollment_state).where(user_id: course_admins, course_section_id: record.course_section_id)
-                    .where("enrollments.temporary_enrollment_source_user_id IS NULL AND enrollments.workflow_state = 'active' OR
-                           (enrollments.temporary_enrollment_source_user_id IS NOT NULL AND enrollment_states.state = 'active')")
-                    .distinct.pluck(:user_id)
-        course_admins = course_admins.select { |admin| Array(user_ids).include?(admin.id) }
-      end
-      course_admins
+      record.course.participating_admins.restrict_to_sections([record.course_section_id]) - [user]
     end
     p.whenever do |record|
       record.course &&
@@ -297,31 +287,6 @@ class Enrollment < ApplicationRecord
   }
 
   scope :not_fake, -> { where("enrollments.type<>'StudentViewEnrollment'") }
-
-  # SQL condition that excludes temporary enrollments that are not currently
-  # active by date. Course admin temp enrollments get 'inactive' state when
-  # future (not view_restrictable?), while student ones get
-  # 'pending_active', so we check for state = 'active' to cover all types.
-  def self.pending_temporary_enrollment_exclusion_sql
-    "enrollments.temporary_enrollment_source_user_id IS NULL OR EXISTS (" \
-      "SELECT 1 FROM #{EnrollmentState.quoted_table_name} " \
-      "WHERE enrollment_states.enrollment_id = enrollments.id " \
-      "AND enrollment_states.state = 'active')"
-  end
-
-  scope :excluding_pending_temporary_enrollments, lambda {
-    where(pending_temporary_enrollment_exclusion_sql)
-  }
-
-  scope :temporary_enrollment_recipients_for_provider, lambda { |user|
-    active.joins(:course).where(temporary_enrollment_source_user_id: user,
-                                courses: { workflow_state: %w[available claimed created] })
-  }
-
-  scope :temporary_enrollments_for_recipient, lambda { |user|
-    active.joins(:course).where(user_id: user, courses: { workflow_state: %w[available claimed created] })
-          .where.not(temporary_enrollment_source_user_id: nil)
-  }
 
   def self.readable_types
     # with enough use, even translations can add up
@@ -1120,36 +1085,6 @@ class Enrollment < ApplicationRecord
     else
       include_future ? student? : participating_student?
     end
-  end
-
-  def temporary_enrollment?
-    temporary_enrollment_source_user_id.present?
-  end
-
-  def temporary_enrollment_display_state
-    return nil unless temporary_enrollment?
-
-    es = enrollment_state
-    case es.state
-    when "pending_active", "pending_invited"
-      "future"
-    when "active", "invited"
-      "active"
-    when "completed"
-      "completed"
-    when "inactive"
-      # Future admin-type enrollments get "inactive" with state_valid_until
-      # set to the start date; truly inactive enrollments do not
-      es.state_valid_until.present? ? "future" : "inactive"
-    else
-      es.state
-    end
-  end
-
-  def temporary_enrollment_source_user
-    return nil unless temporary_enrollment?
-
-    User.find(temporary_enrollment_source_user_id)
   end
 
   def teacher?

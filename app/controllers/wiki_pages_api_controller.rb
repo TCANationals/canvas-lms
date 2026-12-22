@@ -325,8 +325,7 @@ class WikiPagesApiController < ApplicationController
                      when "updated_at"
                        # Match the behavior of the wiki_page_json method where updated_at is set to revised_at
                        :revised_at
-                     when "created_at",
-                       "todo_date"
+                     when "created_at"
                        params[:sort].to_sym
                      end
       if order_clause
@@ -396,7 +395,6 @@ class WikiPagesApiController < ApplicationController
       allowed_fields = Set[:title, :body]
       allowed_fields << :block_editor_attributes if @context.account.feature_enabled?(:block_editor) || @context.try(:block_content_editor_enabled?)
       update_params = get_update_params(allowed_fields)
-      assign_todo_date
       @page.saving_user = @current_user
       if !update_params.is_a?(Symbol) && @page.update(update_params) && process_front_page
         log_asset_access(@page, "wiki", @wiki, "participate")
@@ -482,7 +480,6 @@ class WikiPagesApiController < ApplicationController
     end
 
     if perform_update
-      assign_todo_date
       update_params = get_update_params(allowed_fields)
       @page.saving_user = @current_user
       if !update_params.is_a?(Symbol) && @page.update(update_params) && process_front_page
@@ -809,19 +806,6 @@ class WikiPagesApiController < ApplicationController
     page_params
   end
 
-
-  def assign_todo_date
-    return if params.dig(:wiki_page, :student_todo_at).nil? && params.dig(:wiki_page, :student_planner_checkbox).nil?
-
-    if @page.context.grants_right?(@current_user, session, :manage_course_content_edit)
-      @page.todo_date = params.dig(:wiki_page, :student_todo_at) if params.dig(:wiki_page, :student_todo_at)
-      # Only clear out if the checkbox is explicitly specified in the request
-      if params[:wiki_page].key?("student_planner_checkbox") &&
-         !value_to_boolean(params[:wiki_page][:student_planner_checkbox])
-        @page.todo_date = nil
-      end
-    end
-  end
 
   def process_front_page
     if @set_front_page

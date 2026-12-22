@@ -71,9 +71,7 @@ module UserSearch
       users_scope = roles_scope(users_scope, context, options.slice(:enrollment_role,
                                                                     :enrollment_role_id,
                                                                     :enrollment_type,
-                                                                    :exclude_groups,
-                                                                    :temporary_enrollment_recipients,
-                                                                    :temporary_enrollment_providers))
+                                                                    :exclude_groups))
       users_scope = order_scope(users_scope, context, options.slice(:order, :sort))
 
       differentiation_tag_scope(users_scope, context, searcher, options.slice(:differentiation_tag_id))
@@ -309,25 +307,6 @@ module UserSearch
 
       if exclude_groups
         users_scope = users_scope.where(Group.not_in_group_sql_fragment(exclude_groups))
-      end
-
-      if context.is_a?(Account) && !enrollment_types && context.root_account&.feature_enabled?(:temporary_enrollments)
-        recipients = value_to_boolean(options[:temporary_enrollment_recipients])
-        providers = value_to_boolean(options[:temporary_enrollment_providers])
-
-        recipient_scope = Enrollment.active_or_pending_by_date.temporary_enrollment_recipients_for_provider(users_scope) if recipients
-        provider_scope = Enrollment.active_or_pending_by_date.temporary_enrollments_for_recipient(users_scope) if providers
-
-        users_scope =
-          if recipients && providers
-            users_scope.where(id: (recipient_scope.pluck(:user_id) + provider_scope.pluck(:temporary_enrollment_source_user_id)))
-          elsif recipients
-            users_scope.where(id: recipient_scope.select(:user_id))
-          elsif providers
-            users_scope.where(id: provider_scope.select(:temporary_enrollment_source_user_id))
-          else
-            users_scope
-          end
       end
 
       users_scope

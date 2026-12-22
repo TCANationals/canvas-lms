@@ -1026,29 +1026,28 @@ describe ContentExportsApiController, type: :request do
       @user = nil
     end
 
-    it "allows listing content exports" do
+    it "denies listing content exports" do
       raw_api_call(:get,
                    "/api/v1/courses/#{t_course.id}/content_exports",
                    { controller: "content_exports_api", action: "index", format: "json", course_id: t_course.to_param })
-      assert_status(200)
+      assert_status(401)
     end
 
-    it "allows creating a zip export" do
-      raw_api_call(:post,
-                   "/api/v1/courses/#{t_course.id}/content_exports?export_type=zip",
-                   { controller: "content_exports_api", action: "create", format: "json", course_id: t_course.to_param, export_type: "zip" })
-      assert_status(200)
+    it "denies creating a zip export" do
+      expect do
+        raw_api_call(:post,
+                     "/api/v1/courses/#{t_course.id}/content_exports?export_type=zip",
+                     { controller: "content_exports_api", action: "create", format: "json", course_id: t_course.to_param, export_type: "zip" })
+      end.not_to change { t_course.content_exports.count }
+      assert_status(401)
     end
 
-    it "allows showing an export created by an anonymous user" do
-      raw_api_call(:post,
-                   "/api/v1/courses/#{t_course.id}/content_exports?export_type=zip",
-                   { controller: "content_exports_api", action: "create", format: "json", course_id: t_course.to_param, export_type: "zip" })
-      export_id = response.parsed_body["id"]
+    it "denies showing an export" do
+      export_id = past_export.id
       raw_api_call(:get,
                    "/api/v1/courses/#{t_course.id}/content_exports/#{export_id}",
                    { controller: "content_exports_api", action: "show", format: "json", course_id: t_course.to_param, id: export_id.to_s })
-      assert_status(200)
+      assert_status(401)
     end
   end
 end

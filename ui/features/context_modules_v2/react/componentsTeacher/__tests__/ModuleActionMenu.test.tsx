@@ -70,7 +70,6 @@ const server = setupServer(
 import {
   handleDelete,
   handleDuplicate,
-  handleSendTo,
   handleCopyTo,
 } from '../../handlers/moduleActionHandlers'
 import {handleOpeningModuleUpdateTray} from '../../handlers/modulePageActionHandlers'
@@ -181,7 +180,6 @@ const renderMenu = ({
           setIsMenuOpen={() => {}}
           id={moduleId}
           name="Test Module"
-          setIsDirectShareOpen={() => {}}
           setIsDirectShareCourseOpen={() => {}}
           setModuleAction={() => {}}
           setIsManageModuleContentTrayOpen={setIsManagementContentTrayOpenMock}
@@ -221,7 +219,7 @@ describe('ModuleActionMenu', () => {
       expect(screen.getByText('Assign To...')).toBeInTheDocument()
       expect(screen.getByText('Delete')).toBeInTheDocument()
       expect(screen.getByText('Duplicate')).toBeInTheDocument()
-      expect(screen.getByText('Send To...')).toBeInTheDocument()
+      expect(screen.queryByText('Send To...')).not.toBeInTheDocument()
       expect(screen.getByText('Copy To...')).toBeInTheDocument()
     })
 
@@ -246,7 +244,6 @@ describe('ModuleActionMenu', () => {
       // Should not show delete, duplicate, or share items
       expect(screen.queryByText('Delete')).not.toBeInTheDocument()
       expect(screen.queryByText('Duplicate')).not.toBeInTheDocument()
-      expect(screen.queryByText('Send To...')).not.toBeInTheDocument()
       expect(screen.queryByText('Copy To...')).not.toBeInTheDocument()
     })
 
@@ -271,7 +268,6 @@ describe('ModuleActionMenu', () => {
       expect(screen.queryByText('Move Module...')).not.toBeInTheDocument()
       expect(screen.queryByText('Assign To...')).not.toBeInTheDocument()
       expect(screen.queryByText('Duplicate')).not.toBeInTheDocument()
-      expect(screen.queryByText('Send To...')).not.toBeInTheDocument()
       expect(screen.queryByText('Copy To...')).not.toBeInTheDocument()
     })
 
@@ -296,11 +292,10 @@ describe('ModuleActionMenu', () => {
       expect(screen.queryByText('Move Module...')).not.toBeInTheDocument()
       expect(screen.queryByText('Assign To...')).not.toBeInTheDocument()
       expect(screen.queryByText('Delete')).not.toBeInTheDocument()
-      expect(screen.queryByText('Send To...')).not.toBeInTheDocument()
       expect(screen.queryByText('Copy To...')).not.toBeInTheDocument()
     })
 
-    it('only renders share menu items when user can direct share', async () => {
+    it('only renders Copy To when permitted', async () => {
       setUp({
         canEdit: false,
         canDelete: false,
@@ -310,11 +305,9 @@ describe('ModuleActionMenu', () => {
       const menuButton = screen.getByRole('button', {name: 'Module Options'})
       fireEvent.click(menuButton)
 
-      // Should show share items
       await waitFor(() => {
-        expect(screen.getByText('Send To...')).toBeInTheDocument()
+        expect(screen.getByText('Copy To...')).toBeInTheDocument()
       })
-      expect(screen.getByText('Copy To...')).toBeInTheDocument()
 
       // Should not show other items
       expect(screen.queryByText('Edit')).not.toBeInTheDocument()
@@ -342,7 +335,6 @@ describe('ModuleActionMenu', () => {
       expect(screen.queryByText('Assign To...')).not.toBeInTheDocument()
       expect(screen.queryByText('Delete')).not.toBeInTheDocument()
       expect(screen.queryByText('Duplicate')).not.toBeInTheDocument()
-      expect(screen.queryByText('Send To...')).not.toBeInTheDocument()
       expect(screen.queryByText('Copy To...')).not.toBeInTheDocument()
     })
 
@@ -591,23 +583,6 @@ describe('ModuleActionMenu', () => {
           'test-course-id',
           expect.anything(),
         )
-      })
-    })
-
-    it('calls handleSendTo on send to', async () => {
-      setUp()
-      const menuButton = screen.getByRole('button', {name: 'Module Options'})
-      fireEvent.click(menuButton)
-
-      await waitFor(() => {
-        expect(screen.getByText('Send To...')).toBeInTheDocument()
-      })
-
-      const sendToMenuItem = screen.getByText('Send To...') as HTMLElement
-      fireEvent.click(sendToMenuItem)
-
-      await waitFor(() => {
-        expect(handleSendTo).toHaveBeenCalled()
       })
     })
 

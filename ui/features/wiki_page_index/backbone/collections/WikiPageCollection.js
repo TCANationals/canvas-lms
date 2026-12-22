@@ -26,7 +26,6 @@ export default class WikiPageCollection extends PaginatedCollection {
       title: 'asc',
       created_at: 'desc',
       updated_at: 'desc',
-      todo_date: 'desc',
     }
     this.setSortField('title')
 

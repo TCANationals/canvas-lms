@@ -12420,17 +12420,6 @@ hy:
   points_possible_pts_aedb481e: "%{points_possible} միավոր"
   pointspossible_points_possible_964c8592: "%{pointsPossible} հնարավոր միավորներ"
   pointspossible_pts_624a6733: "%{pointsPossible} հնարավոր միավորներ"
-  polling: 
-    poll_sessions: 
-      errors: 
-        course_required: "Անհրաժեշտ է նշել դասընթացը:"
-      validations: 
-        section_belongs_to_course: "Դասընթացի այդ բաժինը չի պատկանում գոյություն ունեցող դասընթացին:"
-    poll_submissions: 
-      validations: 
-        poll_choice_belongs_to_poll: "Այս հարցման ընտրությունը չի վերաբերում առկա հարցմանը:"
-        poll_is_published: "Հարցման այս սեսիան բաց չէ ուղարկելու համար:"
-        user_and_poll_session_uniqueness: "հնարավոր է ուղարկել միայն պատասխանի մեկ տարբերակ մեկ հարցման սեսիային:  "
   port_75f69d1: փորթ
   position_f9c9b93c: Դիրք
   possible_combination_count_db651ca4: "Հնարավոր կոմբինացիաների թիվը"

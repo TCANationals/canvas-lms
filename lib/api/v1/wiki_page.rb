@@ -41,7 +41,6 @@ module Api::V1::WikiPage
     hash["hide_from_students"] = !hash["published"] # deprecated, but still here for now
     hash["front_page"] = wiki_page.is_front_page?
     hash["html_url"] = polymorphic_url([wiki_page.context, wiki_page])
-    hash["todo_date"] = wiki_page.todo_date
     hash["publish_at"] = wiki_page.publish_at
 
     if @context.try(:block_content_editor_enabled?)

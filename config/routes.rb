@@ -47,7 +47,7 @@ CanvasRails::Application.routes.draw do
   get "pseudonyms/:id/register/:nonce" => "communication_channels#confirm", :as => :registration_confirmation_deprecated
   post "confirmations/:user_id/re_send(/:id)" => "communication_channels#re_send_confirmation", :as => :re_send_confirmation, :id => nil
   get "confirmations/:user_id/limit_reached(/:id)" => "communication_channels#confirmation_limit_reached", :as => :confirmation_limit_reached, :id => nil
-  match "forgot_password" => "pseudonyms#forgot_password", :as => :forgot_password, :via => [:get, :post]
+  post "forgot_password" => "pseudonyms#forgot_password", :as => :forgot_password
   get "pseudonyms/:pseudonym_id/change_password/:nonce" => "pseudonyms#confirm_change_password", :as => :confirm_change_password
   post "pseudonyms/:pseudonym_id/change_password/:nonce" => "pseudonyms#change_password", :as => :change_password
 
@@ -600,7 +600,6 @@ CanvasRails::Application.routes.draw do
     member do
       put :update_profile
       get :settings
-      get :content_shares
     end
   end
 
@@ -730,11 +729,9 @@ CanvasRails::Application.routes.draw do
       get "courses/:course_id/search_users", action: :users
       get "courses/:course_id/users/:id", action: :user, as: "course_user"
       get "courses/:course_id/users/:user_id/progress", action: :user_progress
-      get "courses/:course_id/content_share_users", action: :content_share_users, as: "course_content_share_users"
       get "courses/:course_id/activity_stream", action: :activity_stream, as: "course_activity_stream"
       get "courses/:course_id/activity_stream/summary", action: :activity_stream_summary, as: "course_activity_stream_summary"
       get "courses/:course_id/bulk_user_progress", action: :bulk_user_progress, as: "course_bulk_user_progress"
-      get "courses/:course_id/todo", action: :todo_items, as: "course_todo_list_items"
       post "courses/:course_id/preview_html", action: :preview_html
       post "courses/:course_id/course_copy", controller: :content_imports, action: :copy_course_content
       get "courses/:course_id/course_copy/:id", controller: :content_imports, action: :copy_course_status, as: :course_copy_status
@@ -808,8 +805,6 @@ CanvasRails::Application.routes.draw do
       get  "courses/:course_id/enrollments", action: :index, as: "course_enrollments"
       get  "sections/:section_id/enrollments", action: :index, as: "section_enrollments"
       get  "users/:user_id/enrollments", action: :index, as: "user_enrollments"
-      get  "users/:user_id/temporary_enrollment_status", action: :show_temporary_enrollment_status
-      get  "temporary_enrollment_status", action: :bulk_temporary_enrollment_status
       get  "accounts/:account_id/enrollments/:id", action: :show, as: "enrollment"
 
       post "accounts/:account_id/bulk_enrollment", action: :bulk_enrollment, as: "bulk_enrollment"
@@ -822,14 +817,6 @@ CanvasRails::Application.routes.draw do
       put "courses/:course_id/enrollments/:id/reactivate", action: :reactivate, as: "reactivate_enrollment"
 
       delete "courses/:course_id/enrollments/:id", action: :destroy, as: "destroy_enrollment"
-    end
-
-    scope(controller: :temporary_enrollment_pairings_api) do
-      get "accounts/:account_id/temporary_enrollment_pairings", action: :index
-      get "accounts/:account_id/temporary_enrollment_pairings/:id", action: :show
-      get "accounts/:account_id/temporary_enrollment_pairings/new", action: :new
-      post "accounts/:account_id/temporary_enrollment_pairings", action: :create
-      delete "accounts/:account_id/temporary_enrollment_pairings/:id", action: :destroy
     end
 
     scope(controller: :terms_api) do
@@ -987,20 +974,15 @@ CanvasRails::Application.routes.draw do
       delete "users/self/activity_stream/:id", action: "ignore_stream_item"
       delete "users/self/activity_stream", action: "ignore_all_stream_items"
 
-      get "users/self/todo", action: :todo_items, as: "user_todo_list_items"
-      get "users/self/todo_item_count", action: :todo_item_count
       get "users/:user_id/missing_submissions", action: :missing_submissions, as: "user_missing_submissions"
 
-      delete "users/self/todo/:asset_string/:purpose", action: :ignore_item, as: "users_todo_ignore"
       post "accounts/:account_id/users", action: :create
       get "accounts/:account_id/users", action: :api_index, as: "account_users"
 
       get "users/:id", action: :api_show
       put "users/:id", action: :update
-      delete "users/mobile_sessions", action: :expire_mobile_sessions
       delete "users/:id", action: :destroy, as: "destroy_user"
       delete "users/:id/sessions", action: :terminate_sessions
-      delete "users/:id/mobile_sessions", action: :expire_mobile_sessions
 
       post "users/:user_id/files", action: :create_file
       get  "users/:user_id/files", controller: :files, action: :api_index, as: "user_files"
@@ -1169,7 +1151,6 @@ CanvasRails::Application.routes.draw do
       get "accounts/:account_id/unconfirmed_communication_channels.csv", action: :unconfirmed_channel_report, defaults: { format: :csv }
       get "accounts/:account_id/unconfirmed_communication_channels", action: :unconfirmed_channel_report
       post "accounts/:account_id/unconfirmed_communication_channels/confirm", action: :bulk_confirm
-      delete "users/self/communication_channels/push", action: :delete_push_token
       delete "users/:user_id/communication_channels/:id", action: :destroy
       delete "users/:user_id/communication_channels/:type/:address", action: :destroy, constraints: { address: %r{[^/?]+} }
     end
@@ -1415,40 +1396,6 @@ CanvasRails::Application.routes.draw do
       get "courses/:course_id/quizzes/:quiz_id/statistics", action: :index, as: "course_quiz_statistics"
     end
 
-    scope(controller: "polling/polls") do
-      get "polls", action: :index, as: "polls"
-      post "polls", action: :create, as: "poll_create"
-      get "polls/:id", action: :show, as: "poll"
-      put "polls/:id", action: :update, as: "poll_update"
-      delete "polls/:id", action: :destroy, as: "poll_destroy"
-    end
-
-    scope(controller: "polling/poll_choices") do
-      get "polls/:poll_id/poll_choices", action: :index, as: "poll_choices"
-      post "polls/:poll_id/poll_choices", action: :create, as: "poll_choices_create"
-      get "polls/:poll_id/poll_choices/:id", action: :show, as: "poll_choice"
-      put "polls/:poll_id/poll_choices/:id", action: :update, as: "poll_choice_update"
-      delete "polls/:poll_id/poll_choices/:id", action: :destroy, as: "poll_choice_destroy"
-    end
-
-    scope(controller: "polling/poll_sessions") do
-      get "polls/:poll_id/poll_sessions", action: :index, as: "poll_sessions"
-      post "polls/:poll_id/poll_sessions", action: :create, as: "poll_sessions_create"
-      get "polls/:poll_id/poll_sessions/:id", action: :show, as: "poll_session"
-      put "polls/:poll_id/poll_sessions/:id", action: :update, as: "poll_session_update"
-      delete "polls/:poll_id/poll_sessions/:id", action: :destroy, as: "poll_session_destroy"
-      get "polls/:poll_id/poll_sessions/:id/open", action: :open, as: "poll_session_publish"
-      get "polls/:poll_id/poll_sessions/:id/close", action: :close, as: "poll_session_close"
-
-      get "poll_sessions/opened", action: :opened, as: "poll_sessions_opened"
-      get "poll_sessions/closed", action: :closed, as: "poll_sessions_closed"
-    end
-
-    scope(controller: "polling/poll_submissions") do
-      post "polls/:poll_id/poll_sessions/:poll_session_id/poll_submissions", action: :create, as: "poll_submissions_create"
-      get "polls/:poll_id/poll_sessions/:poll_session_id/poll_submissions/:id", action: :show, as: "poll_submission"
-    end
-
     scope(controller: :assessment_question_banks) do
       get "question_banks", action: :index, as: "question_banks"
       get "question_banks/:id", action: :show, as: "question_bank"
@@ -1569,14 +1516,6 @@ CanvasRails::Application.routes.draw do
       end
     end
 
-    scope(controller: "bookmarks/bookmarks") do
-      get "users/self/bookmarks/", action: :index, as: :bookmarks
-      get "users/self/bookmarks/:id", action: :show
-      post "users/self/bookmarks", action: :create
-      delete "users/self/bookmarks/:id", action: :destroy
-      put "users/self/bookmarks/:id", action: :update
-    end
-
     scope(controller: :course_nicknames) do
       get "users/self/course_nicknames", action: :index, as: :course_nicknames
       get "users/self/course_nicknames/:course_id", action: :show
@@ -1661,38 +1600,6 @@ CanvasRails::Application.routes.draw do
       get "courses/:id/late_policy", action: :show
       post "courses/:id/late_policy", action: :create
       patch "courses/:id/late_policy", action: :update
-    end
-
-    scope(controller: :planner) do
-      get "planner/items", action: :index, as: :planner_items
-      get "users/:user_id/planner/items", action: :index, as: :user_planner_items
-    end
-
-    scope(controller: :planner_overrides) do
-      get "planner/overrides", action: :index, as: :planner_overrides
-      get "planner/overrides/:id", action: :show
-      put "planner/overrides/:id", action: :update
-      post "planner/overrides", action: :create
-      delete "planner/overrides/:id", action: :destroy
-    end
-
-    scope(controller: :planner_notes) do
-      get "planner_notes", action: :index, as: :planner_notes
-      get "planner_notes/:id", action: :show, as: :planner_notes_show
-      put "planner_notes/:id", action: :update
-      post "planner_notes", action: :create
-      delete "planner_notes/:id", action: :destroy
-    end
-
-    scope(controller: :content_shares) do
-      post "users/:user_id/content_shares", action: :create
-      get "users/:user_id/content_shares/sent", action: :index, defaults: { list: "sent" }, as: :user_sent_content_shares
-      get "users/:user_id/content_shares/received", action: :index, defaults: { list: "received" }, as: :user_received_content_shares
-      get "users/:user_id/content_shares/unread_count", action: :unread_count
-      get "users/:user_id/content_shares/:id", action: :show
-      delete "users/:user_id/content_shares/:id", action: :destroy
-      post "users/:user_id/content_shares/:id/add_users", action: :add_users
-      put "users/:user_id/content_shares/:id", action: :update
     end
 
     scope(controller: :csp_settings) do

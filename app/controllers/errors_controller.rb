@@ -70,7 +70,6 @@ class ErrorsController < ApplicationController
 
   before_action :require_view_error_reports, except: [:create]
   before_action :validate_captcha!, only: [:create]
-  skip_before_action :verify_authenticity_token, only: [:create]
   skip_before_action :require_user, only: :create
 
   def require_view_error_reports
@@ -140,7 +139,11 @@ class ErrorsController < ApplicationController
     increment_request_cost(200)
 
     reporter = @current_user.try(:fake_student?) ? @real_current_user : @current_user
-    error = params[:error]&.to_unsafe_h || {}
+    # assign_data invokes setters. Never pass client-selected attributes or
+    # accept a report ID as authority to update an existing report.
+    error = params[:error]&.slice(:username, :subject, :message, :exception_message, :category,
+                                  :email, :url, :comments, :backtrace, :http_env, :user_roles,
+                                  :context_asset_string, :user_perceived_severity)&.to_unsafe_h || {}
 
     # this is a honeypot field to catch spambots. it's hidden via css and should always be empty.
     return head(:bad_request) if error.delete(:username).present?
@@ -152,14 +155,13 @@ class ErrorsController < ApplicationController
 
     error[:user_agent] = request.headers["User-Agent"]
     begin
-      report_id = error.delete(:id)
-      report = ErrorReport.where(id: report_id.to_i).first if report_id.present? && report_id.to_i != 0
-      report ||= ErrorReport.where(id: session.delete(:last_error_id)).first if session[:last_error_id].present?
+      report_id = session.delete(:last_error_id)
+      report = ErrorReport.where(id: report_id).first if report_id
       report ||= ErrorReport.new
       error.delete(:category) if report.category.present?
       report.user = reporter
       report.account ||= @domain_root_account
-      backtrace = error.fetch(:backtrace, "")
+      backtrace = error.delete(:backtrace).to_s
       if report.backtrace
         backtrace += "\n\n-----------------------------------------\n\n"
         backtrace += report.backtrace

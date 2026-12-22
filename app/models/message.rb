@@ -742,18 +742,6 @@ class Message < ApplicationRecord
     (context.respond_to?(:course) && context.course) ? context.course : link_root_account
   end
 
-  def notification_service_id
-    "#{global_id}+#{created_at.to_i}"
-  end
-
-  def self.parse_notification_service_id(service_id)
-    if service_id.to_s.include?("+")
-      service_id.split("+")
-    else
-      [service_id, nil]
-    end
-  end
-
   def custom_logo
     context_root_account && context_root_account.settings[:email_logo]
   end

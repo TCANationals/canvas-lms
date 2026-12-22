@@ -78,18 +78,6 @@ describe "quizzes" do
       expect(f("#quiz_details")).to be_displayed
     end
 
-    it "opens and close the send to dialog" do
-      @context = @course
-      quiz_model
-      get "/courses/#{@course.id}/quizzes/#{@quiz.id}"
-      f(".al-trigger").click
-      f(".direct-share-send-to-menu-item").click
-      expect(fj("h2:contains(Send To...)")).to be_displayed
-      fj("button:contains(Cancel)").click
-      expect(f("body")).not_to contain_jqcss("h2:contains(Send To...)")
-      check_element_has_focus(f(".al-trigger"))
-    end
-
     it "opens and close the copy to tray" do
       @context = @course
       quiz_model

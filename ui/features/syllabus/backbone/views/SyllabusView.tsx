@@ -59,7 +59,6 @@ export interface SyllabusViewEvent {
   start_at?: Date
   subtype?: string
   title: string
-  todo_at?: Date
   type?: string
   workflow_state?: string
 }
@@ -134,7 +133,6 @@ class SyllabusView extends Backbone.View {
       let due_at: Date | undefined
       let html_url: string | undefined
       let start_at: Date | undefined
-      let todo_at: Date | undefined
 
       const related_id = String(json.related_id ?? json.id)
       if (json.type === 'assignment') {
@@ -152,8 +150,6 @@ class SyllabusView extends Backbone.View {
       }
       if (json.type === 'assignment') {
         due_at = start_at
-      } else if (json.type === 'wiki_page' && json.todo_at) {
-        todo_at = fudgeDateForProfileTimezone(json.todo_at) ?? undefined
       }
 
       let override: SyllabusViewOverride | null = null
@@ -200,7 +196,6 @@ class SyllabusView extends Backbone.View {
         start_at,
         due_at,
         orig_date: orig_start_date,
-        todo_at,
         last: true,
         override,
         json,

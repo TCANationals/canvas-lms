@@ -234,16 +234,6 @@ input AccountUsersFilter {
   Filter by name, email, login, or SIS ID
   """
   searchTerm: String
-
-  """
-  Only include temporary enrollment providers
-  """
-  temporaryEnrollmentProviders: Boolean
-
-  """
-  Only include temporary enrollment recipients
-  """
-  temporaryEnrollmentRecipients: Boolean
 }
 
 enum AccountUsersSortField {

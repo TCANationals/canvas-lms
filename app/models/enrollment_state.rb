@@ -170,22 +170,7 @@ class EnrollmentState < ApplicationRecord
         # Not strictly within any range so no translation needed
         self.state = wf_state
       elsif global_start_at < now
-        if enrollment.temporary_enrollment?
-          ending_enrollment_state = enrollment.temporary_enrollment_pairing&.ending_enrollment_state
-          case ending_enrollment_state
-          when "completed"
-            enrollment.conclude
-            self.state = "completed"
-          when "inactive"
-            enrollment.deactivate
-            self.state = "inactive"
-          when "deleted", nil
-            enrollment.destroy
-          end
-        else
-          # we've past the end date so no matter what the state was, we're "completed" now
-          self.state = "completed"
-        end
+        self.state = "completed"
         self.state_started_at = ranges.filter_map(&:last).min
       elsif enrollment.fake_student? # rubocop:disable Lint/DuplicateBranch
         # Allow student view students to use the course before the term starts

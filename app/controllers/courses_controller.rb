@@ -1233,64 +1233,6 @@ class CoursesController < ApplicationController
     end
   end
 
-  # @API Search for content share users
-  #
-  # Returns a paginated list of users you can share content with.  Requires the content share
-  # feature and the user must have the manage content permission for the course.
-  #
-  # @argument search_term [Required, String]
-  #   Term used to find users.  Will search available share users with the search term in their name.
-  #
-  # @example_request
-  #     curl -H 'Authorization: Bearer <token>' \
-  #          https://<canvas>/api/v1/courses/<course_id>/content_share_users \
-  #          -d 'search_term=smith'
-  #
-  # @returns [User]
-  def content_share_users
-    get_context
-    reject!("Search term required") unless params[:search_term]
-    return unless authorized_action(@context, @current_user, :read_as_admin)
-
-    users_scope = User.shard(Shard.current).has_created_account.distinct
-    union_scope = teacher_scope(name_scope(users_scope), @context.root_account_id)
-                  .union(
-                    teacher_scope(email_scope(users_scope), @context.root_account_id),
-                    admin_scope(name_scope(users_scope), @context.root_account_id).merge(Role.full_account_admin),
-                    admin_scope(email_scope(users_scope), @context.root_account_id).merge(Role.full_account_admin),
-                    admin_scope(name_scope(users_scope), @context.root_account_id).merge(Role.custom_account_admin_with_permission("manage_course_content_add")),
-                    admin_scope(email_scope(users_scope), @context.root_account_id).merge(Role.custom_account_admin_with_permission("manage_course_content_add"))
-                  )
-                  .order(:name)
-                  .distinct
-    users = Api.paginate(union_scope, self, api_v1_course_content_share_users_url)
-    render json: users_json(users, @current_user, session, ["avatar_url", "email"], @context, nil, ["pseudonym"])
-  end
-
-  def admin_scope(scope, root_account_id)
-    scope.joins(account_users: [:account, :role])
-         .merge(AccountUser.active)
-         .merge(Account.active)
-         .where("accounts.id = ? OR accounts.root_account_id = ?", root_account_id, root_account_id)
-  end
-
-  def teacher_scope(scope, root_account_id)
-    scope.joins(enrollments: :course)
-         .merge(Enrollment.active.of_admin_type)
-         .merge(Course.active)
-         .where(courses: { root_account_id: })
-  end
-
-  def name_scope(scope)
-    scope.where(UserSearch.like_condition("users.name"), pattern: UserSearch.like_string_for(params[:search_term]))
-  end
-
-  def email_scope(scope)
-    scope.joins(:communication_channels)
-         .where(communication_channels: { workflow_state: ["active", "unconfirmed"], path_type: "email" })
-         .where(UserSearch.like_condition("communication_channels.path"), pattern: UserSearch.like_string_for(params[:search_term]))
-  end
-
   include Api::V1::PreviewHtml
 
   # @API Preview processed html
@@ -1338,67 +1280,6 @@ class CoursesController < ApplicationController
     get_context
     if authorized_action(@context, @current_user, :read)
       api_render_stream_summary(contexts: [@context])
-    end
-  end
-
-  include Api::V1::TodoItem
-
-  # @API Course TODO items
-  # Returns the current user's course-specific todo items.
-  #
-  # For full documentation, see the API documentation for the user todo items, in the user api.
-  def todo_items
-    GuardRail.activate(:secondary) do
-      get_context
-      if authorized_action(@context, @current_user, :read)
-        bookmark = Plannable::Bookmarker.new(Assignment, false, [:due_at, :created_at], :id)
-
-        grading_scope = @current_user.assignments_needing_grading(contexts: [@context], scope_only: true)
-                                     .reorder(:due_at, :id).preload(:rubric_association, :rubric, :quiz, :duplicate_of)
-        submitting_scope = @current_user
-                           .assignments_needing_submitting(
-                             contexts: [@context],
-                             include_ungraded: true,
-                             scope_only: true
-                           )
-                           .reorder(:due_at, :id).preload(:rubric_association, :rubric, :quiz).eager_load(:duplicate_of)
-
-        grading_collection = BookmarkedCollection.wrap(bookmark, grading_scope)
-        grading_collection = BookmarkedCollection.transform(grading_collection) do |a|
-          todo_item_json(a, @current_user, session, "grading")
-        end
-        submitting_collection = BookmarkedCollection.wrap(bookmark, submitting_scope)
-        submitting_collection = BookmarkedCollection.transform(submitting_collection) do |a|
-          todo_item_json(a, @current_user, session, "submitting")
-        end
-
-        collections = [
-          ["grading", grading_collection],
-          ["submitting", submitting_collection]
-        ]
-
-        if Array(params[:include]).include? "ungraded_quizzes"
-          quizzes_bookmark = Plannable::Bookmarker.new(Quizzes::Quiz, false, [:due_at, :created_at], :id)
-          quizzes_scope = @current_user
-                          .ungraded_quizzes(
-                            contexts: [@context],
-                            needing_submitting: true,
-                            scope_only: true
-                          )
-                          .reorder(:due_at, :id)
-          quizzes_collection = BookmarkedCollection.wrap(quizzes_bookmark, quizzes_scope)
-          quizzes_collection = BookmarkedCollection.transform(quizzes_collection) do |a|
-            todo_item_json(a, @current_user, session, "submitting")
-          end
-
-          collections << ["quizzes", quizzes_collection]
-        end
-
-        paginated_collection = BookmarkedCollection.merge(*collections)
-        todos = Api.paginate(paginated_collection, self, api_v1_course_todo_list_items_url)
-
-        render json: todos
-      end
     end
   end
 
@@ -2191,7 +2072,6 @@ class CoursesController < ApplicationController
         flash.now[:notice] = t("notices.updated", "Course was successfully updated.") if params[:for_reload]
 
         css_bundle :dashboard
-        css_bundle :react_todo_sidebar if planner_enabled?
         case @course_home_view
         when "wiki"
           js_bundle :wiki_page_show
@@ -2275,7 +2155,6 @@ class CoursesController < ApplicationController
                                                                *RoleOverride::GRANULAR_MANAGE_GROUPS_PERMISSIONS),
                      read_as_admin: @context.grants_right?(@current_user, session, :read_as_admin),
                    },
-                   STUDENT_PLANNER_ENABLED: planner_enabled?,
                    TABS: @context.tabs_available(@current_user, course_subject_tabs: true, session:),
                    TAB_CONTENT_ONLY: embed_mode,
                    GRADING_SCHEME: grading_standard.data,
@@ -2540,7 +2419,6 @@ class CoursesController < ApplicationController
       end
       # :manage will be false for teachers in concluded courses (but they may have manage rights due to course dates)
       args[:enrollment_term] ||= @context.enrollment_term if @context.grants_right?(@current_user, session, :manage) && !@context.restrict_enrollments_to_course_dates
-      args[:abstract_course] = @context.abstract_course
       args[:account] = account
       @course = @context.account.courses.new
       @course.attributes = args
@@ -3632,7 +3510,7 @@ class CoursesController < ApplicationController
     return render_unauthorized_action unless @current_user.present?
 
     @user = (params[:user_id] == "self") ? @current_user : api_find(User, params[:user_id])
-    acceptable_rights = %i[read_roster manage_students allow_course_admin_actions] + RoleOverride::MANAGE_TEMPORARY_ENROLLMENT_PERMISSIONS
+    acceptable_rights = %i[read_roster manage_students allow_course_admin_actions]
     unless @user.grants_right?(@current_user, :read) || @user.check_accounts_any_right?(@current_user, *acceptable_rights)
       render_unauthorized_action
     end
@@ -3728,7 +3606,6 @@ class CoursesController < ApplicationController
       :default_view,
       :allow_wiki_comments,
       :license,
-      :abstract_course,
       :storage_quota,
       :storage_quota_mb,
       :restrict_enrollments_to_course_dates,

@@ -458,7 +458,6 @@ class Submission < ApplicationRecord
   after_save :update_admins_if_just_submitted
   after_save :update_quiz_submission
   after_save :update_participation
-  after_save :delete_ignores
   after_save :reset_regraded
   after_save :handle_posted_at_changed, if: :saved_change_to_posted_at?
   after_save :delete_submission_drafts!, if: :saved_change_to_attempt?
@@ -475,7 +474,6 @@ class Submission < ApplicationRecord
 
   after_create :needs_grading_count_updated, if: :needs_grading?
   after_update :needs_grading_count_updated, if: :needs_grading_changed?
-  after_update :update_planner_override
   def needs_grading_count_updated
     self.class.connection.after_transaction_commit do
       assignment.clear_cache_key(:needs_grading)
@@ -496,18 +494,6 @@ class Submission < ApplicationRecord
     self.class.connection.after_transaction_commit do
       Rails.cache.delete(["graded_count", assignment].cache_key)
     end
-  end
-
-  def update_planner_override
-    return unless saved_change_to_workflow_state?
-
-    if submission_type == "online_quiz" && workflow_state == "graded"
-      # unless it's an auto-graded quiz
-      return unless workflow_state_before_last_save == "unsubmitted"
-    else
-      return unless workflow_state == "submitted"
-    end
-    PlannerHelper.complete_planner_override_for_submission(self)
   end
 
   attr_reader :group_broadcast_submission
@@ -843,7 +829,7 @@ class Submission < ApplicationRecord
 
   def update_admins_if_just_submitted
     if @just_submitted
-      context.delay_if_production.resubmission_for(assignment)
+      context.delay_if_production.resubmission_for
     end
     true
   end
@@ -1761,17 +1747,6 @@ class Submission < ApplicationRecord
     mark_item_unread("grade")
   end
 
-  def delete_ignores
-    if !submission_type.nil? || excused
-      Ignore.where(asset_type: "Assignment", asset_id: assignment_id, user_id:, purpose: "submitting").delete_all
-
-      unless Submission.where(assignment_id:).where(Submission.needs_grading_conditions).exists?
-        Ignore.where(asset_type: "Assignment", asset_id: assignment_id, purpose: "grading", permanent: false).delete_all
-      end
-    end
-    true
-  end
-
   def delete_submission_drafts!
     submission_drafts.destroy_all
   end
@@ -1869,7 +1844,6 @@ class Submission < ApplicationRecord
     new_state = read_state(user)
 
     StreamItem.update_read_state_for_asset(self, new_state, user.id)
-    PlannerHelper.clear_planner_cache(user)
 
     participant
   end
@@ -1879,7 +1853,6 @@ class Submission < ApplicationRecord
     return true if new_state == read_state(current_user)
 
     StreamItem.update_read_state_for_asset(self, new_state, current_user.id)
-    PlannerHelper.clear_planner_cache(current_user)
 
     ContentParticipation.create_or_update({
                                             content: self,

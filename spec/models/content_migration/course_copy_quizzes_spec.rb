@@ -23,6 +23,30 @@ describe ContentMigration do
   context "course copy quizzes" do
     include_context "course copy"
 
+    it "preserves bank membership, scoring and surveys in a portable contest" do
+      bank = @copy_from.assessment_question_banks.create!(title: "Contest bank")
+      data = multiple_choice_question_data.except(:id, :assessment_question_id)
+      question = bank.assessment_questions.create!(question_data: data)
+      quiz = @copy_from.quizzes.create!(title: "Scored", quiz_type: "assignment")
+      quiz.quiz_questions.create!(question_data: data, assessment_question: question)
+      quiz.publish!
+      survey = @copy_from.quizzes.create!(title: "Reflection", quiz_type: "survey")
+      survey.quiz_questions.create!(question_data: data.merge(question_name: "Reflection"))
+      survey.publish!
+
+      run_export_and_import
+
+      restored = @copy_to.quizzes.find_by!(title: "Scored").quiz_questions.sole
+      expect(restored.assessment_question.assessment_question_bank.title).to eq("Contest bank")
+      expect(restored.assessment_question.assessment_question_bank.context).to eq(@copy_to)
+      expect(restored.question_data[:points_possible]).to eq(50)
+      expect(restored.question_data[:answers].map { |answer| [answer[:text], answer[:weight]] })
+        .to match_array([["a", 0], ["b", 0], ["c", 100], ["d", 0]])
+      reflection = @copy_to.quizzes.find_by!(title: "Reflection")
+      expect(reflection.quiz_type).to eq("survey")
+      expect(reflection.quiz_questions.sole.question_data[:question_name]).to eq("Reflection")
+    end
+
     it "copies a quiz when assignment is selected" do
       @quiz = @copy_from.quizzes.create!
       @quiz.did_edit

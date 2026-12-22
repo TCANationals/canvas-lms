@@ -23,7 +23,6 @@ import {http, HttpResponse} from 'msw'
 import {setupServer} from 'msw/node'
 import '@canvas/files/mockFilesENV'
 import ItemCog from '../ItemCog'
-import File from '@canvas/files/backbone/models/File'
 import Folder from '@canvas/files/backbone/models/Folder'
 import fakeENV from '@canvas/test-utils/fakeENV'
 
@@ -134,7 +133,6 @@ describe.skip('ItemCog', () => {
     document.body.appendChild(fixtures)
     fixtures.innerHTML = `
       <div role="alert" id="flash_screenreader_holder"></div>
-      <div id="direct-share-user-mount-point"></div>
     `
   })
 
@@ -266,53 +264,5 @@ describe.skip('ItemCog', () => {
     window.ENV.FEATURES.restrict_student_access = true
     render(<ItemCog {...sampleProps(true, true, true)} />, {container: fixtures})
     expect(buttonsEnabled(restrictFilesConfig)).toBe(true)
-  })
-
-  describe('Send To menu item', () => {
-    it('is present when the item is a file', () => {
-      const props = {...sampleProps(), model: new File({id: '1'}), userCanEditFilesForContext: true}
-      render(<ItemCog {...props} />, {container: fixtures})
-      expect(screen.getByRole('menuitem', {hidden: true, name: 'Send To...'})).toBeInTheDocument()
-    })
-
-    it('is not present when the item is a folder', () => {
-      const props = {...sampleProps(), userCanEditFilesForContext: true}
-      render(<ItemCog {...props} />, {container: fixtures})
-      expect(
-        screen.queryByRole('menuitem', {hidden: true, name: 'Send To...'}),
-      ).not.toBeInTheDocument()
-    })
-
-    it('is not present when in a user context', () => {
-      fakeENV.setup({context_asset_string: 'user_17'})
-      const props = {...sampleProps(), userCanEditFilesForContext: true}
-      render(<ItemCog {...props} />, {container: fixtures})
-      expect(
-        screen.queryByRole('menuitem', {hidden: true, name: 'Send To...'}),
-      ).not.toBeInTheDocument()
-    })
-
-    it('is not present when the user does not have edit files permissions', () => {
-      const props = {...sampleProps(), model: new File({id: '1'})}
-      render(<ItemCog {...props} />, {container: fixtures})
-      expect(
-        screen.queryByRole('menuitem', {hidden: true, name: 'Send To...'}),
-      ).not.toBeInTheDocument()
-    })
-
-    it('calls onSendToClick when clicked', async () => {
-      const user = userEvent.setup()
-      const onSendToClickStub = vi.fn()
-      const props = {
-        ...sampleProps(),
-        model: new File({id: '1'}),
-        onSendToClick: onSendToClickStub,
-        userCanEditFilesForContext: true,
-      }
-      render(<ItemCog {...props} />, {container: fixtures})
-
-      await user.click(screen.getByRole('menuitem', {hidden: true, name: 'Send To...'}))
-      expect(onSendToClickStub).toHaveBeenCalledTimes(1)
-    })
   })
 })

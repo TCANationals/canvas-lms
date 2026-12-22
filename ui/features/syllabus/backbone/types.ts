@@ -33,7 +33,6 @@ export interface SyllabusEventApi {
   title?: string
   html_url?: string
   start_at?: string
-  todo_at?: string
   workflow_state?: string
   submission_types?: string
   assignment_overrides?: SyllabusOverride[]

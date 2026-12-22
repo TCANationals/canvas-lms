@@ -3288,12 +3288,9 @@ nn:
   allows_user_to_view_user_sis_ids_in_a_course_peopl_fc145ade: "Gir ein brukar løyve til å sjå SIS-ID-en til brukarar frå personoversikta på eit emne."
   allows_user_to_weight_assignment_groups_95cb11b2: "Lar brukar vekte oppgåvegrupper."
   allows_users_to_add_a_friendly_description_to_outc_7acf6286: "Tillet brukarar å legge til ei venleg skildring til læringsmål for student- og foreldrevisning i vurderingsoversikt for meistringsbasert læring"
-  allows_users_to_add_a_temporary_enrollment_with_a__22f73d4: "Lar brukarar legge til midlertidige påmeldingar med start- og sluttdator, og rolle"
   allows_users_to_add_conferences_from_the_calendar_f36c5008: "Tillat brukarar å legge til konferansar frå kalenderen"
   allows_users_to_add_lti_tools_with_conference_sele_c38545ab: "Tillat brukarar å legge til LTI verktøy med conference_selection plasseringstype"
   allows_users_to_archive_outcomes_and_outcome_group_313b6b4e: "Lar brukarar arkivere læringsmål og læringsmålgrupper som ikkje er i bruk"
-  allows_users_to_delete_a_temporary_enrollment_7fd33cdd: "Lar brukarar slette ei midlertidig registrering"
-  allows_users_to_edit_an_existing_temporary_enrollm_b3543354: "Lar brukarar redigere ei eksisterende midlertidig registrering"
   allows_users_to_edit_conferences_2d3c960c: "Gir brukarar løyve til å endre konferansar."
   allows_users_to_enable_the_launch_speedgrader_filt_7e1b442: "Gir brukarar løyve til å slå på \"Start SpeedGrader filtrert etter studentgrupper\"-valet for emne i emneinnstillingar. Når det er aktivt og ei studentgruppe er vald i ny vurderingsoversikt, vil SpeedGrader kun laste studentar knytta til den valde gruppa. "
   allows_users_to_import_groups_in_a_course_a8b5c73e: "Lar brukarar importere grupper i eit emne."
@@ -3865,11 +3862,6 @@ nn:
   assign_module_to_individuals_or_sections_bd638c03: "Tildel modul til enkeltpersonar eller seksjonar."
   assign_reviews_3fb2932a: "Gi vurderingar"
   assign_reviews_on_date_7e48ec50: "Tilordne gjennomgangar etter dato"
-  assign_temporary_enrollments_bdaaa58a: "Tildel midlertidige påmeldingar"
-  assign_temporary_enrollments_to_count_users_5da4f30d: 
-    one: "Tildel midlertidige påmeldingar til %{recipient}"
-    zero: "Tildel midlertidige påmeldingar til %{recipient}"
-  assign_temporary_enrollments_to_recipient_b25cb6be: "Tildel midlertidige påmeldingar til %{recipient}"
   assign_this_assignment_ac3ca379: "Tildel denne oppgåva"
   assign_this_module_a4685e57: "Tildel denne modulen"
   assign_this_quiz_e7d789f: "Tildel denne quizen"
@@ -5160,7 +5152,6 @@ nn:
     default_title: "Ingen tittel"
   bookmark_this_question_bank_dc414a82: "Bokmerk denne spørsmålsbanken"
   bookmarking_for_enrollments_index_api_840be156: "Bokmerking for påmeldingsindeks API"
-  bookmarks_5b5b81c9: Bokmerke
   boone_assignment_submission_87d53fc0: "Innlevering av Boone-oppgåve"
   boston_students_access_report_bd285b2e: "Boston studentar tilgangsrapport"
   both_discussions_create_and_discussions_moderate_a_482e4c7e: "Både Diskusjonar - opprett og Diskusjonar - moderer lar brukaren opprette ein diskusjon på Diskusjonar-sida."
@@ -5882,7 +5873,6 @@ nn:
   cannot_change_the_due_date_of_an_override_in_a_clo_4b3a4dcd: "Kan ikkje endre innleveringsfristen etter overstyring i ein lukka karaktersetjingsperiode"
   cannot_change_the_due_date_to_a_date_within_a_clos_61eb0951: "Kan ikkje endre innleveringsfristen til ein dato innanfor ein lukka karaktersetjingsperiode"
   cannot_change_the_due_date_when_due_in_a_closed_gr_965b99cb: "Kan ikkje endre innleveringsfrist når fristen er innanfor ein karaktersetjingsperiode"
-  cannot_create_a_temporary_enrollment_with_an_inact_c471bfbe: "Kan ikkje lage ei midlertidig påmelding med ei inaktiv rolle"
   cannot_create_an_appointment_group_for_a_concluded_f4da02e3: "kan ikkje opprette ei avtalegruppe på eit fullført emne"
   cannot_create_event_for_deleted_course_c800f310: "kan ikkje opprette ei hending på eit sletta emne"
   cannot_create_or_change_reservation_for_past_appoi_45870c16: "Kan ikkje lage eller endre reservasjonar for tidlegare avtalar"
@@ -9030,7 +9020,6 @@ nn:
   create_a_new_domain_lookup_1830a512: "Opprett nytt domeneoppslag"
   create_a_new_module_6f31b0fe: "Opprett ein ny modul"
   create_a_new_user_for_address_7487e9c9: "Opprett ein ny brukar for \"%{address}\""
-  create_a_temporary_enrollment_167f05f1: "Opprett ei midlertidig påmelding"
   create_account_263ec6: "Opprett konto"
   create_an_ba36d171: "Opprett ein"
   create_and_administer_online_quizzes_and_surveys_b_7d2fa85f: "Opprett og administrer online quizar og undersøkingar, både vurderte og ikkje-vurderte. "
@@ -9098,7 +9087,6 @@ nn:
   create_rubric_ec33ddf9: "Opprett vurderingsskjema"
   create_slots_71dbb2f8: "Opprett tidslukar"
   create_subject_86de5618: "Opprett emne"
-  create_temporary_enrollment_68eff9e8: "Opprett midlertidig påmelding"
   create_theme_based_on_40651ed3: "Lag tema basert på"
   create_theme_based_on_name_7b1bd318: "Opprett tema basert på %{name}"
   create_users_view: 
@@ -15477,7 +15465,6 @@ nn:
   manage_students_for_the_course_3b1bc4f0: "Administrer studentar på emnet"
   manage_subject_coursecontext_2328e1ff: "Administrer element: %{courseContext}"
   manage_subject_f9835769: "Administrer emne"
-  manage_temporary_enrollments_4c4f21ef: "Administrer midlertidige påmeldingar"
   manage_update_23de23a1: "Rediger oppdatering"
   manage_update_for_toolname_f8e3b2fb: "Rediger oppdatering for %{toolName}"
   manage_usage_rights_c5a8c216: "Administrere bruksrettar"
@@ -19524,9 +19511,6 @@ nn:
     read_roster: "Sjå brukarlister"
     send_messages: "Send meldingar til individuelle emnedeltakarar"
     send_messages_all: "Send meldingar til heile seksjonar"
-    temporary_enrollments_add: "Legg til midlertidige påmeldingar"
-    temporary_enrollments_delete: "Slett midlertidige påmeldingar"
-    temporary_enrollments_edit: "Endre midlertidige påmeldingar"
     undelete_courses: "Gjer om sletting av emne"
     view_all_grades: "Vis alle vurderingar"
     view_course_changes: "Vis loggar for emneendringar"
@@ -20174,26 +20158,6 @@ nn:
   pointspossible_pts_624a6733: "%{pointsPossible} poeng"
   poland_48_e77cc14d: "Polen (+48)"
   polish_4cf2ecaf: Polsk
-  poll_sessions_516c4c26: Undersøkingsøkter
-  pollchoices_f1cd038c: PollChoices
-  polling: 
-    poll_sessions: 
-      errors: 
-        course_required: "Emne er obligatorisk."
-      validations: 
-        section_belongs_to_course: "Klassa tilhøyrer ikkje det gjeldande emnet."
-    poll_submissions: 
-      validations: 
-        poll_choice_belongs_to_poll: "Undrsøkingsvalet tilhøyrer ikkje den gjeldande undersøkinga."
-        poll_is_published: "Denne undersøkingsøkta er ikkje open for innleveringar."
-        user_and_poll_session_uniqueness: "kan berre levere eit val per undersøkingsøkt."
-  polling/poll_submission: 
-    polling: 
-      poll_submissions: 
-        validations: 
-          user_and_poll_session_uniqueness: "kan berre levere eit val per undersøkingsøkt."
-  polls_d8096fb7: Meiningsmålingar
-  pollsubmissions_ce0ef4d: PollSubmissions
   poor_1150a0f8: "Lite godt"
   poor_score_715306e2: "Lite godt resultat"
   port_75f69d1: Port
@@ -22800,9 +22764,6 @@ nn:
       send_messages: "Send meldingar til individuelle emnedeltakarar"
       send_messages_all: "Send meldingar til heile seksjonar"
       suspend_accounts: "Suspender kontoar"
-      temporary_enrollments_add: "Legg til midlertidige påmeldingar"
-      temporary_enrollments_delete: "Slett midlertidige påmeldingar"
-      temporary_enrollments_edit: "Endre midlertidige påmeldingar"
       undelete_courses: "Gjer om sletting av emne"
       view_all_grades: "Vis alle vurderingar"
       view_analytics: "Analyse - vis sider"
@@ -24713,8 +24674,6 @@ nn:
   show_only_disabled_calendars_cb8e2bdc: "Vis berre deaktiverte kalendrar"
   show_only_enabled_calendars_8caef0df: "Vis berre aktiverte kalendrar"
   show_only_public_courses_517ad255: "Vis berre offentlege emne"
-  show_only_temporary_enrollment_providers_f25e70b9: "Vis berre leverandørar for midlertidig påmelding"
-  show_only_temporary_enrollment_recipients_620b3174: "Vis berre mottakarar for midlertidig påmelding"
   show_originality_report_to_students_be22f5ee: "Vis originalitetsrapport til studentar"
   show_outcomes_statistics_3c2b34eb: "Vis statistikk for læringsmål"
   show_params_3401895b: "Vis params"
@@ -25963,16 +25922,7 @@ nn:
   template_account_is_not_a_template_account_d80200ae: "Malkonto er ikkje ein malkonto"
   template_account_not_found_7144542c: "Malkonto ikkje funne"
   templates_4ca13d07: Malar
-  temporarily_enroll_a_user_into_a_course_this_tempo_990488f8: "Midlertidig melde ein brukar på i eitt emne. Denne midlertidige påmeldinga er tilknytta ei anna påmelding i emnet."
   temporary_9c54e959: "Midlertidig:"
-  temporary_enrollment_enrollmenttype_for_username_a5410ed7: "Midlertidig påmelding %{enrollmentType} for %{userName}"
-  temporary_enrollment_option_links_eb9b8b2e: "Lenke til val for midlertidig påmelding"
-  temporary_enrollment_pairings_56f35f5c: "Koblingar av midlertidige påmeldingar"
-  temporary_enrollment_was_successfully_created_78b48a7a: "Midlertidig påmelding vart oppretta med suksess."
-  temporary_enrollments_add_373181b7: "Midlertidige påmeldingar - legg til"
-  temporary_enrollments_delete_52ffaae4: "Midlertidige påmeldingar - slett"
-  temporary_enrollments_edit_67c01325: "Midlertidige påmeldingar - endre"
-  temporary_enrollments_f0937c5a: "Midlertidige innmeldingar"
   tenant_d2a41f78: Tenant
   tenant_missing_or_sync_disabled_check_the_microsof_7ac198e5: "Tenanten manglar, eller synkroniseringa er slått av. Sjekk integrasjonen for Microsoftsynkroniseringa for emne og kontoen. "
   tenant_name_e174f404: "Namn på tenanten"
@@ -26412,7 +26362,6 @@ nn:
   the_sync_encountered_an_error_and_did_not_complete_538790b9: "Synkroniseringa støtte på ein feil og vart ikkje ferdig."
   the_sync_to_sis_setting_could_not_be_enabled_for_t_b2be4b66: "Synkroniser til SIS innstillinga kunne ikkje skrus på for denne oppgåva \"%{assignment_name}\" utan innleveringsfrist."
   the_team_could_be_not_be_created_because_the_micro_1b5d2bea: "Teamet kunne ikkje bli oppretta fordi Microsoftgruppa ikkje har nokon eigarar. Det kan vere ein midlertidig feil: prøv å synkronisera att, og om problemet held fram må du kontakte brukarstøtte."
-  the_temporarily_enrolled_user_can_only_view_and_pa_a5bf0184: "Den midlertidig påmeldte brukaren kan berre sjå og delta i eit emne mellom start- og sluttdatoane som vart valt ved midlertidig innmelding."
   the_term_for_export_data_5aad7a0a: "Semester for eksport av data"
   the_term_for_grade_export_data_d55a6be7: "Semester for eksport av vurderingsdata"
   the_term_id_to_report_on_4479d2fc: "ID for terminen rapporten er for."
@@ -28790,7 +28739,6 @@ nn:
   users_students_ecbb43eb: "Brukarar - Studentar"
   users_tas_27117894: "Brukarar - Undervisningsassistentar"
   users_teachers_a5d5d1af: "Brukarar - Faglærarar"
-  users_temporary_enrollments_88c4b8da: "Brukarar - Midlertidige påmeldingar"
   users_view_list_861c7a3f: "Brukarar - vis liste"
   users_view_login_ids_a2e6a85: "Brukarar - vis innloggings-ID-ar"
   users_view_primary_email_address_14f4978f: "Brukarar - vis primær e-postadresse"

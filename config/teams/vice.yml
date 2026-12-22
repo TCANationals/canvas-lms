@@ -124,7 +124,6 @@ owned_globs:
 - spec/selenium/admin/duplications/discussion_duplications_spec.rb
 - spec/selenium/assignments/assignments_discussion_spec.rb
 - spec/selenium/conversations/*
-- spec/selenium/dashboard/planner/student_planner_graded_ungraded_discussion_spec.rb
 - spec/selenium/discussions/**
 - spec/selenium/helpers/conversations_common.rb
 - spec/selenium/helpers/differentiated_assignments/da_discussion.rb

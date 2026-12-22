@@ -17,14 +17,12 @@
  */
 
 import {resetCardCache} from '@canvas/dashboard-card'
-import {resetPlanner} from '@canvas/planner'
 import {act, screen, render as testingLibraryRender, waitFor} from '@testing-library/react'
 import {http, HttpResponse} from 'msw'
 import {setupServer} from 'msw/node'
 import React from 'react'
 import {
-  createPlannerMocks,
-  MOCK_TODOS,
+  dashboardCardsHandler,
   defaultEnv,
   defaultK5DashboardProps as defaultProps,
 } from './mocks'
@@ -56,8 +54,7 @@ beforeAll(() => {
 beforeEach(() => {
   requestLog = []
 
-  // Set up planner mocks (already MSW)
-  server.use(...createPlannerMocks())
+  server.use(dashboardCardsHandler)
 
   // Set up K5 Dashboard mocks with request tracking
   server.use(
@@ -108,27 +105,6 @@ beforeEach(() => {
         },
       ]),
     ),
-    http.get(/\/api\/v1\/users\/self\/todo.*/, () =>
-      HttpResponse.json([
-        {
-          assignment: {
-            id: '10',
-            due_at: null,
-            all_dates: [{base: true, due_at: null}],
-            name: 'Drain a drain',
-            points_possible: 10,
-          },
-          context_id: '7',
-          context_type: 'Course',
-          context_name: 'Plumbing',
-          html_url: '/courses/7/gradebook/speed_grader?assignment_id=10',
-          ignore: '/api/v1/users/self/todo/assignment_10/grading?permanent=0',
-          ignore_permanently: '/api/v1/users/self/todo/assignment_10/grading?permanent=1',
-          needs_grading_count: 2,
-          type: 'grading',
-        },
-      ]),
-    ),
     http.put('/api/v1/users/self/settings', async ({request}) => {
       trackRequest(request.url)
       const body = await request.text()
@@ -144,7 +120,6 @@ beforeEach(() => {
 afterEach(() => {
   server.resetHandlers()
   fakeENV.teardown()
-  resetPlanner()
   resetCardCache()
   queryClient.clear()
   sessionStorage.clear()
@@ -209,19 +184,16 @@ describe('K-5 Dashboard', () => {
       expect(queryByLabelText('The Maths')).not.toBeInTheDocument()
     })
 
-    // FOO-3830: Test moved to K5DashboardDueTodayMissing.test.jsx for CI reliability
-    // "shows due today and missing items links pointing to the schedule tab of the course"
-
     it('shows loading skeletons for course cards while they load', () => {
       const {container} = render(<K5Dashboard {...defaultProps} />)
       expect(container.querySelector('[data-testid="skeleton-wrapper"]')).toBeInTheDocument()
     })
 
-    it('displays an empty state on the homeroom and schedule tabs if the user has no cards', async () => {
+    it('displays an empty state on the homeroom tab if the user has no cards', async () => {
       // Override the cards mock to return empty array
       server.use(http.get('/api/v1/dashboard/dashboard_cards', () => HttpResponse.json([])))
       sessionStorage.setItem('dashcards_for_user_1', JSON.stringify([]))
-      render(<K5Dashboard {...defaultProps} plannerEnabled={true} />)
+      render(<K5Dashboard {...defaultProps} />)
       // Verify the component respects empty cards by checking that no
       // card-dependent API calls are made
       await waitFor(() => {

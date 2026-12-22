@@ -109,26 +109,6 @@ describe('Options Menu', () => {
     })
   })
 
-  describe('send to option', () => {
-    it('renders in saved view', () => {
-      const {getByTestId} = setUp()
-      getByTestId('assignment-options-button').click()
-      expect(getByTestId('send-to-option')).toBeInTheDocument()
-    })
-
-    it('does not render in edit view', () => {
-      const {getByTestId, queryByTestId} = setUp({type: 'edit'})
-      getByTestId('assignment-options-button').click()
-      expect(queryByTestId('send-to-option')).not.toBeInTheDocument()
-    })
-
-    it('does not render in create view', () => {
-      const {getByTestId, queryByTestId} = setUp({type: 'create'})
-      getByTestId('assignment-options-button').click()
-      expect(queryByTestId('send-to-option')).not.toBeInTheDocument()
-    })
-  })
-
   describe('copy to option', () => {
     it('renders in saved view', () => {
       const {getByTestId} = setUp()

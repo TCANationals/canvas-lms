@@ -51,7 +51,6 @@ FolderChild.renderItemCog = function (canManage) {
         clearSelectedItems={this.props.clearSelectedItems}
         onMove={this.props.onMove}
         onCopyToClick={this.props.onCopyToClick}
-        onSendToClick={this.props.onSendToClick}
       />
     )
   }

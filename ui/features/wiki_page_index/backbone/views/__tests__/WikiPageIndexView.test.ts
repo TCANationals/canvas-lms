@@ -148,30 +148,6 @@ describe('WikiPageIndexView', () => {
         {},
       )
     })
-
-    it('opens and closes the direct share user modal', () => {
-      const userModal = vi.spyOn(view, 'DirectShareUserModal').mockReturnValue(null)
-      ;(collection as any).trigger('fetch')
-      view.$el.find('.send-wiki-page-to').click()
-      expect(userModal).toHaveBeenCalledWith(
-        expect.objectContaining({
-          open: true,
-          courseId: 'a course',
-          contentShare: {
-            content_id: '42',
-            content_type: 'page',
-          },
-        }),
-        {},
-      )
-      ;(userModal.mock.calls[0][0] as any).onDismiss()
-      expect(userModal).toHaveBeenLastCalledWith(
-        expect.objectContaining({
-          open: false,
-        }),
-        {},
-      )
-    })
   })
 
   describe('sorting', () => {

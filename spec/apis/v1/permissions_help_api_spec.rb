@@ -24,12 +24,12 @@ describe PermissionsHelpController, type: :request do
   describe "help" do
     it "requires a user" do
       api_call(:get,
-               "/api/v1/permissions/account/temporary_enrollments_add/help",
+               "/api/v1/permissions/account/become_user/help",
                { controller: "permissions_help",
                  action: "help",
                  format: "json",
                  context_type: "account",
-                 permission: "temporary_enrollments_add" },
+                 permission: "become_user" },
                {},
                {},
                { expected_status: 401 })
@@ -72,14 +72,14 @@ describe PermissionsHelpController, type: :request do
 
       it "returns information about an account permission group" do
         json = api_call(:get,
-                        "/api/v1/permissions/account/manage_temporary_enrollments/help",
+                        "/api/v1/permissions/account/manage_course_student_enrollments/help",
                         { controller: "permissions_help",
                           action: "help",
                           format: "json",
                           context_type: "account",
-                          permission: "manage_temporary_enrollments" })
-        expect(json["details"][0]["title"]).to include "Temporary Enrollments"
-        expect(json["details"][0]["description"]).to include "Temporarily enroll a user"
+                          permission: "manage_course_student_enrollments" })
+        expect(json["details"][0]["title"]).to include "Students - add"
+        expect(json["details"][0]["description"]).to include "add students to a course"
       end
 
       it "returns information about a course permission group" do

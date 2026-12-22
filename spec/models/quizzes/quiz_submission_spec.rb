@@ -727,14 +727,6 @@ describe Quizzes::QuizSubmission do
         expect(@quiz.assignment.reload.needs_grading_count).to eq 1
       end
 
-      it "redisplays hidden todo items on new submissions" do
-        student_in_course
-        @user.ignore_item!(@quiz.assignment, :grading)
-        qs = @quiz.generate_submission(@student)
-        qs.submission_data = { "question_1" => "essay answer" }
-        Quizzes::SubmissionGrader.new(qs).grade_submission
-        expect(@quiz.assignment.reload.ignores.count).to eq 0
-      end
     end
 
     describe "with multiple essay questions" do
@@ -1701,23 +1693,6 @@ describe Quizzes::QuizSubmission do
       end
     end
 
-    describe "#delete_ignores" do
-      before :once do
-        student_in_course(active_all: true, course: @course)
-        @ignore = Ignore.create!(user: @student, asset: @quiz, purpose: "submitting")
-      end
-
-      it "deletes ignores when the user completes the submission" do
-        qs = @quiz.generate_submission(@student)
-        qs.complete!
-        expect { @ignore.reload }.to raise_error ActiveRecord::RecordNotFound
-      end
-
-      it "does not delete ignores when the quiz submission is updated, but not completed" do
-        @quiz.generate_submission(@student)
-        expect(@ignore.reload).to eq @ignore
-      end
-    end
   end
 
   describe "associated submission" do

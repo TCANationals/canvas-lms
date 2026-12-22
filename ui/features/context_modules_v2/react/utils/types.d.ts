@@ -57,7 +57,6 @@ export type FormState = {
   isLoading: boolean
 }
 
-// Add new menu actions here (e.g., 'delete', 'sendTo', 'copyTo')
 type MenuAction = 'duplicate'
 
 type PerModuleState<T> = Record<ModuleId, T>
@@ -87,7 +86,6 @@ export type ModuleItemContent = {
   lockAt?: string
   unlockAt?: string
   cachedDueDate?: string
-  todoDate?: string
   submissionsConnection?: {
     nodes: Array<{
       _id: string

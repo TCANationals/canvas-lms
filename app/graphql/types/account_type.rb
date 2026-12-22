@@ -83,8 +83,6 @@ module Types
         enrollment_type: filter[:enrollment_types],
         enrollment_role_id: filter[:enrollment_role_ids],
         include_deleted_users: filter[:include_deleted_users],
-        temporary_enrollment_recipients: filter[:temporary_enrollment_recipients],
-        temporary_enrollment_providers: filter[:temporary_enrollment_providers],
         sort: sort[:field],
         order: sort[:direction],
       }.compact

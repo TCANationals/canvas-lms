@@ -1494,37 +1494,27 @@ class FilesController < ApplicationController
   def image_thumbnail
     cancel_cache_buster
 
-    # include authenticator fingerprint so we don't redirect to an
-    # authenticated thumbnail url for the wrong user
-    cache_key = if params[:uuid].present?
-                  ["attachment_user_auth_old", params[:uuid], file_authenticator.fingerprint].cache_key
-                else
-                  ["attachment_user_auth", params[:id], file_authenticator.fingerprint].cache_key
-                end
-    authed, attachment = Rails.cache.read(cache_key)
-    unless attachment
-      if params[:uuid].present?
-        attachment = Attachment.active.where(id: params[:id], uuid: params[:uuid]).first if params[:id].present?
-        authed = attachment.present?
-      elsif params[:id].present?
-        attachment = Attachment.active.find_by(id: params[:id])
-        authed = access_allowed(attachment:, user: @current_user, access_type: :download, no_error_on_failure: true) if attachment
-      end
-      if attachment && authed
-        # We assume that if you can see/download the attachment, you can see/download the thumbnail
-        Rails.cache.write(cache_key, [authed, attachment], expires_in: 5.minutes)
-      end
+    # A cached grant could outlive verifier rotation or revoked access.
+    attachment = Attachment.active.find_by(id: params[:id]) if params[:id].present?
+    return redirect_to("/images/no_pic.gif") unless attachment
+
+    if params[:uuid].present? && params[:uuid] != attachment.uuid
+      return redirect_to("/images/no_pic.gif")
+    end
+
+    unless access_allowed(attachment:, user: @current_user, access_type: :download, no_error_on_failure: true)
+      return redirect_to("/images/no_pic.gif")
     end
 
     thumb_opts = { size: params[:size] }
     thumb_opts[:fallback_url] = @access_verifier[:fallback_url] if @access_verifier
-    if authed && attachment.context_type == "User"
+    if attachment.context_type == "User"
       avatar_url = attachment.context&.avatar_image_url
       avatar_params = avatar_url && Rails.application.routes.recognize_path(avatar_url)
       avatar_id = avatar_params && (avatar_params[:file_id] || avatar_params[:attachment_id] || avatar_params[:id])
       thumb_opts[:no_jti] = avatar_id && Shard.integral_id_for(avatar_id) == attachment.id
     end
-    url = authenticated_thumbnail_url(attachment, options: thumb_opts) if attachment && authed
+    url = authenticated_thumbnail_url(attachment, options: thumb_opts)
     if url && attachment.instfs_hosted? && file_location_mode?
       render_file_location(url)
     else
@@ -1541,10 +1531,9 @@ class FilesController < ApplicationController
       raise ActiveRecord::RecordNotFound unless thumbnail
 
       attachment = thumbnail.attachment
-      root_account = attachment&.root_account
-      old_auth = params[:uuid].present? && params[:uuid] == thumbnail.uuid && root_account.present? && !root_account.feature_enabled?(:disable_file_verifier_access)
+      raise ActiveRecord::RecordNotFound unless attachment
 
-      return unless old_auth || access_allowed(attachment:, user: @current_user, access_type: :download)
+      return unless access_allowed(attachment:, user: @current_user, access_type: :download)
 
       safe_send_file thumbnail.full_filename, content_type: thumbnail.content_type
     end

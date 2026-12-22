@@ -32,13 +32,6 @@
       <span>{{#t}}Edited:{{/t}} {{tDateToString updated_at "medium"}}</span>
       <span>{{#t}}By{{/t}} {{last_edited_by.display_name}}</span>
     {{/if}}
-    {{#if collectionHasTodoDate}}
-      <span>
-        {{#if todo_date}}
-          {{#t}}To-Do Date:{{/t}} {{tDateToString todo_date "date_at_time"}}
-        {{/if}}
-      </span>
-    {{/if}}
   </div>
 </td>
 <td role="gridcell">
@@ -58,15 +51,6 @@
     {{/if}}
   </div>
 </td>
-{{#if collectionHasTodoDate}}
-  <td role="gridcell">
-    <div class="mobile-screenreader-only">
-      {{#if todo_date}}
-        {{tDateToString todo_date "date_at_time"}}
-      {{/if}}
-    </div>
-  </td>
-{{/if}}
 {{#if CAN.OPEN_MANAGE_OPTIONS}}
   {{#if CAN.PUBLISH}}
     <td role="gridcell" class="publish-cell"></td>
@@ -128,13 +112,6 @@
               {{/if}}
           {{/if}}
           {{#if DIRECT_SHARE_ENABLED}}
-              <li>
-                <a
-                  href="#"
-                  class="send-wiki-page-to icon-user"
-                  aria-label="{{#t}}Send page to another user{{/t}}"
-                >{{#t}}Send to...{{/t}}</a>
-              </li>
               <li>
                 <a
                   href="#"

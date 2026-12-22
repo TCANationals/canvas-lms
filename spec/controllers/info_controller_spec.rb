@@ -266,7 +266,20 @@ describe InfoController do
   end
 
   describe "GET 'shard_info'" do
-    it "returns shard information" do
+    it "does not disclose database information to anonymous requests" do
+      get "shard_info", format: :json
+      assert_status(401)
+    end
+
+    it "denies ordinary users" do
+      user_session(user_factory)
+      get "shard_info", format: :json
+      assert_forbidden
+    end
+
+    it "returns shard information to site administrators" do
+      site_admin_user(active_all: true)
+      user_session(@user)
       get "shard_info"
       expect(response).to be_successful
       json = response.parsed_body

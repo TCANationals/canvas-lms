@@ -95,10 +95,6 @@ export const handleDuplicate = (
   }
 }
 
-export const handleSendTo = (setIsDirectShareOpen: (isOpen: boolean) => void) => {
-  setIsDirectShareOpen(true)
-}
-
 export const handleCopyTo = (setIsDirectShareCourseOpen: (isOpen: boolean) => void) => {
   setIsDirectShareCourseOpen(true)
 }

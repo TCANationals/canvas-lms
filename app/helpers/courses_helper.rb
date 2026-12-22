@@ -21,7 +21,6 @@
 module CoursesHelper
   def icon_data(opts = {})
     context      = opts[:context]
-    contexts     = opts[:contexts]
     current_user = opts[:current_user]
     recent_event = opts[:recent_event]
     submission   = opts[:submission]
@@ -48,7 +47,8 @@ module CoursesHelper
       end
       icon_data[0] = nil unless recent_event.expects_submission?
     elsif !student_only && can_do(context, current_user, :manage_grades)
-      event_needs_grading = current_user.assignments_needing_grading(contexts:).include?(recent_event)
+      counts = opts[:grading_counts]&.call || Assignments::NeedsGradingCountQuery.new([recent_event], current_user).count
+      event_needs_grading = counts[recent_event.global_id].positive?
 
       # no submissions
       icon_data = if !recent_event.has_submitted_submissions?

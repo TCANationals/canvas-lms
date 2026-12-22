@@ -104,13 +104,6 @@ describe "as a teacher" do
         expect(TeacherViewPageV2.options_button).to be_displayed
       end
 
-
-      it "shows send to modal when Send To option is clicked" do
-        TeacherViewPageV2.options_button.click
-        TeacherViewPageV2.send_to_option.click
-        expect(TeacherViewPageV2.send_to_modal).to be_displayed
-      end
-
       it "shows copy to tray when Copy To option is clicked" do
         TeacherViewPageV2.options_button.click
         TeacherViewPageV2.copy_to_option.click

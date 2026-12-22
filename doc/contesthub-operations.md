@@ -247,6 +247,120 @@ register and hand off open items when ownership changes.
    before promotion. Notify operators privately, confirm deployed digests and
    regression results, then coordinate disclosure with reporters and upstream.
 
+### Semgrep review: Rails callback exceptions
+
+The `script.contesthub.rails-skipped-authentication` warnings in the
+`46cde832` review identify skipped **callbacks**, not necessarily anonymous
+access. `ApplicationController` normally loads the principal, checks CSRF
+and requires both user and pseudonym. Skipping `require_user` does not skip
+`AuthenticationMethods#load_user` or an action's permission checks. Session
+requests still need CSRF protection on unsafe methods; see
+`Canvas::RequestForgeryProtection#verified_request?` for the separate API
+path. The release security reviewer must recheck these decisions before each
+release and whenever routes, policies, providers or flags change. Compare the
+new scan by controller and action, not line number. These are source-review
+dispositions, not test results or scanner exclusions.
+
+**Changed access rules.** Exercise both denial and the normal authenticated
+workflow; see the corresponding controller specs, `spec/apis/v1` and the
+CSRF cases in `spec/integration/application_spec.rb`.
+
+- **ContentExportsApi** now requires authentication for list, show and create,
+  including ZIP jobs on public courses. `content_exports_visible_to`, export
+  read permission and `ContentExportApiHelper`'s type-specific create check
+  remain necessary. **Quizzes::QuizSubmissions** requires authentication and
+  CSRF for submission, backup and recording answers; the attempt token is
+  not a substitute. **Quizzes::QuizSubmissionEventsApi** also requires login
+  and `record_events`. Check logged-out requests even for practice quizzes.
+- **UserLists** no longer exempts searches from CSRF; context enrollment or
+  membership permissions and the additional SIS check still apply. **Errors**
+  accepts pre-login feedback, not arbitrary edits. Browser POSTs require CSRF;
+  only the session's last error can be amended, once, and input is restricted
+  to report fields. The request cost and honeypot limit abuse; rate-limit
+  ingress and treat narrative, role and environment fields as untrusted.
+  Listing and viewing reports require site `view_error_reports`.
+- **GraphQL** uses the same `anonymous_call?` condition to skip login and
+  select the query. Only an in-app anonymous `execute` with the feature
+  enabled and an explicitly public operation in the persisted manifest can
+  bypass login. The server loads the query file, not client query text.
+  Check an allowed name with different text, no session, and a private course.
+- **Info** limits the exception to named actions. Database/shard details now
+  require site `manage_site_settings`. Keep health, prognosis, readiness and
+  deep probes behind an infrastructure allowlist: JSON reveals deployment
+  identifiers and dependency status. Manifest, browser config and help links
+  support pre-login pages; message redirects use `AssetSignature`. The test
+  error route is not mounted in production.
+- **Users** accepts signed avatar keys (`User.user_id_from_avatar_key`) for
+  image redirects, not raw IDs. Reporting an avatar now requires login and
+  `api_show_user` on the target. **Profile** checks private profiles with
+  `require_user_for_private_profile`; `show` requires a password session
+  before falling back to settings.
+- **Pseudonyms** recovery starts by POST, not GET. The API requires login
+  and `manage_user_logins`; the browser gives a generic response. Reset
+  links use the expiring code issued by `CommunicationChannel#forgot_password!`
+  even for multiple logins. The form and update require an eligible local
+  login and an unretired email channel belonging to its user. Update checks
+  expiry under lock and rotates the code. **CommunicationChannels** looks up
+  an unretired non-push channel by nonce and rejects recovery codes for
+  registration. Test expired, replayed, wrong-user and managed-login cases.
+
+**Retained exceptions and conditions.** Keep contest courses, syllabi and
+profiles private. Check imported templates and copies before publication;
+Canvas read policies can intentionally allow public content. Verify anonymous,
+expired-session and unrelated-course denial directly, not just via navigation.
+
+- **Accounts** exposes policy/terms and a course redirect. Course and
+  manageable account lists derive from the current user's enrollments and
+  adminable accounts, not an anonymous account directory. **Courses** checks
+  course read rights for settings, locks, preview and course data. Ping is a
+  constant response; invitation handling uses pending enrollment state, not
+  permission to create enrollments. **EnrollmentsApi** skips `require_context`
+  for bulk temporary status, not login: results are restricted to users
+  passing `api_show_user`.
+- **AssignmentGroups**, **Assignments**, **ContextModuleItemsApi**,
+  **ContextModules**, **WikiPages** and **Quizzes::Quizzes** use course,
+  assignment, wiki/page or quiz read policies (including syllabus visibility).
+  Module progress for others requires grade visibility; page redirects do
+  not grant access to the destination. **Folders** checks `read_files` or
+  `read_contents`. **Progress** checks context `read` for status and progress
+  `cancel` for cancellation. Preserve denial rather than a login redirect
+  for JSON clients.
+- **Files** and **FilePreviews** support separate file hosts and signed URLs.
+  `AttachmentHelper#access_allowed` checks signed access, associated submission
+  or attachment policy. Preview checks both read and download. Thumbnail
+  redirects and local thumbnail downloads require permission even when the
+  legacy UUID is known. For original downloads, treat legacy
+  UUIDs as bearer credentials, not expiring signatures. Disable legacy
+  verifier access and test imported links before release. Scrub request URLs
+  at ingress; verifier diagnostics must not include tokens.
+- **Files** local upload POST intentionally omits session CSRF:
+  `Attachment.decode_policy` checks the signed policy, expiry, attachment ID
+  and pending state. Completion requires ID, UUID and pending file state,
+  and S3 completion checks object details. Capture checks `InstFS.enabled?`
+  and a service JWT; leave external storage integrations disabled. The CORS
+  preflight returns no file. Test invalid, expired, reused and mismatched
+  credentials; do not log policies, completion URLs or cookies.
+- **Context** renders `object_snippet` only after checking the snippet HMAC;
+  configure a separate file host so the host check isolates embedded content.
+  **ContentExports** serves only `CC::Schema.for_version` for anonymous XML
+  requests, not a course export. **BrandConfigsApi** redirects to public
+  theme JSON. **FeatureFlags** permits mobile environment flags, not changes;
+  device detection is not authentication. **EquationImages** redirects
+  supplied math to the configured renderer; use a controlled endpoint and
+  block external rendering rather than relying on the development default.
+- **Login**, **Login::Canvas**, **Login::Saml** and **Login::SamlIdpDiscovery**
+  must work before a session exists. Login selects a provider, logout landing
+  checks flash state and clearing the file session removes access. Canvas
+  checks credentials; restrict local login to recovery operators. Discovery
+  selects an active configured provider. SAML uses provider metadata and
+  `valid_response?`, then exchanges the ContestHub ticket for student access.
+  Configure trusted signing certificates, require audience validation and
+  test signed login/logout, replay and expiry. Metadata is public.
+- The skips in `spec/controllers/application_controller_spec.rb` and
+  `spec/controllers/submissions/show_helper_spec.rb` belong to anonymous
+  RSpec controllers for HTTP cost and missing-user rendering, not routes
+  in the deployed application.
+
 ### Incident response
 
 The on-call operator contains the incident and alerts the release maintainer,

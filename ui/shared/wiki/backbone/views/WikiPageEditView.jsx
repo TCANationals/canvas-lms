@@ -18,7 +18,6 @@
 import {LATEST_BLOCK_DATA_VERSION} from '@canvas/block-editor/react/utils'
 import {itemTypeToApiURL} from '@canvas/context-modules/differentiated-modules/utils/assignToHelper'
 import {renderDatetimeField} from '@canvas/datetime/jquery/DatetimeField'
-import DueDateCalendarPicker from '@canvas/due-dates/react/DueDateCalendarPicker'
 import ValidatedFormView from '@canvas/forms/backbone/views/ValidatedFormView'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import RichContentEditor from '@canvas/rce/RichContentEditor'
@@ -50,8 +49,6 @@ export default class WikiPageEditView extends ValidatedFormView {
         '.header-bar-outer-container': '$headerBarOuterContainer',
         '.page-changed-alert': '$pageChangedAlert',
         '.help_dialog': '$helpDialog',
-        '#todo_date_container': '$studentTodoAtContainer',
-        '#student_planner_checkbox': '$studentPlannerCheckbox',
       },
 
       events: {
@@ -59,7 +56,6 @@ export default class WikiPageEditView extends ValidatedFormView {
         'click .delete_page': 'deleteWikiPage',
         'click .form-actions .cancel': 'cancel',
         'click .form-actions .save_and_publish': 'saveAndPublish',
-        'click #student_planner_checkbox': 'toggleStudentTodo',
       },
     })
 
@@ -89,9 +85,7 @@ export default class WikiPageEditView extends ValidatedFormView {
       callBack = _args => this.handleOverridesSave(_args, redirect)
     }
     this.on('success', callBack)
-    const todoDate = this.model.get('todo_date')
     this.overrides = null
-    return (this.studentTodoAtDateValue = todoDate ? new Date(todoDate) : '')
   }
 
   handleOverridesSave(page, redirect) {
@@ -182,49 +176,11 @@ export default class WikiPageEditView extends ValidatedFormView {
     }
   }
 
-  // handles the toggling of the student todo date picker
-  toggleStudentTodo(_e) {
-    return this.$studentTodoAtContainer.toggle()
-  }
-
-  handleStudentTodoUpdate = newDate => {
-    this.studentTodoAtDateValue = newDate
-    return this.renderStudentTodoAtDate()
-  }
-
-  renderStudentTodoAtDate() {
-    const elt = this.$studentTodoAtContainer[0]
-    if (elt) {
-      return legacyRender(
-        <DueDateCalendarPicker
-          dateType="todo_date"
-          name="student_todo_at"
-          handleUpdate={this.handleStudentTodoUpdate}
-          rowKey="student_todo_at_date"
-          labelledBy="student_todo_at_date_label"
-          inputClasses=""
-          disabled={false}
-          isFancyMidnight={true}
-          dateValue={this.studentTodoAtDateValue}
-          labelText="Student Planner Date"
-          labelClasses="screenreader-only"
-        />,
-        elt,
-      )
-    }
-  }
-
   // After the page loads, ensure the that wiki sidebar gets initialized
   // correctly.
   // @api custom backbone override
   afterRender() {
     super.afterRender(...arguments)
-    this.renderStudentTodoAtDate()
-
-    if (this.toJSON().todo_date == null) {
-      this.$studentTodoAtContainer.hide()
-    }
-
     renderWikiPageTitle({
       defaultValue: this.model.get('title'),
       canEdit: this.toJSON().CAN.EDIT_TITLE,
@@ -469,16 +425,6 @@ export default class WikiPageEditView extends ValidatedFormView {
       errors.body = [INPUT_LENGTH_ERROR]
     }
 
-    const studentTodoAtValid = data.student_todo_at != null && data.student_todo_at !== ''
-    if (data.student_planner_checkbox && !studentTodoAtValid) {
-      errors.student_todo_at = [
-        {
-          type: 'required',
-          message: I18n.t('You must enter a date'),
-        },
-      ]
-    }
-
     const sectionViewRef = document.getElementById(
       'manage-assign-to-container',
     )?.reactComponentInstance
@@ -573,13 +519,6 @@ export default class WikiPageEditView extends ValidatedFormView {
       page_data.assignment = this.model.createAssignment({set_assignment: '0'})
     }
     page_data.set_assignment = page_data.assignment.get('set_assignment')
-
-    page_data.student_planner_checkbox = this.$studentPlannerCheckbox?.is(':checked')
-    if (page_data.student_planner_checkbox) {
-      page_data.student_todo_at = this.studentTodoAtDateValue
-    } else {
-      page_data.student_todo_at = null
-    }
 
     if (page_data.publish_at) {
       page_data.publish_at = unfudgeDateForProfileTimezone(page_data.publish_at)

@@ -27,8 +27,6 @@ class ContentExport < ApplicationRecord
   belongs_to :attachment
   belongs_to :content_migration
   has_many :attachments, as: :context, inverse_of: :context, dependent: :destroy
-  has_one :sent_content_share
-  has_many :received_content_shares
   serialize :settings
 
 
@@ -81,10 +79,6 @@ class ContentExport < ApplicationRecord
     # non-admins can create zip or user-data exports, but not other types
     given { |user, session| [ZIP, USER_DATA].include?(export_type) && context.grants_right?(user, session, :read) }
     can :create
-
-    # users can read exports that are shared with them
-    given { |user| user && user.content_shares.where(content_export: self).exists? }
-    can :read
   end
 
   def set_global_identifiers
@@ -373,8 +367,6 @@ class ContentExport < ApplicationRecord
 
   def expired?
     return false unless ContentExport.expire?
-
-    return false if user && user.content_shares.where(content_export: self).exists?
 
     created_at < ContentExport.expire_days.days.ago
   end

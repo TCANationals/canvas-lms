@@ -4018,12 +4018,9 @@ zh-Hant:
   allows_users_to_access_interact_with_and_use_the_a_f42f7655: "允許使用者存取、互動和使用 Intelligent Insights 的「詢問您的資料」功能。"
   allows_users_to_access_the_ask_your_data_feature_o_b90c942d: "允許使用者存取 Intelligent Insights 的「詢問您的資料」功能。"
   allows_users_to_add_a_friendly_description_to_outc_7acf6286: 允許使用者添加友好的描述到「學生學習成績概覽」中的學生和家長視圖的學習成果中。
-  allows_users_to_add_a_temporary_enrollment_with_a__22f73d4: 允許使用者以開始日期、結束日期和身份添加暫時的註冊學生
   allows_users_to_add_conferences_from_the_calendar_f36c5008: 允許使用者從行事曆添加會議
   allows_users_to_add_lti_tools_with_conference_sele_c38545ab: "允許使用者以 conference_selection 配置類型添加 LTI 工具"
   allows_users_to_archive_outcomes_and_outcome_group_313b6b4e: 允許使用者存檔不再使用的學習結果和成果群組。
-  allows_users_to_delete_a_temporary_enrollment_7fd33cdd: 允許使用者刪除暫時的註冊學生
-  allows_users_to_edit_an_existing_temporary_enrollm_b3543354: 允許使用者編輯現有的暫時的註冊學生
   allows_users_to_edit_conferences_2d3c960c: 允許使用者編輯會議。
   allows_users_to_enable_the_launch_speedgrader_filt_7e1b442: "允許使用者在課程設定頁面上啟用針對課程的「依學生群組篩選 SpeedGrader」選項啟用且已在新成績單中選擇學生群組後，SpeedGrader 將只會在選擇的群組中載入學生。"
   allows_users_to_enable_the_rolling_transcript_for__fc94d9e1: "允許使用者為 Canvas 媒體啟用滾動成績單，並為添加到 RCE 內容的媒體申請字幕。"
@@ -4965,13 +4962,6 @@ zh-Hant:
   assign_module_to_individuals_or_sections_bd638c03: 將單元指派給個人或部門。
   assign_reviews_3fb2932a: 指派檢閱
   assign_reviews_on_date_7e48ec50: 按照日期分配檢閱
-  assign_temporary_enrollments_bdaaa58a: 指派暫時的註冊學生
-  assign_temporary_enrollments_to_count_users_5da4f30d: 
-    one: "指派暫時的註冊學生到 %{recipient}"
-    other: "指派暫時的註冊學生給 %{count} 個使用者"
-    zero: "指派暫時的註冊學生到 %{recipient}"
-  assign_temporary_enrollments_to_name_e8b43c5c: "指派暫時的註冊學生到 %{name}"
-  assign_temporary_enrollments_to_recipient_b25cb6be: "指派暫時的註冊學生到 %{recipient}"
   assign_this_assignment_ac3ca379: 指派此作業
   assign_this_module_a4685e57: 分配此單元
   assign_this_quiz_e7d789f: 分配此測驗
@@ -6589,13 +6579,10 @@ zh-Hant:
   bolivia_567898d8: 玻利維亞
   bolivia_591_9b8a7a5c: "玻利維亞 (+591)"
   bookmark_bank_46d729be: "書籤%{bank}"
-  bookmark_id_4dbb3ed3: "書籤 ID"
   bookmark_service: 
     default_title: 無標題
   bookmark_this_question_bank_dc414a82: 將此題庫加為書籤
   bookmarking_for_enrollments_index_api_840be156: "用於註冊學生索引 API 的書籤"
-  bookmarks_5b5b81c9: 書籤
-  bookmarks_saved_by_the_subject_in_canvas_f5e34460: "在 Canvas 中依主題儲存書籤。"
   boone_assignment_submission_87d53fc0: "Boone 作業提交項目"
   border_5b08b06d: 邊框
   bosnian_6603d3e6: 波士尼亞語
@@ -7446,7 +7433,6 @@ zh-Hant:
   canceling_this_attempt_will_permanently_delete_any_21ce850c: 取消此嘗試將永久刪除在此嘗試中執行的任何工作。是否要繼續並刪除您的工作？
   cancelled_move_of_item_6fc9a757: "取消 %{item} 的移動"
   cannot_access_group_in_concluded_course_90a8db52: 無法訪問已結束課程的群組
-  cannot_add_a_temporary_enrollment_to_a_concluded_c_459a44fa: 無法將暫時的註冊學生添加到已結束的課程中
   cannot_add_role_name_name_already_in_use_a523639c: "無法添加身份名稱 %{name}：已在使用中"
   cannot_add_section_to_a_non_section_specific_discu_d2a7f263: 無法添加分班至非特定分班的討論區
   cannot_autograde_at_this_time_a146ad9d: 這次不能進行自動評分
@@ -7479,7 +7465,6 @@ zh-Hant:
   cannot_change_the_due_date_of_an_override_in_a_clo_4b3a4dcd: 無法變更在封閉評分期內的重寫到期日
   cannot_change_the_due_date_to_a_date_within_a_clos_61eb0951: 無法將到期日變更為封閉評分期內的日期
   cannot_change_the_due_date_when_due_in_a_closed_gr_965b99cb: 無法變更在封閉評分期內到期的到期日
-  cannot_create_a_temporary_enrollment_with_an_inact_c471bfbe: 無法建立具有停用角色的暫時的註冊學生
   cannot_create_an_appointment_group_for_a_canvas_ca_bd4feea5: "無法為 Canvas Career 課程建立預約見面群組"
   cannot_create_an_appointment_group_for_a_concluded_f4da02e3: 無法從已結束的課程中創建預約見面群組
   cannot_create_an_appointment_group_for_a_horizon_c_7b07de9f: 無法從已結束的課程中建立預約見面群組
@@ -10484,16 +10469,9 @@ zh-Hant:
   count_unsynced_changes_1fc147e5: "%{count} 未同步的變更"
   count_unsynched_changes_3a1249ba: "%{count} 未同步的變更"
   count_users_374d6e47: "（%{count} 使用者）"
-  count_users_are_ready_to_be_assigned_temporary_enr_b2eccee: 
-    one: 準備好指派暫時的註冊學生給一個使用者。
-    other: "準備好指派暫時的註冊學生給 %{count} 個使用者"
-    zero: 沒有使用者準備好，請從以下的重複使用者中選擇一個使用者。
   count_users_available_e7f67e76: 
     one: "%{count} 位使用者可用"
     other: "%{count} 位使用者可用"
-  count_users_will_receive_temporary_enrollments_fro_6603cb6c: 
-    one: "%{count} 使用者將收到來自 %{user} 的暫時註冊學生"
-    other: "%{count} 使用者將收到來自 %{user} 的暫時註冊學生"
   count_weeks_11fbd2dc: 
     one: "%{count} 週"
     other: "%{count} 週"
@@ -11695,9 +11673,6 @@ zh-Hant:
   create_a_parent_account_d2234b14: 建立父項帳戶
   create_a_student_account_1d21a00: 建立學生帳戶
   create_a_teacher_account_212622b9: 建立教師帳戶
-  create_a_temporary_enrollment_167f05f1: 建立暫時的註冊學生
-  create_a_temporary_enrollment_43de562a: 建立暫時的註冊學生
-  create_a_temporary_enrollment_for_name_2c9828f7: "建立暫時的註冊學生 %{name}"
   create_account_263ec6: 創建帳戶
   create_ai_experience_940a7936: "建立 AI 體驗"
   create_ai_rubric_93a23236: "建立 AI 評分標準"
@@ -11819,10 +11794,6 @@ zh-Hant:
   create_subject_86de5618: 建立主題
   create_tag_b0b3d96f: 創建標籤
   create_teacher_account_a7ea06e7: 建立教師帳戶
-  create_temporary_enrollment_3d4eaa33: 建立暫時的註冊學生
-  create_temporary_enrollment_68eff9e8: 建立暫時的註冊學生
-  create_temporary_enrollment_based_on_name_5291381e: "根據 %{name} 建立暫時的註冊學生"
-  create_temporary_enrollment_pairing_for_name_33086b8b: "建立 %{name} 的暫時的註冊學生配對"
   create_theme_based_on_40651ed3: 創建主題基於：
   create_theme_based_on_name_7b1bd318: "創建主題基於 %{name}"
   create_update_delete_ab4ba2f4: 建立/更新/刪除
@@ -14590,7 +14561,6 @@ zh-Hant:
   enhances_the_readability_of_text_for_users_with_dy_9caf549b: 增強對患有閱讀障礙的使用者的文字可讀性
   enroll_in_a_course_301c4edd: 註冊課程
   enroll_in_subject_9c1f1c18: 註冊主題
-  enroll_will_receive_temporary_enrollments_from_use_f0aa66a2: "%{enroll} 將收到來自 %{user} 的暫時註冊"
   enrolled_a6a517cd: 已註冊
   enrolled_as_272da3b9: 已註冊為
   enrolled_as_enrollment_type_a008e44a: "已註冊為：%{enrollment_type}"
@@ -14801,23 +14771,17 @@ zh-Hant:
   enter_the_areas_or_topics_you_want_the_summary_to__a4769216: 輸入您希望摘要關注的領域或主題
   enter_the_date_you_would_like_to_navigate_to_a712de47: 輸入您希望瀏覽的日期。
   enter_the_description_91ececc1: 輸入描述
-  enter_the_email_address_of_the_user_you_would_like_92112560: 輸入您要暫時註冊的使用者的電郵地址
   enter_the_email_addresses_of_the_users_you_would_l_17cef6a0: 輸入您要添加的使用者的電郵地址（用逗號分隔）
-  enter_the_email_addresses_of_the_users_you_would_l_dc8b239a: 輸入您要暫時註冊的使用者的電郵地址
   enter_the_email_addresses_of_the_users_you_would_l_f76448a6: 輸入您要添加的使用者的電郵地址，並以逗號或間線分隔
   enter_the_grade_41d5c97d: 請輸入評分
   enter_the_high_water_mark_value_optional_2308ae75: 請輸入高浮水印值（可選）
   enter_the_identifier_for_the_rate_limit_e_g_utid_c_348fb150: "請輸入速率限制的識別碼（例如 UTID、用戶端 ID）"
-  enter_the_login_id_of_the_user_you_would_like_to_t_46938400: "輸入您要暫時註冊的使用者登入 ID"
   enter_the_login_ids_of_the_users_you_would_like_to_502fcbc5: "輸入您要添加的使用者的登入 ID，並以逗號或間線分隔"
   enter_the_login_ids_of_the_users_you_would_like_to_d39fb0f7: "輸入您要添加的使用者的登入 ID（用逗號分隔）"
-  enter_the_login_ids_of_the_users_you_would_like_to_dbfad417: "輸入您要暫時註冊的使用者的登入 ID"
   enter_the_name_c86bd140: 輸入名稱
   enter_the_outflow_rate_value_optional_9da2c6f9: 請輸入輸出速率值（可選）
-  enter_the_sis_id_of_the_user_you_would_like_to_tem_efab1e87: "輸入您要暫時註冊使用者 SIS ID"
   enter_the_sis_ids_of_the_users_you_would_like_to_a_1bdce982: "輸入您要添加的使用者的 SIS ID（用逗號分隔）"
   enter_the_sis_ids_of_the_users_you_would_like_to_a_25e441f1: "輸入您要添加的使用者的 SIS ID，並以逗號或間線分隔"
-  enter_the_sis_ids_of_the_users_you_would_like_to_t_18e5d3f6: "輸入您要暫時註冊的使用者的 SIS ID"
   enter_the_title_for_your_ai_experience_36d96509: "輸入您的 AI 體驗標題"
   enter_url_e8bb8a33: "輸入 URL"
   enter_user_id_e36217a2: "輸入使用者 ID"
@@ -15583,10 +15547,6 @@ zh-Hant:
   failed_to_create_page_76bba4d7: 無法建立頁面
   failed_to_create_rate_limit_setting_f5edf2ec: 無法建立速率限制設定
   failed_to_create_section_94e3dc58: 無法建立部分
-  failed_to_create_temporary_enrollment_pairing_617dd0c3: 無法建立暫時的註冊學生配對
-  failed_to_create_temporary_enrollment_pairing_due__a2bf61a: 由於未知錯誤，無法建立暫時的註冊學生配對
-  failed_to_create_temporary_enrollment_please_try_a_4d765613: 無法建立暫時的註冊學生，請稍後再試一次
-  failed_to_create_temporary_enrollment_please_try_a_ad6fefb0: 無法建立暫時的註冊學生，請再試一次。
   failed_to_create_to_do_item_please_try_again_38b4b19: 無法建立待辦事項。請再試一次。
   failed_to_create_webhook_b766cf5c: 無法創建網絡事件通知。
   failed_to_create_zip_file_1a943d06: 無法創建壓縮檔案
@@ -15617,8 +15577,6 @@ zh-Hant:
   failed_to_delete_role_label_27959de3: "無法刪除身份%{label}"
   failed_to_delete_section_152a9f09: 無法刪除部分
   failed_to_delete_selected_pages_26fa87db: 無法刪除選取的頁面
-  failed_to_delete_temporary_enrollment_a448a32a: 無法刪除暫時的註冊學生
-  failed_to_delete_temporary_enrollment_due_to_an_un_45295b0f: 由於未知錯誤，無法刪除暫時的註冊學生
   failed_to_delete_the_selected_item_please_try_agai_7de90099: 無法刪除選取的項目。請重試。
   failed_to_delete_to_do_64edff49: 未能刪除待辦事項
   failed_to_download_jwks_from_url_7401e843: "無法從 %{url} 下載 JWKS"
@@ -15643,14 +15601,11 @@ zh-Hant:
   failed_to_fetch_matching_products_2c135237: 無法取得配對產品
   failed_to_fetch_migration_issues_data_a896da98: 無法取得遷移問題資料。
   failed_to_fetch_quizzes_6a469b90: 無法取得測驗
-  failed_to_fetch_temporary_enrollment_data_9422003: 無法取得暫時的註冊學生資料
   failed_to_gather_and_compress_files_7fab00aa: 無法收集和壓縮檔案。
   failed_to_generate_alt_text_a7d0e8ef: 無法產生替代文字。
   failed_to_generate_criteria_2cc9e8a7: 無法產生標準
   failed_to_get_image_4129d48c: 無法取得圖片
   failed_to_get_new_activity_17e7ec7c: 未能取得最新活動
-  failed_to_get_temporary_enrollments_for_provider_617a73ea: 無法獲得提供者的暫時的註冊學生
-  failed_to_get_temporary_enrollments_for_recipient_1baf62d3: 無法獲得收件人的暫時的註冊學生
   failed_to_ignore_assignment_46565fa3: 無法忽略作業
   failed_to_import_media_objects_4c1fcb4f: 無法導出媒體對象
   failed_to_import_some_lti_resource_links_ab124c3f: "無法匯入有些 LTI 資源連結"
@@ -15765,8 +15720,6 @@ zh-Hant:
   failed_to_retrieve_folder_information_7eebdc0c: 無法擷取資料夾資訊
   failed_to_retrieve_history_67e65267: 無法擷取歷史記錄
   failed_to_retrieve_page_list_a425e67e: 無法取回頁面淸單。
-  failed_to_retrieve_temporary_enrollment_pairing_du_fc18a97b: 由於未知錯誤，無法擷取暫時的註冊學生配對
-  failed_to_retrieve_temporary_enrollment_pairing_ecb274d: 無法擷取暫時的註冊學生配對
   failed_to_revert_account_please_try_again_6ef1f42c: 無法回復帳戶。請重試。
   failed_to_revert_sub_account_please_try_again_5451d2ef: 無法回復子帳戶。請重試。
   failed_to_save_ai_experience_error_ae7e1de2: "無法儲存 AI 體驗：%{error}"
@@ -16232,9 +16185,6 @@ zh-Hant:
       bookmark_search: "書籤搜尋：%{service_name}"
   find_8d605019: 尋找
   find_a_course_94301b4d: 查找課程
-  find_a_recipient_of_temporary_enrollments_fcc649c9: 尋找暫時的註冊學生的收件人
-  find_a_recipient_of_temporary_enrollments_from_nam_3451f654: "從 %{name} 尋找暫時註冊學生的收件人"
-  find_an_assignee_of_temporary_enrollments_from_nam_ba08bb2b: "從 %{name} 尋找臨時註冊的受讓人"
   find_an_existing_grading_scheme_d836ea: 尋找現有評分方案
   find_an_outcome_919328e6: 尋找成果
   find_and_replace_rce_plugin_23b67e6c: "尋找和取代 RCE 外掛程式"
@@ -16259,8 +16209,6 @@ zh-Hant:
       find_outcome: 尋找成果
   find_outcome_746cc57e: 尋找成果
   find_questions_4930b38f: 尋找問題
-  find_recipient_s_of_temporary_enrollments_from_nam_a42e5260: "從 %{name} 尋找暫時的註冊學生的收件人"
-  find_recipients_of_temporary_enrollments_697dbc3a: 尋找暫時註冊學生的收件人
   find_role_7a6fb821: 尋找角色
   find_rubric_98ba2ce: 尋找評估量表
   find_training_resources_and_more_help_f148612c: 尋找訓練資源及其他支援
@@ -21651,8 +21599,6 @@ zh-Hant:
   manage_lti_8fcdc6ba: "管理 LTI"
   manage_module_name_dfe16816: "管理 %{module_name}"
   manage_name_7f55f792: "管理 %{name}"
-  manage_name_s_temporary_enrollment_providers_dcae7962: "管理 %{name} 的暫時的註冊提供者"
-  manage_name_s_temporary_enrollment_recipients_e4eca781: "管理 %{name} 的暫時的註冊收件人"
   manage_options_for_name_83278ad0: "管理 %{name} 的選項"
   manage_pages_4d2adeb6: 管理頁面
   manage_profile_pictures_40c958ce: 管理個人檔案圖片
@@ -21669,9 +21615,6 @@ zh-Hant:
   manage_subject_coursecontext_2328e1ff: "管理主題：%{courseContext}"
   manage_subject_f9835769: 管理主題
   manage_tags_51a9d0fd: 管理標籤
-  manage_temporary_enrollment_providers_for_name_eb2a6f43: "管理 %{name} 的暫時註冊學生提供者"
-  manage_temporary_enrollment_recipients_for_name_61dd34d4: "管理 %{name} 的暫時註冊學生收件人"
-  manage_temporary_enrollments_4c4f21ef: 管理暫時的註冊學生
   manage_update_23de23a1: 管理升級
   manage_update_for_toolname_f8e3b2fb: "管理 %{toolName} 的更新"
   manage_usage_rights_c5a8c216: 管理使用權
@@ -24701,7 +24644,6 @@ zh-Hant:
   name_is_currently_status_9065c996: "*名稱* 目前的狀態為 **狀態**。"
   name_is_locked_click_to_unlock_7aad9928: "%{name} 被鎖定。點擊解鎖"
   name_is_locked_click_to_unlock_bbebf03e: "%{name} 被鎖定。點擊解鎖。"
-  name_is_ready_to_be_assigned_temporary_enrollments_f39a6cf6: "%{name} 準備好指派給暫時的註冊學生。"
   name_is_required_4341f774: 名稱必填
   name_is_required_ba379522: 名稱必填
   name_is_required_cec146b: 名稱必填。
@@ -24734,8 +24676,6 @@ zh-Hant:
   name_removed_1db8aca8: "已移除 %{name}"
   name_reply_to_topic_65235b4a: "%{name}（回覆主題）"
   name_required_replies_cc3fc744: "%{name}（所需的回覆）"
-  name_s_temporary_enrollment_providers_b8dbe61e: "%{name} 的暫時的註冊提供者"
-  name_s_temporary_enrollment_recipients_2af382a9: "%{name} 的暫時的註冊收件人"
   name_selected_843590e9: "已選擇 %{name}"
   name_successfully_moved_to_foldername_90eec95f: "%{name} 成功移到 %{folderName}。"
   name_template_8bfc30ec: "%{name} 範本"
@@ -25298,7 +25238,6 @@ zh-Hant:
   no_teacher_interaction_de8d91bc: 沒有教師互動
   no_template_accounts_in_this_region_5e84955d: 此地區沒有範本帳戶
   no_template_selected_f59e797: 未選擇範本
-  no_temporary_enrollment_click_to_create_one_a6bafdf4: 沒有暫時的註冊學生，按一下以建立一個
   no_terms_eab5ee7b: 無條款
   no_text_8ecc1274: 無文字
   no_time_limit_for_long_running_conferences_d49fdfad: 沒有時間限制（對於長時間執行的會議）
@@ -27093,9 +27032,6 @@ zh-Hant:
     send_messages: 發送郵件至個別課程成員
     send_messages_all: 發送郵件至整個班級
     share_banks_with_subaccounts: 與子帳戶共享項目題庫
-    temporary_enrollments_add: 添加暫時的註冊學生
-    temporary_enrollments_delete: 刪除暫時的註冊學生
-    temporary_enrollments_edit: 編輯暫時的註冊學生
     undelete_courses: 取消刪除課程
     unified_tool_id_bulk_load: "統一工具 ID 大量載入（服務使用者端點）"
     users_facilitators: "使用者 - 引導者"
@@ -28001,26 +27937,6 @@ zh-Hant:
   poland_48_e77cc14d: "波蘭 (+48)"
   poland_b43b9d20: 波蘭
   polish_4cf2ecaf: 波蘭語
-  poll_sessions_516c4c26: 民意調查會話
-  pollchoices_f1cd038c: 民意調查選擇
-  polling: 
-    poll_sessions: 
-      errors: 
-        course_required: 課程必填。
-      validations: 
-        section_belongs_to_course: 該課程班別不屬於現有課程。
-    poll_submissions: 
-      validations: 
-        poll_choice_belongs_to_poll: 該投票選擇不屬於現有投票。
-        poll_is_published: 本次民意調查會話不公開收集意見。
-        user_and_poll_session_uniqueness: 每個民意調查會話僅可提交一個選擇
-  polling/poll_submission: 
-    polling: 
-      poll_submissions: 
-        validations: 
-          user_and_poll_session_uniqueness: 每個民意調查只可提交一個選擇。
-  polls_d8096fb7: 民意調查
-  pollsubmissions_ce0ef4d: 民意調查提交項目
   poor_1150a0f8: 差
   poor_score_715306e2: 糟糕的分數
   pop_up_message_content_60c9e87c: 彈出訊息內容
@@ -28633,7 +28549,6 @@ zh-Hant:
   provider_attribute_b1cad655: 提供方屬性
   provider_enforces_mfa_when_logging_in_through_this_54adcd1d: "提供者實施 MFA *透過此提供者登入時，Canvas 將明確跳過 MFA 實施。這應僅使用在提供者在 SSO 進入 Canvas 前已保證 MFA。*"
   provider_icon_5064fa6e: 提供方圖標
-  provider_of_temporary_enrollment_click_to_edit_44c04b85: 暫時的註冊學生的提供者，按一下以編輯
   provides_a_button_which_navigates_straight_to_the__5891d96a: "提供直接導航到「單元」頁面的「新測驗」項目的 Kebab 選單的「建立」畫面的按鈕。"
   provides_a_button_which_navigates_straight_to_the__ec46e3b7: "提供直接導航到「單元」頁面、「作業列表」頁面和「測驗」頁面的「新測驗」項目的 Kebab 選單的「建立」畫面的按鈕。"
   provides_a_flag_on_the_developer_key_to_support_in_3abeae8f: "在開發人員金鑰上提供標記以支援 API 請求的 Include 參數"
@@ -30625,7 +30540,6 @@ zh-Hant:
       other: "%{count} 個班別"
   recipient_is_required_b827adc4: 收件人必填
   recipient_name_93fa7115: 收件人姓名
-  recipient_of_temporary_enrollment_click_to_edit_88614233: 暫時的註冊學生的收件人，按一下以編輯
   recipients_a69b5e55: 收件者：
   recipients_restricted_by_role_22c4c843: 收件人受身份限制
   recipients_students_who_have_not_joined_a_group_a0c6a3c: 收件者：還沒有加入群組的學生
@@ -31469,9 +31383,6 @@ zh-Hant:
       manage_site_settings: 管理網站範圍和外掛程式設置
       manage_storage_quotas: 管理儲存空間配額
       manage_students: 添加/刪除該課程的學生
-      manage_temp_enroll_add: 添加暫時的註冊學生
-      manage_temp_enroll_delete: 刪除暫時的註冊學生
-      manage_temp_enroll_edit: 編輯暫時的註冊學生
       manage_user_logins: 修改使用者的登入詳細資料
       manage_user_notes: 管理教職員日誌條目
       manage_user_observers: 管理使用者的觀察者
@@ -31491,9 +31402,6 @@ zh-Hant:
       send_messages_all: 發送郵件至整個班級
       share_banks_with_subaccounts: 與子帳戶共享項目題庫
       suspend_accounts: 暫停帳戶
-      temporary_enrollments_add: 添加暫時的註冊學生
-      temporary_enrollments_delete: 刪除暫時的註冊學生
-      temporary_enrollments_edit: 編輯暫時的註冊學生
       undelete_courses: 取消刪除課程
       view_all_grades: 檢視所有成績
       view_analytics: "分析工具 - 查看頁面"
@@ -33890,8 +33798,6 @@ zh-Hant:
   show_only_disabled_calendars_cb8e2bdc: 僅顯示停用的行事曆
   show_only_enabled_calendars_8caef0df: 僅顯示啟用的行事曆
   show_only_public_courses_517ad255: 只顯示公開課程
-  show_only_temporary_enrollment_providers_f25e70b9: 僅顯示暫時的註冊學生提供者
-  show_only_temporary_enrollment_recipients_620b3174: 僅顯示暫時的註冊學生收件人
   show_originality_report_to_students_be22f5ee: 向學生展示原創檢測報告
   show_outcome_distribution_a2c0d80: 顯示結果分佈
   show_outcome_information_db2c0c3f: 顯示結果資訊
@@ -35621,25 +35527,7 @@ zh-Hant:
   template_name_fba74b9c: 範本名稱
   template_quick_look_734f92bc: 範本：快速瀏覽
   templates_4ca13d07: 範本
-  temporarily_enroll_a_user_into_a_course_this_tempo_990488f8: 將使用者暫時註冊到課程中。此暫時的註冊學生與課程中的另一個註冊學生配對。
-  temporarily_enroll_name_8acb66ce: "暫時註冊 %{name}"
   temporary_9c54e959: 暫用：
-  temporary_active_94fbe167: "暫時 - 生效"
-  temporary_completed_983c2f4b: "暫時 - 完成"
-  temporary_enrollment_enrollmenttype_for_username_a5410ed7: "%{userName} 的暫時的註冊學生 %{enrollmentType}"
-  temporary_enrollment_option_links_eb9b8b2e: 暫時的註冊選項連結
-  temporary_enrollment_pairings_56f35f5c: 暫時的註冊學生配對
-  temporary_enrollment_status_5df96f90: 暫時的註冊狀態
-  temporary_enrollment_was_successfully_created_78b48a7a: 成功建立暫時的註冊學生。
-  temporary_enrollment_was_successfully_updated_9ea3705a: 成功更新暫時的註冊學生。
-  temporary_enrollments_add_373181b7: "暫時的註冊學生 - 添加"
-  temporary_enrollments_delete_52ffaae4: "暫時的註冊學生 - 刪除"
-  temporary_enrollments_edit_67c01325: "暫時的註冊學生 - 編輯"
-  temporary_enrollments_f0937c5a: 暫時的註冊學生
-  temporary_enrollments_were_successfully_created_7e0f3178: 成功建立暫時的註冊學生。
-  temporary_future_170e2ced: "暫時 - 未來"
-  temporary_inactive_3ff93d03: "暫時 - 失效"
-  temporary_rolename_c67d0df4: "暫用：%{roleName}"
   tenant_d2a41f78: 租戶
   tenant_missing_or_sync_disabled_check_the_microsof_7ac198e5: "缺少租借用戶或已停用同步。檢查課程和帳戶的 Microsoft 同步整合設定。"
   tenant_name_e174f404: 租借用戶名稱
@@ -36315,7 +36203,6 @@ zh-Hant:
   the_sync_encountered_an_error_and_did_not_complete_538790b9: 同步發生錯誤且未完成
   the_sync_to_sis_setting_could_not_be_enabled_for_t_b2be4b66: "無法啟用沒有截止日期的作業 \"%{assignment_name}\" 的「同步至 SIS」設定。"
   the_team_could_be_not_be_created_because_the_micro_1b5d2bea: "Microsoft 群組沒有擁有者，因此無法建立團隊。這可能是間歇性錯誤：請重新嘗試同步，如果問題仍然存在，請聯絡支援中心。"
-  the_temporarily_enrolled_user_can_only_view_and_pa_a5bf0184: 暫時註冊時，暫時註冊的使用者僅可以在所選擇的開始和結束日期之間檢視和參與課程。
   the_term_for_export_data_5aad7a0a: 匯出資料的學期
   the_term_for_grade_export_data_d55a6be7: 評分匯出資料的學期
   the_term_has_ended_for_this_course_f0ab367: 此課程的學期已結束
@@ -36345,7 +36232,6 @@ zh-Hant:
   the_url_a_sufficiently_priviledged_user_could_use__e6b02c56: "一個 URL，以供擁有充分權限使用者能夠用來在同一頁面上偽裝成報告使用者以嘗試重現該問題"
   the_url_of_the_page_the_user_was_on_when_they_repo_11dfa92f: "使用者報告該錯誤時使用者所在頁面的 URL"
   the_url_submission_is_missing_or_invalid_9e4d7a78: "URL 提交缺少或無效。"
-  the_user_below_is_ready_to_be_assigned_temporary_e_fd6bb909: 準備好指派暫時的註冊學生給以下的使用者。
   the_user_can_immediately_re_authenticate_to_access_a7fbf25c: "如果使用者擁有有效認證，則可以立即重新驗證以再次造訪 Canvas。此操作無法撤消。所有整合都需要使用者單獨重新授權才能還原存取權限。 "
   the_user_found_matches_the_provider_please_search__60e29949: 使用者找到符合的提供者。請搜尋另一個收件使用者。
   the_user_found_matches_the_provider_please_search__7a2c46b8: 使用者找到符合的提供者。請搜尋另一個使用者。
@@ -37242,7 +37128,6 @@ zh-Hant:
   this_user_has_not_yet_accepted_the_invitation_to_t_7aef5391: 該使用者尚未接受參加課程的邀請
   this_user_is_currently_not_able_to_access_the_cour_39cabed1: 該使用者尚未獲得參加課程的權限
   this_user_is_currently_not_able_to_access_the_cour_b17d5df1: 『該使用者目前未獲得訪問課程的權限』
-  this_user_is_ready_to_be_assigned_temporary_enroll_a83b1ae0: 準備好指派暫時的註冊學生給此使用者。
   this_user_performed_actions_while_anonymous_was_of_2f3c1de1: 此使用者在匿名模式關閉時採取了行動
   this_user_s_last_activity_in_the_course_was_dateti_74d3ac3b: "課程中的該使用者的最後活動是 %{datetime}"
   this_user_s_page_view_data_is_not_available_for_ex_74009a3f: 此使用者的頁面檢視資料無法匯出。
@@ -39636,7 +39521,6 @@ zh-Hant:
   username_could_not_be_found_6c3e8383: 無法找到使用者名稱
   username_is_required_b2706c6b: 使用者名稱必填。
   username_must_be_max_characters_or_fewer_60fb777f: "使用者名稱不可超過 %{max} 個字元。"
-  username_s_temporary_enrollment_enrollmenttype_20165bec: "%{userName} 的暫時的註冊學生 %{enrollmentType}"
   username_saved_successfully_9303974f: "*%{userName}*已成功儲存！"
   username_saved_successfully_they_should_receive_an_877e31e: "*%{userName}*已成功儲存！他們應該很快就會收到一封確認電子郵件。"
   users: 
@@ -39933,7 +39817,6 @@ zh-Hant:
   users_can_now_set_the_default_due_date_for_a_cours_875e2615: 使用者現在可以將課程的預設截止日期設定為以分鐘為單位
   users_can_still_rearrange_and_hide_custom_links_wi_d1c5938d: 使用者無需此權限即可重新排列和隱藏自訂連結。
   users_can_still_rearrange_custom_links_without_thi_9179a68: 使用者無需此權限即可重新排列自訂連結。
-  users_can_temporarily_enroll_another_user_in_a_cou_ce9b48ed: 使用者可以在課程中暫時註冊另一個使用者。註冊學生到期時，從課程中移除指派的使用者。
   users_create_dsr_export_9b00fc85: "使用者 - 建立 DSR 匯出"
   users_d1b60cb0: 使用者
   users_designers_22195c6f: "使用者 - 設計者"
@@ -39955,7 +39838,6 @@ zh-Hant:
   users_successfully_added_to_the_course_fc06253: 使用者已成功添加到課程。
   users_tas_27117894: "使用者 - 助教"
   users_teachers_a5d5d1af: "使用者 - 教師"
-  users_temporary_enrollments_88c4b8da: "使用者 - 暫時的註冊學生"
   users_view_list_861c7a3f: "使用者 - 查看清單"
   users_view_login_ids_a2e6a85: "使用者 - 查看登入 ID"
   users_view_primary_email_address_14f4978f: "使用者 - 查看主電子郵件地址"

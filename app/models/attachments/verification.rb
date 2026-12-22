@@ -63,18 +63,18 @@ class Attachments::Verification
       body = CanvasSecurity.decode_jwt(verifier)
       if body[:id] != attachment.global_id
         InstStatsd::Statsd.distributed_increment("attachments.token_verifier_id_mismatch")
-        Rails.logger.warn("Attachment verifier token id mismatch. token id: #{body[:id]}, attachment id: #{attachment.global_id}, token: #{verifier}")
+        Rails.logger.warn("Attachment verifier token id mismatch. token id: #{body[:id]}, attachment id: #{attachment.global_id}")
         return nil
       end
 
       InstStatsd::Statsd.distributed_increment("attachments.token_verifier_success")
     rescue CanvasSecurity::TokenExpired
       InstStatsd::Statsd.distributed_increment("attachments.token_verifier_expired")
-      Rails.logger.warn("Attachment verifier token expired: #{verifier}")
+      Rails.logger.warn("Attachment verifier token expired")
       return nil
     rescue CanvasSecurity::InvalidToken
       InstStatsd::Statsd.distributed_increment("attachments.token_verifier_invalid")
-      Rails.logger.warn("Attachment verifier token invalid: #{verifier}")
+      Rails.logger.warn("Attachment verifier token invalid")
       return nil
     end
 
@@ -138,12 +138,12 @@ class Attachments::Verification
 
       InstStatsd::Statsd.event(
         "File accessed from different Canvas domain",
-        "Referrer: #{request.referer}, Request URL: #{request.url}",
+        "Referrer host: #{referrer_host}, Request host: #{request_host}",
         type: "cross_domain_file_access",
         alert_type: :warning
       )
     rescue URI::InvalidURIError
-      Rails.logger.debug { "Invalid referrer URI: #{request.referer}" }
+      Rails.logger.debug("Invalid referrer URI")
     end
   end
 
@@ -152,19 +152,18 @@ class Attachments::Verification
     return unless Account.site_admin.feature_enabled? :log_uuid_verifier_usage
 
     referrer = request&.referer
-    request_url = request&.url
 
     begin
-      URI.parse(referrer) if referrer.present?
+      referrer_host = URI.parse(referrer).host if referrer.present?
 
       InstStatsd::Statsd.event(
         "File accessed with UUID verifier",
-        "Referrer: #{referrer}, Request URL: #{request_url}",
+        "Referrer host: #{referrer_host}, Request host: #{request&.host}",
         type: "uuid_verifier_usage",
         alert_type: :info
       )
     rescue URI::InvalidURIError
-      Rails.logger.debug { "Invalid referrer URI: #{referrer}" }
+      Rails.logger.debug("Invalid referrer URI")
     end
   end
 end

@@ -23,9 +23,12 @@ class Quizzes::QuizSubmissionsController < ApplicationController
   include ::Filters::Quizzes
   include ::Filters::QuizSubmissions
 
-  protect_from_forgery except: %i[create backup record_answer], with: :exception
-  skip_before_action :require_user, only: %i[backup create record_answer]
   before_action :require_context
+  before_action only: %i[create backup record_answer] do
+    # Credentials are not quiz answers and must not enter saved snapshots.
+    params.delete(request_forgery_protection_token)
+    @validation_token = params.delete(:validation_token)
+  end
   before_action :require_quiz, only: %i[index create extensions show update]
   before_action :require_quiz_submission, only: :show
   batch_jobs_in_actions only: [:update, :create], batch: { priority: Delayed::LOW_PRIORITY }
@@ -46,13 +49,13 @@ class Quizzes::QuizSubmissionsController < ApplicationController
     elsif @quiz.grants_right?(@current_user, :submit)
       # If the submission is a preview, we don't add it to the user's submission history,
       # and it actually gets keyed by the temporary_user_code column instead of
-      if @current_user.nil? || is_previewing?
+      if is_previewing?
         @submission = @quiz.quiz_submissions.where(temporary_user_code: temporary_user_code(generate: false), user_id: nil).first
         @submission ||= @quiz.generate_submission(temporary_user_code(generate: false) || @current_user, preview: is_previewing?)
       else
-        @submission = @quiz.quiz_submissions.where(user_id: @current_user).first if @current_user.present?
+        @submission = @quiz.quiz_submissions.where(user_id: @current_user).first
         @submission ||= @quiz.generate_submission(@current_user, preview: is_previewing?)
-        if @submission.present? && !@submission.valid_token?(params[:validation_token])
+        if @submission.present? && !@submission.valid_token?(@validation_token)
           flash[:error] = t("errors.invalid_submissions", "This quiz submission could not be verified as belonging to you.  Please try again.")
           return redirect_to course_quiz_url(@context, @quiz, previewing_params)
         end
@@ -82,11 +85,11 @@ class Quizzes::QuizSubmissionsController < ApplicationController
       delete_session_access_key!
     end
     if authorized_action(@quiz, @current_user, :submit)
-      if @current_user.nil? || is_previewing?
+      if is_previewing?
         @submission = @quiz.quiz_submissions.where(temporary_user_code: temporary_user_code(generate: false), user_id: nil).first
       else
         @submission = @quiz.quiz_submissions.where(user_id: @current_user).first
-        if @submission.present? && !@submission.valid_token?(params[:validation_token])
+        if @submission.present? && !@submission.valid_token?(@validation_token)
           if params[:action] == "record_answer"
             flash[:error] = t("errors.invalid_submissions", "This quiz submission could not be verified as belonging to you.  Please try again.")
             return redirect_to course_quiz_path(@context, @quiz)
@@ -107,8 +110,7 @@ class Quizzes::QuizSubmissionsController < ApplicationController
             end
 
             @submission.backup_submission_data(params)
-            next_page = params[:next_question_path] || course_quiz_take_path(@context, @quiz)
-            return redirect_to next_page
+            return redirect_to url_from(params[:next_question_path]) || course_quiz_take_path(@context, @quiz)
           else
             @submission.backup_submission_data(params)
             render json: { backup: true,
@@ -133,7 +135,7 @@ class Quizzes::QuizSubmissionsController < ApplicationController
     # temporary fix for CNVS-8651 while we rewrite front-end quizzes
     if request.get?
       @quiz = require_quiz
-      user_id = @current_user&.id
+      user_id = @current_user.id
       redirect_to course_quiz_take_url(@context, @quiz, user_id:)
     else
       backup

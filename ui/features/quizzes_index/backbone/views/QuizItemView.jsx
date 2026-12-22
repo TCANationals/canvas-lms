@@ -27,7 +27,6 @@ import template from '../../jst/QuizItemView.handlebars'
 import '@canvas/jquery/jquery.disableWhileLoading'
 import ItemAssignToManager from '@canvas/context-modules/differentiated-modules/react/Item/ItemAssignToManager'
 import DirectShareCourseTray from '@canvas/direct-sharing/react/components/DirectShareCourseTray'
-import DirectShareUserModal from '@canvas/direct-sharing/react/components/DirectShareUserModal'
 import Quiz from '@canvas/quizzes/backbone/models/Quiz'
 import {assignLocation} from '@canvas/util/globalUtils'
 import React from 'react'
@@ -49,7 +48,6 @@ export default class ItemView extends Backbone.View {
       click: 'clickRow',
       'click .delete-item': 'onDelete',
       'click .quiz-copy-to': 'copyQuizTo',
-      'click .quiz-send-to': 'sendQuizTo',
       'click .duplicate_assignment': 'onDuplicate',
       'click .duplicate-failed-retry': 'onDuplicateFailedRetry',
       'click .duplicate-failed-cancel': 'onDuplicateOrImportFailedCancel',
@@ -107,11 +105,9 @@ export default class ItemView extends Backbone.View {
         multipleDueDates={data.multipleDueDates}
         allDates={model.allDates()}
         singleSectionDueDate={data.singleSectionDueDate}
-        todoDate={data.todo_date}
         linkHref={model.htmlUrl()}
       />
     )
-
     if (this._dateDueRoot) {
       rerender(this._dateDueRoot, component)
     } else {
@@ -268,28 +264,6 @@ export default class ItemView extends Backbone.View {
   copyQuizTo(ev) {
     ev.preventDefault()
     this.renderCopyToTray(true)
-  }
-
-  renderSendToTray(open) {
-    const quizId = this.model.get('id')
-
-    ReactDOM.render(
-      <DirectShareUserModal
-        open={open}
-        sourceCourseId={ENV.COURSE_ID}
-        contentShare={{content_type: 'quiz', content_id: quizId}}
-        onDismiss={() => {
-          this.renderSendToTray(false)
-          return setTimeout(() => this.$settingsButton.focus(), 100)
-        }}
-      />,
-      document.getElementById('direct-share-mount-point'),
-    )
-  }
-
-  sendQuizTo(ev) {
-    ev.preventDefault()
-    this.renderSendToTray(true)
   }
 
   observeModel() {

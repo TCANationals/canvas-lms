@@ -21,7 +21,7 @@
 class GraphQLController < ApplicationController
   include Api::V1
 
-  skip_before_action :require_user, unless: :require_auth?
+  skip_before_action :require_user, if: :anonymous_call?
   before_action :get_context
 
   def graphql_operation_name
@@ -100,16 +100,8 @@ class GraphQLController < ApplicationController
     end
   end
 
-  def require_auth?
-    if (action_name == "execute") && persisted_query
-      return !persisted_query["anonymous_access_allowed"]
-    end
-
-    true
-  end
-
   def anonymous_call?
-    !@current_user && !require_auth? && persisted_query && in_app?
+    action_name == "execute" && !@current_user && in_app? && persisted_query&.fetch("anonymous_access_allowed", false)
   end
 
   def persisted_query

@@ -27,7 +27,7 @@ import type {Requirement, ScoreType, PointsInputMessages} from './types'
 import {CanvasSelect} from '@canvas/instui-bindings'
 import {NumberInput} from '@instructure/ui-number-input'
 import {ScreenReaderContent} from '@instructure/ui-a11y-content'
-import {responsiviser} from '@canvas/planner'
+import responsiviser from '@canvas/util/responsiviser'
 
 const I18n = createI18nScope('differentiated_modules')
 

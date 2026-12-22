@@ -10,10 +10,230 @@
       "https://raw.githubusercontent.com/bigeasy/timezone/8b8afe298ba7457d36c900ad327c3f01ae4fdb73/LICENSE": "61095e4503cd50639371437b5ba4691c69c7e38699c1da496d5549088e17bfe1"
     }
   },
-  "mirror/graphael.git-067542642fa240925e4e3dd13153333ae1d3ad60": {
-    "embedded": "lib/g.raphael.js",
-    "mitCopyright": "Copyright (c) 2009-2012 Dmitry Baranovskiy (http://g.raphaeljs.com)",
-    "sha256": "f622a8869626b0306c9996fdbb91f989bcfd69d7c2b8364095f574ff4eb26704"
+  "mirror/@cfcs-core-0.0.6.tgz": {
+    "embedded": "package/dist/cfcs.cjs.js",
+    "mitCopyright": "Copyright (c) 2022-present NAVER Corp.",
+    "sha256": "9a572e7f1e1bda1889623de8b0585c6bada90113bee1ece8cb992bffd50ab246"
+  },
+  "mirror/@humanfs-types-0.15.0.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/apache/maven/175069f4e9e803641d10010cd94b1aaa35bc67e8/LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    "sha256": "3c2942da7ba321f6ba27255a5faceee76eae502403129d8aa50d2dc8400a94d5"
+  },
+  "mirror/@icons-material-0.2.4.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/at-icons/material/eb0ee2393f200b544900d7360741ef760a6db48c/LICENSE": "0ddbd95fe0a3dcb47ae472fff558e7594f9344fbc39ede793c8ee71b11887e56"
+    },
+    "sha256": "33ae2782b6a813c6805bcdad0b6f50f7ca0242a83edabcaa3d11aaefcfd00912"
+  },
+  "mirror/@mediapipe-tasks-vision-0.10.20.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/google-ai-edge/mediapipe/0f808998a178edde401b3af2c944441a9c0a3b85/LICENSE": "8707eef0533987efc5b155d64761eeb6e20793f50b9bd1a68dad1cf4719d0ed8"
+    },
+    "sha256": "d4f7e54a33ebc0e9c4b2c8de63049843738171d51f304b4d214ae3cefe7209e5"
+  },
+  "mirror/@nicolo-ribaudo-chokidar-2-2.1.8-no-fsevents.2.tgz": {
+    "embedded": "package/chokidar/README.md",
+    "sha256": "e1e53517bd8e29a066a47304103a422212e7ad35d9fb79f2b3122497f6d03dc3"
+  },
+  "mirror/@open-draft-deferred-promise-2.2.0.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/open-draft/deferred-promise/21dfbc504dbfbd205f87605b21a089697f328ac0/LICENSE.md": "76c336153ddc1200bb6a3f824efce83683155f52df3851e0861fa873b1e9d1d3"
+    },
+    "sha256": "57f8d0cf303951c66dcdab2a10c2fe57194ad4cbb851880c604d4c3e521def2b"
+  },
+  "mirror/@repeaterjs-repeater-3.0.6.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/repeaterjs/repeater/638a53f2729f5197875ec12a9d578c274c5f6709/LICENSE": "123e3ba9ae3aa1e0c2b28eec6b5cfa8941ddf6147a2d6914f906d063e34b5119"
+    },
+    "sha256": "fbfedec003be0f46303748111bcb87527f63ef94e4ff88ef946b1bb0e6f3bc5c"
+  },
+  "mirror/@tybys-wasm-util-0.10.1.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/toyobayashi/wasm-util/a16b188d44ae43cc91edb71996ba2b43ff0996d9/LICENSE": "09e436100bf926e78df875ec80cf3d0c643dfec779b52cfe2aa96afa0de714cb"
+    },
+    "sha256": "2dc8bde6081d4449782d69306e02f68658dcd831555aa38e91f6b3c2f0b2dfbb"
+  },
+  "mirror/@types-json5-0.0.29.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/DefinitelyTyped/DefinitelyTyped/26ccc6e0f01269fd7f20f36b3962ac44cf2989d1/LICENSE": "0a48f63d7d32a49d196dce4b2e0cbc236c2cc8fef42cb20e005e4d5f813cc8f6"
+    },
+    "sha256": "439d14e46f574bc1a62a72ad4598e7f22ebd8021410ab7d869723801c436e95d"
+  },
+  "mirror/@yarnpkg-lockfile-1.1.0.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/yarnpkg/yarn/3405cdebd0425faa4d5ca38be63acb369c6d5721/LICENSE": "ae09761b5d27e237571245437653b483bbb85de3cc64b802e8ef47d03aabec1e"
+    },
+    "sha256": "1fc6fdaf70323755351ae9e10c719891a20c03e6d12d4fc940877aece1993944"
+  },
+  "mirror/aphrodite-2.4.0.tgz": {
+    "embedded": "package/README.md",
+    "mitCopyright": "Copyright (c) 2016 Khan Academy",
+    "sha256": "611ea4210a5be6f5ca94e9434dba8b734b9f3b41a53d623ae38f91e022942d95"
+  },
+  "mirror/cache-content-type-1.0.1.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/node-modules/cache-content-type/919c1f36b9873b6a3606b90ac49f4e4462b3a55c/LICENSE": "db1cb24ed79e242f829c4c123dfdf1023ed760bc8e88607e1b0316ca8cd6a906"
+    },
+    "sha256": "246c59ef49381b15188da64a307e6e3211b657fbb9cc78665413b20b903aa73a"
+  },
+  "mirror/callsite-1.0.0.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/tj/callsite/8d7615a28a6507c3ef0731f072d3f1a100b3fe27/LICENSE": "52d31bec4bb1a1d6175de0c75d50fcc3f30a5d9f360703a5ce666dc1fe8a6ec8"
+    },
+    "sha256": "876b917417dc17e9fe43fa3ea81bb52531d95ef62ef51272b636e08ec20ef347"
+  },
+  "mirror/cssfontparser-1.2.1.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/tmpvar/cssfontparser/acc0ebc703774d545cf2c9e82a5448a448f0d420/LICENSE.txt": "f818dfa546f2360e1bd53f7c49d47152235b202606fa4036a63755cb79dbae7d"
+    },
+    "sha256": "c8502eb3f7453cb992a25f6480038c1626b4077705a0e509e2d458df19b37186"
+  },
+  "mirror/cuint-0.2.2.tgz": {
+    "embedded": "package/build/uint32.js",
+    "mitCopyright": "Copyright (C) 2013, Pierre Curto",
+    "sha256": "1b90b7f3f499378a52712e1894578ceb7d84ef1661a947ca9d7bde6c8b22a82e"
+  },
+  "mirror/gglobby-0.0.3.tgz": {
+    "embedded": "package/README.md",
+    "mitCopyright": "Copyright (c) 2015 Jon Jensen",
+    "sha256": "ff22a19b6d0499572955906bb6435c2657aa2f5127ff90d59f2435d876af3bfb"
+  },
+  "mirror/glob-to-regex.js-1.3.1.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/apache/maven/175069f4e9e803641d10010cd94b1aaa35bc67e8/LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    "sha256": "54b2c40664d76a08cdfdf90e295a3c61d5b7840474cbbfcfc0391e20a3c93244"
+  },
+  "mirror/html-parse-stringify-3.0.1.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/henrikjoreteg/html-parse-stringify/a2659e6eac3603ba8b46958e0bd35b337108261f/LICENSE": "f51aa7a410f3d3ff9352a5422b76c072588ac76b63861f59447502caeacacc16"
+    },
+    "sha256": "12a1b9963491eddca3f60f22983653729f506919877688b82c967ac04f3c9f0a"
+  },
+  "mirror/is-in-browser-1.1.3.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/tuxsudo/is-in-browser/56378377a3767c5822313a6aac846e9b10abb6ed/LICENSE": "fe78d30fe8703b6a43f60b8cb87d534d71b07ff28fecdb5d3b3a481340d7988e"
+    },
+    "sha256": "58d1e6b0541766646d229167d4cf43ab6aa22c5dba3d7d5e8f3548dc42b36bef"
+  },
+  "mirror/is-my-ip-valid-1.0.0.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/LinusU/is-my-ip-valid/5a9a18540278a8fb0e51543dd79bb407dbe187a0/LICENSE": "68f0255875514897c20ef7c5a7261e5d37503ab344a63e254a9f4d344e772b7a"
+    },
+    "sha256": "5ffa08e4ea7c36daf2ab805d31f678457823c347262856f9d819b5d99ee53e24"
+  },
+  "mirror/jest-canvas-mock-2.3.1.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/hustcc/jest-canvas-mock/4d4c99be5f0acfb9d21e17618ea1032b8269d3c4/LICENSE": "7abbeba99c1fc07d7fd0f80217a88d875125d4e28286322f82e2bf809375d826"
+    },
+    "sha256": "0c1bddd0615da565e8cdade9e90ab5b01cfc62386e5233bf6b27ad26ad72b5f2"
+  },
+  "mirror/jsdom-global-3.0.2.tgz": {
+    "embedded": "package/README.md",
+    "mitCopyright": "© 2016+, Rico Sta. Cruz.",
+    "sha256": "3aa6e166a0488414f34cd4c97f2bac5549a940e6f30036070c8c0207137881dd"
+  },
+  "mirror/keycon-1.4.0.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/daybrush/keycon/99ce1caac667e6350efa0e9d53ae64ac9f5b90f5/LICENSE": "77f98221f8531e87aa227c0a8d63c17c903dd4d36daf24bdc48296b09e06a25e"
+    },
+    "sha256": "37d2520ba5047bfa9ddb319caff721edb7ea6ac4270aa4c2cd0ccf060a10cabf"
+  },
+  "mirror/keyv-4.5.4.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/jaredwray/keyv/e4d608eccdfc094b80f6e9545c5307ee0810af72/LICENSE": "1f7dca26d2d328c3dbb9b6fe3b15ec3cda08ffe2288e47b73d617454b256f959"
+    },
+    "sha256": "eb26f1c561e57af4a4365e6b54f5f3e745e3963747a93845af1f000a747b6098"
+  },
+  "mirror/koa-compose-4.1.0.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/koajs/compose/903480c36957776f8561a33a840cdd0a06ad611f/LICENSE": "44a7ca64cb59fbe6481a7260e4317ff0177127a6e50e6077a9bfa60f89f905a2"
+    },
+    "sha256": "878ca5a547ac938f33fb153ff3304150b9c621c366bad174ddb5ef13a09f06b1"
+  },
+  "mirror/koa-static-5.0.0.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/koajs/static/9477121cd7e398f5ab18cc53a88065977add63a3/LICENSE": "442e977f185ffd2f3301186e6a29316953e16e5889fe3d4686c4eb072be7d785"
+    },
+    "sha256": "676dcec9ca10d015711f3e1907827edd608ec6a16908695792e87ad5b940dad7"
+  },
+  "mirror/language-subtag-registry-0.3.23.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/github/gitignore/2dd7806f98e9d52e8568c52afe126c0721f38dcf/LICENSE": "36ffd9dc085d529a7e60e1276d73ae5a030b020313e6c5408593a6ae2af39673"
+    },
+    "sha256": "a9d037f6bec7c1e98979edf8dc4a3dc455826bdc759ffb4ee542148d46cafee6"
+  },
+  "mirror/language-tags-1.0.9.tgz": {
+    "embedded": "package/README.md",
+    "mitCopyright": "Copyright (c) 2013, Matthew Caruana Galizia.",
+    "sha256": "3352fb1423dbbd178d8e4af5d94396115d78fa5994aa4c234f5689f54b0ecdd8"
+  },
+  "mirror/native-promise-only-0.8.1.tgz": {
+    "embedded": "package/npo.js",
+    "mitCopyright": "(c) Kyle Simpson",
+    "sha256": "813009e5b817bbe20570ceb085b7e935e14e34b42806c6b28daaf6fade18be03"
+  },
+  "mirror/natural-compare-1.4.0.tgz": {
+    "embedded": "package/README.md",
+    "mitCopyright": "Copyright (c) 2012-2015 Lauri Rooden <lauri@rooden.ee>",
+    "sha256": "5e5569ecd12064f73632a8c18a45b1d1de4a27b699a671864801f1c35ee779ee"
+  },
+  "mirror/react-remove-scroll-bar-2.3.8.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/theKashey/react-remove-scroll-bar/40feef13e0eb9df430e0e425c5664de93dc2750b/LICENSE": "a79aae0c0f21990d9d963bb3c5a79cdcea9a46f8523ba55c58d7fe776b6ebc84"
+    },
+    "sha256": "ccc872d7a2dc007cbf9d755f30d56b8d80eabdbe22c44c95a709129bfdc46f01"
+  },
+  "mirror/redux-devtools-extension-2.13.9.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/zalmoxisus/redux-devtools-extension/955cfc4f9c2ed7b4212ad8ff50883ad322051678/LICENSE": "52a08ef33e71f14b082bc9bc9451371d14bf7dec2d7de94d4d66ccd59728d75f"
+    },
+    "sha256": "b72ce1ca539aa7e93ec8fcacf2b1bb1d1f47f05ecaeae294737bde1cf0a3cf9b"
+  },
+  "mirror/spdx-license-ids-3.0.9.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/github/gitignore/2dd7806f98e9d52e8568c52afe126c0721f38dcf/LICENSE": "36ffd9dc085d529a7e60e1276d73ae5a030b020313e6c5408593a6ae2af39673"
+    },
+    "sha256": "7c8523ad89183398cff8c82c721e604a06dd357c86b72d6ef619785933bb8e08"
+  },
+  "mirror/string-hash-1.1.3.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/github/gitignore/2dd7806f98e9d52e8568c52afe126c0721f38dcf/LICENSE": "36ffd9dc085d529a7e60e1276d73ae5a030b020313e6c5408593a6ae2af39673"
+    },
+    "sha256": "264f97224f48229c23c8cac1f045868a4bdc8dd95996e595e448d0be622ba1f4"
+  },
+  "mirror/tablesorter-2.32.0.tgz": {
+    "embedded": "package/README.md",
+    "mitCopyright": "Copyright (c) 2007 Christian Bach.",
+    "sha256": "7912803370541218cfc9a27d9715c929a1b5dc524635b92e1ff5143b6ee3e2d1"
+  },
+  "mirror/theming-3.3.0.tgz": {
+    "embedded": "package/README.md",
+    "mitCopyright": "© Vladimir Starkov",
+    "sha256": "2d65bd8fa46dd4b41cc60000894a1e6a53b3d2bd864f3ccc9f60115dbe00f66a"
+  },
+  "mirror/toggle-selection-1.0.6.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/sudodoki/toggle-selection/538dc4e9de40b8aee41f1e9066a4c5de3f4adc0a/LICENSE": "771e50e27b24269923639e8e0cc650e7187ffeab5726f6a6f47d9ea83865089d"
+    },
+    "sha256": "c4537a15bc273c755ab6dcd8df8de87df05dccc7e11190c0c25d13e7b368172b"
+  },
+  "mirror/tr46-0.0.3.tgz": {
+    "notices": {
+      "https://raw.githubusercontent.com/Sebmaster/tr46.js/3a6f29721e7063b9ffd421e461a54beae6170001/LICENSE.md": "eeed1ca176eebad5c73870e233cfff03981fecd319c969475dfa3633036c336b"
+    },
+    "sha256": "164ae1eb32cea353551bbc7f9358dcaae4ffabbe65ec37a92ca464a9570a2a0a"
+  },
+  "mirror/trim-0.0.3.tgz": {
+    "embedded": "package/Readme.md",
+    "sha256": "0aa19275ed3cb5650b888262ed08aa45e27865f7eeb65b7ca7d004bd34c7e277"
+  },
+  "mirror/use-media-set-1.2.1.tgz": {
+    "embedded": "package/README.md",
+    "mitCopyright": "© Charley Kline",
+    "sha256": "50612325955a668cf5e05dd00706d9cc307fbb460f2d96167f1e793bc1dc1438"
   },
   "mirror/@biomejs-cli-darwin-arm64-2.2.4.tgz": {
     "notices": {

@@ -30,7 +30,6 @@ import MarkAsDone from '@canvas/util/jquery/markAsDone'
 import '@canvas/jquery/jquery.instructure_forms'
 import StudentGroupFilter from '@canvas/student-group-filter'
 import SpeedGraderLink from '@canvas/speed-grader-link'
-import DirectShareUserModal from '@canvas/direct-sharing/react/components/DirectShareUserModal'
 import DirectShareCourseTray from '@canvas/direct-sharing/react/components/DirectShareCourseTray'
 import {setupSubmitHandler} from '@canvas/assignments/jquery/reuploadSubmissionsHelper'
 import ready from '@instructure/ready'
@@ -247,25 +246,6 @@ $(() =>
   }),
 )
 
-function openSendTo(event: JQuery.ClickEvent | null, open = true) {
-  if (event) event.preventDefault()
-
-  createOrUpdateRoot(
-    'direct-share-mount-point',
-    // @ts-expect-error
-    <DirectShareUserModal
-      open={open}
-      sourceCourseId={ENV.COURSE_ID}
-      contentShare={{content_type: 'assignment', content_id: ENV.ASSIGNMENT_ID}}
-      onDismiss={() => {
-        unmountRoot('direct-share-mount-point')
-        openSendTo(null, false)
-        $('.al-trigger').focus()
-      }}
-    />,
-  )
-}
-
 function openCopyTo(event: JQuery.ClickEvent | null, open = true) {
   if (event) event.preventDefault()
 
@@ -285,7 +265,6 @@ function openCopyTo(event: JQuery.ClickEvent | null, open = true) {
 }
 
 $(() => {
-  $('.direct-share-send-to-menu-item').click(openSendTo)
   $('.direct-share-copy-to-menu-item').click(openCopyTo)
 })
 

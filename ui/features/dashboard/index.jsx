@@ -41,11 +41,6 @@ ready(() => {
       dashboard_view,
       allowElementaryDashboard: !!ENV.ALLOW_ELEMENTARY_DASHBOARD,
       isElementaryUser: !!ENV.K5_USER,
-      planner_enabled: ENV.STUDENT_PLANNER_ENABLED,
-      flashError: $.flashError,
-      flashMessage: $.flashMessage,
-      screenReaderFlashMessage: $.screenReaderFlashMessage,
-      env: window.ENV,
       ...$(dashboardHeaderContainer).data('props'),
     }
 

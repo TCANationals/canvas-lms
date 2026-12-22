@@ -18,7 +18,6 @@
 
 import React from 'react'
 import {cleanup, render as testingLibraryRender} from '@testing-library/react'
-import {getByText as domGetByText} from '@testing-library/dom'
 import ProfileTray from '../ProfileTray'
 import {queryClient} from '@canvas/query'
 import {MockedQueryProvider} from '@canvas/test-utils/query'
@@ -43,11 +42,6 @@ const profileTabs = [
     id: 'bar',
     label: 'Bar',
     html_url: '/bar',
-  },
-  {
-    id: 'content_shares',
-    label: 'Shared Content',
-    html_url: '/shared',
   },
   {
     id: 'nav_menu_link_42',
@@ -114,15 +108,6 @@ describe('ProfileTray', () => {
     const {getByText} = render(<ProfileTray />)
     getByText('Foo')
     getByText('Bar')
-  })
-
-  it('renders the unread count badge on Shared Content', () => {
-    queryClient.setQueryData(['profile'], profileTabs)
-    queryClient.setQueryData(['unread_count', 'content_shares'], 12)
-    const {getByRole} = render(<ProfileTray />)
-    const link = getByRole('link', {name: /Shared Content/})
-    expect(link).toBeInTheDocument()
-    domGetByText(link, '12 unread.')
   })
 
   it('renders the Accessibility Settings section', () => {

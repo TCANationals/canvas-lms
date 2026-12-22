@@ -34,12 +34,9 @@ import htmlEscape from '@instructure/html-escape'
 import {publish} from 'jquery-tinypubsub'
 import '@canvas/modules/jquery/prerequisites_lookup'
 import lockExplanation from '@canvas/content-locks/jquery/lock_reason'
-import DirectShareUserModal from '@canvas/direct-sharing/react/components/DirectShareUserModal'
 import DirectShareCourseTray from '@canvas/direct-sharing/react/components/DirectShareCourseTray'
 import {renderFrontPagePill} from '@canvas/wiki/react/renderFrontPagePill'
 import ItemAssignToManager from '@canvas/context-modules/differentiated-modules/react/Item/ItemAssignToManager'
-import FriendlyDatetime from '@canvas/datetime/react/components/FriendlyDatetime'
-
 const I18n = createI18nScope('pages')
 
 export default class WikiPageView extends Backbone.View {
@@ -61,7 +58,6 @@ export default class WikiPageView extends Backbone.View {
       'keyclick .edit-wiki': 'openChooseEditorModalMaybe',
       'click .use-as-front-page-menu-item': 'useAsFrontPage',
       'click .unset-as-front-page-menu-item': 'unsetAsFrontPage',
-      'click .direct-share-send-to-menu-item': 'openSendTo',
       'click .direct-share-copy-to-menu-item': 'openCopyTo',
       'click .assign-to-button': 'onAssign',
     }
@@ -141,7 +137,6 @@ export default class WikiPageView extends Backbone.View {
     }
     if (this.$sequenceFooter) this.$sequenceFooter.appendTo($('#module_navigation_target'))
 
-    this.renderToDoDate()
     this.maybeRenderBlockEditorContent()
   }
 
@@ -260,23 +255,6 @@ export default class WikiPageView extends Backbone.View {
     )
   }
 
-  openSendTo(ev, open = true) {
-    if (ev) ev.preventDefault()
-
-    legacyRender(
-      <DirectShareUserModal
-        open={open}
-        sourceCourseId={this.course_id}
-        contentShare={{content_type: 'page', content_id: this.model.id}}
-        onDismiss={() => {
-          this.openSendTo(null, false)
-          this.$gearMenu.focus()
-        }}
-      />,
-      document.getElementById('direct-share-mount-point'),
-    )
-  }
-
   openCopyTo(ev, open = true) {
     if (ev) ev.preventDefault()
 
@@ -331,30 +309,10 @@ export default class WikiPageView extends Backbone.View {
     )
   }
 
-  renderToDoDate() {
-    const todo_date = this.model.get('todo_date')
-    if (todo_date) {
-      const mountPoint = document.getElementById('todo-date-mount-point')
-      render(
-        <b>
-          <FriendlyDatetime
-            data-testid="wiki-page-todo-date"
-            prefix={I18n.t('To-Do Date:')}
-            format={I18n.t('#date.formats.date_at_time')}
-            dateTime={todo_date}
-          />
-        </b>,
-        mountPoint,
-      )
-    }
-  }
-
   toJSON() {
     const json = super.toJSON(...arguments)
     json.page_id = this.model.get('page_id')
-    json.is_block_editor = ['block_editor', 'block_content_editor'].includes(
-      this.model.get('editor'),
-    )
+    json.is_block_editor = ['block_editor', 'block_content_editor'].includes(this.model.get('editor'))
     json.modules_path = this.modules_path
     json.wiki_pages_path = this.wiki_pages_path
     json.wiki_page_edit_path = this.wiki_page_edit_path

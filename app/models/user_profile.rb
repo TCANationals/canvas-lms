@@ -42,7 +42,6 @@ class UserProfile < ApplicationRecord
   TAB_PROFILE = 0
   TAB_FILES = 2
   TAB_PROFILE_SETTINGS = 4
-  TAB_CONTENT_SHARES = 8
 
   BASE_TABS = [
     {
@@ -71,7 +70,6 @@ class UserProfile < ApplicationRecord
             new_tab
           end
         insert_profile_tab(tabs, user, opts)
-        insert_content_shares_tab(tabs, user, opts)
         tabs = tabs.slice(0, 2) if user&.fake_student?
         insert_nav_menu_link_tabs(tabs, opts)
         tabs
@@ -90,19 +88,6 @@ class UserProfile < ApplicationRecord
                     href: :profile_path,
                     no_args: true
                   }
-    end
-  end
-
-  def insert_content_shares_tab(tabs, user, _opts)
-    if user&.can_view_content_shares?
-      tabs <<
-        {
-          id: TAB_CONTENT_SHARES,
-          label: I18n.t("Shared Content"),
-          css_class: "content_shares",
-          href: :content_shares_profile_path,
-          no_args: true
-        }
     end
   end
 

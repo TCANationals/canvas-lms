@@ -73,8 +73,6 @@ class User < ApplicationRecord
 
   has_many :communication_channels, -> { order("communication_channels.position ASC") }, dependent: :destroy, inverse_of: :user
   has_one :communication_channel, -> { unretired.ordered }
-  has_many :ignores
-  has_many :planner_notes, dependent: :destroy
   has_many :viewed_submission_comments, dependent: :destroy
 
   has_many :enrollments, dependent: :destroy
@@ -84,7 +82,6 @@ class User < ApplicationRecord
 
   has_many :all_courses, source: :course, through: :enrollments
   has_many :all_courses_for_active_enrollments, -> { Enrollment.active }, source: :course, through: :enrollments
-  has_many :polls, class_name: "Polling::Poll"
   has_many :group_memberships, -> { GroupMembership.for_collaborative_groups }, class_name: "GroupMembership", dependent: :destroy
   has_many :current_group_memberships, -> { GroupMembership.for_collaborative_groups.where("group_memberships.workflow_state = 'accepted' AND groups.workflow_state <> 'deleted'") }, class_name: "GroupMembership"
   has_many :groups, -> { where("group_memberships.workflow_state<>'deleted'").merge(Group.collaborative) }, class_name: "Group", through: :group_memberships
@@ -101,7 +98,6 @@ class User < ApplicationRecord
   has_many :developer_keys
   has_many :access_tokens, -> { where(workflow_state: ["active", "pending"]) }, inverse_of: :user, multishard: true
   has_many :masquerade_tokens, -> { where(workflow_state: "active") }, class_name: "AccessToken", inverse_of: :real_user
-  has_many :notification_endpoints, through: :access_tokens, multishard: true
 
   has_many :student_enrollments
   has_many :ta_enrollments
@@ -132,9 +128,6 @@ class User < ApplicationRecord
   has_many :account_users
   has_many :media_objects, as: :context, inverse_of: :context
   has_many :user_generated_media_objects, class_name: "MediaObject"
-  has_many :content_shares, dependent: :destroy
-  has_many :received_content_shares
-  has_many :sent_content_shares
   has_many :stream_item_instances, dependent: :delete_all
   has_many :favorites
   has_many :messages
@@ -153,7 +146,6 @@ class User < ApplicationRecord
   has_many :wiki_pages
   has_many :submission_comments, foreign_key: "author_id", inverse_of: :author
   has_many :all_comment_bank_items, class_name: "CommentBankItem"
-  has_many :bookmarks, class_name: "Bookmarks::Bookmark"
   has_many :all_group_memberships, class_name: "GroupMembership"
 
   has_one :profile, class_name: "UserProfile"
@@ -2164,7 +2156,6 @@ class User < ApplicationRecord
   end
 
   def non_student_enrollment?
-    # We should be able to remove this method when the planner works for teachers/other course roles
     return @_non_student_enrollment if defined?(@_non_student_enrollment)
 
     @_non_student_enrollment = Rails.cache.fetch_with_batched_keys(["has_non_student_enrollment", ApplicationController.region].cache_key, batch_object: self, batched_keys: :enrollments) do
@@ -2179,10 +2170,6 @@ class User < ApplicationRecord
     @_account_membership = Rails.cache.fetch_with_batched_keys(["has_account_user", ApplicationController.region].cache_key, batch_object: self, batched_keys: :account_users) do
       account_users.shard(in_region_associated_shards).active.exists?
     end
-  end
-
-  def can_view_content_shares?
-    non_student_enrollment? || account_membership?
   end
 
   def participating_current_and_concluded_course_ids

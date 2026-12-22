@@ -64,8 +64,7 @@ class UsersController < ApplicationController
   include DashboardHelper
   include Api::V1::Submission
 
-  skip_before_action :require_user, only: %i[avatar_image
-                                             report_avatar_image]
+  skip_before_action :require_user, only: :avatar_image
   before_action :reject_student_view_student, only: %i[user_dashboard masquerade]
   before_action :require_login_management, only: :create
   before_action :check_limited_access_for_students, only: %i[create_file set_custom_color]
@@ -204,8 +203,6 @@ class UsersController < ApplicationController
                                      sort: params[:sort],
                                      enrollment_role_id: params[:role_filter_id],
                                      enrollment_type: params[:enrollment_type],
-                                     temporary_enrollment_recipients: value_to_boolean(params[:temporary_enrollment_recipients]),
-                                     temporary_enrollment_providers: value_to_boolean(params[:temporary_enrollment_providers]),
                                      include_deleted_users:
                                    })
       users = users.with_last_login if params[:sort] == "last_login"
@@ -227,7 +224,7 @@ class UsersController < ApplicationController
       includes.delete("ui_invoked")
     elsif params[:sort] == "id"
       # for a more efficient way to retrieve many pages in bulk
-      users = BookmarkedCollection.wrap(Plannable::Bookmarker.new(User, params[:order] == "desc", :id),
+      users = BookmarkedCollection.wrap(SortableBookmarker.new(User, params[:order] == "desc", :id),
                                         users,
                                         count_total_entries: false)
     end
@@ -293,10 +290,6 @@ class UsersController < ApplicationController
   end
 
   def user_dashboard
-    # Use the legacy to do list for non-students until it is ready for other roles
-    if planner_enabled? && !@current_user.non_student_enrollment?
-      css_bundle :react_todo_sidebar
-    end
     check_incomplete_registration
     get_context
 
@@ -325,9 +318,6 @@ class UsersController < ApplicationController
                hide_dashcard_color_overlays: @current_user.preferences[:hide_dashcard_color_overlays],
                custom_colors: @current_user.custom_colors
              },
-             STUDENT_PLANNER_ENABLED: planner_enabled?,
-             STUDENT_PLANNER_COURSES: planner_enabled? && map_courses_for_menu(@current_user.courses_with_primary_enrollment),
-             STUDENT_PLANNER_GROUPS: planner_enabled? && map_groups_for_planner(@current_user.current_groups),
              ALLOW_ELEMENTARY_DASHBOARD: k5_disabled && k5_user,
              CREATE_COURSES_PERMISSIONS: {
                PERMISSION: course_permissions[:can_create],
@@ -344,7 +334,6 @@ class UsersController < ApplicationController
       js_env({
                HIDE_K5_DASHBOARD_GRADES_TAB: active_courses.empty? || active_courses.all? { |c| c.tab_hidden?(Course::TAB_GRADES) },
                INITIAL_NUM_K5_CARDS: Rails.cache.read(["last_known_k5_cards_count", @current_user.global_id].cache_key) || 5,
-               OPEN_TEACHER_TODOS_IN_NEW_TAB: @current_user.feature_enabled?(:open_todos_in_new_tab),
              })
 
       css_bundle :k5_common, :k5_dashboard, :dashboard_card
@@ -358,7 +347,6 @@ class UsersController < ApplicationController
 
     @pending_invitations = @current_user.cached_invitations(include_enrollment_uuid: session[:enrollment_uuid], preload_course: true)
 
-    add_body_class "dashboard-is-planner" if show_planner?
   end
 
   def dashboard_stream_items
@@ -446,7 +434,7 @@ class UsersController < ApplicationController
         dashboard_view: @current_user.dashboard_view(@context)
       }
     elsif request.put?
-      valid_options = %w[activity cards planner]
+      valid_options = %w[activity cards]
 
       unless valid_options.include?(params[:dashboard_view])
         return render(json: { message: "Invalid Dashboard View Option" }, status: :bad_request)
@@ -589,151 +577,6 @@ class UsersController < ApplicationController
     }
   end
 
-  include Api::V1::TodoItem
-
-  # @API List the TODO items
-  # A paginated list of the current user's list of todo items.
-  #
-  # @argument include[] [String, "ungraded_quizzes"]
-  #   "ungraded_quizzes":: Optionally include ungraded quizzes (such as practice quizzes and surveys) in the list.
-  #                        These will be returned under a +quiz+ key instead of an +assignment+ key in response elements.
-  #
-  # @argument course_ids[] [String]
-  #   Restrict results to todo items in the given courses. Accepts numeric IDs
-  #   and SIS IDs of the form +sis_course_id:foo+. Applies to grading, submitting,
-  #   and ungraded quiz items alike. Courses the user is not enrolled
-  #   in (or that cannot be resolved) are silently dropped. When the parameter is
-  #   present but no valid courses resolve, an empty list is returned rather than
-  #   the unfiltered list.
-  #
-  # There is a limit to the number of items returned.
-  #
-  # The `ignore` and `ignore_permanently` URLs can be used to update the user's
-  # preferences on what items will be displayed.
-  # Performing a DELETE request against the `ignore` URL will hide that item
-  # from future todo item requests, until the item changes.
-  # Performing a DELETE request against the `ignore_permanently` URL will hide
-  # that item forever.
-  #
-  # @example_response
-  #   [
-  #     {
-  #       'type': 'grading',        // an assignment that needs grading
-  #       'assignment': { .. assignment object .. },
-  #       'ignore': '.. url ..',
-  #       'ignore_permanently': '.. url ..',
-  #       'html_url': '.. url ..',
-  #       'needs_grading_count': 3, // number of submissions that need grading
-  #       'context_type': 'course', // course|group
-  #       'course_id': 1,
-  #       'group_id': null,
-  #     },
-  #     {
-  #       'type' => 'submitting',   // an assignment that needs submitting soon
-  #       'assignment' => { .. assignment object .. },
-  #       'ignore' => '.. url ..',
-  #       'ignore_permanently' => '.. url ..',
-  #       'html_url': '.. url ..',
-  #       'context_type': 'course',
-  #       'course_id': 1,
-  #     },
-  #     {
-  #       'type' => 'submitting',   // a quiz that needs submitting soon
-  #       'quiz' => { .. quiz object .. },
-  #       'ignore' => '.. url ..',
-  #       'ignore_permanently' => '.. url ..',
-  #       'html_url': '.. url ..',
-  #       'context_type': 'course',
-  #       'course_id': 1,
-  #     },
-  #   ]
-  def todo_items
-    GuardRail.activate(:secondary) do
-      bookmark = Plannable::Bookmarker.new(Assignment, false, [:due_at, :created_at], :id)
-      # Assumes Shard.current == @current_user.shard (true for /self/todo).
-      # Cross-shard callers would need Shard.relative_id_for translation here.
-      course_ids_filter = api_find_all(Course, Array(params[:course_ids])).pluck(:id) if params.key?(:course_ids)
-      submitting_course_ids = course_ids_filter || @current_user.courses.pluck(:id)
-
-      grading_scope = @current_user.assignments_needing_grading(
-        scope_only: true,
-        course_ids: course_ids_filter
-      ).reorder(:due_at, :id).preload(:rubric_association, :rubric, :quiz, :duplicate_of)
-      submitting_scope = @current_user
-                         .assignments_needing_submitting(
-                           include_ungraded: true,
-                           scope_only: true,
-                           course_ids: submitting_course_ids,
-                           include_concluded: false
-                         )
-                         .reorder(:due_at, :id).preload(:rubric_association, :rubric, :quiz).eager_load(:duplicate_of)
-
-      grading_collection = BookmarkedCollection.wrap(bookmark, grading_scope)
-      grading_collection = BookmarkedCollection.filter(grading_collection) do |assignment|
-        assignment.context.grants_right?(@current_user, session, :manage_grades)
-      end
-      grading_collection = BookmarkedCollection.transform(grading_collection) do |a|
-        todo_item_json(a, @current_user, session, "grading")
-      end
-      submitting_collection = BookmarkedCollection.wrap(bookmark, submitting_scope)
-      submitting_collection = BookmarkedCollection.transform(submitting_collection) do |a|
-        todo_item_json(a, @current_user, session, "submitting")
-      end
-      collections = [
-        ["grading", grading_collection],
-        ["submitting", submitting_collection]
-      ]
-
-      if Array(params[:include]).include? "ungraded_quizzes"
-        quizzes_bookmark = Plannable::Bookmarker.new(Quizzes::Quiz, false, [:due_at, :created_at], :id)
-        quizzes_scope = @current_user
-                        .ungraded_quizzes(
-                          needing_submitting: true,
-                          scope_only: true,
-                          course_ids: course_ids_filter
-                        )
-                        .reorder(:due_at, :id)
-        quizzes_collection = BookmarkedCollection.wrap(quizzes_bookmark, quizzes_scope)
-        quizzes_collection = BookmarkedCollection.transform(quizzes_collection) do |a|
-          todo_item_json(a, @current_user, session, "submitting")
-        end
-
-        collections << ["quizzes", quizzes_collection]
-      end
-
-      paginated_collection = BookmarkedCollection.merge(*collections)
-      todos = Api.paginate(paginated_collection, self, api_v1_user_todo_list_items_url)
-      render json: todos
-    end
-  end
-
-  # @API List counts for todo items
-  # Counts of different todo items such as the number of assignments needing grading as well as the number of assignments needing submitting.
-  #
-  # @argument include[] [String, "ungraded_quizzes"]
-  #   "ungraded_quizzes":: Optionally include ungraded quizzes (such as practice quizzes and surveys) in the list.
-  #                        These will be returned under a +quiz+ key instead of an +assignment+ key in response elements.
-  #
-  # There is a limit to the number of todo items this endpoint will count.
-  # It will only look at the first 100 todo items for the user. If the user has more than 100 todo items this count may not be reliable.
-  # The largest reliable number for both counts is 100.
-  #
-  # @example_response
-  #   {
-  #     needs_grading_count: 32,
-  #     assignments_needing_submitting: 10
-  #   }
-  def todo_item_count
-    GuardRail.activate(:secondary) do
-      grading = @current_user.submissions_needing_grading_count
-      submitting = @current_user.assignments_needing_submitting(include_ungraded: true, scope_only: true, limit: nil).size
-      if Array(params[:include]).include? "ungraded_quizzes"
-        submitting += @current_user.ungraded_quizzes(needing_submitting: true, scope_only: true, limit: nil).size
-      end
-      render json: { needs_grading_count: grading, assignments_needing_submitting: submitting }
-    end
-  end
-
   include Api::V1::Assignment
 
   # @API List Missing Submissions
@@ -743,9 +586,7 @@ class UsersController < ApplicationController
   # @argument user_id
   #   the student's ID
   #
-  # @argument include[] [String, "planner_overrides"|"course"]
-  #   "planner_overrides":: Optionally include the assignment's associated planner override, if it exists, for the current user.
-  #                         These will be returned under a +planner_override+ key
+  # @argument include[] [String, "course"]
   #   "course":: Optionally include the assignments' courses
   #
   # @argument filter[] [String, "submittable"|"current_grading_period"]
@@ -787,30 +628,18 @@ class UsersController < ApplicationController
       assignments = Api.paginate(submissions, self, api_v1_user_missing_submissions_url).map(&:assignment)
 
       includes = Array(params[:include])
-      planner_overrides = includes.include?("planner_overrides")
       include_course = includes.include?("course")
       ActiveRecord::Associations.preload(assignments, :context) if include_course
       DatesOverridable.preload_override_data_for_objects(assignments)
 
       json = assignments.map do |as|
-        assmt_json = assignment_json(as, user, session, include_planner_override: planner_overrides)
+        assmt_json = assignment_json(as, user, session)
         assmt_json["course"] = course_json(as.context, user, session, [], nil) if include_course
         assmt_json
       end
 
       render json:
     end
-  end
-
-  def ignore_item
-    unless %w[grading submitting].include?(params[:purpose])
-      return render(json: { ignored: false }, status: :bad_request)
-    end
-
-    @current_user.ignore_item!(ActiveRecord::Base.find_by_asset_string(params[:asset_string], ["Assignment", "Quizzes::Quiz"]),
-                               params[:purpose],
-                               permanent: params[:permanent] == "1")
-    render json: { ignored: true }
   end
 
   # @API Hide a stream item
@@ -927,19 +756,6 @@ class UsersController < ApplicationController
             can_manage_user_details: @user.grants_right?(@current_user, :manage_user_details),
             can_manage_dsr_requests: @context_account.grants_right?(@current_user, :manage_dsr_requests)
           }
-          if @context_account.root_account.feature_enabled?(:temporary_enrollments)
-            js_permissions[:can_read_sis] = @context_account.grants_right?(@current_user, session, :read_sis)
-            js_permissions[:can_add_temporary_enrollments] = @context_account.grants_right?(@current_user, session, :temporary_enrollments_add)
-            js_permissions[:can_edit_temporary_enrollments] = @context_account.grants_right?(@current_user, session, :temporary_enrollments_edit)
-            js_permissions[:can_delete_temporary_enrollments] = @context_account.grants_right?(@current_user, session, :temporary_enrollments_delete)
-            js_permissions[:can_view_temporary_enrollments] =
-              @context_account.grants_any_right?(@current_user, session, *RoleOverride::MANAGE_TEMPORARY_ENROLLMENT_PERMISSIONS)
-            js_permissions[:can_allow_course_admin_actions] = @context_account.grants_right?(@current_user, session, :allow_course_admin_actions)
-            js_permissions[:can_add_ta] = @context_account.grants_right?(@current_user, session, :add_ta_to_course)
-            js_permissions[:can_add_student] = @context_account.grants_right?(@current_user, session, :add_student_to_course)
-            js_permissions[:can_add_teacher] = @context_account.grants_right?(@current_user, session, :add_teacher_to_course)
-            js_permissions[:can_add_designer] = @context_account.grants_right?(@current_user, session, :add_designer_to_course)
-          end
 
           timezones = I18nTimeZone.all.map { |tz| { name: tz.name, name_with_hour_offset: tz.to_s } }
           default_timezone_name = @domain_root_account.try(:default_time_zone)&.name || "Mountain Time (US & Canada)"
@@ -947,7 +763,6 @@ class UsersController < ApplicationController
           js_env({
                    CONTEXT_USER_DISPLAY_NAME: @user.short_name,
                    USER_ID: @user.id,
-                   COURSE_ROLES: Role.course_role_data_for_account(@context_account, @current_user),
                    PERMISSIONS: js_permissions,
                    ROOT_ACCOUNT_ID: @context_account.root_account.id,
                    TIMEZONES: timezones,
@@ -1764,26 +1579,6 @@ class UsersController < ApplicationController
     render json: { message: "All sessions terminated" }
   end
 
-  # @API Log users out of all mobile apps
-  #
-  # Permanently expires any active mobile sessions, forcing them to re-authorize.
-  #
-  # The route that takes a user id will expire mobile sessions for that user.
-  # The route that doesn't take a user id will expire mobile sessions for *all* users
-  # in the institution (except for account administrators if +skip_admins+ is given).
-  #
-  # @argument skip_admins [Optional, Boolean]
-  #  If true, will not expire mobile sessions for account administrators.
-  def expire_mobile_sessions
-    return unless authorized_action(@domain_root_account, @current_user, :manage_user_logins)
-
-    user = api_find(@domain_root_account.pseudonym_users, params[:id]) if params.key?(:id)
-    skip_admins = value_to_boolean(params[:skip_admins])
-    AccessToken.delay_if_production.invalidate_mobile_tokens!(@domain_root_account, user:, skip_admins:)
-
-    render json: { message: "All mobile sessions terminated" }
-  end
-
   def admin_merge
     @user = User.find(params[:user_id])
 
@@ -1857,6 +1652,8 @@ class UsersController < ApplicationController
 
   def report_avatar_image
     @user = User.find(params[:user_id])
+    return unless authorized_action(@user, @current_user, :api_show_user)
+
     key = "reported_#{@user.id}"
     unless session[key]
       session[key] = true
@@ -2194,7 +1991,7 @@ class UsersController < ApplicationController
       only_published_assignments = value_to_boolean(params[:only_published_assignments])
 
       # Plannable Bookmarker enables descending order
-      bookmarker = Plannable::Bookmarker.new(Submission, true, :graded_at, :id)
+      bookmarker = SortableBookmarker.new(Submission, true, :graded_at, :id)
       Shard.with_each_shard(@user.associated_shards) do
         submissions = if only_current_enrollments
                         Submission.joins(assignment: { course: :student_enrollments }).merge(Enrollment.current.for_user(@user))

@@ -381,24 +381,6 @@ describe "Wiki Pages" do
       expect(f("#content")).not_to contain_css(".view_all_pages")
     end
 
-    it "displays To-Do Date in user's time zone" do
-      @user.time_zone = "Alaska"
-      @user.save!
-      Time.use_zone("UTC") do
-        # Use a fixed time to avoid boundary issues (middle of the day, middle of the month)
-        # Use a time with minutes to avoid formatting ambiguity (6:30pm vs 6pm)
-        todo_date = Time.zone.parse("2024-07-15 18:30:00")
-        @course.wiki_pages.create!(title: "todo", todo_date:)
-        get "/courses/#{@course.id}/pages/todo"
-        Time.use_zone("Alaska") do
-          # The UI uses the date_at_time format which is "%b %-d at %l:%M%P"
-          # Convert UTC time to Alaska time before formatting
-          expected_date = todo_date.in_time_zone("Alaska").strftime("%b %-d at %l:%M%P").strip
-          elm = find_by_test_id("friendly-date-time")
-          expect(elm).to include_text "To-Do Date: #{expected_date}"
-        end
-      end
-    end
   end
 
   context "Permissions" do

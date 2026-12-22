@@ -38,39 +38,9 @@ export default {
       published: true,
     },
   ],
-  planner_items: [
-    {
-      plannable_type: 'wiki_page',
-      plannable_id: '1',
-      html_url: 'http://localhost/courses/1/pages/1',
-      plannable: {
-        title: 'page 1',
-        todo_date: '2012-01-01T13:30:00-07:00',
-      },
-    },
-    {
-      plannable_type: 'wiki_page',
-      plannable_id: '2',
-      html_url: 'http://localhost/courses/1/pages/2',
-      plannable: {
-        title: 'page 2',
-        todo_date: '2012-01-01T13:30:00-07:00',
-      },
-    },
-    {
-      plannable_type: 'wiki_page',
-      plannable_id: '3',
-      html_url: 'http://localhost/courses/1/pages/3',
-      plannable: {
-        title: 'page 3',
-        todo_date: '2012-01-30T13:30:00-07:00',
-      },
-    },
-  ],
 
   /* HTML */
   jumpToToday: '<a href="#" class="jump_to_today_link">Jump to Today</a>',
-
   syllabusContainer: `
     <div id="syllabusContainer">
       <div id="syllabus_links">

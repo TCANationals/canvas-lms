@@ -58,14 +58,11 @@ class Account < ApplicationRecord
   has_many :grading_periods, through: :grading_period_groups
   has_many :enrollments, -> { where("enrollments.type<>'StudentViewEnrollment'") }, foreign_key: "root_account_id", inverse_of: :root_account
   has_many :all_enrollments, class_name: "Enrollment", foreign_key: "root_account_id", inverse_of: :root_account
-  has_many :temporary_enrollment_pairings, inverse_of: :root_account, foreign_key: "root_account_id"
   has_many :sub_accounts, -> { where("workflow_state<>'deleted'") }, class_name: "Account", foreign_key: "parent_account_id", inverse_of: :parent_account
   has_many :all_accounts, -> { order(:name) }, class_name: "Account", foreign_key: "root_account_id", inverse_of: :root_account
   has_many :account_users, dependent: :destroy
   has_many :active_account_users, -> { active }, class_name: "AccountUser"
   has_many :course_sections, foreign_key: "root_account_id", inverse_of: :root_account
-  has_many :abstract_courses, class_name: "AbstractCourse"
-  has_many :root_abstract_courses, class_name: "AbstractCourse", foreign_key: "root_account_id", inverse_of: :root_account
   has_many :user_account_associations
   has_many :all_users, -> { distinct }, through: :user_account_associations, source: :user
   has_many :users, through: :active_account_users
@@ -147,7 +144,6 @@ class Account < ApplicationRecord
   include RubricContext
 
   has_many :error_reports
-  has_many :external_integration_keys, as: :context, inverse_of: :context, dependent: :destroy
   has_many :shared_brand_configs
   belongs_to :brand_config, foreign_key: "brand_config_md5", primary_key: "md5", inverse_of: :accounts
 
@@ -293,7 +289,7 @@ class Account < ApplicationRecord
 
   add_setting :enable_gravatar, boolean: true, root_only: true, default: true
 
-  # For setting the default dashboard (e.g. Student Planner/List View, Activity Stream, Dashboard Cards)
+  # For setting the default dashboard (e.g. Activity Stream, Dashboard Cards)
   add_setting :default_dashboard_view, inheritable: true
 
   add_setting :require_confirmed_email, boolean: true, root_only: true, default: false
@@ -2241,7 +2237,7 @@ class Account < ApplicationRecord
 
   # Different views are available depending on feature flags
   def dashboard_views
-    %w[activity cards planner]
+    %w[activity cards]
   end
 
   # Getter/Setter for default_dashboard_view account setting
@@ -2279,22 +2275,6 @@ class Account < ApplicationRecord
     end
   end
   handle_asynchronously :clear_k5_cache, priority: Delayed::LOW_PRIORITY, max_attempts: 1
-
-  def process_external_integration_keys(params_keys, current_user, keys = ExternalIntegrationKey.indexed_keys_for(self))
-    return unless params_keys
-
-    keys.each do |key_type, key|
-      next unless params_keys.key?(key_type)
-      next unless key.grants_right?(current_user, :write)
-
-      if params_keys[key_type].blank?
-        key.destroy!
-      else
-        key.key_value = params_keys[key_type]
-        key.save!
-      end
-    end
-  end
 
   def available_course_visibility_override_options(options = nil)
     options || {}

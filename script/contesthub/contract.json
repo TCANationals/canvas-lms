@@ -10,6 +10,39 @@
     "DELETE": ["/courses/1", "/courses/1/enrollments/2"]
   },
   "retired": {
+    "enterprise_metadata": {
+      "sources": ["app/models/abstract_course.rb", "app/models/external_integration_key.rb", "app/views/accounts/_external_integration_keys.html.erb"],
+      "tables": ["abstract_courses", "external_integration_keys", "inbox_settings"],
+      "columns": {"courses": ["abstract_course_id"]}
+    },
+    "polling_and_personal_bookmarks": {
+      "sources": ["app/controllers/polling/", "app/controllers/filters/polling.rb", "app/controllers/bookmarks/", "app/models/polling.rb", "app/models/polling/", "app/models/bookmarks.rb", "app/models/bookmarks/", "app/serializers/polling/"],
+      "paths": ["/polls", "/poll_sessions", "/users/self/bookmarks"],
+      "tables": ["polling_polls", "polling_poll_choices", "polling_poll_sessions", "polling_poll_submissions", "bookmarks_bookmarks"]
+    },
+    "remote_notifications_and_analytics": {
+      "sources": ["app/models/notification_endpoint.rb", "app/models/notification_failure_processor.rb", "lib/services/feature_analytics_service.rb", "lib/services/notification_service.rb", "config/notification_service.yml.example", "config/notification_failures.yml.example"],
+      "paths": ["/mobile_sessions", "/communication_channels/push"],
+      "tables": ["notification_endpoints"],
+      "columns": {"developer_keys": ["sns_arn"]}
+    },
+    "direct_sharing": {
+      "sources": ["app/controllers/content_shares_controller.rb", "app/models/content_share.rb", "app/models/received_content_share.rb", "app/models/sent_content_share.rb", "lib/api/v1/content_share.rb", "ui/features/content_shares/", "ui/shared/content-sharing/", "ui/shared/direct-sharing/react/components/DirectShareUserModal.jsx", "ui/shared/direct-sharing/react/components/DirectShareUserPanel.jsx"],
+      "paths": ["/content_shares", "/content_share_users"],
+      "tables": ["content_shares"]
+    },
+    "temporary_enrollment": {
+      "sources": ["app/controllers/temporary_enrollment_pairings_api_controller.rb", "app/models/temporary_enrollment_pairing.rb", "ui/shared/temporary-enrollment/"],
+      "paths": ["/temporary_enrollment_pairings", "/temporary_enrollment_status", "/bulk_temporary_enrollment_status"],
+      "tables": ["temporary_enrollment_pairings"],
+      "columns": {"enrollments": ["temporary_enrollment_pairing_id", "temporary_enrollment_source_user_id"]}
+    },
+    "planner_and_reminders": {
+      "sources": ["app/controllers/planner_controller.rb", "app/controllers/planner_notes_controller.rb", "app/controllers/planner_overrides_controller.rb", "app/models/planner_note.rb", "app/models/planner_override.rb", "app/models/ignore.rb", "app/presenters/to_do_list_presenter.rb", "app/views/courses/_to_do_list.html.erb", "lib/plannable.rb", "lib/planner_helper.rb", "lib/planner_api_helper.rb", "lib/api/v1/planner_item.rb", "lib/api/v1/todo_item.rb", "ui/shared/planner/", "ui/shared/k5/react/SchedulePage.jsx"],
+      "paths": ["/planner/items", "/planner/overrides", "/planner_notes", "/courses/:course_id/todo", "/users/self/todo", "/users/self/todo_item_count"],
+      "tables": ["planner_notes", "planner_overrides", "ignores"],
+      "columns": {"wiki_pages": ["todo_date"]}
+    },
     "external_app_picker": {
       "sources": ["packages/bootstrap-select/", "app/stylesheets/pages/shared/_external_tools.scss"]
     },

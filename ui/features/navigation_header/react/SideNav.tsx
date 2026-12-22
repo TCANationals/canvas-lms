@@ -50,7 +50,6 @@ import {
 } from './utils'
 import {getSettingAsync, setSetting} from '@canvas/settings-query/react/settingsQuery'
 import {sessionStoragePersister} from '@canvas/query'
-import {useBroadcastQuery} from '@canvas/query/broadcast'
 
 const I18n = createI18nScope('sidenav')
 
@@ -158,19 +157,6 @@ const SideNav: React.FC = () => {
     persister: sessionStoragePersister.persisterFn,
   })
 
-  const {data: unreadContentSharesCount} = useQuery({
-    queryKey: ['unread_count', 'content_shares'],
-    queryFn: getUnreadCount,
-    staleTime: 60 * 60 * 1000, // 1 hour
-    enabled: countsEnabled && ENV.CAN_VIEW_CONTENT_SHARES,
-    refetchOnWindowFocus: true,
-    persister: sessionStoragePersister.persisterFn,
-  })
-
-  useBroadcastQuery({
-    queryKey: ['unread_count', 'content_shares'],
-  })
-
   const {data: unreadReleaseNotesCount} = useQuery({
     queryKey: ['unread_count', 'release_notes'],
     queryFn: getUnreadCount,
@@ -243,42 +229,21 @@ const SideNav: React.FC = () => {
           <SideNavBar.Item
             id="profile-tray"
             icon={
-              <Badge
-                count={unreadContentSharesCount}
-                formatOutput={(count: string) =>
-                  (unreadContentSharesCount || 0) > 0 ? (
-                    <AccessibleContent
-                      alt={I18n.t(
-                        {
-                          one: 'One unread share.',
-                          other: '%{count} unread shares.',
-                        },
-                        {count},
-                      )}
-                    >
-                      {count}
-                    </AccessibleContent>
-                  ) : (
-                    ''
-                  )
-                }
-              >
-                <Avatar
-                  id="user-avatar"
-                  name={window.ENV.current_user.display_name}
-                  size={collapseSideNav ? 'x-small' : 'small'}
-                  src={window.ENV.current_user.avatar_image_url}
-                  data-testid="sidenav-user-avatar"
-                  showBorder="always"
-                  frameBorder={4}
-                  themeOverride={{
-                    background: 'transparent',
-                    borderColor: '#ffffff',
-                    borderWidthSmall: '2px',
-                    borderWidthMedium: '2px',
-                  }}
-                />
-              </Badge>
+              <Avatar
+                id="user-avatar"
+                name={window.ENV.current_user.display_name}
+                size={collapseSideNav ? 'x-small' : 'small'}
+                src={window.ENV.current_user.avatar_image_url}
+                data-testid="sidenav-user-avatar"
+                showBorder="always"
+                frameBorder={4}
+                themeOverride={{
+                  background: 'transparent',
+                  borderColor: '#ffffff',
+                  borderWidthSmall: '2px',
+                  borderWidthMedium: '2px',
+                }}
+              />
             }
             label={I18n.t('Account')}
             href="/profile/settings"

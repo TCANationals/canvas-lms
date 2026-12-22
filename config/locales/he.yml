@@ -14673,22 +14673,6 @@ he:
   pointspossible_points_possible_964c8592: "%{pointsPossible} נקודות אפשריות"
   pointspossible_pts_624a6733: "%{pointsPossible} נקודות"
   poland_48_e77cc14d: "פולין (+48)"
-  polling: 
-    poll_sessions: 
-      errors: 
-        course_required: "קורס נדרש"
-      validations: 
-        section_belongs_to_course: "הקבצת הקורס ההוא אינה שייכת לקורס הנוכחי."
-    poll_submissions: 
-      validations: 
-        poll_choice_belongs_to_poll: "אפשרות הבחירה ההיא אינה נכללת במישאל הנוכחי."
-        poll_is_published: "מישאל זה אינו פתוח למענה"
-        user_and_poll_session_uniqueness: "ניתן לשגר רק בחירה אחת לכל מישאל."
-  polling/poll_submission: 
-    polling: 
-      poll_submissions: 
-        validations: 
-          user_and_poll_session_uniqueness: "ניתן לשגר רק בחירה אחת לכל מישאל."
   poor_1150a0f8: דל
   poor_score_715306e2: "ציון נמוך"
   port_75f69d1: ערוץ
