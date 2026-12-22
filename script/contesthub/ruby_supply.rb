@@ -14,6 +14,9 @@
 # For omitted notices, review the upstream release and add its exact bytes
 # and provenance under ruby_licenses. Pin both the gem and text SHA-256s in
 # evidence.json. Never carry a grant across releases without rechecking it.
+# For a templated MIT notice retain the original bytes. Review the exact
+# gemspec at the same commit (curl -qfsS URL | sha256sum), record its authors
+# and credits in attribution, and compare them with the packaged gemspec.
 # RUBY_SUPPLY_ARCHIVES may point to an existing trusted archives directory
 # during refresh. Only reviewed Instructure releases are copied to the result.
 # ruby_install bootstraps the pinned manager and calls prepare, which fetches
@@ -47,6 +50,8 @@ class RubySupply
     nokogiri-xmlsec-instructure once-ler outrigger saml2 sentry-inst_jobs
     switchman switchman-inst-jobs testrailtagging
   ].freeze
+  INSTRUCTURE_GIT = { "stackprof" => "https://github.com/instructure/stackprof.git" }.freeze
+  INSTRUCTURE_REPO = %r{\Ahttps?://github\.com/instructure/}i
 
   def initialize(lockfile, arguments)
     @command = arguments.shift
@@ -152,6 +157,7 @@ class RubySupply
     relative = "archives/#{filename}"
     path = @root / relative
     expected = @refresh ? yield(path) : @expected.fetch(relative)
+    abort "Missing or unsafe archive: #{filename}" unless path.file? && !path.symlink?
     digest = Digest::SHA256.file(path).hexdigest
     abort "Checksum mismatch: #{filename}" unless expected == digest
     @checksums[relative] = digest
@@ -166,6 +172,9 @@ class RubySupply
            else
              "transitive"
            end
+    if archive && (licenses.empty? || notices.empty?)
+      abort "Missing license evidence for vendored #{name} #{version}"
+    end
     @exceptions << "#{name}: missing license declaration" if licenses.empty?
     @exceptions << "#{name}: missing license file" if notices.empty?
     if archive
@@ -181,10 +190,12 @@ class RubySupply
     abort "Invalid gem filename" unless filename.match?(/\A[\w.+-]+\z/)
     source = "#{REGISTRY}gems/#{filename}"
     evidence = @evidence[filename]
-    instructure = INSTRUCTURE.include?(name)
-    vendored = instructure && !evidence&.key?("unresolved")
+    vendored = INSTRUCTURE.include?(name)
+    if INSTRUCTURE_GIT.key?(name) || (!vendored && name.match?(/instructure/i))
+      abort "Review Instructure registry ownership of #{filename}"
+    end
     attrs = {}
-    attrs[:maintainer] = "Instructure" if instructure
+    attrs[:maintainer] = "Instructure" if vendored
     attrs[:licenseEvidence] = evidence if evidence
     if @refresh || vendored
       path, checksum = registry_archive(filename, name, suffix) if @refresh
@@ -200,20 +211,24 @@ class RubySupply
       end
       spec = Gem::Package.new(path.to_s).spec
       abort "Unexpected gem identity: #{filename}" unless spec.file_name == filename
-      repo = spec.metadata["source_code_uri"] || spec.homepage
-      if instructure != !!repo&.match?(%r{\Ahttps?://github\.com/instructure/}i)
-        abort "Review Instructure ownership of #{filename}: #{repo}"
+      repos = [spec.metadata["source_code_uri"], spec.homepage].compact
+      if vendored ? !repos.first&.match?(INSTRUCTURE_REPO) : repos.any?(INSTRUCTURE_REPO)
+        abort "Review Instructure ownership of #{filename}: #{repos.join(", ")}"
       end
-      attrs[:repository] = repo if instructure
+      attrs[:repository] = repos.first if vendored
       licenses, notices = license_evidence(path, spec, evidence&.[]("packagedNotice"))
     else
       pkg = @inventory.fetch(source)
       attrs[:sha256] = pkg.fetch("sha256")
-      attrs[:repository] = pkg.fetch("repository") if instructure
+      if pkg["maintainer"] == "Instructure" || pkg["repository"]&.match?(INSTRUCTURE_REPO)
+        abort "Unclassified Instructure package: #{filename}"
+      end
       licenses = pkg.fetch("licenses")
       notices = pkg.fetch("notices")
     end
-    supplement(filename, attrs[:sha256] || @checksums.fetch("archives/#{filename}"), licenses, notices, evidence) if evidence
+    if evidence
+      supplement(filename, attrs[:sha256] || @checksums.fetch("archives/#{filename}"), licenses, notices, evidence, spec)
+    end
     record(name, version, platform, source, licenses, notices, **attrs)
   end
 
@@ -238,7 +253,8 @@ class RubySupply
 
   # These are reviewed inputs, not a network fallback. Copy the notices into
   # the independently checksummed supply and reproduce them on verification.
-  def supplement(filename, sha256, licenses, notices, evidence)
+  def supplement(filename, sha256, licenses, notices, evidence, spec)
+    abort "Unresolved license evidence for #{filename}" if evidence.key?("unresolved")
     abort "Stale license evidence for #{filename}" unless evidence.fetch("archiveSha256") == sha256
     declaration = evidence.fetch("license")
     files = evidence.fetch("files")
@@ -255,6 +271,9 @@ class RubySupply
       bytes = (@evidence_dir / name).binread
       abort "License checksum mismatch: #{name}" unless !bytes.empty? && Digest::SHA256.hexdigest(bytes) == item.fetch("sha256")
       metadata(file, bytes)
+      if declaration == "MIT" && bytes.match?(/<copyright holders>|TODO: Write your name/i)
+        attribution(spec, item.fetch("source"), evidence.fetch("attribution"), notices)
+      end
       # An upstream MIT grant can supply a missing declaration. A generic
       # license text, unlike the project's own release, cannot establish one.
       if licenses.empty? && evidence.key?("tag") && bytes.include?("Permission is hereby granted, free of charge") &&
@@ -263,7 +282,32 @@ class RubySupply
       end
     end
     abort "License declaration mismatch for #{filename}" unless licenses == [declaration]
-    @exceptions << "#{filename}: #{evidence.fetch("unresolved")}" if evidence.key?("unresolved")
+  end
+
+  # Authorship is not a copyright claim. Keep the release's MIT text intact
+  # and distribute the gemspec attribution alongside it, never in its place.
+  def attribution(spec, license_url, evidence, notices)
+    source = evidence.fetch("gemspec")
+    authors = evidence.fetch("authors")
+    credit = evidence["credit"]
+    unless source == "#{File.dirname(license_url)}/#{spec.name}.gemspec" &&
+           source.match?(%r{/[\da-f]{40}/}) && evidence.fetch("gemspecSha256").match?(/\A[\da-f]{64}\z/) &&
+           spec.licenses == ["MIT"] && authors.any? && authors == spec.authors &&
+           (!credit || spec.description.include?(credit))
+      abort "Gemspec attribution mismatch for #{spec.file_name}"
+    end
+    file = "licenses/#{spec.name}.NOTICE"
+    metadata(file, <<~NOTICE)
+      #{spec.name} #{spec.version} — supplemental attribution
+      Authors listed in the MIT-licensed gemspec: #{authors.join(", ")}
+      #{credit}
+      Source: #{source}
+      SHA-256: #{evidence.fetch("gemspecSha256")}
+
+      The accompanying upstream MIT notice is reproduced verbatim, including
+      its unfilled fields. Author credits do not identify copyright holders.
+    NOTICE
+    notices << file
   end
 
   # Read the actual payload rather than trusting a list of files in metadata.
@@ -323,7 +367,11 @@ class RubySupply
       source.uri.match?(%r{\Ahttps://github.com/[\w.-]+/[\w.-]+\.git\z}) && !source.submodules
     filename = "#{source.app_cache_dirname}.pack"
     cached = @archives / filename
-    vendored = source.uri.start_with?("https://github.com/instructure/")
+    reviewed = INSTRUCTURE_GIT[spec.name]
+    vendored = source.uri.match?(INSTRUCTURE_REPO)
+    if vendored || reviewed || INSTRUCTURE.include?(spec.name) || spec.name.match?(/instructure/i)
+      abort "Review Instructure Git source for #{spec.name}" unless vendored && reviewed == source.uri
+    end
     if vendored
       archive = archive(filename) do |target|
         if cached.file?

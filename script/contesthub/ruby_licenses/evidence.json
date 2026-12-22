@@ -10,7 +10,11 @@
         "sha256": "21366ef752c0c7fbf91c46ff163212d3991c6f31cf5edd216467966c50783e7e"
       }
     ],
-    "unresolved": "upstream copyright is an unfilled template"
+    "attribution": {
+      "gemspec": "https://raw.githubusercontent.com/instructure/aroi/17ccecb6a7f1377e40f89fc94c24cccb9bcb0e0b/aroi.gemspec",
+      "gemspecSha256": "4bbeff1e09752fc3e45cdb1638821171654afea2ec056dc2023e7c9ac091d283",
+      "authors": ["Jason Madsen", "Instructure"]
+    }
   },
   "canvas_link_migrator-1.0.19.gem": {
     "archiveSha256": "56578c59e24a4c9e2178e8362cf44317a67b694d385378cb8c5e05bacdf51ccb",
@@ -131,7 +135,12 @@
         "sha256": "41c862d799373a840cbe209479c8bac6b0b9b6fc20786d23be2147aced5a9f0d"
       }
     ],
-    "unresolved": "upstream copyright has an unfilled author field"
+    "attribution": {
+      "gemspec": "https://raw.githubusercontent.com/instructure/nokogiri-xmlsec-instructure/a96b375ca23ee99a520a5e281750352a2dfbfd33/nokogiri-xmlsec-instructure.gemspec",
+      "gemspecSha256": "ebdb9b4fd9d5faa521cef66a880983e66554575bc72c844f0cab717c67ac873a",
+      "authors": ["Albert J. Wong", "Cody Cutrer"],
+      "credit": "Implementation is based off nokogiri-xmlsec by Colin MacKenzie IV with\n    very heavy modifications."
+    }
   },
   "once-ler-2.2.0.gem": {
     "archiveSha256": "03ffc409c20bdc72b9e98714e279029a508d48ef37d53024443fb2135deff604",

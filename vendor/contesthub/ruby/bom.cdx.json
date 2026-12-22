@@ -767,6 +767,10 @@
           "value": "https://rubygems.org/gems/aroi-1.0.0.gem"
         },
         {
+          "name": "contesthub:archive",
+          "value": "archives/aroi-1.0.0.gem"
+        },
+        {
           "name": "contesthub:maintainer",
           "value": "Instructure"
         },
@@ -6826,6 +6830,10 @@
         {
           "name": "contesthub:source",
           "value": "https://rubygems.org/gems/nokogiri-xmlsec-instructure-0.12.0.gem"
+        },
+        {
+          "name": "contesthub:archive",
+          "value": "archives/nokogiri-xmlsec-instructure-0.12.0.gem"
         },
         {
           "name": "contesthub:maintainer",

@@ -56,7 +56,7 @@ USER root
 # Native gems are already compiled. Do not ship the build toolchain or
 # Linux development headers as part of the runnable filesystem.
 RUN --network=none DEBIAN_FRONTEND=noninteractive apt-get -o Dir::Etc::SourceParts=- \
-    --no-download --no-auto-remove -y purge build-essential linux-libc-dev gcc gcc-11 g++ g++-11 make && \
+    --no-download --no-auto-remove -y purge build-essential linux-libc-dev gcc gcc-12 g++ g++-12 make && \
     dpkg-query -W > /usr/local/share/contesthub-system-packages.tsv
 COPY --from=backend /home/docker/contesthub /home/docker/contesthub
 COPY --from=backend /home/docker/.bundle /home/docker/.bundle
