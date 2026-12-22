@@ -147,7 +147,7 @@
     "minimatch": "^3.1.5",
     "moment": "^2.29.4",
     "moment-timezone": "^0.5.48",
-    "nanoid": "3.3.8",
+    "nanoid": "3.3.20",
     "normalize-scroll-left": "^0.2",
     "p-queue": "9.1.0",
     "page": "^1.11",
@@ -224,7 +224,7 @@
     "@graphql-codegen/cli": "^5.0.6",
     "@graphql-codegen/schema-ast": "^4.1.0",
     "@graphql-tools/mock": "^9",
-    "@graphql-tools/schema": "^9",
+    "@graphql-tools/schema": "^10.0.23",
     "@instructure/browserslist-config-canvas-lms": ">=2",
     "@instructure/i18nliner": "^3",
     "@instructure/i18nliner-canvas": "^2.0.0",
@@ -391,6 +391,25 @@
     "lint:oxlint:packages": "oxlint --config packages/canvas-rce/oxlint.json packages/canvas-rce/src/"
   },
   "resolutions": {
+    "**/@module-federation/dts-plugin/koa": "2.16.4",
+    "**/@module-federation/dts-plugin/ws": "8.23.4",
+    "**/@module-federation/dts-plugin/adm-zip": "0.6.1",
+    "**/@ardatan/relay-compiler/immutable": "3.8.4",
+    "**/@graphql-codegen/plugin-helpers/lodash": "4.18.1",
+    "**/core-js-compat/semver": "7.8.6",
+    "**/matroska/debug": "4.4.3",
+    "**/matroska/mime": "1.6.0",
+    "**/matroska/follow-redirects": "1.16.3",
+    "**/page/path-to-regexp": "1.9.0",
+    "**/fetch-mock/path-to-regexp": "3.3.0",
+    "**/react-use/js-cookie": "3.0.8",
+    "**/webpack-plugin-serve/http-proxy-middleware": "2.0.12",
+    "**/flat-cache/flatted": "3.6.1",
+    "**/isomorphic-fetch/node-fetch": "2.7.0",
+    "**/eslint/shelljs": "0.8.5",
+    "**/meow/trim-newlines": "3.0.1",
+    "**/remark-parse/trim": "0.0.3",
+    "tmp": "0.2.7",
     "zod": "3.22.4",
     "cross-spawn": "7.1.2",
     "tinypool": "2.2.0",
@@ -462,8 +481,7 @@
     "@instructure/ui-utils": "11.6.0",
     "@instructure/ui-view": "11.6.0",
     "@instructure/uid": "11.6.0",
-    "jsdom": "25.0.1",
-    "webpack-dev-server/webpack-dev-middleware": "5.3.4"
+    "jsdom": "25.0.1"
   },
   "packageManager": "yarn@1.22.22+sha512.a6b2f7906b721bba3d67d4aff083df04dad64c399707841b7acf00f6b133b7ac24255f2652fa22ae3534329dc6180534e98d17432037ff6fd140556e2bb3137e"
 }

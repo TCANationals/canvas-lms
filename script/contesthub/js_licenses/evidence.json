@@ -533,12 +533,6 @@
     },
     "sha256": "62df670437ccf1fc7c1883669a43d59a903b290145b79e8ca3c527c6cc610924"
   },
-  "mirror/@graphql-tools-merge-8.4.2.tgz": {
-    "notices": {
-      "https://raw.githubusercontent.com/ardatan/graphql-tools/6dc744ab792167d5eec3dead705da9edabb67c15/LICENSE": "1bb892b6b51c3cb3cd8fed2cf896c7f721328f3d4c697360d9e37faf3ebf0d1c"
-    },
-    "sha256": "e97ea6785a41b3c57a5a9c3d21aba362a34ad08b5344a1f18a36c2b922ba1c50"
-  },
   "mirror/@graphql-tools-merge-9.0.24.tgz": {
     "notices": {
       "https://raw.githubusercontent.com/ardatan/graphql-tools/7e6dec682af3e6db36fff7111a4ae22d741c7ac0/LICENSE": "1bb892b6b51c3cb3cd8fed2cf896c7f721328f3d4c697360d9e37faf3ebf0d1c"
@@ -575,12 +569,6 @@
     },
     "sha256": "e662cf98ebb0d71993952663571672aaa5227dbd81f2fc17e326f765aa21c0d2"
   },
-  "mirror/@graphql-tools-schema-9.0.19.tgz": {
-    "notices": {
-      "https://raw.githubusercontent.com/ardatan/graphql-tools/0cf418b251b9c07a2b465f7efa2c46a392112d32/LICENSE": "1bb892b6b51c3cb3cd8fed2cf896c7f721328f3d4c697360d9e37faf3ebf0d1c"
-    },
-    "sha256": "a5458f244a1df3f61be5db708225a08c2e7b1b40f7850923a6c373a2d6e72c0e"
-  },
   "mirror/@graphql-tools-url-loader-8.0.31.tgz": {
     "notices": {
       "https://raw.githubusercontent.com/ardatan/graphql-tools/7e6dec682af3e6db36fff7111a4ae22d741c7ac0/LICENSE": "1bb892b6b51c3cb3cd8fed2cf896c7f721328f3d4c697360d9e37faf3ebf0d1c"
@@ -598,12 +586,6 @@
       "https://raw.githubusercontent.com/ardatan/graphql-tools/36342333e3244572a8b94fa26fd0e57344b661bc/LICENSE": "1bb892b6b51c3cb3cd8fed2cf896c7f721328f3d4c697360d9e37faf3ebf0d1c"
     },
     "sha256": "74266d65edec70ed1bd54c7baa52d9b9a31208cb27ff94c7010b936eca1da73d"
-  },
-  "mirror/@graphql-tools-utils-9.2.1.tgz": {
-    "notices": {
-      "https://raw.githubusercontent.com/ardatan/graphql-tools/79afd0b813b2150bc5f8c8d3e6733b4c955abfeb/LICENSE": "1bb892b6b51c3cb3cd8fed2cf896c7f721328f3d4c697360d9e37faf3ebf0d1c"
-    },
-    "sha256": "c3efe41b7bf1627c3e9d00bbf62d58ec747dc1cb4905d4d86b64fd44f94d057f"
   },
   "mirror/@graphql-tools-wrap-10.1.0.tgz": {
     "notices": {
@@ -1051,10 +1033,6 @@
     "embedded": "package/README.md",
     "sha256": "a5742b1b775d0b29fb562ff7e12f7ca19874e1c47322087b47a79230791642a1"
   },
-  "mirror/debug-0.7.4.tgz": {
-    "embedded": "package/Readme.md",
-    "sha256": "defe1a041e8ad91c7fa5620e10e22cab2f74a7af54eeeb44abe1312a93518d81"
-  },
   "mirror/eslint-plugin-format-message-6.2.3.tgz": {
     "notices": {
       "https://raw.githubusercontent.com/format-message/format-message/7747f5533981f7a1a3cc83714e8ac02bafd9d8c4/LICENSE-MIT": "60a3946f201f9fa04ad5b02f24c5d92f07ccfdee3948900723c70ca23e4055fd"
@@ -1322,10 +1300,6 @@
   "mirror/to-space-case-1.0.0.tgz": {
     "embedded": "package/Readme.md",
     "sha256": "4947ab9264f2391061c3bd2f0f876ae013f1e8cebcbe2e65519996abb05259eb"
-  },
-  "mirror/trim-0.0.1.tgz": {
-    "embedded": "package/Readme.md",
-    "sha256": "1ba51464620dddb322062585b02f3f0ad12b82f5acef319c158fce0c99339cb6"
   },
   "mirror/upper-case-2.0.2.tgz": {
     "notices": {
