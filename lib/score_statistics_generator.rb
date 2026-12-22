@@ -20,20 +20,10 @@
 
 class ScoreStatisticsGenerator
   def self.update_score_statistics_in_singleton(course)
-    course_global_id = course.global_id
-    global_root_account_id = course.global_root_account_id
-
-    # The delay below is in case lots of little grade calculator
-    # updates come close together. Since we're a singleton, they won't
-    # queue up additional jobs if one exists. Our goal is to try to
-    # not run this potentially expensive query constantly.
-    # The random part of the delay is to make it not run for all courses in a
-    # term or all courses in a grading period at the same time.
-    min = 10
-    max = 130
-    delay_if_production(singleton: "ScoreStatisticsGenerator:#{course_global_id}",
-                        n_strand: ["ScoreStatisticsGenerator", global_root_account_id],
-                        run_at: rand(min..max).seconds.from_now,
+    # Coalesce rapid edits per course and spread queries across courses.
+    # A future run_at would block other courses on a shared account strand.
+    delay_if_production(singleton: "ScoreStatisticsGenerator:#{course.global_id}",
+                        run_at: rand(10..130).seconds.from_now,
                         on_conflict: :loose)
       .update_score_statistics(course.id)
   end
