@@ -34,6 +34,7 @@ RSpec.describe "ContestHub installation contract" do
         expect(paths.grep(%r{#{Regexp.escape(path)}(?:/|\(|$)})).to be_empty
       end
       expect(ActiveRecord::Base.connection.tables & removed.fetch("tables", [])).to be_empty
+      expect(Delayed::Periodic.scheduled.keys & removed.fetch("periodic_jobs", [])).to be_empty
       removed.fetch("columns", {}).each do |table, columns|
         expect(ActiveRecord::Base.connection.columns(table).map(&:name) & columns).to be_empty
       end

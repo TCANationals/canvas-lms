@@ -112,6 +112,7 @@
       "paths": ["/accounts/:account_id/reports", "/analytics_hub", "/live_events/heartbeat", "/data_services", "/youtube_migration", "/reports_tab", "/statistics/over_time"]
     },
     "sis_batches": {
+      "periodic_jobs": ["SisBatchError.cleanup_old_errors", "SisBatchRollBackData.cleanup_expired_data"],
       "tables": ["sis_batches", "sis_batch_errors"],
       "sources": ["app/controllers/sis_imports_api_controller.rb", "app/controllers/sis_import_errors_api_controller.rb", "app/models/sis_batch.rb"],
       "paths": ["/sis_imports", "/sis_import_errors", "/details/sis_publish", "/disable_post_to_sis"]

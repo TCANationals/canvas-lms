@@ -41,6 +41,14 @@ describe "PeriodicJobs" do
       expect(Delayed::Job.last.run_at > Time.zone.now).to be(true)
     end
 
+    it "coalesces repeated ticks without blocking another scheduled task" do
+      2.times { PeriodicJobs.with_each_shard_by_database_in_region(AssetUserAccessLog, :compact, jitter: 15.minutes) }
+      PeriodicJobs.with_each_shard_by_database_in_region(EnrollmentState, :recalculate_expired_states)
+
+      expect(Delayed::Job.where(tag: "AssetUserAccessLog.compact").sole.run_at).to be > Time.zone.now
+      expect(Delayed::Job.where(tag: "EnrollmentState.recalculate_expired_states").sole.run_at).to be <= Time.zone.now
+    end
+
     it "inserts jobs WITH jitter and no args" do
       expect(Delayed::Job.count).to eq(0)
       PeriodicJobs.with_each_shard_by_database_in_region(FakeJob, :some_method_to_run, jitter: 2.hours)
@@ -51,12 +59,12 @@ describe "PeriodicJobs" do
     context "sharding" do
       specs_require_sharding
 
-      it "inserts jobs with the appropriate strands for all shards" do
+      it "inserts separate jobs for all shards" do
         PeriodicJobs.new.send(:with_each_shard_by_database, FakeJob, :some_method_to_run)
         expect(Delayed::Job.where(tag: "FakeJob.some_method_to_run").count).to eq 3
       end
 
-      it "inserts jobs with the appropriate strands for job clusters" do
+      it "inserts one job per job cluster" do
         PeriodicJobs.new.send(:with_each_job_cluster, FakeJob, :some_method_to_run)
         expect(Delayed::Job.where(tag: "FakeJob.some_method_to_run").count).to eq 1
       end

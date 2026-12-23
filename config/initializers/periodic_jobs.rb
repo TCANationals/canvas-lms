@@ -54,18 +54,12 @@ class PeriodicJobs
 
     Shard.with_each_shard(Shard.in_current_region, exception: error_callback) do
       current_shard = Shard.current(connection_class)
-      strand = "#{klass}.#{method}:#{current_shard.database_server.id}"
-      # TODO: allow this to work with redis jobs
-      next if Delayed::Job == Delayed::Backend::ActiveRecord::Job && Delayed::Job.where(strand:, shard_id: current_shard.id, locked_by: nil).exists?
-
-      dj_params = {
-        strand:,
-        priority: 40
-      }
-      dj_params[:run_at] = compute_run_at(jitter:, local_offset:)
-
+      # A future run_at must not block a database strand. Coalesce pending
+      # ticks atomically per shard, including concurrent scheduler passes.
+      singleton = "periodic:#{klass}.#{method}:#{current_shard.database_server.id}:#{current_shard.id}"
+      run_at = compute_run_at(jitter:, local_offset:)
       current_shard.activate do
-        klass.delay(**dj_params).__send__(method, *)
+        klass.delay(singleton:, run_at:, priority: 40, on_conflict: :loose).__send__(method, *)
       end
     end
   end
@@ -233,14 +227,6 @@ Rails.configuration.after_initialize do
                                            shard_scope: Shard.in_current_region.where(jobs_held: false))
       end
     end
-  end
-
-  Delayed::Periodic.cron "SisBatchError.cleanup_old_errors", "*/15 * * * *", priority: Delayed::LOW_PRIORITY do
-    with_each_shard_by_database(SisBatchError, :cleanup_old_errors)
-  end
-
-  Delayed::Periodic.cron "SisBatchRollBackData.cleanup_expired_data", "*/15 * * * *", priority: Delayed::LOW_PRIORITY do
-    with_each_shard_by_database(SisBatchRollBackData, :cleanup_expired_data)
   end
 
   Delayed::Periodic.cron "EnrollmentState.recalculate_expired_states", "*/5 * * * *", priority: Delayed::LOW_PRIORITY do
