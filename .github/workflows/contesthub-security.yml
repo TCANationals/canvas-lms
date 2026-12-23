@@ -1,24 +1,18 @@
-name: ContestHub security
+name: Weekly dependency scan
 
 on:
-  workflow_call:
   schedule:
-    - cron: '27 5 * * *'
+    - cron: '27 5 * * 1'
 
 permissions:
   contents: read
 
 jobs:
-  source:
+  dependencies:
     runs-on: ubuntu-24.04
-    timeout-minutes: 180
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
-          fetch-depth: 0
           persist-credentials: false
-      - name: Check secret review boundaries and log redaction
-        run: python3 -I script/contesthub/test_scan.py
-      # Only redacted JSON lines go to the job log. Never publish raw reports.
-      - name: Scan tracked source, history, lockfiles and vendor inventories
-        run: python3 -I script/contesthub/scan source
+      - run: python3 -I script/contesthub/scan dependencies

@@ -7,10 +7,22 @@ old Canvas database. The [retained contract](script/contesthub/contract.json)
 and [operations guide](doc/contesthub-operations.md) cover supported behavior,
 backup, rollback and security maintenance.
 
+## Continuous integration
+
+PRs run two jobs: AMD64 Rails and frontend tests, and security checks
+(static analysis, dependency advisories and secrets introduced by PR commits).
+Manual runs check the current tree. On Mondays, a separate workflow checks
+lockfiles and both vendor SBOMs for new advisories.
+
+[Dependabot](.github/dependabot.yml) checks Bundler, Yarn, Docker and GitHub
+Actions weekly. Minor and patch version updates are grouped by ecosystem.
+Refresh affected dependency inventories and archives before merging. GitHub
+reads this configuration from the default branch.
+
 ## Published images
 
-Publishing a GitHub release runs the build, smoke tests and security scans
-on the release commit. Only after all gates pass does CI publish the tested
+Publishing a GitHub release runs the tests, builds once per platform and
+smoke-tests and scans those images. Only after all gates pass does CI publish the tested
 Linux AMD64 and ARM64 images to `ghcr.io/tcanationals/canvas-lms`. A push,
 tag alone, pull request, draft release or manual workflow run never publishes.
 
@@ -93,9 +105,10 @@ before replacing `vendor/contesthub/{ruby,js}` with the corresponding staged
 trees. Commit lockfiles, notices, archives and inventories together.
 Missing license records are informational, not a build or release gate.
 Verification still checks archive integrity and the notices on file.
-From a clean checkout with full history, run
-`python3 -I script/contesthub/scan source` and
-`python3 -I script/contesthub/scan image contesthub:candidate`. Provision
+From a clean checkout, run `python3 -I script/contesthub/scan source` and
+`python3 -I script/contesthub/scan image contesthub:candidate`. Use
+`scan source --history` for a manual audit from a full clone, or
+`scan dependencies` for the weekly dependency check. Provision
 scanner images and advisory data with network access; the actual scan containers
 have no network. Treat incomplete coverage as a failed gate.
 

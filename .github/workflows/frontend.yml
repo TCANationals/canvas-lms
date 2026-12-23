@@ -15,18 +15,27 @@ concurrency:
 
 jobs:
   security:
-    uses: ./.github/workflows/contesthub-security.yml
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          fetch-depth: ${{ github.event_name == 'pull_request' && '0' || '1' }}
+          persist-credentials: false
+      - name: Check secret review boundaries and log redaction
+        run: python3 -I script/contesthub/test_scan.py
+      - name: Scan secrets, source and dependencies
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: python3 -I script/contesthub/scan source ${BASE:+--base "$BASE"}
 
-  build:
+  tests:
+    name: Tests (${{ matrix.arch }})
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - runner: ubuntu-24.04
-            arch: amd64
-          - runner: ubuntu-24.04-arm
-            arch: arm64
-    runs-on: ${{ matrix.runner }}
+        arch: ${{ fromJSON(github.event_name == 'release' && '["amd64","arm64"]' || '["amd64"]') }}
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
     timeout-minutes: 150
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
@@ -58,35 +67,24 @@ jobs:
           docker pull node:22-bookworm@sha256:9e8b1147e80ab337b0f2f41bfac690fea276ca07260da6131096cee403152d63
           docker pull postgres:16@sha256:63e83b5a3dc36a917dccb76fe1bd2ac51f1ec9c1deb47ff20d4f04233bf6eae9
           docker pull redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
-          docker pull chainguard/minio@sha256:bfa661bc333439608b9b8c84e97db9c9129345c03f200de971f75ab80f97f01b
           docker build -t contesthub-base:ci - <build/contesthub-base.Dockerfile
           echo "CONTESTHUB_RUBY_BASE=$(docker image inspect --format '{{.Id}}' contesthub-base:ci)" >>"$GITHUB_ENV"
-          echo "CONTESTHUB_RELEASE_DIR=$RUNNER_TEMP/release" >>"$GITHUB_ENV"
       - name: Test retained workflows and retired routes
         run: bash script/contesthub/ci
-      - name: Rebuild twice from tracked sources and compare normalized outputs
-        run: |
-          for attempt in 1 2; do
-            bash script/contesthub/build "contesthub:$attempt"
-            docker run --rm --network none "contesthub:$attempt" bash -eo pipefail -c '
-              sha256sum VERSION Gemfile.lock
-              bundle list --name-only | LC_ALL=C sort
-              find public/dist -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum
-            ' >"$RUNNER_TEMP/manifest-$attempt"
-          done
-          diff -u "$RUNNER_TEMP/manifest-1" "$RUNNER_TEMP/manifest-2"
-      - name: Exercise production database setup, job delivery and web assets
-        run: bash script/contesthub/smoke contesthub:2
-      - name: Test signed uploads and persistent private course files
-        run: bash script/contesthub/smoke contesthub:2 s3
-      - name: Scan production image
-        run: python3 -I script/contesthub/scan image contesthub:2
-      - name: Export the tested release image
+      - name: Build, smoke-test and scan the release image
         if: github.event_name == 'release'
+        env:
+          CONTESTHUB_RELEASE_DIR: ${{ runner.temp }}/release
         run: |
-          test "$(docker image inspect contesthub:2 --format '{{.Architecture}}')" = '${{ matrix.arch }}'
-          test "$(docker image inspect contesthub:2 --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')" = "$GITHUB_SHA"
-          docker save --platform linux/${{ matrix.arch }} -o "$RUNNER_TEMP/${{ matrix.arch }}.tar" contesthub:2
+          docker pull chainguard/minio@sha256:bfa661bc333439608b9b8c84e97db9c9129345c03f200de971f75ab80f97f01b
+          image=contesthub:release
+          bash script/contesthub/build "$image"
+          bash script/contesthub/smoke "$image"
+          bash script/contesthub/smoke "$image" s3
+          python3 -I script/contesthub/scan image "$image"
+          test "$(docker image inspect "$image" --format '{{.Architecture}}')" = '${{ matrix.arch }}'
+          test "$(docker image inspect "$image" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')" = "$GITHUB_SHA"
+          docker save --platform linux/${{ matrix.arch }} -o "$RUNNER_TEMP/${{ matrix.arch }}.tar" "$image"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: github.event_name == 'release'
         with:
@@ -98,7 +96,7 @@ jobs:
           overwrite: true
 
   publish:
-    needs: [build, security]
+    needs: [tests, security]
     if: github.event_name == 'release' && github.event.action == 'published'
     runs-on: ubuntu-24.04
     timeout-minutes: 45

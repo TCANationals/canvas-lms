@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -I
-"""From repository root: python3 -I script/contesthub/scan {source | image LOCAL_IMAGE}.
+"""From repository root: python3 -I script/contesthub/scan {source | dependencies | image LOCAL_IMAGE}.
 
 Linux, Git and Docker. Redirect stdout outside the checkout for redacted JSONL.
 Exit 1 on blocking findings, 2 on incomplete coverage or scanner errors.
@@ -83,27 +83,38 @@ def report_secrets(mode, source, leaks, scanned):
     return bool(blocked)
 
 
-def secrets(mode, mounts):
-    opts = ['--log-opts=--full-history --diff-merges=first-parent HEAD'] if mode == 'git' else []
+def secrets(mode, mounts, revisions=None):
+    opts = [f'--log-opts=--full-history --diff-merges=first-parent {revisions}'] if revisions else []
     result = docker(GITLEAKS, mode, '/input', *opts, '--redact=100', '--no-banner', '--no-color',
                     '--ignore-gitleaks-allow', '--report-format=json', '--report-path=-',
                     '--exit-code=0', mounts=mounts)
-    match = re.search(rb'scanned ~([1-9][0-9]*) bytes', result.stderr)
-    require(match, 'no bytes scanned')
+    # Gitleaks can return success even when its git subprocess failed.
+    require(b' ERR ' not in result.stderr, 'secret scanner reported an error')
+    match = re.search(rb'scanned ~([0-9]+) bytes', result.stderr)
+    require(match, 'missing scan coverage')
+    if not int(match[1]):
+        # A deletion-only PR can have no new text to scan.
+        require(revisions and '..' in revisions, 'no bytes scanned')
+        stats = run('git', 'log', '--format=', '--numstat', '--diff-merges=first-parent', revisions).stdout
+        require(not re.search(rb'^[1-9][0-9]*\t', stats, re.M), 'no bytes scanned')
     leaks = json.loads(result.stdout)
     require(isinstance(leaks, list), 'missing secret report')
     return report_secrets(mode, mounts[0][0], leaks, int(match[1]))
 
 
-def history(tmp, commit):
+def history(tmp, commit, base):
     require(run('git', 'rev-parse', '--is-shallow-repository').stdout.strip() == b'false',
             'full history required; fetch unshallow')
+    if base is not None:
+        require(re.fullmatch('[0-9a-f]{40}', base), 'expected a full base commit SHA')
+        run('git', 'merge-base', '--is-ancestor', base, commit)
     # Expose only HEAD ancestry to Git log, never local credentials, hooks or config.
     repo = tmp / 'history'
     run('git', 'init', '--bare', '--template=', repo)
     (repo / 'HEAD').write_text(commit + '\n')
     objects = Path(run('git', 'rev-parse', '--git-path', 'objects').stdout.decode().strip()).resolve()
-    return secrets('git', [(repo, '/input'), (objects, '/input/objects')])
+    revisions = f'{base}..{commit}' if base else commit
+    return secrets('git', [(repo, '/input'), (objects, '/input/objects')], revisions)
 
 
 def static(source):
@@ -203,7 +214,10 @@ def vendor(cache, source, path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_subparsers(dest='mode', required=True)
-    modes.add_parser('source')
+    scope = modes.add_parser('source').add_mutually_exclusive_group()
+    scope.add_argument('--base', help='scan secrets in commits since this PR base instead of the full tree')
+    scope.add_argument('--history', action='store_true', help='also audit all historical commits')
+    modes.add_parser('dependencies')
     modes.add_parser('image').add_argument('local_image')
     args = parser.parse_args()
     status = 0
@@ -240,14 +254,18 @@ def main():
             require(not run('git', 'rev-parse', '--show-prefix').stdout.strip(), 'run from checkout root')
             require(not run('git', 'status', '--porcelain', '--untracked-files=no').stdout, 'dirty tracked files')
             commit = run('git', 'rev-parse', 'HEAD').stdout.decode().strip()
-            emit(commit=commit, semgrep=SEMGREP, gitleaks=GITLEAKS)
+            emit(commit=commit)
             source = tmp / 'source'
             run('git', 'checkout-index', '--all', f'--prefix={source}/')
-            require(not any(os.path.lexists(source / path) for path in ('.gitleaks.toml', '.gitleaksignore')),
-                    'local secret scan overrides are not permitted')
-            check('dir', secrets, 'dir', [(source, '/input')])
-            check('semgrep', static, source)
-            check('git', history, tmp, commit)
+            if args.mode == 'source':
+                emit(semgrep=SEMGREP, gitleaks=GITLEAKS, base=args.base)
+                require(not any(os.path.lexists(source / path) for path in ('.gitleaks.toml', '.gitleaksignore')),
+                        'local secret scan overrides are not permitted')
+                if args.base is None:
+                    check('dir', secrets, 'dir', [(source, '/input')])
+                if args.base is not None or args.history:
+                    check('git', history, tmp, commit, args.base)
+                check('semgrep', static, source)
             if check('trivy-db', database, cache):
                 check('fs', vulnerabilities, cache, 'fs', source)
                 for path in ('ruby/bom.cdx.json', 'js/sbom.cdx.json'):
